@@ -134,19 +134,32 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.s)
 
 /* ---------- Google auth + Drive ---------- */
 function loadGIS(){return new Promise((ok,no)=>{if(window.google&&google.accounts)return ok();const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=ok;s.onerror=()=>no(new Error("Could not load Google sign-in"));document.head.appendChild(s)})}
+let rt=null;
+function setOnline(){$("#who").textContent="Drive connected";$("#stDrive").textContent="Online";$("#signin").textContent="Reconnect"}
+function setOffline(){token=null;$("#who").textContent="Not connected";$("#stDrive").textContent="Offline";$("#signin").textContent="Connect Google Drive"}
+async function initTC(){
+  await loadGIS();if(tc)return;
+  tc=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:SCOPE,callback:async r=>{
+    if(r.error){status("Session expired. Tap Reconnect Drive.");setOffline();return}
+    token=r.access_token;const exp=Date.now()+(r.expires_in-120)*1000;
+    localStorage.setItem("mj_tok",JSON.stringify({t:token,exp}));localStorage.setItem("mj_was","1");
+    setOnline();scheduleRefresh(exp);
+    if(!fileId){await loadMemory();speak("Drive connected. Memory loaded.")}}});
+}
+function scheduleRefresh(exp){clearTimeout(rt);rt=setTimeout(refreshToken,Math.max(exp-Date.now(),5000))}
+async function refreshToken(){try{await initTC();tc.requestAccessToken({prompt:""})}catch(e){status(e.message)}}
 async function signIn(){
   if(!cid()){go("settings");status("Add your Google client ID in Settings first.");return}
-  try{await loadGIS();
-    tc=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:SCOPE,callback:async r=>{
-      if(r.error){status("Sign-in failed: "+r.error);return}
-      token=r.access_token;$("#who").textContent="Drive connected";$("#stDrive").textContent="Online";$("#signin").textContent="Reconnect";
-      await loadMemory();speak("Drive connected. Memory loaded.")}});
-    tc.requestAccessToken({prompt:token?"":"consent"});
-  }catch(e){status(e.message)}
+  try{await initTC();tc.requestAccessToken({prompt:token?"":"consent"})}catch(e){status(e.message)}
+}
+async function restore(){
+  let s=null;try{s=JSON.parse(localStorage.getItem("mj_tok"))}catch(e){}
+  if(s&&s.exp>Date.now()){token=s.t;setOnline();scheduleRefresh(s.exp);await loadMemory()}
+  else if(localStorage.getItem("mj_was")&&cid())status("Session expired. Tap Connect Google Drive.")
 }
 async function drive(url,opt={}){
   const r=await fetch(url,{...opt,headers:{Authorization:"Bearer "+token,...(opt.headers||{})}});
-  if(r.status===401){token=null;$("#stDrive").textContent="Offline";throw new Error("Session expired. Reconnect Drive.")}
+  if(r.status===401){setOffline();localStorage.removeItem("mj_tok");throw new Error("Session expired. Reconnect Drive.")}
   if(!r.ok)throw new Error("Drive error "+r.status);return r}
 async function findFile(){
   const q=encodeURIComponent("name='"+FILE+"' and trashed=false");
@@ -215,7 +228,7 @@ function render(){
   $("#vMute").textContent=data.settings.muted?"Unmute voice":"Mute voice";
 }
 $("#mLoad").onclick=loadMemory;$("#mSave").onclick=saveMemory;$("#signin").onclick=signIn;
-$("#sSave").onclick=()=>{localStorage.setItem("mj_cid",$("#sCid").value.trim());data.settings.wake=($("#sWake").value.trim()||"jarvis").toLowerCase();data.settings.rate=+$("#sRate").value;queueSave();status("Settings saved.")};
+$("#sSave").onclick=()=>{localStorage.setItem("mj_cid",$("#sCid").value.trim());tc=null;data.settings.wake=($("#sWake").value.trim()||"jarvis").toLowerCase();data.settings.rate=+$("#sRate").value;queueSave();status("Settings saved.")};
 
 /* ---------- voice ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -267,7 +280,7 @@ function command(raw){
   if(/^(?:save|sync)(?: memory)?$/.test(t)){saveMemory();return speak("Saving memory.")}
   speak("Sorry, I do not know that command yet.")}
 
-render();hud("off","Voice idle");
+render();hud("off","Voice idle");restore();
 </script>
 </body>
 </html>
