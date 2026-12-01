@@ -2,20 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="theme-color" content="#030918">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mars Jarvis</title>
 <style>
-:root{--bg:#05080f;--glass:rgba(20,34,56,.45);--line:rgba(0,229,255,.22);--cy:#00e5ff;--red:#ff4d5e;--amb:#ffb84d;--grn:#3dffa0;--tx:#d8eaff;--mut:#7f95b3}
+:root{--bg:#030918;--glass:rgba(16,36,86,.5);--line:rgba(90,176,255,.28);--cy:#5ab0ff;--red:#ff5c7a;--amb:#ffc857;--grn:#4dffb4;--tx:#e6efff;--mut:#8aa3cc}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
 body{background:radial-gradient(1200px 700px at 80% -10%,#0f2a4a 0,transparent 60%),radial-gradient(900px 600px at -10% 110%,#2a0f1f 0,transparent 55%),var(--bg);color:var(--tx);font:15px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;overflow:hidden}
 button,input,textarea,select{font:inherit;color:inherit}
-.glass{background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 0 24px rgba(0,229,255,.06) inset}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 0 24px rgba(90,176,255,.06) inset}
 nav{width:200px;padding:18px 12px;display:flex;flex-direction:column;gap:6px;margin:12px 0 12px 12px}
 nav h1{font-size:18px;letter-spacing:3px;color:var(--cy);padding:4px 10px 14px}
 nav button{background:none;border:1px solid transparent;border-radius:10px;padding:10px 12px;text-align:left;cursor:pointer;color:var(--mut)}
 nav button:hover{color:var(--tx)}
-nav button.on{color:var(--cy);border-color:var(--line);background:rgba(0,229,255,.08)}
+nav button.on{color:var(--cy);border-color:var(--line);background:rgba(90,176,255,.08)}
 nav .sp{flex:1}
 main{flex:1;overflow:auto;padding:12px 16px}
 section{display:none;max-width:980px;margin:0 auto}
@@ -25,8 +26,8 @@ h2{font-weight:500;font-size:22px;margin:6px 0 14px}
 .card{padding:16px}
 .big{font-size:34px;color:var(--cy)}
 .mut{color:var(--mut);font-size:13px}
-.btn{background:rgba(0,229,255,.1);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer}
-.btn:hover{background:rgba(0,229,255,.2)}
+.btn{background:rgba(90,176,255,.1);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer}
+.btn:hover{background:rgba(90,176,255,.2)}
 .btn.danger{border-color:rgba(255,77,94,.4);color:var(--red)}
 .btn.on{background:var(--cy);color:#001018}
 input,textarea,select{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
@@ -52,24 +53,51 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;max-height:340px;ov
 .hist div{padding:6px 0;border-bottom:1px solid var(--line)}
 .hist small{color:var(--mut)}
 #status{font-size:12px}
+#act{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:9;display:none;padding:12px 16px;max-width:92%;text-align:center}#act a{display:inline-block;margin:0 8px;color:#001018;background:var(--cy);padding:8px 14px;border-radius:10px;font-weight:600;text-decoration:none}
 @media(max-width:720px){body{flex-direction:column-reverse}nav{width:auto;flex-direction:row;margin:0 8px 8px;padding:6px;overflow-x:auto}nav h1,nav .sp,nav #who{display:none}nav button{padding:8px 10px;white-space:nowrap}main{padding:8px}}
+
+body{background:radial-gradient(1100px 650px at 85% -10%,#12307a 0,transparent 60%),radial-gradient(800px 600px at -10% 110%,#0b2a66 0,transparent 55%),linear-gradient(rgba(90,176,255,.04) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(90,176,255,.04) 1px,transparent 1px) 0 0/40px 40px,var(--bg)}
+*{scrollbar-width:thin;scrollbar-color:rgba(90,176,255,.35) transparent}
+.glass{background:linear-gradient(155deg,rgba(38,82,180,.34),rgba(8,24,66,.62));box-shadow:0 8px 32px rgba(0,8,30,.45),0 0 28px rgba(90,176,255,.07) inset}
+nav h1{background:linear-gradient(90deg,#8cc8ff,#fff);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700}
+nav button.on{box-shadow:inset 3px 0 0 var(--cy),0 0 18px rgba(90,176,255,.12)}
+.ic{display:inline-block;width:24px;color:var(--cy)}
+h2::before{content:"";display:inline-block;width:4px;height:18px;margin-right:10px;vertical-align:-2px;background:var(--cy);border-radius:2px;box-shadow:0 0 10px var(--cy)}
+.btn{background:linear-gradient(180deg,rgba(90,176,255,.24),rgba(90,176,255,.08))}
+.btn.danger{background:rgba(255,92,122,.08)}
+.item.glass{transition:border-color .2s}.item:hover{border-color:rgba(90,176,255,.55)}
+input:focus,textarea:focus,select:focus{border-color:var(--cy);box-shadow:0 0 0 3px rgba(90,176,255,.18)}
+select option{background:#0a1a45}
+.hud::after{content:"";position:absolute;inset:6px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 72%,rgba(90,176,255,.4) 100%);animation:sp 3.2s linear infinite;-webkit-mask:radial-gradient(circle,transparent 0 30%,#000 31%);mask:radial-gradient(circle,transparent 0 30%,#000 31%)}
+.hud i:first-child{box-shadow:0 0 18px rgba(90,176,255,.35)}
+.hero{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;padding:20px}
+.clock{font-size:48px;font-weight:200;letter-spacing:2px;line-height:1.1;text-shadow:0 0 24px rgba(90,176,255,.6)}
+.greet{font-size:20px;color:var(--cy);text-align:right}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.chip{background:rgba(90,176,255,.1);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;color:var(--tx)}
+.chip:hover{background:rgba(90,176,255,.22)}
+@media(prefers-reduced-motion:reduce){.hud::after{animation:none}}
+@media(max-width:720px){nav button{display:flex;flex-direction:column;align-items:center;font-size:11px;padding:6px 12px}.ic{width:auto;font-size:18px}.clock{font-size:38px}.greet{font-size:16px}}
 </style>
 </head>
 <body>
 <nav class="glass">
 <h1>MARS JARVIS</h1>
-<button data-s="home" class="on">Home</button>
-<button data-s="memory">Memory</button>
-<button data-s="notes">Notes</button>
-<button data-s="tasks">Tasks</button>
-<button data-s="voice">Voice console</button>
-<button data-s="settings">Settings</button>
+<button data-s="home" class="on"><span class="ic">⌂</span>Home</button>
+<button data-s="memory"><span class="ic">◫</span>Memory</button>
+<button data-s="notes"><span class="ic">✎</span>Notes</button>
+<button data-s="tasks"><span class="ic">☑</span>Tasks</button>
+<button data-s="research"><span class="ic">⌕</span>Research</button>
+<button data-s="voice"><span class="ic">◉</span>Voice console</button>
+<button data-s="settings"><span class="ic">⚙︎</span>Settings</button>
 <div class="sp"></div>
 <div id="who" class="mut">Not connected</div>
 </nav>
 <main>
 <section id="home" class="on">
 <h2>Systems online</h2>
+<div class="card glass hero"><div><div id="clk" class="clock">--:--</div><div id="dte" class="mut"></div></div><div id="greet" class="greet"></div></div>
+<div class="chips"><button class="chip" data-cmd="good morning">Briefing</button><button class="chip" data-cmd="show tasks">My tasks</button><button class="chip" data-cmd="show notes">My notes</button><button class="chip" data-cmd="open research">Research</button></div>
 <div class="grid">
 <div class="card glass" style="text-align:center"><div class="hud off" id="hud1"><i></i><i></i><i></i><b></b></div><div id="hudtxt" class="mut">Voice idle</div></div>
 <div class="card glass"><div class="mut">Drive memory</div><div class="big" id="stDrive">Offline</div><div class="row"><button class="btn" id="signin">Connect Google Drive</button></div><div id="status" class="mut"></div></div>
@@ -96,12 +124,22 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;max-height:340px;ov
 <h2>Tasks</h2>
 <div class="card glass"><div class="row"><input id="tText" placeholder="New task" style="flex:1"><select id="tPri" style="width:auto"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select><button class="btn" id="tAdd">Add task</button></div></div>
 <div id="tList"></div>
+<h2>Reminders</h2>
+<div class="card glass"><div class="row"><input id="rmText" placeholder="Remind me to..." style="flex:1"><input id="rmWhen" type="datetime-local" style="width:auto"><button class="btn" id="rmAdd">Add reminder</button></div><div class="row"><button class="btn" id="rmNotif">Enable notifications</button></div><div class="mut">Reminders only fire while this page is open on screen. Use Keep screen on in the Voice console.</div></div>
+<div id="rmList"></div>
+</section>
+
+<section id="research">
+<h2>Research</h2>
+<div class="card glass"><div class="row"><input id="rText" placeholder="Topic to research" style="flex:1"><button class="btn" id="rGo">Research</button></div></div>
+<div class="row"><input id="rSearch" placeholder="Search saved research"></div>
+<div id="rList"></div>
 </section>
 
 <section id="voice">
 <h2>Voice console</h2>
 <div class="card glass" style="text-align:center"><div class="hud off" id="hud2"><i></i><i></i><i></i><b></b></div><div id="vTxt" class="mut">Voice idle</div>
-<div class="row" style="justify-content:center"><button class="btn" id="vToggle">Start listening</button><button class="btn" id="vPtt">Hold to talk</button><button class="btn" id="vMute">Mute voice</button><button class="btn" id="vWake">Wake word: on</button></div>
+<div class="row" style="justify-content:center"><button class="btn" id="vToggle">Start listening</button><button class="btn" id="vPtt">Hold to talk</button><button class="btn" id="vMute">Mute voice</button><button class="btn" id="vWake">Wake word: on</button><button class="btn" id="vLock">Keep screen on: off</button></div>
 <div class="mut">Say "Jarvis" then your command. Use Chrome or Edge.</div></div>
 <div class="row"><input id="vIn" placeholder="Or type a command" style="flex:1"><button class="btn" id="vSend">Send</button></div>
 <h2>Command history</h2>
@@ -118,11 +156,12 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;max-height:340px;ov
 </div></section>
 </main>
 
+<div id="act" class="glass"><span id="actTxt"></span><a id="actLink" hidden>Open</a><button class="btn" id="actX" aria-label="Dismiss">&#10005;</button></div>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
 const SCOPE="https://www.googleapis.com/auth/drive.file",FILE="jarvis-data.json";
-const blank=()=>({notes:[],tasks:[],research:[],settings:{wake:"jarvis",rate:1,muted:false},conversations:[]});
+const blank=()=>({notes:[],tasks:[],research:[],settings:{wake:"jarvis",rate:1,muted:false},conversations:[],reminders:[]});
 let data=blank(),token=null,fileId=null,tc=null,saveT=null,editId=null;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>{const d=document.createElement("div");d.textContent=s;return d.innerHTML};
@@ -178,7 +217,7 @@ async function loadMemory(){
   try{fileId=await findFile();
     if(fileId){const j=await(await drive("https://www.googleapis.com/drive/v3/files/"+fileId+"?alt=media")).json();data={...blank(),...j};data.settings={...blank().settings,...data.settings}}
     else{fileId=await createFile();status("Created "+FILE+" in your Drive.")}
-    render();status("Memory loaded.")}catch(e){status(e.message)}}
+    render();status("Memory loaded.");checkReminders()}catch(e){status(e.message)}}
 async function saveMemory(){
   if(!token)return status("Not saved: connect Drive first.");
   try{if(!fileId)fileId=await createFile();
@@ -219,7 +258,7 @@ $("#tText").onkeydown=e=>{if(e.key==="Enter")$("#tAdd").click()};
 
 /* ---------- memory view, settings, home ---------- */
 function render(){
-  renderNotes();renderTasks();
+  renderNotes();renderTasks();renderResearch();renderReminders();
   $("#cN").textContent=data.notes.length;$("#cT").textContent=data.tasks.filter(t=>!t.done).length;
   $("#mJson").textContent=JSON.stringify(data,null,2);
   const c=$("#mClear");c.innerHTML="";
@@ -275,22 +314,113 @@ async function ask(q){
   hud("speak","Thinking");
   const notes=data.notes.slice(-10).map(n=>"- "+n.text).join("\n")||"none";
   const tasks=data.tasks.filter(t=>!t.done).map(t=>"- ["+t.priority+"] "+t.text).join("\n")||"none";
-  const sys="You are Mars Jarvis, a calm, witty personal AI assistant whose replies are spoken aloud. Answer in at most three short plain sentences unless asked for more. No markdown, lists or emojis.\nUser notes:\n"+notes+"\nUser open tasks:\n"+tasks;
+  const sys="You are Mars Jarvis, a calm, witty personal AI assistant whose replies are spoken aloud. Answer in at most three short plain sentences unless asked for more. No markdown, lists or emojis.\nUser notes:\n"+notes+"\nUser open tasks:\n"+tasks+"\nUpcoming reminders:\n"+remList()+"\nCurrent date and time: "+new Date().toString();
   const contents=[];
   data.conversations.slice(-8).forEach(c=>{const role=c.who==="you"?"user":"model";const l=contents[contents.length-1];if(l&&l.role===role)l.parts[0].text+="\n"+c.text;else contents.push({role,parts:[{text:c.text}]})});
   while(contents.length&&contents[0].role!=="user")contents.shift();
-  if(!contents.length||contents[contents.length-1].role!=="user")contents.push({role:"user",parts:[{text:q}]});
+  if(!contents.length||contents[contents.length-1].role!=="user")contents.push({role:"user",parts:[{text:q}]});else contents[contents.length-1].parts[0].text=q;
   try{
     const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents})});
     const j=await r.json();
     if(!r.ok){const m=(j.error&&j.error.message)||("HTTP "+r.status);status("AI error: "+m);
       return speak(r.status===429?"I am rate limited. Try again in a minute.":r.status===404?"That model name is not available. Check Settings.":/API key/i.test(m)?"Gemini rejected my key. Check Settings.":"I could not reach my brain. Check the status on Home.")}
     const txt=((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||"").join(" ").replace(/[*#`_>]/g,"").trim();
-    speak(txt||"I have no answer for that.")
+    lastAns={q:q,text:txt};speak(txt||"I have no answer for that.")
   }catch(e){status("AI error: "+e.message);speak("I could not connect. Check your internet.")}
 }
 $("#vSend").onclick=()=>{const t=$("#vIn").value.trim();if(!t)return;$("#vIn").value="";log("you",t);command(t.replace(new RegExp("^"+data.settings.wake+"[\\s,.:!]*","i"),""))};
 $("#vIn").onkeydown=e=>{if(e.key==="Enter")$("#vSend").click()};
+
+/* ---------- phase 3: research ---------- */
+let lastAns=null;
+function renderResearch(){
+  const q=$("#rSearch").value.toLowerCase(),box=$("#rList");box.innerHTML="";
+  const list=data.research.map((x,i)=>({x,i})).filter(({x})=>(x.topic+" "+x.summary).toLowerCase().includes(q));
+  if(!list.length){box.innerHTML='<div class="mut">No research yet. Type a topic above or say "Jarvis, research ...".</div>';return}
+  list.forEach(({x,i})=>{const d=document.createElement("div");d.className="item glass";
+    const t=document.createElement("div");t.className="t";
+    const h=document.createElement("b");h.textContent="#"+(i+1)+" "+x.topic;t.appendChild(h);
+    t.appendChild(document.createElement("br"));t.appendChild(document.createTextNode(x.summary));
+    const m=document.createElement("div");m.className="mut";m.textContent=new Date(x.created).toLocaleString()+" · "+(x.grounded?"checked with web search":"AI only, not web-checked");t.appendChild(m);
+    (x.sources||[]).filter(s=>/^https:\/\//.test(s.uri)).forEach(s=>{const a=document.createElement("a");a.href=s.uri;a.target="_blank";a.rel="noopener noreferrer";a.textContent=s.title||s.uri;a.style.cssText="display:block;color:var(--cy);font-size:13px;word-break:break-all";t.appendChild(a)});
+    const b1=document.createElement("button");b1.className="btn";b1.textContent="Save as note";b1.onclick=()=>addMemory("notes",{text:x.topic+": "+x.summary});
+    const b2=document.createElement("button");b2.className="btn danger";b2.textContent="Delete";b2.onclick=()=>deleteMemory("research",x.id);
+    d.append(t,b1,b2);box.appendChild(d)})}
+async function research(topic){
+  const key=localStorage.getItem("mj_key");
+  if(!key){go("settings");return speak("I need a Gemini API key. Add it in Settings.")}
+  const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
+  hud("speak","Researching");speak("Researching "+topic+".");
+  const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
+  const body={systemInstruction:{parts:[{text:"You are a careful research assistant. Write a brief of 5 to 7 plain sentences with the key facts. Say clearly when something is uncertain or may be out of date. No markdown, lists or emojis."}]},contents:[{role:"user",parts:[{text:"Research topic: "+topic}]}]};
+  const call=async web=>{const b={...body};if(web)b.tools=[{google_search:{}}];const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(b)});return{r,j:await r.json()}};
+  try{
+    let {r,j}=await call(true),grounded=r.ok;
+    if(!r.ok&&r.status!==429){({r,j}=await call(false));grounded=false}
+    if(!r.ok){const m=(j.error&&j.error.message)||("HTTP "+r.status);status("AI error: "+m);
+      return speak(r.status===429?"I am rate limited. Try again in a minute.":r.status===404?"That model name is not available. Check Settings.":"The research failed. Check the status on Home.")}
+    const c=j.candidates&&j.candidates[0];
+    const text=((c&&c.content&&c.content.parts)||[]).map(p=>p.text||"").join(" ").replace(/[*#`_>]/g,"").trim();
+    if(!text)return speak("I found nothing on that topic.");
+    const gm=(c&&c.groundingMetadata)||{};
+    const sources=(gm.groundingChunks||[]).map(x=>x.web).filter(Boolean).slice(0,4).map(w=>({title:w.title||w.uri,uri:w.uri}));
+    if(!sources.length)grounded=false;
+    addMemory("research",{topic,summary:text,sources,grounded});lastAns={q:topic,text};go("research");
+    speak(text.split(/(?<=[.!?])\s+/).slice(0,3).join(" ")+" The full brief is saved in Research."+(grounded?"":" Note that this was not checked against live web results."))
+  }catch(e){status("AI error: "+e.message);speak("I could not connect. Check your internet.")}
+}
+$("#rGo").onclick=()=>{const t=$("#rText").value.trim();if(!t)return;$("#rText").value="";log("you","research "+t);research(t)};
+$("#rText").onkeydown=e=>{if(e.key==="Enter")$("#rGo").click()};
+$("#rSearch").oninput=renderResearch;
+
+/* ---------- phase 4: reminders, briefing, phone actions ---------- */
+let actT,wl=null,wantWL=false;
+function showAct(label,url){$("#actTxt").textContent=label;const a=$("#actLink");if(url){a.href=url;a.target=/^https?:/.test(url)?"_blank":"_self";a.rel="noopener noreferrer";a.hidden=false}else a.hidden=true;$("#act").style.display="block";clearTimeout(actT);actT=setTimeout(()=>$("#act").style.display="none",url?25000:12000)}
+$("#actX").onclick=()=>$("#act").style.display="none";
+function remList(){return data.reminders.filter(r=>!r.done).sort((a,b)=>a.due-b.due).map(r=>"- "+r.text+" at "+new Date(r.due).toLocaleString()).join("\n")||"none"}
+function renderReminders(){
+  const box=$("#rmList");box.innerHTML="";
+  const list=[...data.reminders].sort((a,b)=>a.done-b.done||a.due-b.due);
+  if(!list.length){box.innerHTML='<div class="mut">No reminders. Say "Jarvis, remind me at 5 pm to call mum".</div>';return}
+  list.forEach(r=>{const d=document.createElement("div");d.className="item glass"+(r.done?" done":"");
+    const t=document.createElement("div");t.className="t";t.textContent=r.text;
+    const m=document.createElement("div");m.className="mut";m.textContent=new Date(r.due).toLocaleString([],{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+(r.done?" · done":r.fired?" · fired":"");t.appendChild(m);
+    const b1=document.createElement("button");b1.className="btn";b1.textContent=r.done?"Undo":"Done";b1.onclick=()=>editMemory("reminders",r.id,{done:!r.done});
+    const b2=document.createElement("button");b2.className="btn danger";b2.textContent="Delete";b2.onclick=()=>deleteMemory("reminders",r.id);
+    d.append(t,b1,b2);box.appendChild(d)})}
+function fireReminder(r,now){
+  const late=now-r.due>120000;beep();if(navigator.vibrate)navigator.vibrate([300,150,300]);
+  try{if("Notification"in window&&Notification.permission==="granted")new Notification("Mars Jarvis",{body:r.text})}catch(e){}
+  showAct("Reminder: "+r.text);speak((late?"Missed reminder: ":"Reminder: ")+r.text)}
+function checkReminders(){const now=Date.now();data.reminders.filter(r=>!r.done&&!r.fired&&r.due<=now).forEach(r=>{editMemory("reminders",r.id,{fired:true});fireReminder(r,now)})}
+$("#rmAdd").onclick=()=>{const t=$("#rmText").value.trim(),w=$("#rmWhen").value;if(!t||!w)return showAct("Enter a reminder and a time.");addMemory("reminders",{text:t,due:new Date(w).getTime(),done:false,fired:false});$("#rmText").value=""};
+$("#rmNotif").onclick=async()=>{if(!("Notification"in window))return showAct("Notifications are not supported here.");showAct("Notifications: "+await Notification.requestPermission())};
+function parseWhen(s){
+  s=s.replace(/(\d)\s*([ap])\.?\s?m\.?/g,"$1$2m");
+  let m,ts=null,rest=s;
+  if(m=s.match(/\bin (?:(\d+)|(an?|one|half an)) (minute|hour|day)s?\b/)){const n=m[1]?+m[1]:(m[2]==="half an"?0.5:1);ts=Date.now()+n*{minute:6e4,hour:36e5,day:864e5}[m[3]];rest=s.replace(m[0],"")}
+  else if(m=s.match(/\b(tomorrow )?at (\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/)){
+    let h=+m[2];const mi=+(m[3]||0),ap=m[4],now=new Date();
+    if(ap==="pm"&&h<12)h+=12;if(ap==="am"&&h===12)h=0;
+    let d=new Date();d.setHours(h,mi,0,0);
+    if(m[1])d.setDate(d.getDate()+1);
+    else{if(!ap&&h<12&&d<=now){const d2=new Date(d);d2.setHours(h+12);if(d2>now)d=d2}if(d<=now)d.setDate(d.getDate()+1)}
+    ts=d.getTime();rest=s.replace(m[0],"")}
+  if(!ts)return null;
+  return{ts,text:rest.replace(/^\s*(?:to\s+)?/,"").replace(/\s+(?:to|and)\s*$/,"").replace(/\s{2,}/g," ").trim()}}
+async function briefing(){
+  const o=data.tasks.filter(x=>!x.done).sort((a,b)=>order[a.priority]-order[b.priority]);
+  const rm=data.reminders.filter(r=>!r.done&&!r.fired&&new Date(r.due).toDateString()===new Date().toDateString());
+  const sum="Open tasks: "+(o.length?o.map(x=>x.text+" ("+x.priority+")").join(", "):"none")+". Reminders today: "+(rm.length?rm.map(r=>r.text+" at "+new Date(r.due).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})).join(", "):"none")+".";
+  if(localStorage.getItem("mj_key"))return ask("Give me a short, upbeat daily briefing of at most four sentences and tell me which task to start with. "+sum);
+  speak("Good day. "+sum)}
+const APPS={whatsapp:"whatsapp://send",youtube:"https://www.youtube.com",instagram:"https://www.instagram.com",facebook:"https://www.facebook.com",tiktok:"https://www.tiktok.com",telegram:"https://t.me",gmail:"https://mail.google.com",maps:"https://maps.google.com",spotify:"https://open.spotify.com",chrome:"https://www.google.com"};
+const digits=s=>s.replace(/[^\d+]/g,"");
+const intl=n=>{n=digits(n).replace(/^\+/,"");return n.startsWith("0")&&n.length===11?"234"+n.slice(1):n};
+function lockTxt(){$("#vLock").textContent="Keep screen on: "+(wl?"on":"off")}
+async function setWL(on){wantWL=on;try{if(on&&!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request("screen");wl.onrelease=()=>{wl=null;lockTxt()}}else if(!on&&wl){await wl.release();wl=null}}catch(e){showAct("Screen lock is not supported here.")}lockTxt()}
+$("#vLock").onclick=()=>setWL(!wl);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&wantWL&&!wl)setWL(true)});
 
 /* ---------- command parser ---------- */
 const pnum=s=>{const w={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};return /^\d+$/.test(s)?+s:w[s]};
@@ -306,11 +436,26 @@ function command(raw){
   if(m=t.match(/^(?:complete|finish|finished|done with|check off)(?: task)?\s+(.+)/)){const o=findTask(m[1]);return o?(editMemory("tasks",o.id,{done:true}),speak("Task completed.")):speak("I could not find that task.")}
   if(m=t.match(/^delete task\s+(.+)/)){const o=findTask(m[1]);return o?(deleteMemory("tasks",o.id),speak("Task deleted.")):speak("I could not find that task.")}
   if(m=t.match(/^(?:set )?priority (high|medium|low)(?: on| for)? task\s+(.+)/)){const o=findTask(m[2]);return o?(editMemory("tasks",o.id,{priority:m[1]}),speak("Priority set to "+m[1]+".")):speak("I could not find that task.")}
-  if(m=t.match(/^(?:go to|open|show)(?: the)? (home|memory|notes|tasks|voice|settings)/)){go(m[1]);return speak("Opening "+m[1]+".")}
+  if(m=t.match(/^remind me\s+(.+)/)){const w=parseWhen(m[1]);if(!w)return speak("When should I remind you? Say, remind me at 5 pm to call mum.");if(!w.text)return speak("What should I remind you about?");addMemory("reminders",{text:w.text,due:w.ts,done:false,fired:false});return speak("Okay. I will remind you to "+w.text+" at "+new Date(w.ts).toLocaleString([],{weekday:"long",hour:"numeric",minute:"2-digit"})+".")}
+  if(/^(?:good morning|morning briefing|daily briefing|brief me|give me my briefing)$/.test(t))return briefing();
+  if(m=t.match(/^(?:open|launch|start) (whatsapp|youtube|instagram|facebook|tiktok|telegram|gmail|maps|spotify|chrome)$/)){showAct("Open "+m[1],APPS[m[1]]);return speak("Tap the button to open "+m[1]+".")}
+  if(m=t.match(/^call ([\d\s+]{7,})$/)){const n=digits(m[1]);showAct("Call "+n,"tel:"+n);return speak("Tap the button to call "+n.split("").join(" ")+".")}
+  if(m=t.match(/^(?:send )?whatsapp(?: message)?(?: to)? ([\d\s+]{7,})\s*(?:saying|say|that says)?\s*(.*)$/)){showAct("WhatsApp "+digits(m[1]),"https://wa.me/"+intl(m[1])+(m[2]?"?text="+encodeURIComponent(m[2]):""));return speak("Tap the button to open the WhatsApp chat.")}
+  if(m=t.match(/^(?:text|sms|message) ([\d\s+]{7,})\s*(?:saying|say|that says)?\s*(.*)$/)){showAct("Text "+digits(m[1]),"sms:"+digits(m[1])+(m[2]?"?body="+encodeURIComponent(m[2]):""));return speak("Tap the button to open your messages.")}
+  if(m=t.match(/^(?:navigate|directions|take me|drive)(?: to)?\s+(.+)/)){showAct("Directions to "+m[1],"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(m[1]));return speak("Tap the button for directions to "+m[1]+".")}
+  if(m=t.match(/^(?:google|search google for|search the web for)\s+(.+)/)){showAct("Search: "+m[1],"https://www.google.com/search?q="+encodeURIComponent(m[1]));return speak("Tap the button to see the results.")}
+  if(m=t.match(/^play (.+?)(?: on youtube)?$/)){showAct("YouTube: "+m[1],"https://www.youtube.com/results?search_query="+encodeURIComponent(m[1]));return speak("Tap the button to open YouTube.")}
+  if(m=t.match(/^(?:research|look up|find out about)(?: about| on)?\s+(.+)/))return research(m[1]);
+  if(m=t.match(/^save (?:that|this|it)(?: as (?:a )?(note|research))?$/)){if(!lastAns)return speak("I have nothing to save yet.");if(m[1]==="note"){addMemory("notes",{text:lastAns.text});return speak("Saved as a note.")}addMemory("research",{topic:lastAns.q,summary:lastAns.text,sources:[],grounded:false});return speak("Saved to research.")}
+  if(m=t.match(/^delete research (\w+)/)){const n=pnum(m[1]),o=data.research[n-1];return o?(deleteMemory("research",o.id),speak("Research deleted.")):speak("I could not find that entry.")}
+  if(m=t.match(/^(?:go to|open|show)(?: the)? (home|memory|notes|tasks|research|voice|settings)/)){go(m[1]);return speak("Opening "+m[1]+".")}
   if(/^(?:save|sync)(?: memory)?$/.test(t)){saveMemory();return speak("Saving memory.")}
   return ask(raw)}
 
-render();hud("off","Voice idle");restore();
+render();hud("off","Voice idle");function tick(){const d=new Date(),h=d.getHours();$("#clk").textContent=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});$("#dte").textContent=d.toLocaleDateString([],{weekday:"long",day:"numeric",month:"long"});$("#greet").textContent=h<12?"Good morning":h<17?"Good afternoon":"Good evening"}
+tick();setInterval(tick,30000);
+document.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>{const c=b.dataset.cmd;log("you",c);command(c)});
+setInterval(checkReminders,15000);lockTxt();restore();
 </script>
 </body>
 </html>
