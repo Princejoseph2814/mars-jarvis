@@ -101,7 +101,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;max-height:340px;ov
 <section id="voice">
 <h2>Voice console</h2>
 <div class="card glass" style="text-align:center"><div class="hud off" id="hud2"><i></i><i></i><i></i><b></b></div><div id="vTxt" class="mut">Voice idle</div>
-<div class="row" style="justify-content:center"><button class="btn" id="vToggle">Start listening</button><button class="btn" id="vPtt">Hold to talk</button><button class="btn" id="vMute">Mute voice</button></div>
+<div class="row" style="justify-content:center"><button class="btn" id="vToggle">Start listening</button><button class="btn" id="vPtt">Hold to talk</button><button class="btn" id="vMute">Mute voice</button><button class="btn" id="vWake">Wake word: on</button></div>
 <div class="mut">Say "Jarvis" then your command. Use Chrome or Edge.</div></div>
 <div class="row"><input id="vIn" placeholder="Or type a command" style="flex:1"><button class="btn" id="vSend">Send</button></div>
 <h2>Command history</h2>
@@ -226,38 +226,42 @@ function render(){
   ["notes","tasks","research","conversations"].forEach(k=>{const b=document.createElement("button");b.className="btn danger";b.textContent="Clear "+k+" ("+data[k].length+")";b.onclick=()=>{if(confirm("Delete all "+k+"?")){data[k]=[];render();queueSave()}};c.appendChild(b)});
   renderHist();
   $("#sWake").value=data.settings.wake;$("#sRate").value=data.settings.rate;$("#sCid").value=cid();if(document.activeElement!==$("#sKey"))$("#sKey").value=localStorage.getItem("mj_key")||"";if(document.activeElement!==$("#sModel"))$("#sModel").value=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
-  $("#vMute").textContent=data.settings.muted?"Unmute voice":"Mute voice";
+  $("#vMute").textContent=data.settings.muted?"Unmute voice":"Mute voice";$("#vWake").textContent="Wake word: "+(data.settings.noWake?"off":"on");
 }
 $("#mLoad").onclick=loadMemory;$("#mSave").onclick=saveMemory;$("#signin").onclick=signIn;
 $("#sSave").onclick=()=>{localStorage.setItem("mj_cid",$("#sCid").value.trim());tc=null;localStorage.setItem("mj_key",$("#sKey").value.trim());localStorage.setItem("mj_model",$("#sModel").value.trim()||"gemini-3.5-flash-lite");data.settings.wake=($("#sWake").value.trim()||"jarvis").toLowerCase();data.settings.rate=+$("#sRate").value;queueSave();status("Settings saved.")};
 
 /* ---------- voice ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null,listening=false,ptt=false,speaking=false;
+let awakeUntil=0,rec=null,listening=false,ptt=false,speaking=false;
 function hud(state,txt){["#hud1","#hud2"].forEach(i=>$(i).className="hud "+state);$("#hudtxt").textContent=$("#vTxt").textContent=txt}
 function speak(t){
-  log("jarvis",t);
+  log("jarvis",t);awakeUntil=Date.now()+30000;
   if(data.settings.muted||!window.speechSynthesis)return;
   speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=data.settings.rate;
   u.onstart=()=>{speaking=true;hud("speak","Speaking")};
-  u.onend=()=>{speaking=false;hud(listening?"listen":"off",listening?"Listening for \""+data.settings.wake+"\"":"Voice idle")};
+  u.onend=()=>{speaking=false;awakeUntil=Date.now()+30000;hud(listening?"listen":"off",listening?"Listening for \""+data.settings.wake+"\"":"Voice idle")};
   speechSynthesis.speak(u)}
 function log(who,text){data.conversations.push({id:uid(),who,text,created:Date.now()});if(data.conversations.length>200)data.conversations.shift();renderHist();queueSave()}
 function renderHist(){const h=$("#vHist");h.innerHTML=data.conversations.length?"":'<div class="mut">No commands yet.</div>';
   data.conversations.slice(-30).reverse().forEach(c=>{const d=document.createElement("div");d.innerHTML="<small>"+new Date(c.created).toLocaleTimeString()+" · "+c.who+"</small><br>"+esc(c.text);h.appendChild(d)})}
+function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start();setTimeout(()=>{o.stop();a.close()},120)}catch(e){}}
 function makeRec(){
   if(!SR){speak("Speech recognition is not supported in this browser. Use Chrome or Edge.");return null}
   const r=new SR();r.continuous=true;r.interimResults=false;r.lang="en-US";
   r.onresult=e=>{const t=e.results[e.results.length-1][0].transcript.trim();if(speaking)return;
     if(ptt){log("you",t);command(t);return}
-    const w=data.settings.wake,i=t.toLowerCase().lastIndexOf(w);
-    if(i>=0){const c=t.slice(i+w.length).replace(/^[\s,.:!]+/,"");log("you",t);c?command(c):speak("Yes?")}};
+    const w=data.settings.wake.toLowerCase(),re=new RegExp(w==="jarvis"?"jarvis|jarvas|jervis|harvis|travis":w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"g");
+    const m=[...t.toLowerCase().matchAll(re)].pop();
+    if(m){const c=t.slice(m.index+m[0].length).replace(/^[\s,.:!]+/,"");log("you",t);if(c){awakeUntil=0;command(c)}else{awakeUntil=Date.now()+8000;beep();hud("listen","Yes? Say your command")}}
+    else if(data.settings.noWake||Date.now()<awakeUntil){awakeUntil=0;log("you",t);command(t)}};
   r.onend=()=>{if(listening||ptt)try{r.start()}catch(e){}};
   r.onerror=e=>{if(e.error==="not-allowed"){listening=false;ptt=false;speak("Microphone access was blocked.")}};
   return r}
 function startListen(){rec=rec||makeRec();if(!rec)return;listening=true;try{rec.start()}catch(e){}$("#vToggle").textContent="Stop listening";hud("listen","Listening for \""+data.settings.wake+"\"")}
 function stopListen(){listening=false;if(rec)rec.stop();$("#vToggle").textContent="Start listening";hud("off","Voice idle")}
 $("#vToggle").onclick=()=>listening?stopListen():startListen();
+$("#vWake").onclick=()=>{data.settings.noWake=!data.settings.noWake;render();queueSave()};
 $("#vMute").onclick=()=>{data.settings.muted=!data.settings.muted;if(data.settings.muted)speechSynthesis.cancel();render();queueSave()};
 const pttOn=()=>{rec=rec||makeRec();if(!rec)return;ptt=true;try{rec.start()}catch(e){}hud("listen","Push to talk: speak now")};
 const pttOff=()=>{ptt=false;if(!listening&&rec)setTimeout(()=>rec.stop(),900);hud(listening?"listen":"off",listening?"Listening":"Voice idle")};
