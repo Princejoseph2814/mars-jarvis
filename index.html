@@ -5,6 +5,11 @@
 <meta name="theme-color" content="#030918">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#020817">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Mars Jarvis</title>
 <style>
 :root{--bg:#030918;--glass:rgba(16,36,86,.5);--line:rgba(90,176,255,.28);--cy:#5ab0ff;--red:#ff5c7a;--amb:#ffc857;--grn:#4dffb4;--tx:#e6efff;--mut:#8aa3cc}
@@ -162,7 +167,7 @@ nav{display:flex;flex-direction:row;justify-content:space-around;overflow:visibl
 <div class="dash">
 <div class="w w-core"><div class="hud off" id="hud1" role="button" tabindex="0" aria-label="Tap to start or stop listening"><i></i><i></i><i></i><b></b></div><div id="hudtxt" class="mut">Voice idle</div><div class="ticker" id="ticker">Tap the reactor to start listening</div><div class="chips" style="justify-content:center;margin:0"><button class="chip" data-cmd="good morning">Briefing</button><button class="chip" data-cmd="show tasks">Tasks</button><button class="chip" data-cmd="show notes">Notes</button><button class="chip" data-cmd="weather">Weather</button></div></div>
 <div class="w w-clock"><div id="clk" class="clock">--:--</div><div id="dte" class="mut"></div><div id="greet" class="greet"></div></div>
-<div class="w w-sys"><h3>Systems</h3><div class="gauges"><div class="gauge"><svg viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15.9"/><circle class="fg" id="batArc" cx="18" cy="18" r="15.9" pathLength="100" style="stroke-dasharray:0 100"/></svg><span id="batTxt">--</span><small>Battery</small></div><div class="gauge"><svg viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15.9"/><circle class="fg" id="netArc" cx="18" cy="18" r="15.9" pathLength="100" style="stroke-dasharray:0 100"/></svg><span id="netTxt">--</span><small>Network</small></div></div><div class="mut">Drive: <b id="stDrive">Offline</b></div><button class="btn" id="signin">Connect Google Drive</button><div id="status" class="mut"></div></div>
+<div class="w w-sys"><h3>Systems</h3><div class="gauges"><div class="gauge"><svg viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15.9"/><circle class="fg" id="batArc" cx="18" cy="18" r="15.9" pathLength="100" style="stroke-dasharray:0 100"/></svg><span id="batTxt">--</span><small>Battery</small></div><div class="gauge"><svg viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15.9"/><circle class="fg" id="netArc" cx="18" cy="18" r="15.9" pathLength="100" style="stroke-dasharray:0 100"/></svg><span id="netTxt">--</span><small>Network</small></div></div><div class="mut">Drive: <b id="stDrive">Offline</b></div><button class="btn" id="signin">Connect Google Drive</button><button class="btn" id="installBtn" hidden>Install app</button><div id="status" class="mut"></div></div>
 <div class="w w-wx"><h3>Weather</h3><div id="wx" class="big2">--</div><div id="wxT" class="mut"></div><button class="btn" id="wxBtn">Enable</button></div>
 <div class="w w-tasks"><h3 data-go="tasks">Tasks <em id="cT">0</em></h3><div id="wTasks"></div></div>
 <div class="w w-notes"><h3 data-go="notes">Notes <em id="cN">0</em></h3><div id="wNotes"></div><div class="row"><input id="qNote" placeholder="Quick note"><button class="btn" id="qNoteB" aria-label="Add note">+</button></div></div>
@@ -215,7 +220,7 @@ nav{display:flex;flex-direction:row;justify-content:space-around;overflow:visibl
 <h2>Settings</h2>
 <div class="card glass">
 <label class="mut">Google OAuth client ID</label><input id="sCid" placeholder="xxxx.apps.googleusercontent.com">
-<label class="mut">Gemini API key</label><input id="sKey" type="password" placeholder="Key from aistudio.google.com"><label class="mut">Gemini model</label><input id="sModel" placeholder="gemini-3.5-flash-lite"><label class="mut">Wake word</label><input id="sWake">
+<label class="mut">Gemini API key</label><input id="sKey" type="password" placeholder="Key from aistudio.google.com"><label class="mut">Gemini model</label><input id="sModel" placeholder="gemini-3.5-flash-lite"><label class="mut">Jarvis voice</label><select id="sVoice"><option value="">Default</option></select><label class="mut">Pitch</label><input id="sPitch" type="range" min="0.5" max="1.5" step="0.1" value="1"><div class="row"><button class="btn" id="sTest">Test voice</button></div><label class="mut">Wake word</label><input id="sWake">
 <label class="mut">Speech rate</label><input id="sRate" type="range" min="0.7" max="1.4" step="0.1">
 <div class="row"><button class="btn" id="sSave">Save settings</button></div>
 </div></section>
@@ -342,7 +347,7 @@ function hud(state,txt){["#hud1","#hud2"].forEach(i=>$(i).className="hud "+state
 function speak(t){
   log("jarvis",t);awakeUntil=Date.now()+30000;
   if(data.settings.muted||!window.speechSynthesis)return;
-  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=data.settings.rate;
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=data.settings.rate;applyVoice(u);
   u.onstart=()=>{speaking=true;hud("speak","Speaking")};
   u.onend=()=>{speaking=false;awakeUntil=Date.now()+30000;hud(listening?"listen":"off",listening?"Listening for \""+data.settings.wake+"\"":"Voice idle")};
   speechSynthesis.speak(u)}
@@ -516,6 +521,20 @@ async function loadWx(lat,lon){try{const r=await fetch("https://api.open-meteo.c
 $("#wxBtn").onclick=()=>{if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>{localStorage.setItem("mj_loc",p.coords.latitude+","+p.coords.longitude);loadWx(p.coords.latitude,p.coords.longitude)},()=>{$("#wxT").textContent="Location blocked"})};
 {const l=(localStorage.getItem("mj_loc")||"").split(",");if(l.length===2)loadWx(l[0],l[1])}
 
+/* ---------- voice picker ---------- */
+function applyVoice(u){const n=localStorage.getItem("mj_voice"),v=n&&speechSynthesis.getVoices().find(x=>x.name===n);if(v){u.voice=v;u.lang=v.lang}u.pitch=+(localStorage.getItem("mj_pitch")||1)}
+function loadVoices(){
+  const sel=$("#sVoice"),cur=localStorage.getItem("mj_voice")||"";
+  const vs=speechSynthesis.getVoices().sort((a,b)=>(/^en/i.test(b.lang)-/^en/i.test(a.lang))||a.lang.localeCompare(b.lang)||a.name.localeCompare(b.name));
+  if(!vs.length)return;
+  sel.innerHTML='<option value="">Default</option>';
+  vs.forEach(v=>{const o=document.createElement("option");o.value=v.name;o.textContent=v.name+" ("+v.lang+")";if(v.name===cur)o.selected=true;sel.appendChild(o)})}
+function testVoice(){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance("Hello, I am Mars Jarvis. How do I sound?");u.rate=+$("#sRate").value;applyVoice(u);speechSynthesis.speak(u)}
+if(window.speechSynthesis){speechSynthesis.onvoiceschanged=loadVoices;loadVoices();$("#sPitch").value=localStorage.getItem("mj_pitch")||1;
+  $("#sVoice").onchange=e=>{localStorage.setItem("mj_voice",e.target.value);testVoice()};
+  $("#sPitch").onchange=e=>{localStorage.setItem("mj_pitch",e.target.value);testVoice()};
+  $("#sTest").onclick=testVoice}
+
 /* ---------- command parser ---------- */
 const pnum=s=>{const w={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};return /^\d+$/.test(s)?+s:w[s]};
 function findTask(s){const n=pnum(s);const list=[...data.tasks].sort((a,b)=>a.done-b.done||order[a.priority]-order[b.priority]);return n?list[n-1]:list.find(t=>t.text.toLowerCase().includes(s))}
@@ -550,6 +569,10 @@ function command(raw){
 render();hud("off","Voice idle");function tick(){const d=new Date(),h=d.getHours();$("#clk").textContent=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});$("#dte").textContent=d.toLocaleDateString([],{weekday:"long",day:"numeric",month:"long"});$("#greet").textContent=h<12?"Good morning":h<17?"Good afternoon":"Good evening"}
 tick();setInterval(tick,30000);
 document.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>{const c=b.dataset.cmd;log("you",c);command(c)});
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+let instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;$("#installBtn").hidden=false});
+$("#installBtn").onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice;instEv=null;$("#installBtn").hidden=true};
+addEventListener("appinstalled",()=>{$("#installBtn").hidden=true});
 setInterval(checkReminders,15000);setInterval(renderWidgets,30000);lockTxt();restore();
 </script>
 </body>
