@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="theme-color" content="#030918">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#020817">
 <title>Mars Jarvis</title>
 <style>
 :root{--bg:#030918;--glass:rgba(16,36,86,.5);--line:rgba(90,176,255,.28);--cy:#5ab0ff;--red:#ff5c7a;--amb:#ffc857;--grn:#4dffb4;--tx:#e6efff;--mut:#8aa3cc}
@@ -78,32 +79,96 @@ select option{background:#0a1a45}
 .chip:hover{background:rgba(90,176,255,.22)}
 @media(prefers-reduced-motion:reduce){.hud::after{animation:none}}
 @media(max-width:720px){nav button{display:flex;flex-direction:column;align-items:center;font-size:11px;padding:6px 12px}.ic{width:auto;font-size:18px}.clock{font-size:38px}.greet{font-size:16px}}
+
+/* ---- navy HUD theme ---- */
+:root{--bg:#020817;--glass:rgba(14,34,78,.5);--line:rgba(88,166,255,.3);--cy:#5ab4ff;--grn:#34f0b0;--tx:#e3efff;--mut:#8aa4c8;--glow:0 0 22px rgba(70,150,255,.32)}
+*{scrollbar-width:thin;scrollbar-color:rgba(90,180,255,.4) transparent}
+body{background:radial-gradient(900px 600px at 85% -10%,rgba(40,110,255,.28),transparent 60%),radial-gradient(800px 600px at -10% 105%,rgba(20,60,160,.35),transparent 55%),linear-gradient(rgba(88,166,255,.05) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,rgba(88,166,255,.05) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(180deg,#030c24,#020817);background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(0deg,rgba(120,180,255,.035) 0 1px,transparent 1px 3px)}
+body>*{position:relative;z-index:1}
+.glass{background:linear-gradient(150deg,rgba(32,70,150,.42),rgba(8,22,56,.62));border:1px solid var(--line);box-shadow:0 10px 36px rgba(0,0,0,.45),0 0 0 1px rgba(120,190,255,.06) inset,var(--glow)}
+nav{width:216px;padding:20px 12px}
+nav h1{font-size:17px;letter-spacing:5px;background:linear-gradient(90deg,#b5dcff,#4d8dff);-webkit-background-clip:text;background-clip:text;color:transparent;padding:4px 10px 16px;border-bottom:1px solid var(--line);margin-bottom:8px}
+nav h1::after{content:"PERSONAL AI OS";display:block;font-size:9px;letter-spacing:3px;margin-top:5px}
+nav button{display:flex;gap:10px;align-items:center;padding:11px 12px;transition:.2s}
+nav button:hover{background:rgba(90,180,255,.1)}
+nav button.on{color:#fff;background:linear-gradient(90deg,rgba(90,180,255,.24),rgba(90,180,255,.03));box-shadow:inset 3px 0 0 var(--cy),var(--glow)}
+h2{font-size:13px;font-weight:600;letter-spacing:4px;text-transform:uppercase;color:var(--cy);display:flex;align-items:center;gap:10px;margin:8px 0 14px}
+h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.card{position:relative}
+.card::before,.card::after{content:"";position:absolute;width:14px;height:14px;pointer-events:none;border:2px solid var(--cy);opacity:.85}
+.card::before{top:-1px;left:-1px;border-right:0;border-bottom:0;border-top-left-radius:14px}
+.card::after{bottom:-1px;right:-1px;border-left:0;border-top:0;border-bottom-right-radius:14px}
+.btn{background:linear-gradient(180deg,rgba(90,180,255,.24),rgba(40,100,220,.2));border:1px solid var(--line);transition:.2s}
+.btn:hover{box-shadow:var(--glow);border-color:var(--cy);transform:translateY(-1px)}
+.btn.on{background:var(--cy);color:#02101f}
+input,textarea,select{background:rgba(2,10,30,.6)}
+input:focus,textarea:focus,select:focus{border-color:var(--cy);box-shadow:var(--glow)}
+.item{border-left:3px solid var(--cy)}
+pre{background:rgba(2,10,30,.65)}
+.big{font-size:40px;font-weight:300;text-shadow:0 0 18px rgba(90,180,255,.6)}
+.hud{width:190px;height:190px}
+.hud i:nth-child(1){border:2px dashed rgba(90,180,255,.55)}
+.hud i:nth-child(2){inset:22px}
+.hud i:nth-child(3){inset:50px;border-color:var(--cy)}
+.hud b{inset:74px}
+@media(max-width:720px){.hud{width:160px;height:160px}.hud i:nth-child(2){inset:18px}.hud i:nth-child(3){inset:42px}.hud b{inset:62px}nav h1::after{display:none}}
+@media(max-width:720px){nav{width:auto}}
+
+/* ---- widget dashboard ---- */
+.dash{display:grid;gap:12px;grid-template-columns:repeat(4,1fr);grid-template-areas:"core core clock clock" "core core sys wx" "tasks tasks notes notes" "launch launch launch rem"}
+.w{padding:14px;position:relative;overflow:hidden;border-radius:14px;animation:rise .55s both;transition:transform .2s,border-color .2s;background:linear-gradient(150deg,rgba(32,70,150,.42),rgba(8,22,56,.62));border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.4),var(--glow)}
+.w:hover{transform:translateY(-2px);border-color:var(--cy)}
+.w-core{grid-area:core;text-align:center}.w-clock{grid-area:clock}.w-sys{grid-area:sys}.w-wx{grid-area:wx}.w-tasks{grid-area:tasks}.w-notes{grid-area:notes}.w-rem{grid-area:rem;cursor:pointer}.w-launch{grid-area:launch}
+.w:nth-child(2){animation-delay:.05s}.w:nth-child(3){animation-delay:.1s}.w:nth-child(4){animation-delay:.15s}.w:nth-child(5){animation-delay:.2s}.w:nth-child(6){animation-delay:.25s}.w:nth-child(7){animation-delay:.3s}.w:nth-child(8){animation-delay:.35s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@media(prefers-reduced-motion:reduce){.w{animation:none}}
+.w h3{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--cy);margin-bottom:8px;display:flex;justify-content:space-between;cursor:pointer}
+.w h3 em{font-style:normal;color:#fff}
+.w .hud{cursor:pointer;margin:0 auto 8px}
+.ticker{font-size:13px;color:var(--cy);min-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:2px 0 10px}
+.wi{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(90,180,255,.12);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chk{width:18px;height:18px;border-radius:50%;border:2px solid var(--cy);background:none;flex:none;cursor:pointer}.chk:hover{background:var(--cy)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}.dot.high{background:var(--red)}.dot.medium{background:var(--amb)}.dot.low{background:var(--grn)}
+.gauges{display:flex;justify-content:space-around;margin-bottom:6px}
+.gauge{position:relative;width:68px;text-align:center}.gauge svg{transform:rotate(-90deg);width:68px;height:68px}.gauge circle{fill:none;stroke-width:3}.gauge .bg{stroke:rgba(90,180,255,.15)}.gauge .fg{stroke:var(--cy);stroke-linecap:round;transition:stroke-dasharray .6s;filter:drop-shadow(0 0 3px var(--cy))}.gauge span{position:absolute;top:24px;left:0;right:0;font-size:13px}.gauge small{color:var(--mut);font-size:10px}
+.big2{font-size:20px;color:#fff;text-shadow:0 0 14px rgba(90,180,255,.5);margin-bottom:2px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tiles a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;border:1px solid var(--line);border-radius:12px;color:var(--tx);text-decoration:none;font-size:11px;background:rgba(90,180,255,.08);transition:.2s}
+.tiles a:hover,.tiles a:active{background:rgba(90,180,255,.26);box-shadow:var(--glow);transform:scale(1.05)}.tiles b{font-size:22px;font-weight:400}
+.w-notes .row{margin:8px 0 0}.w .btn{margin-top:6px}
+@media(max-width:720px){
+.dash{gap:8px;grid-template-columns:1fr 1fr;grid-template-areas:"core core" "clock rem" "tasks notes" "sys wx" "launch launch"}
+.w{padding:10px}.w-core .hud{width:130px;height:130px}.w-core .hud i:nth-child(2){inset:16px}.w-core .hud i:nth-child(3){inset:38px}.w-core .hud b{inset:50px}
+.clock{font-size:30px}.greet{font-size:13px;text-align:left}.big2{font-size:16px}
+nav{display:flex;flex-direction:row;justify-content:space-around;overflow:visible}nav button{font-size:0;flex:1;padding:10px 0;justify-content:center}nav .ic{font-size:20px;width:auto}}
 </style>
 </head>
 <body>
 <nav class="glass">
 <h1>MARS JARVIS</h1>
-<button data-s="home" class="on"><span class="ic">⌂</span>Home</button>
-<button data-s="memory"><span class="ic">◫</span>Memory</button>
-<button data-s="notes"><span class="ic">✎</span>Notes</button>
-<button data-s="tasks"><span class="ic">☑</span>Tasks</button>
-<button data-s="research"><span class="ic">⌕</span>Research</button>
-<button data-s="voice"><span class="ic">◉</span>Voice console</button>
-<button data-s="settings"><span class="ic">⚙︎</span>Settings</button>
+<button data-i="◈" data-s="home" class="on"><span class="ic">⌂</span>Home</button>
+<button data-i="▣" data-s="memory"><span class="ic">◫</span>Memory</button>
+<button data-i="✎" data-s="notes"><span class="ic">✎</span>Notes</button>
+<button data-i="☑" data-s="tasks"><span class="ic">☑</span>Tasks</button>
+<button data-i="⌕" data-s="research"><span class="ic">⌕</span>Research</button>
+<button data-i="◉" data-s="voice"><span class="ic">◉</span>Voice console</button>
+<button data-i="⚙" data-s="settings"><span class="ic">⚙︎</span>Settings</button>
 <div class="sp"></div>
 <div id="who" class="mut">Not connected</div>
 </nav>
 <main>
 <section id="home" class="on">
-<h2>Systems online</h2>
-<div class="card glass hero"><div><div id="clk" class="clock">--:--</div><div id="dte" class="mut"></div></div><div id="greet" class="greet"></div></div>
-<div class="chips"><button class="chip" data-cmd="good morning">Briefing</button><button class="chip" data-cmd="show tasks">My tasks</button><button class="chip" data-cmd="show notes">My notes</button><button class="chip" data-cmd="open research">Research</button></div>
-<div class="grid">
-<div class="card glass" style="text-align:center"><div class="hud off" id="hud1"><i></i><i></i><i></i><b></b></div><div id="hudtxt" class="mut">Voice idle</div></div>
-<div class="card glass"><div class="mut">Drive memory</div><div class="big" id="stDrive">Offline</div><div class="row"><button class="btn" id="signin">Connect Google Drive</button></div><div id="status" class="mut"></div></div>
-<div class="card glass"><div class="mut">Notes</div><div class="big" id="cN">0</div><div class="mut">Open tasks</div><div class="big" id="cT">0</div></div>
+<div class="dash">
+<div class="w w-core"><div class="hud off" id="hud1" role="button" tabindex="0" aria-label="Tap to start or stop listening"><i></i><i></i><i></i><b></b></div><div id="hudtxt" class="mut">Voice idle</div><div class="ticker" id="ticker">Tap the reactor to start listening</div><div class="chips" style="justify-content:center;margin:0"><button class="chip" data-cmd="good morning">Briefing</button><button class="chip" data-cmd="show tasks">Tasks</button><button class="chip" data-cmd="show notes">Notes</button><button class="chip" data-cmd="weather">Weather</button></div></div>
+<div class="w w-clock"><div id="clk" class="clock">--:--</div><div id="dte" class="mut"></div><div id="greet" class="greet"></div></div>
+<div class="w w-sys"><h3>Systems</h3><div class="gauges"><div class="gauge"><svg viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15.9"/><circle class="fg" id="batArc" cx="18" cy="18" r="15.9" pathLength="100" style="stroke-dasharray:0 100"/></svg><span id="batTxt">--</span><small>Battery</small></div><div class="gauge"><svg viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15.9"/><circle class="fg" id="netArc" cx="18" cy="18" r="15.9" pathLength="100" style="stroke-dasharray:0 100"/></svg><span id="netTxt">--</span><small>Network</small></div></div><div class="mut">Drive: <b id="stDrive">Offline</b></div><button class="btn" id="signin">Connect Google Drive</button><div id="status" class="mut"></div></div>
+<div class="w w-wx"><h3>Weather</h3><div id="wx" class="big2">--</div><div id="wxT" class="mut"></div><button class="btn" id="wxBtn">Enable</button></div>
+<div class="w w-tasks"><h3 data-go="tasks">Tasks <em id="cT">0</em></h3><div id="wTasks"></div></div>
+<div class="w w-notes"><h3 data-go="notes">Notes <em id="cN">0</em></h3><div id="wNotes"></div><div class="row"><input id="qNote" placeholder="Quick note"><button class="btn" id="qNoteB" aria-label="Add note">+</button></div></div>
+<div class="w w-rem" data-go="tasks"><h3>Next reminder</h3><div id="wRem" class="big2">None</div><div id="wRemT" class="mut"></div></div>
+<div class="w w-launch"><h3>Quick launch</h3><div class="tiles"><a href="whatsapp://send" target="_self"><b>&#128172;</b>WhatsApp</a><a href="https://www.youtube.com" target="_blank" rel="noopener"><b>&#9654;</b>YouTube</a><a href="https://maps.google.com" target="_blank" rel="noopener"><b>&#128506;</b>Maps</a><a href="https://mail.google.com" target="_blank" rel="noopener"><b>&#9993;</b>Gmail</a><a href="https://www.instagram.com" target="_blank" rel="noopener"><b>&#128247;</b>Instagram</a><a href="https://open.spotify.com" target="_blank" rel="noopener"><b>&#127925;</b>Spotify</a><a href="tel:" target="_self"><b>&#128222;</b>Phone</a><a href="sms:" target="_self"><b>&#128488;</b>Messages</a></div></div>
 </div>
-<div class="card glass" style="margin-top:12px"><div class="mut">Try saying</div><div>"Jarvis, add note blockchain idea" · "Jarvis, add task buy data high priority" · "Jarvis, show tasks"</div></div>
 </section>
 
 <section id="memory">
@@ -258,7 +323,7 @@ $("#tText").onkeydown=e=>{if(e.key==="Enter")$("#tAdd").click()};
 
 /* ---------- memory view, settings, home ---------- */
 function render(){
-  renderNotes();renderTasks();renderResearch();renderReminders();
+  renderNotes();renderTasks();renderResearch();renderReminders();renderWidgets();
   $("#cN").textContent=data.notes.length;$("#cT").textContent=data.tasks.filter(t=>!t.done).length;
   $("#mJson").textContent=JSON.stringify(data,null,2);
   const c=$("#mClear");c.innerHTML="";
@@ -281,7 +346,7 @@ function speak(t){
   u.onstart=()=>{speaking=true;hud("speak","Speaking")};
   u.onend=()=>{speaking=false;awakeUntil=Date.now()+30000;hud(listening?"listen":"off",listening?"Listening for \""+data.settings.wake+"\"":"Voice idle")};
   speechSynthesis.speak(u)}
-function log(who,text){data.conversations.push({id:uid(),who,text,created:Date.now()});if(data.conversations.length>200)data.conversations.shift();renderHist();queueSave()}
+function log(who,text){{const tk=$("#ticker");if(tk)tk.textContent=(who==="you"?"You: ":"Jarvis: ")+text}data.conversations.push({id:uid(),who,text,created:Date.now()});if(data.conversations.length>200)data.conversations.shift();renderHist();queueSave()}
 function renderHist(){const h=$("#vHist");h.innerHTML=data.conversations.length?"":'<div class="mut">No commands yet.</div>';
   data.conversations.slice(-30).reverse().forEach(c=>{const d=document.createElement("div");d.innerHTML="<small>"+new Date(c.created).toLocaleTimeString()+" · "+c.who+"</small><br>"+esc(c.text);h.appendChild(d)})}
 function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start();setTimeout(()=>{o.stop();a.close()},120)}catch(e){}}
@@ -422,6 +487,35 @@ async function setWL(on){wantWL=on;try{if(on&&!wl&&navigator.wakeLock){wl=await 
 $("#vLock").onclick=()=>setWL(!wl);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&wantWL&&!wl)setWL(true)});
 
+/* ---------- home widgets ---------- */
+function countdown(ts){const m=Math.round((ts-Date.now())/6e4);if(m<1)return"any moment";if(m<60)return"in "+m+" min";return"in "+Math.floor(m/60)+"h "+(m%60)+"m"}
+function renderWidgets(){
+  const wt=$("#wTasks");wt.innerHTML="";
+  const o=data.tasks.filter(t=>!t.done).sort((a,b)=>order[a.priority]-order[b.priority]).slice(0,4);
+  if(!o.length)wt.innerHTML='<div class="mut">All clear</div>';
+  o.forEach(t=>{const d=document.createElement("div");d.className="wi";const b=document.createElement("button");b.className="chk";b.setAttribute("aria-label","Complete task");b.onclick=()=>editMemory("tasks",t.id,{done:true});const s=document.createElement("span");s.className="dot "+t.priority;const x=document.createElement("span");x.textContent=t.text;d.append(b,s,x);wt.appendChild(d)});
+  const wn=$("#wNotes");wn.innerHTML=data.notes.length?"":'<div class="mut">No notes yet</div>';
+  data.notes.slice(-3).reverse().forEach(n=>{const d=document.createElement("div");d.className="wi";d.textContent=n.text;wn.appendChild(d)});
+  const nx=data.reminders.filter(r=>!r.done&&!r.fired).sort((a,b)=>a.due-b.due)[0];
+  $("#wRem").textContent=nx?nx.text:"None";$("#wRemT").textContent=nx?countdown(nx.due):"Say: remind me at 5 pm to...";
+}
+document.querySelectorAll("[data-go]").forEach(e=>e.onclick=()=>go(e.dataset.go));
+document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-label",b.dataset.s));
+$("#hud1").onclick=()=>listening?stopListen():startListen();
+$("#hud1").onkeydown=e=>{if(e.key==="Enter"||e.key===" ")$("#hud1").click()};
+$("#qNoteB").onclick=()=>{const t=$("#qNote").value.trim();if(t){addMemory("notes",{text:t});$("#qNote").value=""}};
+$("#qNote").onkeydown=e=>{if(e.key==="Enter")$("#qNoteB").click()};
+function setGauge(id,f){$("#"+id).style.strokeDasharray=Math.max(0,Math.min(1,f))*100+" 100"}
+(function(){
+  if(navigator.getBattery)navigator.getBattery().then(b=>{const u=()=>{setGauge("batArc",b.level);$("#batTxt").textContent=Math.round(b.level*100)+"%"+(b.charging?"+":"")};u();b.onlevelchange=b.onchargingchange=u}).catch(()=>{});else $("#batTxt").textContent="n/a";
+  const c=navigator.connection,u=()=>{if(!navigator.onLine){$("#netTxt").textContent="OFF";setGauge("netArc",0);return}if(c){$("#netTxt").textContent=(c.effectiveType||"on").toUpperCase();setGauge("netArc",(c.downlink||5)/20)}else{$("#netTxt").textContent="ON";setGauge("netArc",1)}};
+  u();addEventListener("online",u);addEventListener("offline",u);if(c)c.onchange=u})();
+const WX={0:"Clear",1:"Mostly clear",2:"Partly cloudy",3:"Cloudy",45:"Fog",48:"Fog",51:"Drizzle",53:"Drizzle",55:"Drizzle",61:"Rain",63:"Rain",65:"Heavy rain",80:"Showers",81:"Showers",82:"Heavy showers",95:"Thunderstorm",96:"Thunderstorm",99:"Thunderstorm"};
+let wxText="";
+async function loadWx(lat,lon){try{const r=await fetch("https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&current=temperature_2m,weather_code,wind_speed_10m&timezone=auto");const c=(await r.json()).current,d=WX[c.weather_code]||"Unsettled",t=Math.round(c.temperature_2m);$("#wx").textContent=t+"\u00B0C";$("#wxT").textContent=d+", wind "+Math.round(c.wind_speed_10m)+" km/h";wxText="It is "+t+" degrees and "+d.toLowerCase()+" outside.";$("#wxBtn").hidden=true}catch(e){$("#wxT").textContent="Weather unavailable"}}
+$("#wxBtn").onclick=()=>{if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>{localStorage.setItem("mj_loc",p.coords.latitude+","+p.coords.longitude);loadWx(p.coords.latitude,p.coords.longitude)},()=>{$("#wxT").textContent="Location blocked"})};
+{const l=(localStorage.getItem("mj_loc")||"").split(",");if(l.length===2)loadWx(l[0],l[1])}
+
 /* ---------- command parser ---------- */
 const pnum=s=>{const w={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};return /^\d+$/.test(s)?+s:w[s]};
 function findTask(s){const n=pnum(s);const list=[...data.tasks].sort((a,b)=>a.done-b.done||order[a.priority]-order[b.priority]);return n?list[n-1]:list.find(t=>t.text.toLowerCase().includes(s))}
@@ -445,6 +539,7 @@ function command(raw){
   if(m=t.match(/^(?:navigate|directions|take me|drive)(?: to)?\s+(.+)/)){showAct("Directions to "+m[1],"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(m[1]));return speak("Tap the button for directions to "+m[1]+".")}
   if(m=t.match(/^(?:google|search google for|search the web for)\s+(.+)/)){showAct("Search: "+m[1],"https://www.google.com/search?q="+encodeURIComponent(m[1]));return speak("Tap the button to see the results.")}
   if(m=t.match(/^play (.+?)(?: on youtube)?$/)){showAct("YouTube: "+m[1],"https://www.youtube.com/results?search_query="+encodeURIComponent(m[1]));return speak("Tap the button to open YouTube.")}
+  if(/^(?:what(?:'s| is) the )?weather(?: like)?(?: today)?$/.test(t))return speak(wxText||"Tap Enable on the weather widget first.");
   if(m=t.match(/^(?:research|look up|find out about)(?: about| on)?\s+(.+)/))return research(m[1]);
   if(m=t.match(/^save (?:that|this|it)(?: as (?:a )?(note|research))?$/)){if(!lastAns)return speak("I have nothing to save yet.");if(m[1]==="note"){addMemory("notes",{text:lastAns.text});return speak("Saved as a note.")}addMemory("research",{topic:lastAns.q,summary:lastAns.text,sources:[],grounded:false});return speak("Saved to research.")}
   if(m=t.match(/^delete research (\w+)/)){const n=pnum(m[1]),o=data.research[n-1];return o?(deleteMemory("research",o.id),speak("Research deleted.")):speak("I could not find that entry.")}
@@ -455,7 +550,7 @@ function command(raw){
 render();hud("off","Voice idle");function tick(){const d=new Date(),h=d.getHours();$("#clk").textContent=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});$("#dte").textContent=d.toLocaleDateString([],{weekday:"long",day:"numeric",month:"long"});$("#greet").textContent=h<12?"Good morning":h<17?"Good afternoon":"Good evening"}
 tick();setInterval(tick,30000);
 document.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>{const c=b.dataset.cmd;log("you",c);command(c)});
-setInterval(checkReminders,15000);lockTxt();restore();
+setInterval(checkReminders,15000);setInterval(renderWidgets,30000);lockTxt();restore();
 </script>
 </body>
 </html>
