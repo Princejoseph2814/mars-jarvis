@@ -342,28 +342,36 @@ $("#sSave").onclick=()=>{localStorage.setItem("mj_cid",$("#sCid").value.trim());
 
 /* ---------- voice ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let awakeUntil=0,rec=null,listening=false,ptt=false,speaking=false;
+let lastSpoken="",lastSpokeEnd=0,acked=false,awakeUntil=0,rec=null,listening=false,ptt=false,speaking=false;
 function hud(state,txt){["#hud1","#hud2"].forEach(i=>$(i).className="hud "+state);$("#hudtxt").textContent=$("#vTxt").textContent=txt}
 function speak(t){
-  log("jarvis",t);awakeUntil=Date.now()+30000;
+  log("jarvis",t);lastSpoken=t;awakeUntil=Date.now()+10000;
   if(data.settings.muted||!window.speechSynthesis)return;
   speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=data.settings.rate;applyVoice(u);
   u.onstart=()=>{speaking=true;hud("speak","Speaking")};
-  u.onend=()=>{speaking=false;awakeUntil=Date.now()+30000;hud(listening?"listen":"off",listening?"Listening for \""+data.settings.wake+"\"":"Voice idle")};
+  u.onend=()=>{speaking=false;lastSpokeEnd=Date.now();awakeUntil=Date.now()+10000;hud(listening?"listen":"off",listening?"Listening for \""+data.settings.wake+"\"":"Voice idle")};
   speechSynthesis.speak(u)}
 function log(who,text){{const tk=$("#ticker");if(tk)tk.textContent=(who==="you"?"You: ":"Jarvis: ")+text}data.conversations.push({id:uid(),who,text,created:Date.now()});if(data.conversations.length>200)data.conversations.shift();renderHist();queueSave()}
 function renderHist(){const h=$("#vHist");h.innerHTML=data.conversations.length?"":'<div class="mut">No commands yet.</div>';
   data.conversations.slice(-30).reverse().forEach(c=>{const d=document.createElement("div");d.innerHTML="<small>"+new Date(c.created).toLocaleTimeString()+" · "+c.who+"</small><br>"+esc(c.text);h.appendChild(d)})}
 function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start();setTimeout(()=>{o.stop();a.close()},120)}catch(e){}}
+function isEcho(t){const cl=x=>x.toLowerCase().replace(/[^a-z0-9 ]/g,"").split(/\s+/).filter(Boolean),w=cl(t),ls=new Set(cl(lastSpoken)),d=Date.now()-lastSpokeEnd;if(!w.length||d<1200)return true;return d<10000&&w.filter(x=>ls.has(x)).length/w.length>=.6}
 function makeRec(){
   if(!SR){speak("Speech recognition is not supported in this browser. Use Chrome or Edge.");return null}
-  const r=new SR();r.continuous=true;r.interimResults=false;r.lang="en-US";
-  r.onresult=e=>{const t=e.results[e.results.length-1][0].transcript.trim();if(speaking)return;
-    if(ptt){log("you",t);command(t);return}
-    const w=data.settings.wake.toLowerCase(),re=new RegExp(w==="jarvis"?"jarvis|jarvas|jervis|harvis|travis":w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"g");
-    const m=[...t.toLowerCase().matchAll(re)].pop();
-    if(m){const c=t.slice(m.index+m[0].length).replace(/^[\s,.:!]+/,"");log("you",t);if(c){awakeUntil=0;command(c)}else{awakeUntil=Date.now()+8000;beep();hud("listen","Yes? Say your command")}}
-    else if(data.settings.noWake||Date.now()<awakeUntil){awakeUntil=0;log("you",t);command(t)}};
+  const r=new SR();r.continuous=true;r.interimResults=true;r.lang="en-US";
+  r.onresult=e=>{
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const res=e.results[i],t=res[0].transcript.trim();
+      if(!t||speaking)continue;
+      const w=data.settings.wake.toLowerCase(),re=new RegExp(w==="jarvis"?"jarvis|jarvas|jervis|harvis|travis":w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"g");
+      const m=[...t.toLowerCase().matchAll(re)].pop();
+      if(!res.isFinal){if(m&&!acked&&!ptt&&!isEcho(t)){acked=true;beep();hud("listen","Listening...")}continue}
+      acked=false;
+      if(ptt){log("you",t);command(t);continue}
+      if(isEcho(t))continue;
+      if(m){const c=t.slice(m.index+m[0].length).replace(/^[\s,.:!]+/,"");log("you",t);if(c){awakeUntil=0;command(c)}else{awakeUntil=Date.now()+8000;beep();hud("listen","Yes? Say your command")}}
+      else if((data.settings.noWake||Date.now()<awakeUntil)&&t.split(/\s+/).length>=2&&!(res[0].confidence>0&&res[0].confidence<.5)){awakeUntil=0;log("you",t);command(t)}
+    }};
   r.onend=()=>{if(listening||ptt)try{r.start()}catch(e){}};
   r.onerror=e=>{if(e.error==="not-allowed"){listening=false;ptt=false;speak("Microphone access was blocked.")}};
   return r}
@@ -381,12 +389,12 @@ async function ask(q){
   const key=localStorage.getItem("mj_key");
   if(!key){go("settings");return speak("I need a Gemini API key. Add it in Settings.")}
   const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
-  hud("speak","Thinking");
+  hud("speak","Thinking");beep();
   const notes=data.notes.slice(-10).map(n=>"- "+n.text).join("\n")||"none";
   const tasks=data.tasks.filter(t=>!t.done).map(t=>"- ["+t.priority+"] "+t.text).join("\n")||"none";
   const sys="You are Mars Jarvis, a calm, witty personal AI assistant whose replies are spoken aloud. Answer in at most three short plain sentences unless asked for more. No markdown, lists or emojis.\nUser notes:\n"+notes+"\nUser open tasks:\n"+tasks+"\nUpcoming reminders:\n"+remList()+"\nCurrent date and time: "+new Date().toString();
   const contents=[];
-  data.conversations.slice(-8).forEach(c=>{const role=c.who==="you"?"user":"model";const l=contents[contents.length-1];if(l&&l.role===role)l.parts[0].text+="\n"+c.text;else contents.push({role,parts:[{text:c.text}]})});
+  data.conversations.slice(-4).forEach(c=>{const role=c.who==="you"?"user":"model";const l=contents[contents.length-1];if(l&&l.role===role)l.parts[0].text+="\n"+c.text;else contents.push({role,parts:[{text:c.text}]})});
   while(contents.length&&contents[0].role!=="user")contents.shift();
   if(!contents.length||contents[contents.length-1].role!=="user")contents.push({role:"user",parts:[{text:q}]});else contents[contents.length-1].parts[0].text=q;
   try{
