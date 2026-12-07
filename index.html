@@ -223,7 +223,7 @@ nav{display:flex;flex-direction:row;justify-content:space-around;overflow:visibl
 <h2>Settings</h2>
 <div class="card glass">
 <label class="mut">Google OAuth client ID</label><input id="sCid" placeholder="xxxx.apps.googleusercontent.com">
-<label class="mut">Gemini API key</label><input id="sKey" type="password" placeholder="Key from aistudio.google.com"><label class="mut">Gemini model</label><input id="sModel" placeholder="gemini-3.5-flash-lite"><label class="mut">Jarvis voice</label><select id="sVoice"><option value="">Default</option></select><label class="mut">Pitch</label><input id="sPitch" type="range" min="0.5" max="1.5" step="0.1" value="1"><div class="row"><button class="btn" id="sTest">Test voice</button></div><label class="mut">Voice engine</label><select id="sEngine"><option value="browser">Phone voice (instant)</option><option value="gemini">Gemini natural voice (uses your key)</option></select><label class="mut">Gemini voice</label><select id="sGVoice"><option>Orus</option><option>Charon</option><option>Fenrir</option><option>Algenib</option><option>Alnilam</option><option>Schedar</option><option>Puck</option><option>Kore</option><option>Zephyr</option><option>Aoede</option><option>Leda</option><option>Sulafat</option></select><label class="mut">Gemini voice model (leave blank for default)</label><input id="sTTSModel" placeholder="gemini-3.1-flash-tts-preview"><label class="mut">Wake word</label><input id="sWake">
+<label class="mut">Gemini API key</label><input id="sKey" type="password" placeholder="Key from aistudio.google.com"><label class="mut">Gemini model</label><input id="sModel" placeholder="gemini-3.5-flash-lite"><label class="mut">Jarvis voice</label><select id="sVoice"><option value="">Default</option></select><label class="mut">Pitch</label><input id="sPitch" type="range" min="0.5" max="1.5" step="0.1" value="1"><div class="row"><button class="btn" id="sTest">Test voice</button></div><div class="mut" id="vDiag"></div><label class="mut">Voice engine</label><select id="sEngine"><option value="browser">Phone voice (instant)</option><option value="gemini">Gemini voice for short replies (saves your free limit)</option><option value="gemini-all">Gemini voice for everything (uses more limit)</option></select><label class="mut">Gemini voice</label><select id="sGVoice"><option>Orus</option><option>Charon</option><option>Fenrir</option><option>Algenib</option><option>Alnilam</option><option>Schedar</option><option>Puck</option><option>Kore</option><option>Zephyr</option><option>Aoede</option><option>Leda</option><option>Sulafat</option></select><label class="mut">Gemini voice model (leave blank for default)</label><input id="sTTSModel" placeholder="gemini-3.1-flash-tts-preview"><label class="mut">Wake word</label><input id="sWake">
 <label class="mut">Speech rate</label><input id="sRate" type="range" min="0.7" max="1.4" step="0.1">
 <div class="row"><button class="btn" id="sSave">Save settings</button></div>
 </div></section>
@@ -552,10 +552,11 @@ if(window.speechSynthesis){speechSynthesis.onvoiceschanged=loadVoices;loadVoices
   $("#sTest").onclick=testVoice}
 
 /* ---------- phase 6: natural voice + calendar ---------- */
-const useGem=()=>localStorage.getItem("mj_engine")==="gemini"&&!!localStorage.getItem("mj_key")&&Date.now()>gemOff;
+const useGem=t=>{const e=localStorage.getItem("mj_engine");return(e==="gemini-all"||(e==="gemini"&&(!t||t.length<=160)))&&!!localStorage.getItem("mj_key")&&Date.now()>gemOff};
 function endSpeak(){speaking=false;lastSpokeEnd=Date.now();awakeUntil=Date.now()+10000;hud(listening?"listen":"off",listening?"Listening for \""+data.settings.wake+"\"":"Voice idle")}
-let sq=[],sqRun=false,sqGen=0,sqEnded=true;
-function stopAudio(){ttsSeq++;sqGen++;sq.length=0;sqEnded=true;try{curSrc&&curSrc.stop()}catch(e){}curSrc=null;if(window.speechSynthesis)speechSynthesis.cancel()}
+let sq=[],sqRun=0,sqGen=0,sqEnded=true;
+let gemMsg="";const diag=m=>{const d=$("#vDiag");if(d)d.textContent=m};
+function stopAudio(){ttsSeq++;sqGen++;sqRun=0;sq.length=0;sqEnded=true;try{curSrc&&curSrc.stop()}catch(e){}curSrc=null;if(window.speechSynthesis)speechSynthesis.cancel()}
 function gemAudio(t){
   const v=localStorage.getItem("mj_gvoice")||"Orus",k=v+"|"+t;if(ttsCache.has(k))return ttsCache.get(k);
   const p=(async()=>{
@@ -569,18 +570,17 @@ function gemAudio(t){
   if(ttsCache.size>40)ttsCache.clear();ttsCache.set(k,p);p.catch(()=>ttsCache.delete(k));return p}
 async function gemPlay(t){
   const seq=ttsSeq,f=await gemAudio(t);if(seq!==ttsSeq)return;
-  ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")await ac.resume();
-  await new Promise(res=>{const b=ac.createBuffer(1,f.length,24000);b.copyToChannel(f,0);const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);curSrc=s;s.onended=()=>{if(curSrc===s)curSrc=null;res()};s.start()})}
-function browserPlay(t){return new Promise(res=>{if(!window.speechSynthesis)return res();const u=new SpeechSynthesisUtterance(t);u.rate=data.settings.rate;applyVoice(u);u.onend=u.onerror=()=>res();speechSynthesis.speak(u)})}
+  ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")await Promise.race([ac.resume(),new Promise(r=>setTimeout(r,1500))]);if(ac.state!=="running")throw new Error("audio is blocked, tap the screen once");
+  await new Promise(res=>{const b=ac.createBuffer(1,f.length,24000);b.copyToChannel(f,0);const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);curSrc=s;s.onended=()=>{if(curSrc===s)curSrc=null;res()};setTimeout(res,f.length/24+2000);s.start()})}
+function browserPlay(t){return new Promise(res=>{if(!window.speechSynthesis)return res();let done=false;const fin=()=>{if(!done){done=true;clearTimeout(tm);res()}};const u=new SpeechSynthesisUtterance(t);u.rate=data.settings.rate;applyVoice(u);u.onend=u.onerror=fin;const tm=setTimeout(fin,Math.max(4000,t.length*110));if(speechSynthesis.paused)speechSynthesis.resume();speechSynthesis.speak(u)})}
 async function sayP(t){
-  if(useGem()){try{return await gemPlay(t)}catch(e){gemOff=Date.now()+120000;status("Gemini voice unavailable: "+e.message+". Using phone voice for 2 minutes.")}}
-  return browserPlay(t)}
+  if(useGem(t)){try{diag("Voice: Gemini");return await gemPlay(t)}catch(e){const q=/quota|429|rate|exhaust|limit/i.test(e.message);gemOff=Date.now()+(q?30:2)*60000;const m="Gemini voice "+(q?"limit reached":"failed")+": "+e.message.slice(0,120)+". Using phone voice for "+(q?30:2)+" min.";status(m);gemMsg=m;diag(m)}}
+  diag(Date.now()<gemOff&&gemMsg?gemMsg:"Voice: phone ("+(window.speechSynthesis?speechSynthesis.getVoices().length:0)+" voices)");return browserPlay(t)}
 async function sqPump(){
-  if(sqRun)return;sqRun=true;const gen=sqGen;speaking=true;hud("speak","Speaking");
-  while(sq.length&&gen===sqGen){if(useGem()&&sq[1])gemAudio(sq[1]).catch(()=>{});await sayP(sq.shift())}
-  sqRun=false;
-  if(gen!==sqGen){if(sq.length)sqPump();return}
-  if(sqEnded&&!sq.length)endSpeak()}
+  if(sqRun)return;const gen=sqGen;sqRun=1;speaking=true;hud("speak","Speaking");
+  while(sq.length&&gen===sqGen){if(sq[1]&&useGem(sq[1]))gemAudio(sq[1]).catch(()=>{});await sayP(sq.shift())}
+  if(gen!==sqGen)return;
+  sqRun=0;if(sqEnded&&!sq.length)endSpeak()}
 function sqPush(t){sq.push(t);sqPump()}
 function sqFinish(){sqEnded=true;if(!sqRun&&!sq.length)endSpeak()}
 function say(t){stopAudio();sqEnded=false;sqPush(t);sqFinish()}
