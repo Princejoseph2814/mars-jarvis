@@ -147,6 +147,8 @@ pre{background:rgba(2,10,30,.65)}
 .w{padding:10px}.w-core .hud{width:130px;height:130px}.w-core .hud i:nth-child(2){inset:16px}.w-core .hud i:nth-child(3){inset:38px}.w-core .hud b{inset:50px}
 .clock{font-size:30px}.greet{font-size:13px;text-align:left}.big2{font-size:16px}
 nav{display:flex;flex-direction:row;justify-content:space-around;overflow:visible}nav button{font-size:0;flex:1;padding:10px 0;justify-content:center}nav .ic{font-size:20px;width:auto}}
+.w-cal{grid-area:cal}.dash{grid-template-areas:"core core clock clock" "core core sys wx" "tasks tasks notes notes" "cal cal rem rem" "launch launch launch launch"}
+@media(max-width:720px){.dash{grid-template-areas:"core core" "clock rem" "cal cal" "tasks notes" "sys wx" "launch launch"}}
 </style>
 </head>
 <body>
@@ -171,6 +173,7 @@ nav{display:flex;flex-direction:row;justify-content:space-around;overflow:visibl
 <div class="w w-wx"><h3>Weather</h3><div id="wx" class="big2">--</div><div id="wxT" class="mut"></div><button class="btn" id="wxBtn">Enable</button></div>
 <div class="w w-tasks"><h3 data-go="tasks">Tasks <em id="cT">0</em></h3><div id="wTasks"></div></div>
 <div class="w w-notes"><h3 data-go="notes">Notes <em id="cN">0</em></h3><div id="wNotes"></div><div class="row"><input id="qNote" placeholder="Quick note"><button class="btn" id="qNoteB" aria-label="Add note">+</button></div></div>
+<div class="w w-cal"><h3>Schedule <em id="calN"></em></h3><div id="wCal" class="mut">Connect Drive first</div><button class="btn" id="calBtn" hidden>Connect Calendar</button></div>
 <div class="w w-rem" data-go="tasks"><h3>Next reminder</h3><div id="wRem" class="big2">None</div><div id="wRemT" class="mut"></div></div>
 <div class="w w-launch"><h3>Quick launch</h3><div class="tiles"><a href="whatsapp://send" target="_self"><b>&#128172;</b>WhatsApp</a><a href="https://www.youtube.com" target="_blank" rel="noopener"><b>&#9654;</b>YouTube</a><a href="https://maps.google.com" target="_blank" rel="noopener"><b>&#128506;</b>Maps</a><a href="https://mail.google.com" target="_blank" rel="noopener"><b>&#9993;</b>Gmail</a><a href="https://www.instagram.com" target="_blank" rel="noopener"><b>&#128247;</b>Instagram</a><a href="https://open.spotify.com" target="_blank" rel="noopener"><b>&#127925;</b>Spotify</a><a href="tel:" target="_self"><b>&#128222;</b>Phone</a><a href="sms:" target="_self"><b>&#128488;</b>Messages</a></div></div>
 </div>
@@ -220,7 +223,7 @@ nav{display:flex;flex-direction:row;justify-content:space-around;overflow:visibl
 <h2>Settings</h2>
 <div class="card glass">
 <label class="mut">Google OAuth client ID</label><input id="sCid" placeholder="xxxx.apps.googleusercontent.com">
-<label class="mut">Gemini API key</label><input id="sKey" type="password" placeholder="Key from aistudio.google.com"><label class="mut">Gemini model</label><input id="sModel" placeholder="gemini-3.5-flash-lite"><label class="mut">Jarvis voice</label><select id="sVoice"><option value="">Default</option></select><label class="mut">Pitch</label><input id="sPitch" type="range" min="0.5" max="1.5" step="0.1" value="1"><div class="row"><button class="btn" id="sTest">Test voice</button></div><label class="mut">Wake word</label><input id="sWake">
+<label class="mut">Gemini API key</label><input id="sKey" type="password" placeholder="Key from aistudio.google.com"><label class="mut">Gemini model</label><input id="sModel" placeholder="gemini-3.5-flash-lite"><label class="mut">Jarvis voice</label><select id="sVoice"><option value="">Default</option></select><label class="mut">Pitch</label><input id="sPitch" type="range" min="0.5" max="1.5" step="0.1" value="1"><div class="row"><button class="btn" id="sTest">Test voice</button></div><label class="mut">Voice engine</label><select id="sEngine"><option value="browser">Phone voice (instant)</option><option value="gemini">Gemini natural voice (uses your key)</option></select><label class="mut">Gemini voice</label><select id="sGVoice"><option>Orus</option><option>Charon</option><option>Fenrir</option><option>Algenib</option><option>Alnilam</option><option>Schedar</option><option>Puck</option><option>Kore</option><option>Zephyr</option><option>Aoede</option><option>Leda</option><option>Sulafat</option></select><label class="mut">Gemini voice model (leave blank for default)</label><input id="sTTSModel" placeholder="gemini-3.1-flash-tts-preview"><label class="mut">Wake word</label><input id="sWake">
 <label class="mut">Speech rate</label><input id="sRate" type="range" min="0.7" max="1.4" step="0.1">
 <div class="row"><button class="btn" id="sSave">Save settings</button></div>
 </div></section>
@@ -231,11 +234,14 @@ nav{display:flex;flex-direction:row;justify-content:space-around;overflow:visibl
 "use strict";
 const $=s=>document.querySelector(s);
 const SCOPE="https://www.googleapis.com/auth/drive.file",FILE="jarvis-data.json";
+const scope=()=>SCOPE+(localStorage.getItem("mj_cal")?" https://www.googleapis.com/auth/calendar.events":"");
+let calAsk=false,gemOff=0,ac=null,curSrc=null,ttsSeq=0;const ttsCache=new Map();
 const blank=()=>({notes:[],tasks:[],research:[],settings:{wake:"jarvis",rate:1,muted:false},conversations:[],reminders:[]});
 let data=blank(),token=null,fileId=null,tc=null,saveT=null,editId=null;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>{const d=document.createElement("div");d.textContent=s;return d.innerHTML};
-const cid=()=>localStorage.getItem("mj_cid")||"";
+const DEFAULT_CID="488052892316-l6v01i0gjug5k3vg58um7r6hjqhr343h.apps.googleusercontent.com";
+const cid=()=>localStorage.getItem("mj_cid")||DEFAULT_CID;
 function status(m){$("#status").textContent=m}
 
 /* navigation */
@@ -245,14 +251,14 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.s)
 /* ---------- Google auth + Drive ---------- */
 function loadGIS(){return new Promise((ok,no)=>{if(window.google&&google.accounts)return ok();const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=ok;s.onerror=()=>no(new Error("Could not load Google sign-in"));document.head.appendChild(s)})}
 let rt=null;
-function setOnline(){$("#who").textContent="Drive connected";$("#stDrive").textContent="Online";$("#signin").textContent="Reconnect"}
+function setOnline(){$("#who").textContent="Drive connected";$("#stDrive").textContent="Online";$("#signin").textContent="Reconnect";loadCal()}
 function setOffline(){token=null;$("#who").textContent="Not connected";$("#stDrive").textContent="Offline";$("#signin").textContent="Connect Google Drive"}
 async function initTC(){
   await loadGIS();if(tc)return;
-  tc=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:SCOPE,callback:async r=>{
-    if(r.error){status("Session expired. Tap Reconnect Drive.");setOffline();return}
+  tc=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:scope(),callback:async r=>{
+    if(r.error){if(calAsk){localStorage.removeItem("mj_cal");calAsk=false;loadCal()}status("Session expired. Tap Reconnect Drive.");setOffline();return}
     token=r.access_token;const exp=Date.now()+(r.expires_in-120)*1000;
-    localStorage.setItem("mj_tok",JSON.stringify({t:token,exp}));localStorage.setItem("mj_was","1");
+    localStorage.setItem("mj_tok",JSON.stringify({t:token,exp,sc:scope()}));localStorage.setItem("mj_was","1");
     setOnline();scheduleRefresh(exp);
     if(!fileId){await loadMemory();speak("Drive connected. Memory loaded.")}}});
 }
@@ -264,7 +270,7 @@ async function signIn(){
 }
 async function restore(){
   let s=null;try{s=JSON.parse(localStorage.getItem("mj_tok"))}catch(e){}
-  if(s&&s.exp>Date.now()){token=s.t;setOnline();scheduleRefresh(s.exp);await loadMemory()}
+  if(s&&s.exp>Date.now()&&(s.sc||SCOPE)===scope()){token=s.t;setOnline();scheduleRefresh(s.exp);await loadMemory()}
   else if(localStorage.getItem("mj_was")&&cid())status("Session expired. Tap Connect Google Drive.")
 }
 async function drive(url,opt={}){
@@ -344,13 +350,7 @@ $("#sSave").onclick=()=>{localStorage.setItem("mj_cid",$("#sCid").value.trim());
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let lastSpoken="",lastSpokeEnd=0,acked=false,awakeUntil=0,rec=null,listening=false,ptt=false,speaking=false;
 function hud(state,txt){["#hud1","#hud2"].forEach(i=>$(i).className="hud "+state);$("#hudtxt").textContent=$("#vTxt").textContent=txt}
-function speak(t){
-  log("jarvis",t);lastSpoken=t;awakeUntil=Date.now()+10000;
-  if(data.settings.muted||!window.speechSynthesis)return;
-  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=data.settings.rate;applyVoice(u);
-  u.onstart=()=>{speaking=true;hud("speak","Speaking")};
-  u.onend=()=>{speaking=false;lastSpokeEnd=Date.now();awakeUntil=Date.now()+10000;hud(listening?"listen":"off",listening?"Listening for \""+data.settings.wake+"\"":"Voice idle")};
-  speechSynthesis.speak(u)}
+function speak(t){log("jarvis",t);lastSpoken=t;awakeUntil=Date.now()+10000;if(data.settings.muted)return;say(t)}
 function log(who,text){{const tk=$("#ticker");if(tk)tk.textContent=(who==="you"?"You: ":"Jarvis: ")+text}data.conversations.push({id:uid(),who,text,created:Date.now()});if(data.conversations.length>200)data.conversations.shift();renderHist();queueSave()}
 function renderHist(){const h=$("#vHist");h.innerHTML=data.conversations.length?"":'<div class="mut">No commands yet.</div>';
   data.conversations.slice(-30).reverse().forEach(c=>{const d=document.createElement("div");d.innerHTML="<small>"+new Date(c.created).toLocaleTimeString()+" · "+c.who+"</small><br>"+esc(c.text);h.appendChild(d)})}
@@ -398,12 +398,20 @@ async function ask(q){
   while(contents.length&&contents[0].role!=="user")contents.shift();
   if(!contents.length||contents[contents.length-1].role!=="user")contents.push({role:"user",parts:[{text:q}]});else contents[contents.length-1].parts[0].text=q;
   try{
-    const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents})});
-    const j=await r.json();
-    if(!r.ok){const m=(j.error&&j.error.message)||("HTTP "+r.status);status("AI error: "+m);
+    const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":streamGenerateContent?alt=sse";
+    const go=low=>fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents,...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"}}}:{})})});
+    let r=await go(true);if(r.status===400)r=await go(false);
+    if(!r.ok){const j=await r.json().catch(()=>({})),m=(j.error&&j.error.message)||("HTTP "+r.status);status("AI error: "+m);
       return speak(r.status===429?"I am rate limited. Try again in a minute.":r.status===404?"That model name is not available. Check Settings.":/API key/i.test(m)?"Gemini rejected my key. Check Settings.":"I could not reach my brain. Check the status on Home.")}
-    const txt=((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||"").join(" ").replace(/[*#`_>]/g,"").trim();
-    lastAns={q:q,text:txt};speak(txt||"I have no answer for that.")
+    stopAudio();sqEnded=false;lastSpoken="";
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf="",full="",pend="";
+    const feed=fin=>{const[o,rest]=takeSentences(pend,fin);pend=rest;o.forEach(x=>{lastSpoken+=" "+x;sqPush(x)})};
+    for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+      while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(line.slice(0,5)!=="data:")continue;
+        try{const c=JSON.parse(line.slice(5)).candidates,p=c&&c[0]&&c[0].content&&c[0].content.parts,tx=p?p.map(x=>x.text||"").join("").replace(/[*#`_>]/g,""):"";if(tx){full+=tx;pend+=tx;if(!data.settings.muted)feed(false)}}catch(e){}}}
+    if(!data.settings.muted)feed(true);
+    full=full.trim();if(!full){full="I have no answer for that.";if(!data.settings.muted)sqPush(full)}
+    log("jarvis",full);lastAns={q:q,text:full};sqFinish()
   }catch(e){status("AI error: "+e.message);speak("I could not connect. Check your internet.")}
 }
 $("#vSend").onclick=()=>{const t=$("#vIn").value.trim();if(!t)return;$("#vIn").value="";log("you",t);command(t.replace(new RegExp("^"+data.settings.wake+"[\\s,.:!]*","i"),""))};
@@ -537,11 +545,77 @@ function loadVoices(){
   if(!vs.length)return;
   sel.innerHTML='<option value="">Default</option>';
   vs.forEach(v=>{const o=document.createElement("option");o.value=v.name;o.textContent=v.name+" ("+v.lang+")";if(v.name===cur)o.selected=true;sel.appendChild(o)})}
-function testVoice(){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance("Hello, I am Mars Jarvis. How do I sound?");u.rate=+$("#sRate").value;applyVoice(u);speechSynthesis.speak(u)}
+function testVoice(){stopAudio();say("Hello, I am Mars Jarvis. How do I sound?")}
 if(window.speechSynthesis){speechSynthesis.onvoiceschanged=loadVoices;loadVoices();$("#sPitch").value=localStorage.getItem("mj_pitch")||1;
   $("#sVoice").onchange=e=>{localStorage.setItem("mj_voice",e.target.value);testVoice()};
   $("#sPitch").onchange=e=>{localStorage.setItem("mj_pitch",e.target.value);testVoice()};
   $("#sTest").onclick=testVoice}
+
+/* ---------- phase 6: natural voice + calendar ---------- */
+const useGem=()=>localStorage.getItem("mj_engine")==="gemini"&&!!localStorage.getItem("mj_key")&&Date.now()>gemOff;
+function endSpeak(){speaking=false;lastSpokeEnd=Date.now();awakeUntil=Date.now()+10000;hud(listening?"listen":"off",listening?"Listening for \""+data.settings.wake+"\"":"Voice idle")}
+let sq=[],sqRun=false,sqGen=0,sqEnded=true;
+function stopAudio(){ttsSeq++;sqGen++;sq.length=0;sqEnded=true;try{curSrc&&curSrc.stop()}catch(e){}curSrc=null;if(window.speechSynthesis)speechSynthesis.cancel()}
+function gemAudio(t){
+  const v=localStorage.getItem("mj_gvoice")||"Orus",k=v+"|"+t;if(ttsCache.has(k))return ttsCache.get(k);
+  const p=(async()=>{
+    const model=localStorage.getItem("mj_ttsmodel")||"gemini-3.1-flash-tts-preview";
+    const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":localStorage.getItem("mj_key")},body:JSON.stringify({contents:[{parts:[{text:"Say in a calm, confident, slightly dry British voice, like a polished AI butler: "+t}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:v}}}}})});
+    const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||"HTTP "+r.status);
+    const c=(j.candidates||[])[0],part=c&&c.content&&c.content.parts&&c.content.parts.find(x=>x.inlineData);if(!part)throw new Error("no audio returned");
+    const bin=atob(part.inlineData.data),n=bin.length>>1,f=new Float32Array(n);
+    for(let i=0;i<n;i++){let x=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(x>=32768)x-=65536;f[i]=x/32768}
+    return f})();
+  if(ttsCache.size>40)ttsCache.clear();ttsCache.set(k,p);p.catch(()=>ttsCache.delete(k));return p}
+async function gemPlay(t){
+  const seq=ttsSeq,f=await gemAudio(t);if(seq!==ttsSeq)return;
+  ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")await ac.resume();
+  await new Promise(res=>{const b=ac.createBuffer(1,f.length,24000);b.copyToChannel(f,0);const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);curSrc=s;s.onended=()=>{if(curSrc===s)curSrc=null;res()};s.start()})}
+function browserPlay(t){return new Promise(res=>{if(!window.speechSynthesis)return res();const u=new SpeechSynthesisUtterance(t);u.rate=data.settings.rate;applyVoice(u);u.onend=u.onerror=()=>res();speechSynthesis.speak(u)})}
+async function sayP(t){
+  if(useGem()){try{return await gemPlay(t)}catch(e){gemOff=Date.now()+120000;status("Gemini voice unavailable: "+e.message+". Using phone voice for 2 minutes.")}}
+  return browserPlay(t)}
+async function sqPump(){
+  if(sqRun)return;sqRun=true;const gen=sqGen;speaking=true;hud("speak","Speaking");
+  while(sq.length&&gen===sqGen){if(useGem()&&sq[1])gemAudio(sq[1]).catch(()=>{});await sayP(sq.shift())}
+  sqRun=false;
+  if(gen!==sqGen){if(sq.length)sqPump();return}
+  if(sqEnded&&!sq.length)endSpeak()}
+function sqPush(t){sq.push(t);sqPump()}
+function sqFinish(){sqEnded=true;if(!sqRun&&!sq.length)endSpeak()}
+function say(t){stopAudio();sqEnded=false;sqPush(t);sqFinish()}
+function takeSentences(p,final){const out=[];let m;while((m=p.match(/^([\s\S]{35,}?[.!?])\s+([\s\S]*)$/))){out.push(m[1]);p=m[2]}if(final&&p.trim()){out.push(p.trim());p=""}return[out,p]}
+$("#sEngine").value=localStorage.getItem("mj_engine")||"browser";$("#sGVoice").value=localStorage.getItem("mj_gvoice")||"Orus";$("#sTTSModel").value=localStorage.getItem("mj_ttsmodel")||"";
+$("#sEngine").onchange=e=>{localStorage.setItem("mj_engine",e.target.value);gemOff=0;testVoice()};
+$("#sGVoice").onchange=e=>{localStorage.setItem("mj_gvoice",e.target.value);testVoice()};
+$("#sTTSModel").onchange=e=>{localStorage.setItem("mj_ttsmodel",e.target.value.trim());gemOff=0};
+async function calApi(url,opt={}){
+  const r=await fetch(url,{...opt,headers:{Authorization:"Bearer "+token,...(opt.headers||{})}});
+  if(r.status===401){setOffline();throw new Error("Session expired. Reconnect Drive.")}
+  if(r.status===403||r.status===404)throw new Error("Calendar is not allowed yet. Tap Connect Calendar, and make sure the Google Calendar API is enabled.");
+  if(!r.ok)throw new Error("Calendar error "+r.status);return r.json()}
+async function calEvents(a,b){return(await calApi("https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=15&timeMin="+encodeURIComponent(a.toISOString())+"&timeMax="+encodeURIComponent(b.toISOString()))).items||[]}
+const evTime=e=>e.start&&e.start.dateTime?new Date(e.start.dateTime).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"all day";
+function dayRange(off){const a=new Date();a.setHours(0,0,0,0);a.setDate(a.getDate()+off);const b=new Date(a);b.setDate(b.getDate()+1);return[a,b]}
+async function loadCal(){
+  const w=$("#wCal"),btn=$("#calBtn"),on=!!localStorage.getItem("mj_cal");btn.hidden=on;
+  if(!token){w.textContent="Connect Drive first";return}
+  if(!on){w.textContent="Calendar is off";return}
+  try{const[a,b]=dayRange(0),ev=await calEvents(new Date(Math.max(Date.now(),a.getTime())),b);$("#calN").textContent=ev.length||"";w.innerHTML=ev.length?"":"Nothing left today";
+    ev.slice(0,3).forEach(e=>{const d=document.createElement("div");d.className="wi";d.textContent=evTime(e)+" "+(e.summary||"Busy");w.appendChild(d)})}catch(e){w.textContent=e.message}}
+$("#calBtn").onclick=async()=>{if(!token)return showAct("Connect Google Drive first.");calAsk=true;localStorage.setItem("mj_cal","1");tc=null;try{await initTC();tc.requestAccessToken({prompt:"consent"})}catch(e){status(e.message)}};
+async function calSpeak(off){
+  if(!token)return speak("Connect Google Drive first.");
+  if(!localStorage.getItem("mj_cal"))return speak("Tap Connect Calendar on the home screen first.");
+  try{const[a,b]=dayRange(off),ev=await calEvents(a,b),day=off?"tomorrow":"today";
+    if(!ev.length)return speak("You have nothing on your calendar "+day+".");
+    speak("You have "+ev.length+" event"+(ev.length>1?"s":"")+" "+day+". "+ev.slice(0,5).map(e=>(e.summary||"Busy")+(evTime(e)==="all day"?", all day":", at "+evTime(e))).join(". "))
+  }catch(e){status(e.message);speak("I could not read your calendar.")}}
+async function addEvent(w){
+  if(!token||!localStorage.getItem("mj_cal"))return speak("Connect Drive and Calendar first.");
+  try{await calApi("https://www.googleapis.com/calendar/v3/calendars/primary/events",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({summary:w.text,start:{dateTime:new Date(w.ts).toISOString()},end:{dateTime:new Date(w.ts+36e5).toISOString()}})});
+    loadCal();speak("Added "+w.text+" to your calendar for "+new Date(w.ts).toLocaleString([],{weekday:"long",hour:"numeric",minute:"2-digit"})+".")
+  }catch(e){status(e.message);speak("I could not add that event.")}}
 
 /* ---------- command parser ---------- */
 const pnum=s=>{const w={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};return /^\d+$/.test(s)?+s:w[s]};
@@ -567,6 +641,8 @@ function command(raw){
   if(m=t.match(/^(?:google|search google for|search the web for)\s+(.+)/)){showAct("Search: "+m[1],"https://www.google.com/search?q="+encodeURIComponent(m[1]));return speak("Tap the button to see the results.")}
   if(m=t.match(/^play (.+?)(?: on youtube)?$/)){showAct("YouTube: "+m[1],"https://www.youtube.com/results?search_query="+encodeURIComponent(m[1]));return speak("Tap the button to open YouTube.")}
   if(/^(?:what(?:'s| is) the )?weather(?: like)?(?: today)?$/.test(t))return speak(wxText||"Tap Enable on the weather widget first.");
+  if(/^(?:what(?:'s| is)?|show|read|check)\b.*\b(?:calendar|schedule|agenda)\b/.test(t))return calSpeak(/tomorrow/.test(t)?1:0);
+  if(m=t.match(/^(?:add|create|schedule|book)(?: an?)? (?:event|meeting|appointment)(?: for| called| to)?\s+(.+)/)||t.match(/^(?:add|put) (.+?) (?:to|on|in) (?:my )?calendar$/)){const w=parseWhen(m[1]);if(!w)return speak("When is it? Say, add meeting with Sam tomorrow at 3 pm.");return addEvent({ts:w.ts,text:w.text||"Event"})}
   if(m=t.match(/^(?:research|look up|find out about)(?: about| on)?\s+(.+)/))return research(m[1]);
   if(m=t.match(/^save (?:that|this|it)(?: as (?:a )?(note|research))?$/)){if(!lastAns)return speak("I have nothing to save yet.");if(m[1]==="note"){addMemory("notes",{text:lastAns.text});return speak("Saved as a note.")}addMemory("research",{topic:lastAns.q,summary:lastAns.text,sources:[],grounded:false});return speak("Saved to research.")}
   if(m=t.match(/^delete research (\w+)/)){const n=pnum(m[1]),o=data.research[n-1];return o?(deleteMemory("research",o.id),speak("Research deleted.")):speak("I could not find that entry.")}
@@ -581,7 +657,7 @@ if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch((
 let instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;$("#installBtn").hidden=false});
 $("#installBtn").onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice;instEv=null;$("#installBtn").hidden=true};
 addEventListener("appinstalled",()=>{$("#installBtn").hidden=true});
-setInterval(checkReminders,15000);setInterval(renderWidgets,30000);lockTxt();restore();
+setInterval(checkReminders,15000);setInterval(loadCal,600000);setInterval(renderWidgets,30000);lockTxt();restore();
 </script>
 </body>
 </html>
