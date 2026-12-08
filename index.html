@@ -149,6 +149,9 @@ pre{background:rgba(2,10,30,.65)}
 nav{display:flex;flex-direction:row;justify-content:space-around;overflow:visible}nav button{font-size:0;flex:1;padding:10px 0;justify-content:center}nav .ic{font-size:20px;width:auto}}
 .w-cal{grid-area:cal}.dash{grid-template-areas:"core core clock clock" "core core sys wx" "tasks tasks notes notes" "cal cal rem rem" "launch launch launch launch"}
 @media(max-width:720px){.dash{grid-template-areas:"core core" "clock rem" "cal cal" "tasks notes" "sys wx" "launch launch"}}
+.w-timer{grid-area:timer}.dash{grid-template-areas:"core core clock clock" "core core sys wx" "tasks tasks notes notes" "cal cal rem timer" "launch launch launch launch"}
+@media(max-width:720px){.dash{grid-template-areas:"core core" "clock rem" "timer timer" "cal cal" "tasks notes" "sys wx" "launch launch"}}
+#act a[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -175,6 +178,7 @@ nav{display:flex;flex-direction:row;justify-content:space-around;overflow:visibl
 <div class="w w-notes"><h3 data-go="notes">Notes <em id="cN">0</em></h3><div id="wNotes"></div><div class="row"><input id="qNote" placeholder="Quick note"><button class="btn" id="qNoteB" aria-label="Add note">+</button></div></div>
 <div class="w w-cal"><h3>Schedule <em id="calN"></em></h3><div id="wCal" class="mut">Connect Drive first</div><button class="btn" id="calBtn" hidden>Connect Calendar</button></div>
 <div class="w w-rem" data-go="tasks"><h3>Next reminder</h3><div id="wRem" class="big2">None</div><div id="wRemT" class="mut"></div></div>
+<div class="w w-timer"><h3>Timers</h3><div id="wTimers"></div><div class="row"><button class="btn" data-tm="5">5m</button><button class="btn" data-tm="10">10m</button><button class="btn" data-tm="25">25m</button></div></div>
 <div class="w w-launch"><h3>Quick launch</h3><div class="tiles"><a href="whatsapp://send" target="_self"><b>&#128172;</b>WhatsApp</a><a href="https://www.youtube.com" target="_blank" rel="noopener"><b>&#9654;</b>YouTube</a><a href="https://maps.google.com" target="_blank" rel="noopener"><b>&#128506;</b>Maps</a><a href="https://mail.google.com" target="_blank" rel="noopener"><b>&#9993;</b>Gmail</a><a href="https://www.instagram.com" target="_blank" rel="noopener"><b>&#128247;</b>Instagram</a><a href="https://open.spotify.com" target="_blank" rel="noopener"><b>&#127925;</b>Spotify</a><a href="tel:" target="_self"><b>&#128222;</b>Phone</a><a href="sms:" target="_self"><b>&#128488;</b>Messages</a></div></div>
 </div>
 </section>
@@ -183,6 +187,9 @@ nav{display:flex;flex-direction:row;justify-content:space-around;overflow:visibl
 <h2>Memory</h2>
 <div class="row"><button class="btn" id="mLoad">Load from Drive</button><button class="btn" id="mSave">Save to Drive</button><span class="mut">File: jarvis-data.json</span></div>
 <div class="row" id="mClear"></div>
+<h2>Facts Jarvis knows</h2>
+<div class="card glass"><div class="row"><input id="fText" placeholder="Something Jarvis should remember" style="flex:1"><button class="btn" id="fAdd">Add</button></div></div>
+<div id="fList"></div>
 <pre id="mJson"></pre>
 </section>
 
@@ -223,10 +230,13 @@ nav{display:flex;flex-direction:row;justify-content:space-around;overflow:visibl
 <h2>Settings</h2>
 <div class="card glass">
 <label class="mut">Google OAuth client ID</label><input id="sCid" placeholder="xxxx.apps.googleusercontent.com">
-<label class="mut">Gemini API key</label><input id="sKey" type="password" placeholder="Key from aistudio.google.com"><label class="mut">Gemini model</label><input id="sModel" placeholder="gemini-3.5-flash-lite"><label class="mut">Jarvis voice</label><select id="sVoice"><option value="">Default</option></select><label class="mut">Pitch</label><input id="sPitch" type="range" min="0.5" max="1.5" step="0.1" value="1"><div class="row"><button class="btn" id="sTest">Test voice</button></div><div class="mut" id="vDiag"></div><label class="mut">Voice engine</label><select id="sEngine"><option value="browser">Phone voice (instant)</option><option value="gemini">Gemini voice for short replies (saves your free limit)</option><option value="gemini-all">Gemini voice for everything (uses more limit)</option></select><label class="mut">Gemini voice</label><select id="sGVoice"><option>Orus</option><option>Charon</option><option>Fenrir</option><option>Algenib</option><option>Alnilam</option><option>Schedar</option><option>Puck</option><option>Kore</option><option>Zephyr</option><option>Aoede</option><option>Leda</option><option>Sulafat</option></select><label class="mut">Gemini voice model (leave blank for default)</label><input id="sTTSModel" placeholder="gemini-3.1-flash-tts-preview"><label class="mut">Wake word</label><input id="sWake">
+<label class="mut">Gemini API key</label><input id="sKey" type="password" placeholder="Key from aistudio.google.com"><label class="mut">Gemini model</label><input id="sModel" placeholder="gemini-3.5-flash-lite"><label class="mut">Jarvis voice</label><select id="sVoice"><option value="">Default</option></select><label class="mut">Pitch</label><input id="sPitch" type="range" min="0.5" max="1.5" step="0.1" value="1"><div class="row"><button class="btn" id="sTest">Test voice</button></div><div class="mut" id="vDiag"></div><label class="mut">Voice engine</label><select id="sEngine"><option value="browser">Phone voice (instant)</option><option value="gemini">Gemini voice for short replies (saves your free limit)</option><option value="gemini-all">Gemini voice for everything (uses more limit)</option></select><label class="mut">Gemini voice</label><select id="sGVoice"><option>Orus</option><option>Charon</option><option>Fenrir</option><option>Algenib</option><option>Alnilam</option><option>Schedar</option><option>Puck</option><option>Kore</option><option>Zephyr</option><option>Aoede</option><option>Leda</option><option>Sulafat</option></select><label class="mut">Gemini voice model (leave blank for default)</label><input id="sTTSModel" placeholder="gemini-3.1-flash-tts-preview"><label class="mut"><input type="checkbox" id="sMore" style="width:auto"> Say "Anything else?" after answers</label><label class="mut">Wake word</label><input id="sWake">
 <label class="mut">Speech rate</label><input id="sRate" type="range" min="0.7" max="1.4" step="0.1">
 <div class="row"><button class="btn" id="sSave">Save settings</button></div>
-</div></section>
+</div>
+<h2>Routines</h2>
+<div class="card glass"><input id="rtName" placeholder="Routine name, e.g. study mode"><textarea id="rtSteps" rows="4" placeholder="One command per line, e.g.&#10;set a 25 minute timer&#10;show tasks&#10;open spotify"></textarea><div class="row"><button class="btn" id="rtAdd">Save routine</button></div><div class="mut">Say "Jarvis, run study mode". Say "good night" for the built-in night routine.</div></div>
+<div id="rtList"></div></section>
 </main>
 
 <div id="act" class="glass"><span id="actTxt"></span><a id="actLink" hidden>Open</a><button class="btn" id="actX" aria-label="Dismiss">&#10005;</button></div>
@@ -236,7 +246,7 @@ const $=s=>document.querySelector(s);
 const SCOPE="https://www.googleapis.com/auth/drive.file",FILE="jarvis-data.json";
 const scope=()=>SCOPE+(localStorage.getItem("mj_cal")?" https://www.googleapis.com/auth/calendar.events":"");
 let calAsk=false,gemOff=0,ac=null,curSrc=null,ttsSeq=0;const ttsCache=new Map();
-const blank=()=>({notes:[],tasks:[],research:[],settings:{wake:"jarvis",rate:1,muted:false},conversations:[],reminders:[]});
+const blank=()=>({notes:[],tasks:[],research:[],settings:{wake:"jarvis",rate:1,muted:false},conversations:[],reminders:[],facts:[],routines:[]});
 let data=blank(),token=null,fileId=null,tc=null,saveT=null,editId=null;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>{const d=document.createElement("div");d.textContent=s;return d.innerHTML};
@@ -334,11 +344,11 @@ $("#tText").onkeydown=e=>{if(e.key==="Enter")$("#tAdd").click()};
 
 /* ---------- memory view, settings, home ---------- */
 function render(){
-  renderNotes();renderTasks();renderResearch();renderReminders();renderWidgets();
+  renderNotes();renderTasks();renderResearch();renderReminders();renderWidgets();renderFacts();renderRoutines();
   $("#cN").textContent=data.notes.length;$("#cT").textContent=data.tasks.filter(t=>!t.done).length;
   $("#mJson").textContent=JSON.stringify(data,null,2);
   const c=$("#mClear");c.innerHTML="";
-  ["notes","tasks","research","conversations"].forEach(k=>{const b=document.createElement("button");b.className="btn danger";b.textContent="Clear "+k+" ("+data[k].length+")";b.onclick=()=>{if(confirm("Delete all "+k+"?")){data[k]=[];render();queueSave()}};c.appendChild(b)});
+  ["notes","tasks","research","reminders","facts","routines","conversations"].forEach(k=>{const b=document.createElement("button");b.className="btn danger";b.textContent="Clear "+k+" ("+data[k].length+")";b.onclick=()=>{if(confirm("Delete all "+k+"?")){data[k]=[];render();queueSave()}};c.appendChild(b)});
   renderHist();
   $("#sWake").value=data.settings.wake;$("#sRate").value=data.settings.rate;$("#sCid").value=cid();if(document.activeElement!==$("#sKey"))$("#sKey").value=localStorage.getItem("mj_key")||"";if(document.activeElement!==$("#sModel"))$("#sModel").value=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
   $("#vMute").textContent=data.settings.muted?"Unmute voice":"Mute voice";$("#vWake").textContent="Wake word: "+(data.settings.noWake?"off":"on");
@@ -392,7 +402,7 @@ async function ask(q){
   hud("speak","Thinking");beep();
   const notes=data.notes.slice(-10).map(n=>"- "+n.text).join("\n")||"none";
   const tasks=data.tasks.filter(t=>!t.done).map(t=>"- ["+t.priority+"] "+t.text).join("\n")||"none";
-  const sys="You are Mars Jarvis, a calm, witty personal AI assistant whose replies are spoken aloud. Answer in at most three short plain sentences unless asked for more. No markdown, lists or emojis.\nUser notes:\n"+notes+"\nUser open tasks:\n"+tasks+"\nUpcoming reminders:\n"+remList()+"\nCurrent date and time: "+new Date().toString();
+  const sys="You are Mars Jarvis, a calm, witty personal AI assistant whose replies are spoken aloud. Be extremely brief. For definition questions reply with only the exact meaning in one short sentence. For every other question reply in one or two short sentences with just the answer: no preamble, no examples, no background and no follow-up questions. Give more only if the user explicitly asks you to explain, elaborate, or give details or steps. No markdown, lists or emojis.\nUser notes:\n"+notes+"\nUser open tasks:\n"+tasks+"\nUpcoming reminders:\n"+remList()+"\nFacts the user told you to remember:\n"+(data.facts.map(f=>"- "+f.text).join("\n")||"none")+"\nCurrent date and time: "+new Date().toString();
   const contents=[];
   data.conversations.slice(-4).forEach(c=>{const role=c.who==="you"?"user":"model";const l=contents[contents.length-1];if(l&&l.role===role)l.parts[0].text+="\n"+c.text;else contents.push({role,parts:[{text:c.text}]})});
   while(contents.length&&contents[0].role!=="user")contents.shift();
@@ -411,7 +421,7 @@ async function ask(q){
         try{const c=JSON.parse(line.slice(5)).candidates,p=c&&c[0]&&c[0].content&&c[0].content.parts,tx=p?p.map(x=>x.text||"").join("").replace(/[*#`_>]/g,""):"";if(tx){full+=tx;pend+=tx;if(!data.settings.muted)feed(false)}}catch(e){}}}
     if(!data.settings.muted)feed(true);
     full=full.trim();if(!full){full="I have no answer for that.";if(!data.settings.muted)sqPush(full)}
-    log("jarvis",full);lastAns={q:q,text:full};sqFinish()
+    log("jarvis",full);lastAns={q:q,text:full};if(localStorage.getItem("mj_more")!=="0"&&!data.settings.muted){lastSpoken+=" Anything else?";sqPush("Anything else?")}sqFinish()
   }catch(e){status("AI error: "+e.message);speak("I could not connect. Check your internet.")}
 }
 $("#vSend").onclick=()=>{const t=$("#vIn").value.trim();if(!t)return;$("#vIn").value="";log("you",t);command(t.replace(new RegExp("^"+data.settings.wake+"[\\s,.:!]*","i"),""))};
@@ -498,7 +508,7 @@ async function briefing(){
   const o=data.tasks.filter(x=>!x.done).sort((a,b)=>order[a.priority]-order[b.priority]);
   const rm=data.reminders.filter(r=>!r.done&&!r.fired&&new Date(r.due).toDateString()===new Date().toDateString());
   const sum="Open tasks: "+(o.length?o.map(x=>x.text+" ("+x.priority+")").join(", "):"none")+". Reminders today: "+(rm.length?rm.map(r=>r.text+" at "+new Date(r.due).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})).join(", "):"none")+".";
-  if(localStorage.getItem("mj_key"))return ask("Give me a short, upbeat daily briefing of at most four sentences and tell me which task to start with. "+sum);
+  if(localStorage.getItem("mj_key"))return ask("Elaborate: give me a short, upbeat daily briefing of at most four sentences and tell me which task to start with. "+sum);
   speak("Good day. "+sum)}
 const APPS={whatsapp:"whatsapp://send",youtube:"https://www.youtube.com",instagram:"https://www.instagram.com",facebook:"https://www.facebook.com",tiktok:"https://www.tiktok.com",telegram:"https://t.me",gmail:"https://mail.google.com",maps:"https://maps.google.com",spotify:"https://open.spotify.com",chrome:"https://www.google.com"};
 const digits=s=>s.replace(/[^\d+]/g,"");
@@ -617,16 +627,77 @@ async function addEvent(w){
     loadCal();speak("Added "+w.text+" to your calendar for "+new Date(w.ts).toLocaleString([],{weekday:"long",hour:"numeric",minute:"2-digit"})+".")
   }catch(e){status(e.message);speak("I could not add that event.")}}
 
+$("#sMore").checked=localStorage.getItem("mj_more")!=="0";$("#sMore").onchange=e=>localStorage.setItem("mj_more",e.target.checked?"1":"0");
+/* ---------- phase 7: facts memory ---------- */
+function renderFacts(){
+  const box=$("#fList");box.innerHTML="";
+  if(!data.facts.length){box.innerHTML='<div class="mut">Nothing yet. Say "Jarvis, remember that my sister\'s birthday is June 3".</div>';return}
+  data.facts.forEach((f,i)=>{const d=document.createElement("div");d.className="item glass";
+    const t=document.createElement("div");t.className="t";t.textContent="#"+(i+1)+" "+f.text;
+    const x=document.createElement("button");x.className="btn danger";x.textContent="Forget";x.onclick=()=>deleteMemory("facts",f.id);
+    d.append(t,x);box.appendChild(d)})}
+$("#fAdd").onclick=()=>{const t=$("#fText").value.trim();if(t){addMemory("facts",{text:t});$("#fText").value=""}};
+$("#fText").onkeydown=e=>{if(e.key==="Enter")$("#fAdd").click()};
+/* ---------- phase 8: timers + routines ---------- */
+let timers=[],runningRoutine=false;try{timers=JSON.parse(localStorage.getItem("mj_timers")||"[]")}catch(e){}
+const saveTimers=()=>localStorage.setItem("mj_timers",JSON.stringify(timers));
+const UNITS={second:1e3,sec:1e3,minute:6e4,min:6e4,hour:36e5,hr:36e5};
+function parseDur(x){const m=x.match(/(\d+(?:\.\d+)?|half an?|an?)\s*(second|sec|minute|min|hour|hr)s?\b/);if(!m)return null;const n=/^\d/.test(m[1])?+m[1]:(/half/.test(m[1])?0.5:1);return{ms:n*UNITS[m[2]],rest:x.replace(m[0],"")}}
+function fmtDur(ms){const s=Math.round(ms/1000),pl=(n,u)=>n+" "+u+(n===1?"":"s");if(s<60)return pl(s,"second");if(s<3600){const m=Math.floor(s/60),r=s%60;return pl(m,"minute")+(r?" "+pl(r,"second"):"")}const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return pl(h,"hour")+(m?" "+pl(m,"minute"):"")}
+function mmss(ms){const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60,p=n=>String(n).padStart(2,"0");return h?h+":"+p(m)+":"+p(r):m+":"+p(r)}
+function ring(){beep();setTimeout(beep,450);setTimeout(beep,900);if(navigator.vibrate)navigator.vibrate([400,200,400,200,400])}
+function renderTimers(){
+  const box=$("#wTimers");box.innerHTML="";
+  if(!timers.length){box.innerHTML='<div class="mut">No timers running</div>';return}
+  timers.forEach(t=>{const d=document.createElement("div");d.className="wi";const s=document.createElement("span");s.style.flex="1";s.dataset.t=t.id;s.dataset.l=t.label||"";s.textContent=(t.label?t.label+" ":"")+mmss(t.end-Date.now());
+    const b=document.createElement("button");b.className="btn";b.textContent="\u2715";b.setAttribute("aria-label","Cancel timer");b.onclick=()=>{timers=timers.filter(x=>x.id!==t.id);saveTimers();renderTimers()};d.append(s,b);box.appendChild(d)})}
+function tickTimers(){
+  const now=Date.now(),done=timers.filter(t=>t.end<=now);
+  if(done.length){timers=timers.filter(t=>t.end>now);saveTimers();renderTimers();done.forEach(t=>{ring();showAct("Timer done"+(t.label?": "+t.label:""));speak("Your "+(t.label?t.label+" ":"")+"timer is done.")})}
+  document.querySelectorAll("[data-t]").forEach(e=>{const t=timers.find(x=>x.id===e.dataset.t);if(t)e.textContent=(t.label?t.label+" ":"")+mmss(t.end-now)})}
+function startTimer(ms,label){timers.push({id:uid(),label:label||"",end:Date.now()+ms});saveTimers();renderTimers();speak("Timer set for "+fmtDur(ms)+(label?" for "+label:"")+".")}
+document.querySelectorAll("[data-tm]").forEach(b=>b.onclick=()=>startTimer(+b.dataset.tm*6e4,""));
+{const now=Date.now(),gone=timers.filter(t=>t.end<=now);if(gone.length){timers=timers.filter(t=>t.end>now);saveTimers();setTimeout(()=>showAct("A timer finished while you were away"),500)}}
+function timerCmd(t){
+  if(/^(?:cancel|stop|clear|delete|remove)\b/.test(t)){const n=timers.length;timers=[];saveTimers();renderTimers();return speak(n?"Timers cancelled.":"You have no timers running.")}
+  if(/\b(?:left|remaining|how long)\b/.test(t)){if(!timers.length)return speak("You have no timers running.");const x=timers.slice().sort((a,b)=>a.end-b.end)[0];return speak(fmtDur(x.end-Date.now())+" left"+(x.label?" on "+x.label:"")+".")}
+  const d=parseDur(t);
+  if(d){const label=d.rest.replace(/\b(set|start|create|begin|a|an|the|my|timer|for|of|called|named|me)\b/g,"").replace(/\s+/g," ").trim();return startTimer(d.ms,label)}
+  if(/focus|pomodoro/.test(t))return startTimer(25*6e4,"focus");
+  return ask(t)}
+const idle=async()=>{await new Promise(r=>setTimeout(r,500));for(let i=0;i<80&&(speaking||sqRun||sq.length);i++)await new Promise(r=>setTimeout(r,250))};
+async function runRoutine(r){
+  if(runningRoutine)return speak("A routine is already running.");
+  runningRoutine=true;showAct("Running "+r.name);
+  try{for(const st of r.steps){await command(st);await idle()}}finally{runningRoutine=false}}
+const findRoutine=n=>data.routines.find(r=>{const x=r.name.toLowerCase();return x===n||n.includes(x)||x.includes(n)});
+function renderRoutines(){
+  const box=$("#rtList");box.innerHTML="";
+  data.routines.forEach(r=>{const d=document.createElement("div");d.className="item glass";
+    const t=document.createElement("div");t.className="t";t.textContent=r.name+": "+r.steps.join("  >  ");
+    const b1=document.createElement("button");b1.className="btn";b1.textContent="Run";b1.onclick=()=>runRoutine(r);
+    const b2=document.createElement("button");b2.className="btn danger";b2.textContent="Delete";b2.onclick=()=>deleteMemory("routines",r.id);
+    d.append(t,b1,b2);box.appendChild(d)})}
+$("#rtAdd").onclick=()=>{const name=$("#rtName").value.trim(),steps=$("#rtSteps").value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,8);if(!name||!steps.length)return showAct("Enter a name and at least one step.");
+  const old=data.routines.find(r=>r.name.toLowerCase()===name.toLowerCase());old?editMemory("routines",old.id,{steps}):addMemory("routines",{name,steps});$("#rtName").value="";$("#rtSteps").value=""};
+async function nightRoutine(){
+  const parts=[];
+  if(token&&localStorage.getItem("mj_cal")){try{const[a,b]=dayRange(1),ev=await calEvents(a,b);parts.push(ev.length?"Tomorrow you have "+ev.length+" event"+(ev.length>1?"s":"")+": "+ev.slice(0,3).map(e=>(e.summary||"Busy")+(evTime(e)==="all day"?"":" at "+evTime(e))).join(", ")+".":"Your calendar is clear tomorrow.")}catch(e){}}
+  const o=data.tasks.filter(x=>!x.done).sort((a,b)=>order[a.priority]-order[b.priority]).slice(0,3);
+  parts.push(o.length?"Top tasks: "+o.map(x=>x.text).join(", ")+".":"You have no open tasks.");
+  speak(parts.join(" ")+" Good night.")}
+
 /* ---------- command parser ---------- */
 const pnum=s=>{const w={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};return /^\d+$/.test(s)?+s:w[s]};
 function findTask(s){const n=pnum(s);const list=[...data.tasks].sort((a,b)=>a.done-b.done||order[a.priority]-order[b.priority]);return n?list[n-1]:list.find(t=>t.text.toLowerCase().includes(s))}
 function command(raw){
   const t=raw.toLowerCase().replace(/[.!?]+$/,"").trim();let m;
-  if(m=t.match(/^(?:save|add|create|take|make)(?: a| new)? note[:,]?\s*(.+)/)){addMemory("notes",{text:m[1]});return speak("I have saved your note.")}
+  const O=x=>{const r=raw.replace(/[.!?]+$/,"").trim();return r.slice(r.length-x.length)};
+  if(m=t.match(/^(?:save|add|create|take|make)(?: a| new)? note[:,]?\s*(.+)/)){addMemory("notes",{text:O(m[1])});return speak("I have saved your note.")}
   if(/^(?:show|list|read|open)(?: me)?(?: my| all)? notes$/.test(t)){go("notes");return speak(data.notes.length?"You have "+data.notes.length+" notes. The latest says: "+data.notes[data.notes.length-1].text:"You have no notes.")}
   if(m=t.match(/^(?:search|find) notes?(?: for)?\s+(.+)/)){go("notes");$("#nSearch").value=m[1];renderNotes();const n=data.notes.filter(x=>x.text.toLowerCase().includes(m[1])).length;return speak("Found "+n+" matching notes.")}
   if(m=t.match(/^delete note (\w+)/)){const n=pnum(m[1]),o=data.notes[n-1];return o?(deleteMemory("notes",o.id),speak("Note deleted.")):speak("I could not find that note.")}
-  if(m=t.match(/^(?:add|create|new)(?: a)? task[:,]?\s*(.+)/)){let x=m[1],p="medium";const pm=x.match(/\s*(high|medium|low) priority$/);if(pm){p=pm[1];x=x.replace(pm[0],"")}addMemory("tasks",{text:x,priority:p,done:false});return speak("Task added with "+p+" priority.")}
+  if(m=t.match(/^(?:add|create|new)(?: a)? task[:,]?\s*(.+)/)){let x=O(m[1]),p="medium";const pm=m[1].match(/\s*(high|medium|low) priority$/);if(pm){p=pm[1];x=x.slice(0,x.length-pm[0].length)}addMemory("tasks",{text:x,priority:p,done:false});return speak("Task added with "+p+" priority.")}
   if(/^(?:show|list|read|open)(?: me)?(?: my| all)? tasks$/.test(t)){go("tasks");const o=data.tasks.filter(x=>!x.done);return speak(o.length?"You have "+o.length+" open tasks. "+o.map(x=>x.text).join(". "):"You have no open tasks.")}
   if(m=t.match(/^(?:complete|finish|finished|done with|check off)(?: task)?\s+(.+)/)){const o=findTask(m[1]);return o?(editMemory("tasks",o.id,{done:true}),speak("Task completed.")):speak("I could not find that task.")}
   if(m=t.match(/^delete task\s+(.+)/)){const o=findTask(m[1]);return o?(deleteMemory("tasks",o.id),speak("Task deleted.")):speak("I could not find that task.")}
@@ -643,6 +714,16 @@ function command(raw){
   if(/^(?:what(?:'s| is) the )?weather(?: like)?(?: today)?$/.test(t))return speak(wxText||"Tap Enable on the weather widget first.");
   if(/^(?:what(?:'s| is)?|show|read|check)\b.*\b(?:calendar|schedule|agenda)\b/.test(t))return calSpeak(/tomorrow/.test(t)?1:0);
   if(m=t.match(/^(?:add|create|schedule|book)(?: an?)? (?:event|meeting|appointment)(?: for| called| to)?\s+(.+)/)||t.match(/^(?:add|put) (.+?) (?:to|on|in) (?:my )?calendar$/)){const w=parseWhen(m[1]);if(!w)return speak("When is it? Say, add meeting with Sam tomorrow at 3 pm.");return addEvent({ts:w.ts,text:w.text||"Event"})}
+  if(m=t.match(/^remember(?: that)?\s+(.+)/)){addMemory("facts",{text:O(m[1])});return speak("Got it. I will remember that.")}
+  if(/^(?:what do you (?:remember|know) about me|what(?:'s| is) in your memory|list (?:my )?facts)$/.test(t)){const f=data.facts;return speak(f.length?"I remember "+f.length+" thing"+(f.length>1?"s":"")+". "+f.slice(0,5).map(x=>x.text).join(". "):"I do not know anything about you yet. Say, remember that, and tell me something.")}
+  if(m=t.match(/^forget(?: that| fact| number)?\s+(.+)/)){const k=m[1];
+    if(/^(?:everything|all)$/.test(k))return speak("To clear everything I remember, tap Clear facts on the Memory page.");
+    const n=pnum(k);let hit=n?[data.facts[n-1]].filter(Boolean):data.facts.filter(f=>f.text.toLowerCase().includes(k));
+    if(!hit.length)return speak("I could not find that.");if(hit.length>1)return speak("That matches "+hit.length+" facts. Please be more specific.");
+    deleteMemory("facts",hit[0].id);return speak("Forgotten.")}
+  if(/^(?:set|start|create|begin|cancel|stop|clear|delete|remove|how long|what(?:'s| is))\b.*\btimer\b|^(?:timer|focus timer|pomodoro)\b/.test(t))return timerCmd(t);
+  if(/^(?:good night|goodnight|night routine)$/.test(t))return nightRoutine();
+  if((m=t.match(/^(?:run|start|begin|activate)(?: my| the)?\s+(.+?)(?: routine| mode)?$/)||t.match(/^(.+) routine$/))){const r=findRoutine(m[1]);if(r)return runRoutine(r)}
   if(m=t.match(/^(?:research|look up|find out about)(?: about| on)?\s+(.+)/))return research(m[1]);
   if(m=t.match(/^save (?:that|this|it)(?: as (?:a )?(note|research))?$/)){if(!lastAns)return speak("I have nothing to save yet.");if(m[1]==="note"){addMemory("notes",{text:lastAns.text});return speak("Saved as a note.")}addMemory("research",{topic:lastAns.q,summary:lastAns.text,sources:[],grounded:false});return speak("Saved to research.")}
   if(m=t.match(/^delete research (\w+)/)){const n=pnum(m[1]),o=data.research[n-1];return o?(deleteMemory("research",o.id),speak("Research deleted.")):speak("I could not find that entry.")}
@@ -657,7 +738,7 @@ if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch((
 let instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;$("#installBtn").hidden=false});
 $("#installBtn").onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice;instEv=null;$("#installBtn").hidden=true};
 addEventListener("appinstalled",()=>{$("#installBtn").hidden=true});
-setInterval(checkReminders,15000);setInterval(loadCal,600000);setInterval(renderWidgets,30000);lockTxt();restore();
+setInterval(checkReminders,15000);setInterval(loadCal,600000);setInterval(tickTimers,1000);renderTimers();setInterval(renderWidgets,30000);lockTxt();restore();
 </script>
 </body>
 </html>
