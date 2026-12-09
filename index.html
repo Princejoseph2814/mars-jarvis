@@ -152,6 +152,7 @@ nav{display:flex;flex-direction:row;justify-content:space-around;overflow:visibl
 .w-timer{grid-area:timer}.dash{grid-template-areas:"core core clock clock" "core core sys wx" "tasks tasks notes notes" "cal cal rem timer" "launch launch launch launch"}
 @media(max-width:720px){.dash{grid-template-areas:"core core" "clock rem" "timer timer" "cal cal" "tasks notes" "sys wx" "launch launch"}}
 #act a[hidden]{display:none}
+#welcome{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(2,8,23,.85);overflow:auto}.wstep{padding:12px 0;border-bottom:1px solid var(--line)}.wstep.ok b::after{content:" \2713";color:var(--grn)}
 </style>
 </head>
 <body>
@@ -232,13 +233,18 @@ nav{display:flex;flex-direction:row;justify-content:space-around;overflow:visibl
 <label class="mut">Google OAuth client ID</label><input id="sCid" placeholder="xxxx.apps.googleusercontent.com">
 <label class="mut">Gemini API key</label><input id="sKey" type="password" placeholder="Key from aistudio.google.com"><label class="mut">Gemini model</label><input id="sModel" placeholder="gemini-3.5-flash-lite"><label class="mut">Jarvis voice</label><select id="sVoice"><option value="">Default</option></select><label class="mut">Pitch</label><input id="sPitch" type="range" min="0.5" max="1.5" step="0.1" value="1"><div class="row"><button class="btn" id="sTest">Test voice</button></div><div class="mut" id="vDiag"></div><label class="mut">Voice engine</label><select id="sEngine"><option value="browser">Phone voice (instant)</option><option value="gemini">Gemini voice for short replies (saves your free limit)</option><option value="gemini-all">Gemini voice for everything (uses more limit)</option></select><label class="mut">Gemini voice</label><select id="sGVoice"><option>Orus</option><option>Charon</option><option>Fenrir</option><option>Algenib</option><option>Alnilam</option><option>Schedar</option><option>Puck</option><option>Kore</option><option>Zephyr</option><option>Aoede</option><option>Leda</option><option>Sulafat</option></select><label class="mut">Gemini voice model (leave blank for default)</label><input id="sTTSModel" placeholder="gemini-3.1-flash-tts-preview"><label class="mut"><input type="checkbox" id="sMore" style="width:auto"> Ask what else I can do after answers</label><label class="mut">Wake word</label><input id="sWake">
 <label class="mut">Speech rate</label><input id="sRate" type="range" min="0.7" max="1.4" step="0.1">
-<div class="row"><button class="btn" id="sSave">Save settings</button></div>
+<div class="row"><button class="btn" id="sSave">Save settings</button><a class="btn" href="privacy.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Privacy</a><button class="btn" id="sWelcome">Show welcome guide</button></div>
 </div>
 <h2>Routines</h2>
 <div class="card glass"><input id="rtName" placeholder="Routine name, e.g. study mode"><textarea id="rtSteps" rows="4" placeholder="One command per line, e.g.&#10;set a 25 minute timer&#10;show tasks&#10;open spotify"></textarea><div class="row"><button class="btn" id="rtAdd">Save routine</button></div><div class="mut">Say "Jarvis, run study mode". Say "good night" for the built-in night routine.</div></div>
 <div id="rtList"></div></section>
 </main>
 
+<div id="welcome"><div class="card glass" style="max-width:460px;width:100%"><h2>Welcome to Mars Jarvis</h2><div class="mut" style="margin-bottom:6px">Three quick steps, about two minutes.</div><div class="mut" id="welWarn" style="color:var(--amb)"></div>
+<div class="wstep" id="wk"><b>1. Add your free Gemini key</b><div class="mut">This lets Jarvis answer questions. Your key stays on this device only.</div><a class="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="display:inline-block;text-decoration:none;margin:6px 0">Get a free key</a><div class="row"><input id="wKey" type="password" placeholder="Paste your key here"><button class="btn" id="wKeySave">Save</button></div></div>
+<div class="wstep" id="wd"><b>2. Connect Google Drive</b><div class="mut">Your notes and tasks are saved in your own Drive. If Google says it hasn't verified this app, tap Advanced, then Go to Mars Jarvis.</div><button class="btn" id="wDrive" style="margin-top:6px">Connect Google Drive</button></div>
+<div class="wstep" id="wm"><b>3. Try your voice</b><div class="mut">Allow the mic, then say: "Jarvis, add note hello". Use Chrome for voice.</div><button class="btn" id="wMic" style="margin-top:6px">Start listening</button></div>
+<div class="row" style="margin-top:12px"><button class="btn on" id="wDone">Done</button><button class="btn" id="wSkip">Skip for now</button><a href="privacy.html" target="_blank" rel="noopener" class="mut">Privacy</a></div></div></div>
 <div id="act" class="glass"><span id="actTxt"></span><a id="actLink" hidden>Open</a><button class="btn" id="actX" aria-label="Dismiss">&#10005;</button></div>
 <script>
 "use strict";
@@ -686,6 +692,17 @@ async function nightRoutine(){
   const o=data.tasks.filter(x=>!x.done).sort((a,b)=>order[a.priority]-order[b.priority]).slice(0,3);
   parts.push(o.length?"Top tasks: "+o.map(x=>x.text).join(", ")+".":"You have no open tasks.");
   speak(parts.join(" ")+" Good night.")}
+
+/* ---------- welcome guide ---------- */
+function refreshWelcome(){$("#wk").classList.toggle("ok",!!localStorage.getItem("mj_key"));$("#wd").classList.toggle("ok",!!token);$("#wm").classList.toggle("ok",listening)}
+function showWelcome(){$("#welcome").style.display="flex";refreshWelcome()}
+function hideWelcome(){$("#welcome").style.display="none";localStorage.setItem("mj_welcomed","1")}
+$("#wKeySave").onclick=()=>{const k=$("#wKey").value.trim();if(k){localStorage.setItem("mj_key",k);$("#sKey").value=k;$("#wKey").value="";refreshWelcome()}};
+$("#wDrive").onclick=()=>signIn();$("#wMic").onclick=()=>{startListen();refreshWelcome()};
+$("#wDone").onclick=hideWelcome;$("#wSkip").onclick=hideWelcome;$("#sWelcome").onclick=showWelcome;
+setInterval(()=>{if($("#welcome").style.display==="flex")refreshWelcome()},1000);
+if(/FBAN|FBAV|Instagram|Snapchat|musical_ly|TikTok|Line\/|; wv\)/i.test(navigator.userAgent))$("#welWarn").textContent="You seem to be inside another app's browser. Google sign-in and the mic will not work here. Tap the menu and choose Open in Chrome.";
+if(!localStorage.getItem("mj_welcomed")&&!localStorage.getItem("mj_key"))showWelcome();
 
 /* ---------- command parser ---------- */
 const pnum=s=>{const w={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};return /^\d+$/.test(s)?+s:w[s]};
