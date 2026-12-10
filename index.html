@@ -12,17 +12,17 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Mars Jarvis</title>
 <style>
-:root{--bg:#030918;--glass:rgba(16,36,86,.5);--line:rgba(90,176,255,.28);--cy:#5ab0ff;--red:#ff5c7a;--amb:#ffc857;--grn:#4dffb4;--tx:#e6efff;--mut:#8aa3cc}
+:root{--bg:rgb(var(--bg1));--glass:rgba(var(--bg2),.5);--line:rgba(var(--acc),.28);--cy:rgb(var(--acc));--red:#ff5c7a;--amb:#ffc857;--grn:#4dffb4;--tx:#e6efff;--mut:#8aa3cc}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
-body{background:radial-gradient(1200px 700px at 80% -10%,#0f2a4a 0,transparent 60%),radial-gradient(900px 600px at -10% 110%,#2a0f1f 0,transparent 55%),var(--bg);color:var(--tx);font:15px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;overflow:hidden}
+body{background:radial-gradient(1200px 700px at 80% -10%,rgb(var(--bg2)) 0,transparent 60%),radial-gradient(900px 600px at -10% 110%,rgb(var(--bg1)) 0,transparent 55%),var(--bg);color:var(--tx);font:15px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;overflow:hidden}
 button,input,textarea,select{font:inherit;color:inherit}
-.glass{background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 0 24px rgba(90,176,255,.06) inset}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 0 24px rgba(var(--acc),.06) inset}
 nav{width:200px;padding:18px 12px;display:flex;flex-direction:column;gap:6px;margin:12px 0 12px 12px}
 nav h1{font-size:18px;letter-spacing:3px;color:var(--cy);padding:4px 10px 14px}
 nav button{background:none;border:1px solid transparent;border-radius:10px;padding:10px 12px;text-align:left;cursor:pointer;color:var(--mut)}
 nav button:hover{color:var(--tx)}
-nav button.on{color:var(--cy);border-color:var(--line);background:rgba(90,176,255,.08)}
+nav button.on{color:var(--cy);border-color:var(--line);background:rgba(var(--acc),.08)}
 nav .sp{flex:1}
 main{flex:1;overflow:auto;padding:12px 16px}
 section{display:none;max-width:980px;margin:0 auto}
@@ -32,8 +32,8 @@ h2{font-weight:500;font-size:22px;margin:6px 0 14px}
 .card{padding:16px}
 .big{font-size:34px;color:var(--cy)}
 .mut{color:var(--mut);font-size:13px}
-.btn{background:rgba(90,176,255,.1);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer}
-.btn:hover{background:rgba(90,176,255,.2)}
+.btn{background:rgba(var(--acc),.1);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer}
+.btn:hover{background:rgba(var(--acc),.2)}
 .btn.danger{border-color:rgba(255,77,94,.4);color:var(--red)}
 .btn.on{background:var(--cy);color:#001018}
 input,textarea,select{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
@@ -62,58 +62,58 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;max-height:340px;ov
 #act{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:9;display:none;padding:12px 16px;max-width:92%;text-align:center}#act a{display:inline-block;margin:0 8px;color:#001018;background:var(--cy);padding:8px 14px;border-radius:10px;font-weight:600;text-decoration:none}
 @media(max-width:720px){body{flex-direction:column-reverse}nav{width:auto;flex-direction:row;margin:0 8px 8px;padding:6px;overflow-x:auto}nav h1,nav .sp,nav #who{display:none}nav button{padding:8px 10px;white-space:nowrap}main{padding:8px}}
 
-body{background:radial-gradient(1100px 650px at 85% -10%,#12307a 0,transparent 60%),radial-gradient(800px 600px at -10% 110%,#0b2a66 0,transparent 55%),linear-gradient(rgba(90,176,255,.04) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(90,176,255,.04) 1px,transparent 1px) 0 0/40px 40px,var(--bg)}
-*{scrollbar-width:thin;scrollbar-color:rgba(90,176,255,.35) transparent}
-.glass{background:linear-gradient(155deg,rgba(38,82,180,.34),rgba(8,24,66,.62));box-shadow:0 8px 32px rgba(0,8,30,.45),0 0 28px rgba(90,176,255,.07) inset}
-nav h1{background:linear-gradient(90deg,#8cc8ff,#fff);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700}
-nav button.on{box-shadow:inset 3px 0 0 var(--cy),0 0 18px rgba(90,176,255,.12)}
+body{background:radial-gradient(1100px 650px at 85% -10%,rgb(var(--bg3)) 0,transparent 60%),radial-gradient(800px 600px at -10% 110%,rgb(var(--bg2)) 0,transparent 55%),linear-gradient(rgba(var(--acc),.04) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(var(--acc),.04) 1px,transparent 1px) 0 0/40px 40px,var(--bg)}
+*{scrollbar-width:thin;scrollbar-color:rgba(var(--acc),.35) transparent}
+.glass{background:linear-gradient(155deg,rgba(var(--bg3),.34),rgba(var(--bg4),.62));box-shadow:0 8px 32px rgba(var(--bg1),.45),0 0 28px rgba(var(--acc),.07) inset}
+nav h1{background:linear-gradient(90deg,rgb(var(--acc)),#fff);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700}
+nav button.on{box-shadow:inset 3px 0 0 var(--cy),0 0 18px rgba(var(--acc),.12)}
 .ic{display:inline-block;width:24px;color:var(--cy)}
 h2::before{content:"";display:inline-block;width:4px;height:18px;margin-right:10px;vertical-align:-2px;background:var(--cy);border-radius:2px;box-shadow:0 0 10px var(--cy)}
-.btn{background:linear-gradient(180deg,rgba(90,176,255,.24),rgba(90,176,255,.08))}
+.btn{background:linear-gradient(180deg,rgba(var(--acc),.24),rgba(var(--acc),.08))}
 .btn.danger{background:rgba(255,92,122,.08)}
-.item.glass{transition:border-color .2s}.item:hover{border-color:rgba(90,176,255,.55)}
-input:focus,textarea:focus,select:focus{border-color:var(--cy);box-shadow:0 0 0 3px rgba(90,176,255,.18)}
-select option{background:#0a1a45}
-.hud::after{content:"";position:absolute;inset:6px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 72%,rgba(90,176,255,.4) 100%);animation:sp 3.2s linear infinite;-webkit-mask:radial-gradient(circle,transparent 0 30%,#000 31%);mask:radial-gradient(circle,transparent 0 30%,#000 31%)}
-.hud i:first-child{box-shadow:0 0 18px rgba(90,176,255,.35)}
+.item.glass{transition:border-color .2s}.item:hover{border-color:rgba(var(--acc),.55)}
+input:focus,textarea:focus,select:focus{border-color:var(--cy);box-shadow:0 0 0 3px rgba(var(--acc),.18)}
+select option{background:rgb(var(--bg4))}
+.hud::after{content:"";position:absolute;inset:6px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 72%,rgba(var(--acc),.4) 100%);animation:sp 3.2s linear infinite;-webkit-mask:radial-gradient(circle,transparent 0 30%,#000 31%);mask:radial-gradient(circle,transparent 0 30%,#000 31%)}
+.hud i:first-child{box-shadow:0 0 18px rgba(var(--acc),.35)}
 .hero{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;padding:20px}
-.clock{font-size:48px;font-weight:200;letter-spacing:2px;line-height:1.1;text-shadow:0 0 24px rgba(90,176,255,.6)}
+.clock{font-size:48px;font-weight:200;letter-spacing:2px;line-height:1.1;text-shadow:0 0 24px rgba(var(--acc),.6)}
 .greet{font-size:20px;color:var(--cy);text-align:right}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
-.chip{background:rgba(90,176,255,.1);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;color:var(--tx)}
-.chip:hover{background:rgba(90,176,255,.22)}
+.chip{background:rgba(var(--acc),.1);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;color:var(--tx)}
+.chip:hover{background:rgba(var(--acc),.22)}
 @media(prefers-reduced-motion:reduce){.hud::after{animation:none}}
 @media(max-width:720px){nav button{display:flex;flex-direction:column;align-items:center;font-size:11px;padding:6px 12px}.ic{width:auto;font-size:18px}.clock{font-size:38px}.greet{font-size:16px}}
 
 /* ---- navy HUD theme ---- */
-:root{--bg:#020817;--glass:rgba(14,34,78,.5);--line:rgba(88,166,255,.3);--cy:#5ab4ff;--grn:#34f0b0;--tx:#e3efff;--mut:#8aa4c8;--glow:0 0 22px rgba(70,150,255,.32)}
-*{scrollbar-width:thin;scrollbar-color:rgba(90,180,255,.4) transparent}
-body{background:radial-gradient(900px 600px at 85% -10%,rgba(40,110,255,.28),transparent 60%),radial-gradient(800px 600px at -10% 105%,rgba(20,60,160,.35),transparent 55%),linear-gradient(rgba(88,166,255,.05) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,rgba(88,166,255,.05) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(180deg,#030c24,#020817);background-attachment:fixed}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(0deg,rgba(120,180,255,.035) 0 1px,transparent 1px 3px)}
+:root{--bg:rgb(var(--bg1));--glass:rgba(var(--bg2),.5);--line:rgba(var(--acc),.3);--cy:rgb(var(--acc));--grn:#34f0b0;--tx:#e3efff;--mut:#8aa4c8;--glow:0 0 22px rgba(var(--acc),.32)}
+*{scrollbar-width:thin;scrollbar-color:rgba(var(--acc),.4) transparent}
+body{background:radial-gradient(900px 600px at 85% -10%,rgba(var(--acc),.28),transparent 60%),radial-gradient(800px 600px at -10% 105%,rgba(var(--bg3),.35),transparent 55%),linear-gradient(rgba(var(--acc),.05) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,rgba(var(--acc),.05) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(180deg,rgb(var(--bg1)),rgb(var(--bg1)));background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(0deg,rgba(var(--acc),.035) 0 1px,transparent 1px 3px)}
 body>*{position:relative;z-index:1}
-.glass{background:linear-gradient(150deg,rgba(32,70,150,.42),rgba(8,22,56,.62));border:1px solid var(--line);box-shadow:0 10px 36px rgba(0,0,0,.45),0 0 0 1px rgba(120,190,255,.06) inset,var(--glow)}
+.glass{background:linear-gradient(150deg,rgba(var(--bg3),.42),rgba(var(--bg4),.62));border:1px solid var(--line);box-shadow:0 10px 36px rgba(0,0,0,.45),0 0 0 1px rgba(var(--acc),.06) inset,var(--glow)}
 nav{width:216px;padding:20px 12px}
-nav h1{font-size:17px;letter-spacing:5px;background:linear-gradient(90deg,#b5dcff,#4d8dff);-webkit-background-clip:text;background-clip:text;color:transparent;padding:4px 10px 16px;border-bottom:1px solid var(--line);margin-bottom:8px}
+nav h1{font-size:17px;letter-spacing:5px;background:linear-gradient(90deg,rgb(var(--acc)),rgb(var(--acc)));-webkit-background-clip:text;background-clip:text;color:transparent;padding:4px 10px 16px;border-bottom:1px solid var(--line);margin-bottom:8px}
 nav h1::after{content:"PERSONAL AI OS";display:block;font-size:9px;letter-spacing:3px;margin-top:5px}
 nav button{display:flex;gap:10px;align-items:center;padding:11px 12px;transition:.2s}
-nav button:hover{background:rgba(90,180,255,.1)}
-nav button.on{color:#fff;background:linear-gradient(90deg,rgba(90,180,255,.24),rgba(90,180,255,.03));box-shadow:inset 3px 0 0 var(--cy),var(--glow)}
+nav button:hover{background:rgba(var(--acc),.1)}
+nav button.on{color:#fff;background:linear-gradient(90deg,rgba(var(--acc),.24),rgba(var(--acc),.03));box-shadow:inset 3px 0 0 var(--cy),var(--glow)}
 h2{font-size:13px;font-weight:600;letter-spacing:4px;text-transform:uppercase;color:var(--cy);display:flex;align-items:center;gap:10px;margin:8px 0 14px}
 h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
 .card{position:relative}
 .card::before,.card::after{content:"";position:absolute;width:14px;height:14px;pointer-events:none;border:2px solid var(--cy);opacity:.85}
 .card::before{top:-1px;left:-1px;border-right:0;border-bottom:0;border-top-left-radius:14px}
 .card::after{bottom:-1px;right:-1px;border-left:0;border-top:0;border-bottom-right-radius:14px}
-.btn{background:linear-gradient(180deg,rgba(90,180,255,.24),rgba(40,100,220,.2));border:1px solid var(--line);transition:.2s}
+.btn{background:linear-gradient(180deg,rgba(var(--acc),.24),rgba(var(--acc),.2));border:1px solid var(--line);transition:.2s}
 .btn:hover{box-shadow:var(--glow);border-color:var(--cy);transform:translateY(-1px)}
 .btn.on{background:var(--cy);color:#02101f}
-input,textarea,select{background:rgba(2,10,30,.6)}
+input,textarea,select{background:rgba(var(--bg1),.6)}
 input:focus,textarea:focus,select:focus{border-color:var(--cy);box-shadow:var(--glow)}
 .item{border-left:3px solid var(--cy)}
-pre{background:rgba(2,10,30,.65)}
-.big{font-size:40px;font-weight:300;text-shadow:0 0 18px rgba(90,180,255,.6)}
+pre{background:rgba(var(--bg1),.65)}
+.big{font-size:40px;font-weight:300;text-shadow:0 0 18px rgba(var(--acc),.6)}
 .hud{width:190px;height:190px}
-.hud i:nth-child(1){border:2px dashed rgba(90,180,255,.55)}
+.hud i:nth-child(1){border:2px dashed rgba(var(--acc),.55)}
 .hud i:nth-child(2){inset:22px}
 .hud i:nth-child(3){inset:50px;border-color:var(--cy)}
 .hud b{inset:74px}
@@ -122,7 +122,7 @@ pre{background:rgba(2,10,30,.65)}
 
 /* ---- widget dashboard ---- */
 .dash{display:grid;gap:12px;grid-template-columns:repeat(4,1fr);grid-template-areas:"core core clock clock" "core core sys wx" "tasks tasks notes notes" "launch launch launch rem"}
-.w{padding:14px;position:relative;overflow:hidden;border-radius:14px;animation:rise .55s both;transition:transform .2s,border-color .2s;background:linear-gradient(150deg,rgba(32,70,150,.42),rgba(8,22,56,.62));border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.4),var(--glow)}
+.w{padding:14px;position:relative;overflow:hidden;border-radius:14px;animation:rise .55s both;transition:transform .2s,border-color .2s;background:linear-gradient(150deg,rgba(var(--bg3),.42),rgba(var(--bg4),.62));border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.4),var(--glow)}
 .w:hover{transform:translateY(-2px);border-color:var(--cy)}
 .w-core{grid-area:core;text-align:center}.w-clock{grid-area:clock}.w-sys{grid-area:sys}.w-wx{grid-area:wx}.w-tasks{grid-area:tasks}.w-notes{grid-area:notes}.w-rem{grid-area:rem;cursor:pointer}.w-launch{grid-area:launch}
 .w:nth-child(2){animation-delay:.05s}.w:nth-child(3){animation-delay:.1s}.w:nth-child(4){animation-delay:.15s}.w:nth-child(5){animation-delay:.2s}.w:nth-child(6){animation-delay:.25s}.w:nth-child(7){animation-delay:.3s}.w:nth-child(8){animation-delay:.35s}
@@ -132,15 +132,15 @@ pre{background:rgba(2,10,30,.65)}
 .w h3 em{font-style:normal;color:#fff}
 .w .hud{cursor:pointer;margin:0 auto 8px}
 .ticker{font-size:13px;color:var(--cy);min-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:2px 0 10px}
-.wi{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(90,180,255,.12);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wi{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(var(--acc),.12);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chk{width:18px;height:18px;border-radius:50%;border:2px solid var(--cy);background:none;flex:none;cursor:pointer}.chk:hover{background:var(--cy)}
 .dot{width:8px;height:8px;border-radius:50%;flex:none}.dot.high{background:var(--red)}.dot.medium{background:var(--amb)}.dot.low{background:var(--grn)}
 .gauges{display:flex;justify-content:space-around;margin-bottom:6px}
-.gauge{position:relative;width:68px;text-align:center}.gauge svg{transform:rotate(-90deg);width:68px;height:68px}.gauge circle{fill:none;stroke-width:3}.gauge .bg{stroke:rgba(90,180,255,.15)}.gauge .fg{stroke:var(--cy);stroke-linecap:round;transition:stroke-dasharray .6s;filter:drop-shadow(0 0 3px var(--cy))}.gauge span{position:absolute;top:24px;left:0;right:0;font-size:13px}.gauge small{color:var(--mut);font-size:10px}
-.big2{font-size:20px;color:#fff;text-shadow:0 0 14px rgba(90,180,255,.5);margin-bottom:2px}
+.gauge{position:relative;width:68px;text-align:center}.gauge svg{transform:rotate(-90deg);width:68px;height:68px}.gauge circle{fill:none;stroke-width:3}.gauge .bg{stroke:rgba(var(--acc),.15)}.gauge .fg{stroke:var(--cy);stroke-linecap:round;transition:stroke-dasharray .6s;filter:drop-shadow(0 0 3px var(--cy))}.gauge span{position:absolute;top:24px;left:0;right:0;font-size:13px}.gauge small{color:var(--mut);font-size:10px}
+.big2{font-size:20px;color:#fff;text-shadow:0 0 14px rgba(var(--acc),.5);margin-bottom:2px}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.tiles a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;border:1px solid var(--line);border-radius:12px;color:var(--tx);text-decoration:none;font-size:11px;background:rgba(90,180,255,.08);transition:.2s}
-.tiles a:hover,.tiles a:active{background:rgba(90,180,255,.26);box-shadow:var(--glow);transform:scale(1.05)}.tiles b{font-size:22px;font-weight:400}
+.tiles a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;border:1px solid var(--line);border-radius:12px;color:var(--tx);text-decoration:none;font-size:11px;background:rgba(var(--acc),.08);transition:.2s}
+.tiles a:hover,.tiles a:active{background:rgba(var(--acc),.26);box-shadow:var(--glow);transform:scale(1.05)}.tiles b{font-size:22px;font-weight:400}
 .w-notes .row{margin:8px 0 0}.w .btn{margin-top:6px}
 @media(max-width:720px){
 .dash{gap:8px;grid-template-columns:1fr 1fr;grid-template-areas:"core core" "clock rem" "tasks notes" "sys wx" "launch launch"}
@@ -152,7 +152,18 @@ nav{display:flex;flex-direction:row;justify-content:space-around;overflow:visibl
 .w-timer{grid-area:timer}.dash{grid-template-areas:"core core clock clock" "core core sys wx" "tasks tasks notes notes" "cal cal rem timer" "launch launch launch launch"}
 @media(max-width:720px){.dash{grid-template-areas:"core core" "clock rem" "timer timer" "cal cal" "tasks notes" "sys wx" "launch launch"}}
 #act a[hidden]{display:none}
-#welcome{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(2,8,23,.85);overflow:auto}.wstep{padding:12px 0;border-bottom:1px solid var(--line)}.wstep.ok b::after{content:" \2713";color:var(--grn)}
+#welcome{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(var(--bg1),.85);overflow:auto}.wstep{padding:12px 0;border-bottom:1px solid var(--line)}.wstep.ok b::after{content:" \2713";color:var(--grn)}
+
+:root{--acc:90,180,255;--bg1:2,8,23;--bg2:14,34,78;--bg3:32,70,150;--bg4:8,22,56}
+.swatches{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}.sw{width:62px;height:54px;border-radius:14px;border:2px solid transparent;cursor:pointer;color:#fff;font-size:10px;text-shadow:0 1px 3px #000;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px}.sw.on{border-color:#fff;box-shadow:0 0 14px rgb(var(--acc))}
+.avatar{width:36px;height:36px;border-radius:50%;background:rgba(var(--acc),.25);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;font-weight:600}
+body.calm::before{display:none}body.calm *{animation:none!important;transition:none!important}
+#who{cursor:pointer}
+#login{position:fixed;inset:0;z-index:49;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(var(--bg1),.95);overflow:auto}#login .box{max-width:420px;width:100%;padding:24px;text-align:center}#login .logo{font-size:22px;letter-spacing:6px;color:var(--cy);margin-bottom:8px}#login .btn{display:block;width:100%;margin:8px 0;text-decoration:none;color:inherit;text-align:center}#login .lnk{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;font-size:13px}
+body.st-solid .glass,body.st-solid .w{background:rgb(var(--bg2));-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+body.st-outline .glass,body.st-outline .w{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border:1px solid var(--cy)}
+body.corner-sharp .glass,body.corner-sharp .w,body.corner-sharp .btn,body.corner-sharp input,body.corner-sharp textarea,body.corner-sharp select,body.corner-sharp .chip,body.corner-sharp .tiles a,body.corner-sharp .sw{border-radius:3px}
+body.fs-lg main{zoom:1.12}body.fs-sm main{zoom:.92}
 </style>
 </head>
 <body>
@@ -228,6 +239,10 @@ nav{display:flex;flex-direction:row;justify-content:space-around;overflow:visibl
 </section>
 
 <section id="settings">
+<h2>Accounts</h2>
+<div class="card glass"><div id="acctList"></div><div class="row"><button class="btn" id="acctAdd">Add another account</button><a class="btn" href="https://accounts.google.com/signup" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Create a Google account</a></div><div class="mut">Each account keeps its own private notes and tasks in its own Google Drive. Signing out clears them from this device.</div></div>
+<h2>Themes</h2>
+<div class="card glass"><div class="swatches" id="swatches"></div><label class="mut">Custom accent colour</label><input id="accent" type="color" value="#5ab4ff" style="height:44px;padding:2px"><div class="row"><button class="btn" id="accentReset">Reset colour</button></div><label class="mut">Card style</label><select id="sStyle"><option value="glass">Glass</option><option value="solid">Solid</option><option value="outline">Outline</option></select><label class="mut">Corners</label><select id="sCorner"><option value="round">Round</option><option value="sharp">Sharp</option></select><label class="mut">Text size</label><select id="sFont"><option value="sm">Small</option><option value="md">Normal</option><option value="lg">Large</option></select><label class="mut"><input type="checkbox" id="fxCalm" style="width:auto"> Calm mode (no scanlines or animations)</label></div>
 <h2>Settings</h2>
 <div class="card glass">
 <label class="mut">Google OAuth client ID</label><input id="sCid" placeholder="xxxx.apps.googleusercontent.com">
@@ -245,13 +260,14 @@ nav{display:flex;flex-direction:row;justify-content:space-around;overflow:visibl
 <div class="wstep" id="wd"><b>2. Connect Google Drive</b><div class="mut">Your notes and tasks are saved in your own Drive. If Google says it hasn't verified this app, tap Advanced, then Go to Mars Jarvis.</div><button class="btn" id="wDrive" style="margin-top:6px">Connect Google Drive</button></div>
 <div class="wstep" id="wm"><b>3. Try your voice</b><div class="mut">Allow the mic, then say: "Jarvis, add note hello". Use Chrome for voice.</div><button class="btn" id="wMic" style="margin-top:6px">Start listening</button></div>
 <div class="row" style="margin-top:12px"><button class="btn on" id="wDone">Done</button><button class="btn" id="wSkip">Skip for now</button><a href="privacy.html" target="_blank" rel="noopener" class="mut">Privacy</a></div></div></div>
+<div id="login"><div class="box w"><div class="logo">MARS JARVIS</div><div class="mut" style="margin-bottom:12px">Sign in to load your private notes, tasks and memory from your own Google Drive.</div><div id="loginAccts"></div><button class="btn on" id="loginGo">Sign in with Google</button><a class="btn" href="https://accounts.google.com/signup" target="_blank" rel="noopener">Create a Google account</a><div class="mut" style="font-size:12px">No account yet? Create one, then come back and sign in.</div><div style="margin-top:10px"><a class="lnk" href="privacy.html" target="_blank" rel="noopener">Privacy</a> &middot; <button class="lnk" id="loginSkip">Continue without signing in</button></div></div></div>
 <div id="act" class="glass"><span id="actTxt"></span><a id="actLink" hidden>Open</a><button class="btn" id="actX" aria-label="Dismiss">&#10005;</button></div>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
 const SCOPE="https://www.googleapis.com/auth/drive.file",FILE="jarvis-data.json";
-const scope=()=>SCOPE+(localStorage.getItem("mj_cal")?" https://www.googleapis.com/auth/calendar.events":"");
-let calAsk=false,gemOff=0,ac=null,curSrc=null,ttsSeq=0;const ttsCache=new Map();
+const scope=()=>SCOPE+(localStorage.getItem("mj_cal")&&!addingAcct?" https://www.googleapis.com/auth/calendar.events":"");
+let addingAcct=false,calAsk=false,gemOff=0,ac=null,curSrc=null,ttsSeq=0;const ttsCache=new Map();
 const blank=()=>({notes:[],tasks:[],research:[],settings:{wake:"jarvis",rate:1,muted:false},conversations:[],reminders:[],facts:[],routines:[]});
 let data=blank(),token=null,fileId=null,tc=null,saveT=null,editId=null;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -267,26 +283,32 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.s)
 /* ---------- Google auth + Drive ---------- */
 function loadGIS(){return new Promise((ok,no)=>{if(window.google&&google.accounts)return ok();const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=ok;s.onerror=()=>no(new Error("Could not load Google sign-in"));document.head.appendChild(s)})}
 let rt=null;
-function setOnline(){$("#who").textContent="Drive connected";$("#stDrive").textContent="Online";$("#signin").textContent="Reconnect";loadCal()}
+function setOnline(){$("#who").textContent=acctLabel();$("#stDrive").textContent="Online";$("#signin").textContent="Reconnect";hideLogin();loadCal()}
 function setOffline(){token=null;$("#who").textContent="Not connected";$("#stDrive").textContent="Offline";$("#signin").textContent="Connect Google Drive"}
 async function initTC(){
   await loadGIS();if(tc)return;
   tc=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:scope(),callback:async r=>{
-    if(r.error){if(calAsk){localStorage.removeItem("mj_cal");calAsk=false;loadCal()}status("Session expired. Tap Reconnect Drive.");setOffline();return}
-    token=r.access_token;const exp=Date.now()+(r.expires_in-120)*1000;
-    localStorage.setItem("mj_tok",JSON.stringify({t:token,exp,sc:scope()}));localStorage.setItem("mj_was","1");
+    if(r.error){if(calAsk){localStorage.removeItem("mj_cal");calAsk=false;loadCal()}
+      if(addingAcct){addingAcct=false;status("Sign-in cancelled.");return}
+      status("Session expired. Tap Reconnect Drive.");setOffline();return}
+    const nt=r.access_token,exp=Date.now()+(r.expires_in-120)*1000,tokObj={t:nt,exp,sc:scope()};
+    let u=null;try{u=await whoami(nt)}catch(e){}
+    const was=activeEmail();
+    if(u&&was&&u.email!==was){await flushSave();stashPrefs();data=blank();fileId=null;applyPrefs(u.email);render()}
+    addingAcct=false;token=nt;localStorage.setItem("mj_tok",JSON.stringify(tokObj));localStorage.setItem("mj_was","1");
+    if(u)upsertAcct(u,tokObj);
     setOnline();scheduleRefresh(exp);
     if(!fileId){await loadMemory();speak("Drive connected. Memory loaded.")}}});
 }
 function scheduleRefresh(exp){clearTimeout(rt);rt=setTimeout(refreshToken,Math.max(exp-Date.now(),5000))}
-async function refreshToken(){try{await initTC();tc.requestAccessToken({prompt:""})}catch(e){status(e.message)}}
+async function refreshToken(){try{await initTC();tc.requestAccessToken({prompt:"",hint:activeEmail()||undefined})}catch(e){status(e.message)}}
 async function signIn(){
   if(!cid()){go("settings");status("Add your Google client ID in Settings first.");return}
-  try{await initTC();tc.requestAccessToken({prompt:token?"":"consent"})}catch(e){status(e.message)}
+  try{await initTC();tc.requestAccessToken({prompt:token?"":"consent",hint:activeEmail()||undefined})}catch(e){status(e.message)}
 }
 async function restore(){
   let s=null;try{s=JSON.parse(localStorage.getItem("mj_tok"))}catch(e){}
-  if(s&&s.exp>Date.now()&&(s.sc||SCOPE)===scope()){token=s.t;setOnline();scheduleRefresh(s.exp);await loadMemory()}
+  if(s&&s.exp>Date.now()&&(s.sc||SCOPE)===scope()){token=s.t;setOnline();scheduleRefresh(s.exp);identify();await loadMemory()}
   else if(localStorage.getItem("mj_was")&&cid())status("Session expired. Tap Connect Google Drive.")
 }
 async function drive(url,opt={}){
@@ -350,7 +372,7 @@ $("#tText").onkeydown=e=>{if(e.key==="Enter")$("#tAdd").click()};
 
 /* ---------- memory view, settings, home ---------- */
 function render(){
-  renderNotes();renderTasks();renderResearch();renderReminders();renderWidgets();renderFacts();renderRoutines();
+  renderNotes();renderTasks();renderResearch();renderReminders();renderWidgets();renderFacts();renderRoutines();renderAccts();
   $("#cN").textContent=data.notes.length;$("#cT").textContent=data.tasks.filter(t=>!t.done).length;
   $("#mJson").textContent=JSON.stringify(data,null,2);
   const c=$("#mClear");c.innerHTML="";
@@ -704,6 +726,71 @@ setInterval(()=>{if($("#welcome").style.display==="flex")refreshWelcome()},1000)
 if(/FBAN|FBAV|Instagram|Snapchat|musical_ly|TikTok|Line\/|; wv\)/i.test(navigator.userAgent))$("#welWarn").textContent="You seem to be inside another app's browser. Google sign-in and the mic will not work here. Tap the menu and choose Open in Chrome.";
 if(!localStorage.getItem("mj_welcomed")&&!localStorage.getItem("mj_key"))showWelcome();
 
+/* ---------- accounts + themes ---------- */
+const getAccts=()=>{try{return JSON.parse(localStorage.getItem("mj_accts")||"[]")}catch(e){return[]}};
+const setAccts=a=>localStorage.setItem("mj_accts",JSON.stringify(a));
+const activeEmail=()=>localStorage.getItem("mj_active")||"";
+function acctLabel(){const a=getAccts().find(x=>x.email===activeEmail());return a?(a.name||a.email):"Drive connected"}
+async function whoami(t){const r=await fetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)",{headers:{Authorization:"Bearer "+t}});if(!r.ok)return null;const j=await r.json();return j.user?{email:j.user.emailAddress,name:j.user.displayName}:null}
+function stashPrefs(){const a=getAccts(),x=a.find(y=>y.email===activeEmail());if(x){x.key=localStorage.getItem("mj_key")||"";x.cal=localStorage.getItem("mj_cal")||"";setAccts(a)}}
+function applyPrefs(email){const x=getAccts().find(y=>y.email===email),set=(k,v)=>v?localStorage.setItem(k,v):localStorage.removeItem(k);set("mj_key",x&&x.key);set("mj_cal",x&&x.cal)}
+function upsertAcct(u,tok){const a=getAccts();let x=a.find(y=>y.email===u.email);if(!x){x={email:u.email};a.push(x)}Object.assign(x,{name:u.name||"",tok,key:localStorage.getItem("mj_key")||x.key||"",cal:localStorage.getItem("mj_cal")||x.cal||""});setAccts(a);localStorage.setItem("mj_active",u.email);if(token)$("#who").textContent=acctLabel();renderAccts()}
+async function identify(){try{const u=await whoami(token);if(u&&(!activeEmail()||activeEmail()===u.email))upsertAcct(u,JSON.parse(localStorage.getItem("mj_tok")))}catch(e){}}
+async function flushSave(){clearTimeout(saveT);if(token&&fileId){try{await saveMemory()}catch(e){}}}
+async function signOutLocal(){
+  await flushSave();clearTimeout(rt);
+  const a=getAccts(),x=a.find(y=>y.email===activeEmail());if(x){x.tok=null;x.key=localStorage.getItem("mj_key")||"";x.cal=localStorage.getItem("mj_cal")||"";setAccts(a)}
+  ["mj_tok","mj_active","mj_key","mj_cal"].forEach(k=>localStorage.removeItem(k));
+  token=null;fileId=null;data=blank();setOffline();render();showLogin()}
+async function switchTo(a){
+  await flushSave();stashPrefs();applyPrefs(a.email);localStorage.setItem("mj_active",a.email);
+  data=blank();fileId=null;token=null;clearTimeout(rt);setOffline();render();
+  if(a.tok&&a.tok.exp>Date.now()&&(a.tok.sc||SCOPE)===scope()){localStorage.setItem("mj_tok",JSON.stringify(a.tok));token=a.tok.t;setOnline();scheduleRefresh(a.tok.exp);await loadMemory()}
+  else{localStorage.removeItem("mj_tok");try{tc=null;await initTC();tc.requestAccessToken({prompt:"",hint:a.email})}catch(e){status(e.message)}}}
+async function addAccount(){
+  if(!cid())return;await flushSave();addingAcct=true;
+  try{tc=null;await initTC();tc.requestAccessToken({prompt:"select_account"})}catch(e){addingAcct=false;status(e.message)}}
+async function removeAcct(a){
+  if(!confirm("Remove "+a.email+" from this device? Mars Jarvis will lose access to that Drive until they sign in again."))return;
+  if(a.email===activeEmail())await signOutLocal();
+  try{if(a.tok&&window.google&&google.accounts)google.accounts.oauth2.revoke(a.tok.t,()=>{})}catch(e){}
+  setAccts(getAccts().filter(x=>x.email!==a.email));renderAccts()}
+function renderAccts(){
+  const box=$("#acctList");if(!box)return;box.innerHTML="";const act=activeEmail(),list=getAccts();
+  if(!list.length)box.innerHTML='<div class="mut">No accounts yet. Tap Connect Google Drive on Home, or add one below.</div>';
+  list.forEach(a=>{const on=a.email===act&&!!token,d=document.createElement("div");d.className="item glass";
+    const av=document.createElement("div");av.className="avatar";av.textContent=(a.name||a.email||"?")[0].toUpperCase();
+    const t=document.createElement("div");t.className="t";const n=document.createElement("b");n.textContent=a.name||a.email;const e=document.createElement("div");e.className="mut";e.textContent=a.email+" · "+(on?"signed in":"signed out");t.append(n,e);
+    const b1=document.createElement("button");b1.className="btn";b1.textContent=on?"Sign out":"Sign in";b1.onclick=()=>on?signOutLocal():switchTo(a);
+    const b2=document.createElement("button");b2.className="btn danger";b2.textContent="Remove";b2.onclick=()=>removeAcct(a);
+    d.append(av,t,b1,b2);box.appendChild(d)})}
+$("#acctAdd").onclick=addAccount;$("#who").onclick=()=>go("settings");
+const THEMES={navy:{acc:"90,180,255",bg1:"2,8,23",bg2:"14,34,78",bg3:"32,70,150",bg4:"8,22,56"},mars:{acc:"255,120,84",bg1:"20,6,6",bg2:"72,26,20",bg3:"140,52,38",bg4:"40,14,12"},stark:{acc:"255,196,72",bg1:"18,6,8",bg2:"90,18,28",bg3:"156,38,42",bg4:"46,10,14"},emerald:{acc:"52,240,176",bg1:"2,14,12",bg2:"8,58,50",bg3:"18,112,92",bg4:"6,32,28"},violet:{acc:"176,132,255",bg1:"8,4,22",bg2:"36,22,84",bg3:"72,46,152",bg4:"18,10,48"},graphite:{acc:"200,210,225",bg1:"8,9,12",bg2:"34,38,48",bg3:"62,70,86",bg4:"18,20,26"}};
+const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(",");
+function applyTheme(){
+  const k=localStorage.getItem("mj_theme")||"navy",t=THEMES[k]||THEMES.navy,r=document.documentElement.style,c=localStorage.getItem("mj_accent");
+  ["bg1","bg2","bg3","bg4"].forEach(n=>r.setProperty("--"+n,t[n]));r.setProperty("--acc",c?hexRgb(c):t.acc);
+  document.body.classList.toggle("calm",localStorage.getItem("mj_fx")==="calm");
+  const b=document.body.classList,stl=localStorage.getItem("mj_style")||"glass",cor=localStorage.getItem("mj_corner")||"round",fnt=localStorage.getItem("mj_font")||"md";
+  b.toggle("st-solid",stl==="solid");b.toggle("st-outline",stl==="outline");b.toggle("corner-sharp",cor==="sharp");b.toggle("fs-sm",fnt==="sm");b.toggle("fs-lg",fnt==="lg");
+  $("#sStyle").value=stl;$("#sCorner").value=cor;$("#sFont").value=fnt;
+  const m=document.querySelector("meta[name=theme-color]");if(m)m.content="rgb("+t.bg1+")";
+  document.querySelectorAll(".sw").forEach(e=>e.classList.toggle("on",e.dataset.k===k))}
+Object.entries(THEMES).forEach(([k,t])=>{const b=document.createElement("button");b.className="sw";b.dataset.k=k;b.style.background="linear-gradient(135deg,rgb("+t.bg3+"),rgb("+t.acc+"))";b.textContent=k;b.onclick=()=>{localStorage.setItem("mj_theme",k);localStorage.removeItem("mj_accent");applyTheme()};$("#swatches").appendChild(b)});
+$("#accent").oninput=e=>{localStorage.setItem("mj_accent",e.target.value);applyTheme()};
+$("#accentReset").onclick=()=>{localStorage.removeItem("mj_accent");applyTheme()};
+$("#fxCalm").checked=localStorage.getItem("mj_fx")==="calm";$("#fxCalm").onchange=e=>{localStorage.setItem("mj_fx",e.target.checked?"calm":"");applyTheme()};
+[["sStyle","mj_style"],["sCorner","mj_corner"],["sFont","mj_font"]].forEach(([id,k])=>$("#"+id).onchange=e=>{localStorage.setItem(k,e.target.value);applyTheme()});
+applyTheme();
+
+/* ---------- login screen + style options ---------- */
+function showLogin(){const L=$("#login"),box=$("#loginAccts");box.innerHTML="";const list=getAccts();
+  list.forEach(a=>{const b=document.createElement("button");b.className="btn";b.textContent="Continue as "+(a.name||a.email)+" ("+a.email+")";b.onclick=()=>switchTo(a);box.appendChild(b)});
+  $("#loginGo").textContent=list.length?"Use another Google account":"Sign in with Google";L.style.display="flex"}
+function hideLogin(){$("#login").style.display="none"}
+$("#loginGo").onclick=()=>getAccts().length?addAccount():signIn();
+$("#loginSkip").onclick=hideLogin;
+setTimeout(()=>{if(!token&&getComputedStyle($("#welcome")).display==="none")showLogin()},1500);
 /* ---------- command parser ---------- */
 const pnum=s=>{const w={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};return /^\d+$/.test(s)?+s:w[s]};
 function findTask(s){const n=pnum(s);const list=[...data.tasks].sort((a,b)=>a.done-b.done||order[a.priority]-order[b.priority]);return n?list[n-1]:list.find(t=>t.text.toLowerCase().includes(s))}
