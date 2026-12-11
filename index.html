@@ -167,6 +167,8 @@ body.fs-lg main{zoom:1.12}body.fs-sm main{zoom:.92}
 .w-money{grid-area:money}.mrow{display:flex;justify-content:space-between;padding:3px 0}.mrow b{color:#fff}.tiles{grid-template-columns:repeat(auto-fit,minmax(68px,1fr))}#act button[hidden]{display:none}
 .dash{grid-template-areas:"core core clock clock" "core core sys wx" "tasks tasks notes notes" "cal cal rem timer" "money money launch launch"}
 @media(max-width:720px){.dash{grid-template-areas:"core core" "clock rem" "timer timer" "cal cal" "tasks notes" "money money" "sys wx" "launch launch"}}
+body.no-money .w-money,body.no-money .money-only{display:none}body.no-weather .w-wx{display:none}body.no-calendar .w-cal{display:none}
+body.lay-custom .dash{grid-template-areas:none;grid-auto-flow:row dense}body.lay-custom .dash .w{grid-area:auto}body.lay-custom .dash .w-core,body.lay-custom .dash .w-launch{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -195,7 +197,7 @@ body.fs-lg main{zoom:1.12}body.fs-sm main{zoom:.92}
 <div class="w w-rem" data-go="tasks"><h3>Next reminder</h3><div id="wRem" class="big2">None</div><div id="wRemT" class="mut"></div></div>
 <div class="w w-timer"><h3>Timers</h3><div id="wTimers"></div><div class="row"><button class="btn" data-tm="5">5m</button><button class="btn" data-tm="10">10m</button><button class="btn" data-tm="25">25m</button></div><div class="row"><input type="time" id="alTime" style="width:auto"><button class="btn" id="alBtn">Set alarm</button></div></div>
 <div class="w w-money"><h3 data-go="memory">Money <em>this month</em></h3><div class="mrow"><span class="mut">Earned</span><b id="mIn">-</b></div><div class="mrow"><span class="mut">Spent</span><b id="mOut">-</b></div><div class="mrow"><span class="mut">Net</span><b id="mNet">-</b></div><div class="row"><input id="mAmt" type="number" inputmode="decimal" placeholder="Amount" style="width:90px"><input id="mNote" placeholder="Note" style="flex:1;min-width:70px"></div><div class="row"><button class="btn" id="mSp">Spent</button><button class="btn" id="mEa">Earned</button></div></div>
-<div class="w w-launch"><h3>Quick launch</h3><div class="tiles"><a href="whatsapp://send" target="_self"><b>&#128172;</b>WhatsApp</a><a href="https://www.youtube.com" target="_blank" rel="noopener"><b>&#9654;</b>YouTube</a><a href="https://maps.google.com" target="_blank" rel="noopener"><b>&#128506;</b>Maps</a><a href="https://mail.google.com" target="_blank" rel="noopener"><b>&#9993;</b>Gmail</a><a href="https://www.instagram.com" target="_blank" rel="noopener"><b>&#128247;</b>Instagram</a><a href="https://open.spotify.com" target="_blank" rel="noopener"><b>&#127925;</b>Spotify</a><a href="tel:" target="_self"><b>&#128222;</b>Phone</a><a href="sms:" target="_self"><b>&#128488;</b>Messages</a><a href="#" id="tileCam"><b>&#128247;</b>Camera</a></div></div>
+<div class="w w-launch"><h3>Quick launch</h3><div class="tiles"><a href="whatsapp://send" target="_self"><b>&#128172;</b>WhatsApp</a><a href="https://www.youtube.com" target="_blank" rel="noopener"><b>&#9654;</b>YouTube</a><a href="https://maps.google.com" target="_blank" rel="noopener"><b>&#128506;</b>Maps</a><a href="https://mail.google.com" target="_blank" rel="noopener"><b>&#9993;</b>Gmail</a><a href="https://www.instagram.com" target="_blank" rel="noopener"><b>&#128247;</b>Instagram</a><a href="https://open.spotify.com" target="_blank" rel="noopener"><b>&#127925;</b>Spotify</a><a href="tel:" target="_self"><b>&#128222;</b>Phone</a><a href="sms:" target="_self"><b>&#128488;</b>Messages</a><a href="#" id="tileCam"><b>&#128247;</b>Camera</a></div><div class="tiles" id="actTiles" style="margin-top:8px"></div></div>
 </div>
 </section>
 
@@ -206,8 +208,8 @@ body.fs-lg main{zoom:1.12}body.fs-sm main{zoom:.92}
 <h2>Facts Jarvis knows</h2>
 <div class="card glass"><div class="row"><input id="fText" placeholder="Something Jarvis should remember" style="flex:1"><button class="btn" id="fAdd">Add</button></div></div>
 <div id="fList"></div>
-<h2>Money log</h2>
-<div id="moneyList"></div>
+<h2 class="money-only">Money log</h2>
+<div id="moneyList" class="money-only"></div>
 <h2>Backup</h2>
 <div class="card glass"><div class="row"><button class="btn" id="bkDown">Download backup</button><label class="btn" for="bkUp" style="cursor:pointer">Restore backup</label><input id="bkUp" type="file" accept="application/json,.json" hidden></div><div class="mut">A backup is a copy of all your notes, tasks, money and memory as one file.</div></div>
 <input id="camIn" type="file" accept="image/*" capture="environment" hidden>
@@ -250,6 +252,8 @@ body.fs-lg main{zoom:1.12}body.fs-sm main{zoom:.92}
 <section id="settings">
 <h2>Accounts</h2>
 <div class="card glass"><div id="acctList"></div><div class="row"><button class="btn" id="acctAdd">Add another account</button><a class="btn" href="https://accounts.google.com/signup" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Create a Google account</a></div><div class="mut">Each account keeps its own private notes and tasks in its own Google Drive. Signing out clears them from this device.</div></div>
+<h2>Features</h2>
+<div class="card glass"><label class="mut"><input type="checkbox" id="fMoney" style="width:auto"> Money tracker</label><label class="mut"><input type="checkbox" id="fWeather" style="width:auto"> Weather widget</label><label class="mut"><input type="checkbox" id="fCal" style="width:auto"> Calendar and schedule</label><div class="mut">Turn off what you do not use. Hidden features also stop answering voice commands.</div></div>
 <h2>Themes</h2>
 <div class="card glass"><div class="swatches" id="swatches"></div><label class="mut">Custom accent colour</label><input id="accent" type="color" value="#5ab4ff" style="height:44px;padding:2px"><div class="row"><button class="btn" id="accentReset">Reset colour</button></div><label class="mut">Card style</label><select id="sStyle"><option value="glass">Glass</option><option value="solid">Solid</option><option value="outline">Outline</option></select><label class="mut">Corners</label><select id="sCorner"><option value="round">Round</option><option value="sharp">Sharp</option></select><label class="mut">Text size</label><select id="sFont"><option value="sm">Small</option><option value="md">Normal</option><option value="lg">Large</option></select><label class="mut"><input type="checkbox" id="fxCalm" style="width:auto"> Calm mode (no scanlines or animations)</label></div>
 <h2>Settings</h2>
@@ -260,7 +264,11 @@ body.fs-lg main{zoom:1.12}body.fs-sm main{zoom:.92}
 <div class="row"><button class="btn" id="sSave">Save settings</button><a class="btn" href="privacy.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Privacy</a><button class="btn" id="sWelcome">Show welcome guide</button></div>
 </div>
 <h2>What can I say?</h2>
-<details class="card glass"><summary>Show voice commands</summary><div class="mut" style="margin-top:8px;line-height:1.7">Notes: add note..., show notes, search notes...<br>Tasks: add task... high priority, complete task 1<br>Timers: set a 10 minute timer, cancel timer<br>Alarms: set an alarm for 7 am, wake me at 6:30<br>Reminders: remind me at 5 pm to...<br>Calendar: what's on my calendar tomorrow, add meeting... at 3 pm<br>Money: spent 2000 on data, earned 15k from..., how much did I spend this week<br>Memory: remember that..., what do you remember about me, what did I save about...<br>Research: research...<br>Camera: what is this, read this<br>Phone: open WhatsApp, call 0801..., navigate to...<br>Routines: good night, run study mode<br>Anything else: just ask</div></details>
+<details class="card glass"><summary>Show voice commands</summary><div class="mut" style="margin-top:8px;line-height:1.7">Notes: add note..., show notes, search notes...<br>Tasks: add task... high priority, complete task 1<br>Timers: set a 10 minute timer, cancel timer<br>Alarms: set an alarm for 7 am, wake me at 6:30<br>Reminders: remind me at 5 pm to...<br>Calendar: what's on my calendar tomorrow, add meeting... at 3 pm<br>Money: spent 2000 on data, earned 15k from..., how much did I spend this week<br>Memory: remember that..., what do you remember about me, what did I save about...<br>Research: research...<br>Camera: what is this, read this<br>Phone: open WhatsApp, call 0801..., navigate to...<br>Routines: good night, run study mode<br>Review: weekly review<br>Translate: translate good morning to Yoruba<br>Latest info: ask about news, prices or scores<br>Anything else: just ask</div></details>
+<h2>Phone actions</h2>
+<div class="card glass"><input id="paName" placeholder="Name, e.g. flashlight on"><input id="paUrl" placeholder="Paste your MacroDroid webhook link" style="margin-top:6px"><div class="row"><button class="btn" id="paAdd">Save action</button><a class="btn" href="https://play.google.com/store/apps/details?id=com.arlosoft.macrodroid" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Get MacroDroid</a></div>
+<details><summary>How to set one up</summary><div class="mut" style="margin-top:8px;line-height:1.7">1. Install MacroDroid from the Play Store.<br>2. Add Macro, then Triggers, Connectivity, Webhook (URL). Give it an identifier like torchon. MacroDroid shows the link, so copy it.<br>3. Add an action, for example Flashlight on, then save the macro.<br>4. Paste the link above, name it "flashlight on" and save. Now say: Jarvis, flashlight on.<br>Links are private and stay on this phone only.</div></details></div>
+<div id="paList"></div>
 <h2>Routines</h2>
 <div class="card glass"><input id="rtName" placeholder="Routine name, e.g. study mode"><textarea id="rtSteps" rows="4" placeholder="One command per line, e.g.&#10;set a 25 minute timer&#10;show tasks&#10;open spotify"></textarea><div class="row"><button class="btn" id="rtAdd">Save routine</button></div><div class="mut">Say "Jarvis, run study mode". Say "good night" for the built-in night routine.</div></div>
 <div id="rtList"></div></section>
@@ -404,25 +412,35 @@ function log(who,text){{const tk=$("#ticker");if(tk)tk.textContent=(who==="you"?
 function renderHist(){const h=$("#vHist");h.innerHTML=data.conversations.length?"":'<div class="mut">No commands yet.</div>';
   data.conversations.slice(-30).reverse().forEach(c=>{const d=document.createElement("div");d.innerHTML="<small>"+new Date(c.created).toLocaleTimeString()+" · "+c.who+"</small><br>"+esc(c.text);h.appendChild(d)})}
 function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start();setTimeout(()=>{o.stop();a.close()},120)}catch(e){}}
+const cue=()=>{if(navigator.vibrate)navigator.vibrate(40)};
 function isEcho(t){const cl=x=>x.toLowerCase().replace(/[^a-z0-9 ]/g,"").split(/\s+/).filter(Boolean),w=cl(t),ls=new Set(cl(lastSpoken)),d=Date.now()-lastSpokeEnd;if(!w.length||d<1200)return true;return d<10000&&w.filter(x=>ls.has(x)).length/w.length>=.6}
 function makeRec(){
   if(!SR){speak("Speech recognition is not supported in this browser. Use Chrome or Edge.");return null}
   const r=new SR();r.continuous=true;r.interimResults=true;r.lang=localStorage.getItem("mj_lang")||"en-NG";
+  const handle=(t,res)=>{
+    const w=data.settings.wake.toLowerCase(),re=new RegExp(w==="jarvis"?"jarvis|jarvas|jervis|harvis|travis":w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"g");
+    const m=[...t.toLowerCase().matchAll(re)].pop();
+    if(ptt){log("you",t);command(t);return}
+    if(isEcho(t))return;
+    if(m){const c=t.slice(m.index+m[0].length).replace(/^[\s,.:!]+/,"");log("you",t);if(c){awakeUntil=0;command(c)}else{awakeUntil=Date.now()+12000;cue();hud("listen","Yes? Say your command")}}
+    else if((data.settings.noWake||Date.now()<awakeUntil)&&t.split(/\s+/).length>=2&&!(data.settings.noWake&&res&&res[0].confidence>0&&res[0].confidence<.4)){awakeUntil=0;log("you",t);command(t)}};
+  let pendI="",pendT=0,lastHandled=0,started=0,fast=0;
+  const flush=()=>{if(!pendI)return;const t=pendI;pendI="";lastHandled=Date.now();handle(t,null)};
   r.onresult=e=>{
     for(let i=e.resultIndex;i<e.results.length;i++){
       const res=e.results[i],t=res[0].transcript.trim();
       if(!t||speaking)continue;
-      const w=data.settings.wake.toLowerCase(),re=new RegExp(w==="jarvis"?"jarvis|jarvas|jervis|harvis|travis":w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"g");
-      const m=[...t.toLowerCase().matchAll(re)].pop();
-      if(!res.isFinal){if(m&&!acked&&!ptt&&!isEcho(t)){acked=true;beep();hud("listen","Listening...")}continue}
-      acked=false;
-      if(ptt){log("you",t);command(t);continue}
-      if(isEcho(t))continue;
-      if(m){const c=t.slice(m.index+m[0].length).replace(/^[\s,.:!]+/,"");log("you",t);if(c){awakeUntil=0;command(c)}else{awakeUntil=Date.now()+8000;beep();hud("listen","Yes? Say your command")}}
-      else if((data.settings.noWake||Date.now()<awakeUntil)&&t.split(/\s+/).length>=2&&!(res[0].confidence>0&&res[0].confidence<.5)){awakeUntil=0;log("you",t);command(t)}
-    }};
-  r.onend=()=>{if(listening||ptt)try{r.start()}catch(e){}};
-  r.onerror=e=>{if(e.error==="not-allowed"){listening=false;ptt=false;speak("Microphone access was blocked.")}};
+      if(!res.isFinal){pendI=t;clearTimeout(pendT);pendT=setTimeout(flush,1800);if(!ptt)hud("listen","Hearing you...");continue}
+      clearTimeout(pendT);pendI="";
+      if(Date.now()-lastHandled<3000)continue;
+      handle(t,res)}};
+  r.onstart=()=>{started=Date.now()};
+  r.onend=()=>{clearTimeout(pendT);flush();if(!(listening||ptt))return;fast=Date.now()-started<1500?Math.min(fast+1,6):0;setTimeout(()=>{if(listening||ptt)try{r.start()}catch(e){}},fast?fast*500:250)};
+  r.onerror=e=>{const c=e.error;if(c==="no-speech"||c==="aborted")return;
+    if(c==="not-allowed"||c==="service-not-allowed"){listening=false;ptt=false;$("#vToggle").textContent="Start listening";hud("off","Mic blocked");showAct("Microphone is blocked. Tap the lock icon in Chrome, then Permissions, then allow Microphone.");return}
+    if(c==="audio-capture"){hud("off","Mic busy");status("The microphone is being used by another app or tab. Close other tabs or apps that use the mic.");return}
+    if(c==="network"){status("Speech recognition needs an internet connection.");return}
+    status("Mic error: "+c)};
   return r}
 function startWake(){rec=rec||makeRec();if(!rec)return;listening=true;try{rec.start()}catch(e){}$("#vToggle").textContent="Stop listening";hud("listen","Listening for \""+data.settings.wake+"\"")}
 function stopWake(){listening=false;if(rec)rec.stop();$("#vToggle").textContent="Start listening";hud("off","Voice idle")}
@@ -438,7 +456,7 @@ async function ask(q){
   const key=localStorage.getItem("mj_key");
   if(!key){go("settings");return speak("I need a Gemini API key. Add it in Settings.")}
   const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
-  hud("speak","Thinking");beep();
+  hud("speak","Thinking");cue();
   const notes=data.notes.slice(-10).map(n=>"- "+n.text).join("\n")||"none";
   const tasks=data.tasks.filter(t=>!t.done).map(t=>"- ["+t.priority+"] "+t.text).join("\n")||"none";
   const sys="You are Mars Jarvis, a calm, witty personal AI assistant whose replies are spoken aloud. Be extremely brief. For definition questions reply with only the exact meaning in one short sentence. For every other question reply in one or two short sentences with just the answer: no preamble, no examples, no background and no follow-up questions. Give more only if the user explicitly asks you to explain, elaborate, or give details or steps. No markdown, lists or emojis.\nUser notes:\n"+notes+"\nUser open tasks:\n"+tasks+"\nUpcoming reminders:\n"+remList()+"\nFacts the user told you to remember:\n"+(data.facts.map(f=>"- "+f.text).join("\n")||"none")+"\nCurrent date and time: "+new Date().toString();
@@ -448,8 +466,9 @@ async function ask(q){
   if(!contents.length||contents[contents.length-1].role!=="user")contents.push({role:"user",parts:[{text:q}]});else contents[contents.length-1].parts[0].text=q;
   try{
     const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":streamGenerateContent?alt=sse";
-    const go=low=>fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents,...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"}}}:{})})});
-    let r=await go(true);if(r.status===400)r=await go(false);
+    const web=/\b(latest|news|today|tonight|currently|price of|score|who won|right now|this week|recent|update on|exchange rate|trending|breaking)\b/i.test(q);
+    const go=(low,w)=>fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents,...(w?{tools:[{google_search:{}}]}:{}),...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"}}}:{})})});
+    let r=await go(true,web);if(r.status===400)r=await go(false,web);if(r.status===400&&web)r=await go(false,false);
     if(!r.ok){const j=await r.json().catch(()=>({})),m=(j.error&&j.error.message)||("HTTP "+r.status);status("AI error: "+m);
       return speak(r.status===429?"I am rate limited. Try again in a minute.":r.status===404?"That model name is not available. Check Settings.":/API key/i.test(m)?"Gemini rejected my key. Check Settings.":"I could not reach my brain. Check the status on Home.")}
     stopAudio();sqEnded=false;lastSpoken="";
@@ -651,6 +670,7 @@ async function calEvents(a,b){return(await calApi("https://www.googleapis.com/ca
 const evTime=e=>e.start&&e.start.dateTime?new Date(e.start.dateTime).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"all day";
 function dayRange(off){const a=new Date();a.setHours(0,0,0,0);a.setDate(a.getDate()+off);const b=new Date(a);b.setDate(b.getDate()+1);return[a,b]}
 async function loadCal(){
+  if(!feat("calendar"))return;
   const w=$("#wCal"),btn=$("#calBtn"),on=!!localStorage.getItem("mj_cal");btn.hidden=on;
   if(!token){w.textContent="Connect Drive first";return}
   if(!on){w.textContent="Calendar is off";return}
@@ -658,6 +678,7 @@ async function loadCal(){
     ev.slice(0,3).forEach(e=>{const d=document.createElement("div");d.className="wi";d.textContent=evTime(e)+" "+(e.summary||"Busy");w.appendChild(d)})}catch(e){w.textContent=e.message}}
 $("#calBtn").onclick=async()=>{if(!token)return showAct("Connect Google Drive first.");calAsk=true;localStorage.setItem("mj_cal","1");tc=null;try{await initTC();tc.requestAccessToken({prompt:"consent"})}catch(e){status(e.message)}};
 async function calSpeak(off){
+  if(!feat("calendar"))return speak("The calendar is turned off in Settings.");
   if(!token)return speak("Connect Google Drive first.");
   if(!localStorage.getItem("mj_cal"))return speak("Tap Connect Calendar on the home screen first.");
   try{const[a,b]=dayRange(off),ev=await calEvents(a,b),day=off?"tomorrow":"today";
@@ -665,6 +686,7 @@ async function calSpeak(off){
     speak("You have "+ev.length+" event"+(ev.length>1?"s":"")+" "+day+". "+ev.slice(0,5).map(e=>(e.summary||"Busy")+(evTime(e)==="all day"?", all day":", at "+evTime(e))).join(". "))
   }catch(e){status(e.message);speak("I could not read your calendar.")}}
 async function addEvent(w){
+  if(!feat("calendar"))return speak("The calendar is turned off in Settings.");
   if(!token||!localStorage.getItem("mj_cal"))return speak("Connect Drive and Calendar first.");
   try{await calApi("https://www.googleapis.com/calendar/v3/calendars/primary/events",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({summary:w.text,start:{dateTime:new Date(w.ts).toISOString()},end:{dateTime:new Date(w.ts+36e5).toISOString()}})});
     loadCal();speak("Added "+w.text+" to your calendar for "+new Date(w.ts).toLocaleString([],{weekday:"long",hour:"numeric",minute:"2-digit"})+".")
@@ -894,6 +916,35 @@ $("#sMode").onchange=e=>{stopWake();stopOnce();listening=false;localStorage.setI
 $("#sFollow").checked=localStorage.getItem("mj_follow")!=="0";$("#sFollow").onchange=e=>localStorage.setItem("mj_follow",e.target.checked?"1":"0");
 updateVoiceUI();
 
+/* ---------- phone actions ---------- */
+const getPA=()=>{try{return JSON.parse(localStorage.getItem("mj_pa")||"[]")}catch(e){return[]}};
+const setPA=a=>localStorage.setItem("mj_pa",JSON.stringify(a));
+async function runPA(a){try{await fetch(a.url,{mode:"no-cors"});speak("Sent to your phone.")}catch(e){speak("I could not reach your phone. Check your internet.")}}
+function renderPA(){
+  const box=$("#paList"),tiles=$("#actTiles");box.innerHTML="";tiles.innerHTML="";
+  getPA().forEach((a,i)=>{const d=document.createElement("div");d.className="item glass";const t=document.createElement("div");t.className="t";t.textContent=a.name;
+    const b1=document.createElement("button");b1.className="btn";b1.textContent="Test";b1.onclick=()=>runPA(a);
+    const b2=document.createElement("button");b2.className="btn danger";b2.textContent="Delete";b2.onclick=()=>{setPA(getPA().filter((_,j)=>j!==i));renderPA()};
+    d.append(t,b1,b2);box.appendChild(d);
+    const k=document.createElement("a");k.href="#";k.innerHTML="<b>&#9889;</b>";k.append(a.name);k.onclick=e=>{e.preventDefault();runPA(a)};tiles.appendChild(k)})}
+$("#paAdd").onclick=()=>{const n=$("#paName").value.trim(),u=$("#paUrl").value.trim();if(!n||!/^https:\/\//.test(u))return showAct("Enter a name and a link that starts with https://");setPA([...getPA(),{name:n,url:u}]);$("#paName").value="";$("#paUrl").value="";renderPA()};
+function matchPA(t){let best=null,bs=0;getPA().forEach(a=>{const w=a.name.toLowerCase().split(/\W+/).filter(Boolean);if(w.length&&w.every(x=>new RegExp("\\b"+x+"\\b").test(t))&&w.length>bs){best=a;bs=w.length}});return best}
+const SETI={wifi:"WIFI_SETTINGS",bluetooth:"BLUETOOTH_SETTINGS",brightness:"DISPLAY_SETTINGS",display:"DISPLAY_SETTINGS",sound:"SOUND_SETTINGS",volume:"SOUND_SETTINGS",airplane:"AIRPLANE_MODE_SETTINGS",location:"LOCATION_SOURCE_SETTINGS",battery:"BATTERY_SAVER_SETTINGS","data usage":"DATA_USAGE_SETTINGS",phone:"SETTINGS"};
+renderPA();
+
+/* ---------- features, weekly review, translate ---------- */
+const FEATD={money:false,weather:true,calendar:true};
+const feat=n=>{const v=localStorage.getItem("mj_f_"+n);return v===null?FEATD[n]:v==="1"};
+function applyFeatures(){const L=["money","weather","calendar"];L.forEach(n=>document.body.classList.toggle("no-"+n,!feat(n)));document.body.classList.toggle("lay-custom",L.some(n=>!feat(n)))}
+[["fMoney","money"],["fWeather","weather"],["fCal","calendar"]].forEach(([id,n])=>{$("#"+id).checked=feat(n);$("#"+id).onchange=e=>{localStorage.setItem("mj_f_"+n,e.target.checked?"1":"0");applyFeatures();if(n==="calendar")loadCal()}});
+applyFeatures();
+function weeklyReview(){
+  const wk=Date.now()-7*864e5,notes=data.notes.filter(n=>n.created>=wk),open=data.tasks.filter(t=>!t.done),done=data.tasks.filter(t=>t.done).length;
+  let info="Notes added this week ("+notes.length+"): "+notes.slice(-6).map(n=>n.text.slice(0,80)).join("; ")+".\nOpen tasks ("+open.length+"): "+open.slice(0,8).map(t=>t.text+" ["+t.priority+"]").join("; ")+".\nCompleted tasks: "+done+".";
+  if(feat("money")){const x=totals("week");info+="\nMoney this week: earned "+sayMoney(x.i)+", spent "+sayMoney(x.o)+"."}
+  if(!localStorage.getItem("mj_key"))return speak("This week you added "+notes.length+" notes and have "+open.length+" open tasks.");
+  return ask("Elaborate: give me a short, honest weekly review in at most four sentences and name one thing to focus on next week. "+info)}
+
 /* ---------- command parser ---------- */
 const pnum=s=>{const w={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};return /^\d+$/.test(s)?+s:w[s]};
 function findTask(s){const n=pnum(s);const list=[...data.tasks].sort((a,b)=>a.done-b.done||order[a.priority]-order[b.priority]);return n?list[n-1]:list.find(t=>t.text.toLowerCase().includes(s))}
@@ -931,6 +982,8 @@ function command(raw){
   if(/^(?:set|start|create|begin|cancel|stop|clear|delete|remove|how long|what(?:'s| is))\b.*\btimer\b|^(?:timer|focus timer|pomodoro)\b/.test(t))return timerCmd(t);
   if(/^(?:good night|goodnight|night routine)$/.test(t))return nightRoutine();
   if((m=t.match(/^(?:run|start|begin|activate)(?: my| the)?\s+(.+?)(?: routine| mode)?$/)||t.match(/^(.+) routine$/))){const r=findRoutine(m[1]);if(r)return runRoutine(r)}
+  {const pa=matchPA(t);if(pa)return runPA(pa)}
+  if(m=t.match(/^(?:open|show|go to)\s+(?:the\s+)?(wi-?fi|bluetooth|brightness|display|sound|volume|airplane(?: mode)?|location|battery(?: saver)?|data usage|phone)\s+settings?$/)){const k=m[1].replace("-","").replace(/ mode| saver/,""),act="android.settings."+SETI[k];showAct("Open "+k+" settings","intent:#Intent;action="+act+";end");return speak("Tap the button to open "+k+" settings.")}
   if(m=t.match(/^(?:set|create|make)?\s*(?:an? )?alarm\s*(?:for|at)\s+(.+)/)||t.match(/^wake me(?: up)?\s*(?:at|by)?\s*(.+)/)){const w=parseWhen("at "+m[1].replace(/^at\s+/,""));if(!w)return speak("What time? Say, set an alarm for 7 am.");const d=new Date(w.ts);setAlarm(d.getHours(),d.getMinutes(),w.text.replace(/^(?:called|named|for|to)\s+/,""));return speak("Tap the button to set your alarm for "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+".")}
   if(m=t.match(/^what (?:did|have) i (?:save|saved|write|wrote|written|note|noted|research|researched|store|stored)\b.*?\b(?:about|on)\s+(.+)/)||t.match(/^do i have (?:anything|something) (?:about|on)\s+(.+)/))return recall(m[1]);
   if(m=t.match(/^(?:i )?(spent|paid|earned|received)\s+(?:\u20A6|n|ngn|\$|\u00A3|\u20AC)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|m|million)?\s*(?:naira|ngn|dollars?|pounds?|euros?)?\s*(?:on|for|from|to|in)?\s*(.*)$/)){let amt=parseFloat(m[2].replace(/,/g,""));if(m[3]==="k"||m[3]==="thousand")amt*=1e3;else if(m[3]==="m"||m[3]==="million")amt*=1e6;const inc=/earned|received/.test(m[1]),note=O(m[4]||"");addMoney(inc?"in":"out",amt,note);return speak((inc?"Logged income of ":"Logged ")+sayMoney(amt)+(note?" for "+note:"")+".")}
@@ -938,6 +991,9 @@ function command(raw){
   if(/^(?:what(?:'s| is) this|what am i looking at|identify this|scan this|what(?:'s| is) that)$/.test(t))return cameraCue("What is this? Answer in one or two short sentences.");
   if(/^(?:read this|read (?:the )?text|translate this)$/.test(t))return cameraCue(/translate/.test(t)?"Translate any text in this image to English.":"Read out the text in this image.");
   if(/^(?:help|what can you do|what can i say)$/.test(t)){go("settings");return speak("I can handle notes, tasks, timers, alarms, reminders, your calendar, money, research and your camera. See the voice commands list in Settings, or just ask me anything.")}
+  if(!feat("money")&&(/^(?:i )?(?:spent|paid|earned|received)\s/.test(t)||/\bhow much\b.*\b(?:spen[dt]|earn|earned|make|made)\b|\bmoney summary\b|\bmy balance\b/.test(t)))return speak("The money tracker is turned off. You can turn it on in Settings.");
+  if(/^(?:weekly review|review my week|how was my week|week review)$/.test(t))return weeklyReview();
+  if(m=t.match(/^(?:translate|how (?:do you|do i) say)\s+(.+?)\s+(?:in|to|into)\s+(yoruba|igbo|hausa|pidgin|french|spanish|arabic|german|portuguese|swahili|chinese|english)$/))return ask("Translate this into "+m[2]+". Reply with only the translation"+(m[2]==="english"?"":" and then a simple pronunciation guide in brackets")+": "+m[1]);
   if(m=t.match(/^(?:research|look up|find out about)(?: about| on)?\s+(.+)/))return research(m[1]);
   if(m=t.match(/^save (?:that|this|it)(?: as (?:a )?(note|research))?$/)){if(!lastAns)return speak("I have nothing to save yet.");if(m[1]==="note"){addMemory("notes",{text:lastAns.text});return speak("Saved as a note.")}addMemory("research",{topic:lastAns.q,summary:lastAns.text,sources:[],grounded:false});return speak("Saved to research.")}
   if(m=t.match(/^delete research (\w+)/)){const n=pnum(m[1]),o=data.research[n-1];return o?(deleteMemory("research",o.id),speak("Research deleted.")):speak("I could not find that entry.")}
