@@ -149,6 +149,40 @@ pre{background:rgba(var(--bg1),.65)}
 .chat-bubble.you{margin-left:auto;background:rgba(var(--acc),.2);border:1px solid var(--line)}
 .chat-bubble.jarvis{margin-right:auto;background:rgba(255,255,255,.07);border:1px solid var(--line)}
 .chat-compose input{flex:1;min-width:0}
+.chat-tools{display:flex;gap:7px;flex-wrap:wrap;padding:4px 0 8px;flex:none}
+.chat-tools .btn{font-size:12px;padding:6px 10px}
+.chat-attachment-status{font-size:11px;color:var(--mut);padding:0 2px;min-height:16px}
+.chat-generated-image{display:block;max-width:min(92%,680px);max-height:60vh;object-fit:contain;border-radius:14px;border:1px solid var(--line);margin:8px auto 4px}
+.chat-image-actions{display:flex;justify-content:center;gap:8px;margin:4px 0 12px}
+.chat-image-actions a{color:var(--cy);font-size:12px}
+
+
+/* Full-screen chat experience */
+.chat-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0 12px;border-bottom:1px solid var(--line);flex:none}
+.chat-brand{display:flex;align-items:center;gap:10px;min-width:0}
+.chat-orb{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(var(--acc),.18);border:1px solid var(--line);color:var(--cy);box-shadow:0 0 18px rgba(var(--acc),.2)}
+.chat-title{font-weight:700;letter-spacing:1px}.chat-subtitle{font-size:11px;color:var(--mut)}
+.chat-actions{display:flex;gap:6px;align-items:center}.chat-actions .btn{padding:7px 10px}
+.chat-suggestions{display:flex;gap:8px;overflow-x:auto;padding:10px 0;flex:none;scrollbar-width:none}
+.chat-suggestions .chip{white-space:nowrap;font-size:12px;padding:7px 11px}
+.chat-feed{scroll-behavior:smooth}
+body.chat-fullscreen nav{display:none!important}
+body.chat-fullscreen{display:block;overflow:hidden}
+body.chat-fullscreen main{height:100dvh;width:100%;padding:0;overflow:hidden}
+body.chat-fullscreen section#home{height:100%;max-width:none;margin:0}
+body.chat-fullscreen #home .dash{display:block;height:100%}
+body.chat-fullscreen #home .dash>:not(.w-core){display:none!important}
+body.chat-fullscreen #home .w-core{height:100%;width:100%;max-width:none;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;display:block}
+body.chat-fullscreen #home .w-core:before,body.chat-fullscreen #home .w-core:after{display:none}
+body.chat-fullscreen .w-core>div:first-child,body.chat-fullscreen .w-core>.mode-choice,body.chat-fullscreen #homeVoicePanel,body.chat-fullscreen .w-core>.chips{display:none!important}
+body.chat-fullscreen #homeChatPanel{position:fixed;inset:0;z-index:50;display:flex!important;flex-direction:column;gap:0;padding:calc(12px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom));background:radial-gradient(900px 600px at 90% -15%,rgba(var(--acc),.18),transparent 60%),var(--bg)}
+body.chat-fullscreen #homeChatPanel[hidden]{display:none!important}
+body.chat-fullscreen .chat-feed{flex:1;min-height:0;max-height:none;margin:10px 0;padding:12px;border:0;background:rgba(0,0,0,.12)}
+body.chat-fullscreen .chat-bubble{font-size:15px;line-height:1.55;padding:11px 14px;max-width:min(88%,720px);border-radius:17px}
+body.chat-fullscreen .chat-compose{flex:none;margin:0;padding:8px;border:1px solid var(--line);border-radius:18px;background:rgba(var(--bg2),.7);gap:8px}
+body.chat-fullscreen .chat-compose input{background:transparent;border:0;box-shadow:none;padding:10px 8px}
+body.chat-fullscreen .chat-compose .btn{min-width:68px}
+@media(max-width:720px){body.chat-fullscreen main{padding:0}body.chat-fullscreen #homeChatPanel{padding-left:12px;padding-right:12px}.chat-actions .btn{font-size:12px;padding:7px 8px}}
 .tutorial-shot{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:8px 0;background:#050d20}
 .tutorial-top{padding:9px 12px;background:rgba(var(--acc),.18);display:flex;justify-content:space-between;font-weight:700}
 .tutorial-nav{display:flex;gap:5px;flex-wrap:wrap;padding:9px}
@@ -206,7 +240,13 @@ body.lay-custom .dash{grid-template-areas:none;grid-auto-flow:row dense}body.lay
 <div class="mut" style="margin-bottom:8px">Choose voice or chat. You can switch anytime.</div>
 <div class="mode-choice"><button class="btn on" id="homeVoice">◉ Use voice</button><button class="btn" id="homeChat">▤ Use chat</button></div>
 <div id="homeVoicePanel"><div class="hud off" id="hud1" role="button" tabindex="0" aria-label="Tap to start or stop listening"><i></i><i></i><i></i><b></b></div><div id="hudtxt" class="mut">Voice idle</div><div class="ticker" id="ticker">Tap the reactor to start listening</div></div>
-<div id="homeChatPanel" hidden><div class="chat-feed" id="homeChatFeed"><div class="mut">Your conversation with Jarvis will appear here.</div></div><div class="row chat-compose"><input id="homeChatInput" placeholder="Message Jarvis..." autocomplete="off"><button class="btn on" id="homeChatSend">Send</button></div></div>
+<div id="homeChatPanel" hidden>
+<div class="chat-topbar"><div class="chat-brand"><div class="chat-orb">✦</div><div><div class="chat-title">JARVIS <span class="mut">/ CHAT</span></div><div class="chat-subtitle">EJ Nexus AI assistant</div></div></div><div class="chat-actions"><button class="btn" id="chatVoiceMode" title="Switch to voice">◉ Voice</button><button class="btn" id="chatExit" title="Exit full-screen chat">✕</button></div></div>
+<div class="chat-suggestions"><button class="chip" data-chat-prompt="Explain something to me simply">Explain something</button><button class="chip" data-chat-prompt="Help me plan my day">Plan my day</button><button class="chip" data-chat-prompt="Give me ideas for a project">Brainstorm</button><button class="chip" data-chat-prompt="Research the latest developments in artificial intelligence">Research</button></div>
+<div class="chat-tools"><button class="btn" id="chatAttach">＋ Attach file</button><button class="btn" id="chatClearFiles">Clear files</button><input id="chatFiles" type="file" accept="image/*,application/pdf,audio/*,video/mp4,video/webm,text/plain" multiple hidden><button class="btn" id="chatImageMode">✦ Create image</button><button class="btn" id="chatWebMode" aria-pressed="false">⌕ Web search: auto</button><button class="btn" id="chatNew">＋ New chat</button></div><div class="chat-attachment-status" id="chatAttachmentStatus">Attach images, PDFs, audio, video or text files (up to 18 MB total).</div>
+<div class="chat-feed" id="homeChatFeed"><div class="mut">Your conversation with Jarvis will appear here.</div></div>
+<div class="row chat-compose"><input id="homeChatInput" placeholder="Message Jarvis..." autocomplete="off"><button class="btn on" id="homeChatSend">Send</button></div>
+</div>
 <div class="chips" style="justify-content:center;margin:8px 0 0"><button class="chip" data-cmd="good morning">Briefing</button><button class="chip" data-cmd="show tasks">Tasks</button><button class="chip" data-cmd="show notes">Notes</button><button class="chip" data-cmd="weather">Weather</button></div>
 </div>
 <div class="w w-clock"><div id="clk" class="clock">--:--</div><div id="dte" class="mut"></div><div id="greet" class="greet"></div></div>
@@ -276,7 +316,7 @@ body.lay-custom .dash{grid-template-areas:none;grid-auto-flow:row dense}body.lay
 <div class="row" style="justify-content:center"><button class="btn" id="vToggle">Start listening</button><button class="btn" id="vPtt">Hold to talk</button><button class="btn" id="vMute">Mute voice</button><button class="btn" id="vWake">Wake word: on</button><button class="btn" id="vLock">Keep screen on: off</button></div>
 <div class="mut">Tap to talk, then speak your command. You do not need to say "Jarvis". Hands-free mode is in Settings. Use Chrome.</div></div>
 <div class="row"><input id="vIn" placeholder="Or type a command" style="flex:1"><button class="btn" id="vSend">Send</button></div>
-<h2>Command history</h2>
+<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:8px 0">Command history</h2><button class="btn danger" id="clearHistory">⌫ Clear history</button></div>
 <div class="card glass hist" id="vHist"></div>
 </section>
 
@@ -291,7 +331,7 @@ body.lay-custom .dash{grid-template-areas:none;grid-auto-flow:row dense}body.lay
 <div class="card glass">
 <label class="mut">Google OAuth client ID</label><input id="sCid" placeholder="xxxx.apps.googleusercontent.com">
 <label class="mut">Gemini API key</label><input id="sKey" type="password" placeholder="Paste your Gemini API key">
-<div class="row"><a class="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">Get a Gemini API key</a><button class="btn" id="sKeyTest">Test key</button></div><div class="mut" id="keyStatus">Your key is stored in this browser on this device.</div><label class="mut">Gemini model</label><input id="sModel" placeholder="gemini-3.5-flash-lite"><label class="mut">Jarvis voice</label><select id="sVoice"><option value="">Default</option></select><label class="mut">Pitch</label><input id="sPitch" type="range" min="0.5" max="1.5" step="0.1" value="1"><div class="row"><button class="btn" id="sTest">Test voice</button></div><div class="mut" id="vDiag"></div><label class="mut">Voice engine</label><select id="sEngine"><option value="browser">Phone voice (instant)</option><option value="gemini">Gemini voice for short replies (saves your free limit)</option><option value="gemini-all">Gemini voice for everything (uses more limit)</option></select><label class="mut">Gemini voice</label><select id="sGVoice"><option>Orus</option><option>Charon</option><option>Fenrir</option><option>Algenib</option><option>Alnilam</option><option>Schedar</option><option>Puck</option><option>Kore</option><option>Zephyr</option><option>Aoede</option><option>Leda</option><option>Sulafat</option></select><label class="mut">Gemini voice model (leave blank for default)</label><input id="sTTSModel" placeholder="gemini-3.1-flash-tts-preview"><label class="mut"><input type="checkbox" id="sMore" style="width:auto"> Ask what else I can do after answers</label><label class="mut">Listening mode</label><select id="sMode"><option value="tap">Tap to talk (recommended)</option><option value="wake">Hands-free: say "Jarvis" (less reliable on phones)</option></select><label class="mut"><input type="checkbox" id="sFollow" style="width:auto"> Keep listening for a follow-up after answers</label><label class="mut">Listening language (better accuracy for your accent)</label><select id="sLang"><option value="en-NG">English (Nigeria)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-GH">English (Ghana)</option><option value="en-ZA">English (South Africa)</option><option value="en-KE">English (Kenya)</option><option value="en-IN">English (India)</option></select><label class="mut">Currency symbol</label><input id="sCur" placeholder="₦" style="width:90px"><label class="mut">Wake word</label><input id="sWake">
+<div class="row"><a class="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">Get a Gemini API key</a><button class="btn" id="sKeyTest">Test key</button></div><div class="mut" id="keyStatus">Your key is stored in this browser on this device.</div><div class="mut" style="color:var(--amb)">Security note: this browser-only version keeps the API key on this device, but direct browser API calls can expose it to browser extensions or anyone with device access. A private server backend is recommended before public launch.</div><label class="mut">Gemini model</label><input id="sModel" placeholder="gemini-3.5-flash-lite"><label class="mut">Jarvis voice</label><select id="sVoice"><option value="">Default</option></select><label class="mut">Pitch</label><input id="sPitch" type="range" min="0.5" max="1.5" step="0.1" value="1"><div class="row"><button class="btn" id="sTest">Test voice</button></div><div class="mut" id="vDiag"></div><label class="mut">Voice engine</label><select id="sEngine"><option value="browser">Phone voice (instant)</option><option value="gemini">Gemini voice for short replies (saves your free limit)</option><option value="gemini-all">Gemini voice for everything (uses more limit)</option></select><label class="mut">Gemini voice</label><select id="sGVoice"><option>Orus</option><option>Charon</option><option>Fenrir</option><option>Algenib</option><option>Alnilam</option><option>Schedar</option><option>Puck</option><option>Kore</option><option>Zephyr</option><option>Aoede</option><option>Leda</option><option>Sulafat</option></select><label class="mut">Gemini voice model (leave blank for default)</label><input id="sTTSModel" placeholder="gemini-3.1-flash-tts-preview"><label class="mut"><input type="checkbox" id="sMore" style="width:auto"> Ask what else I can do after answers</label><label class="mut">Listening mode</label><select id="sMode"><option value="tap">Tap to talk (recommended)</option><option value="wake">Hands-free: say "Jarvis" (less reliable on phones)</option></select><label class="mut"><input type="checkbox" id="sFollow" style="width:auto"> Keep listening for a follow-up after answers</label><label class="mut">Listening language (better accuracy for your accent)</label><select id="sLang"><option value="en-NG">English (Nigeria)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-GH">English (Ghana)</option><option value="en-ZA">English (South Africa)</option><option value="en-KE">English (Kenya)</option><option value="en-IN">English (India)</option></select><label class="mut">Currency symbol</label><input id="sCur" placeholder="₦" style="width:90px"><label class="mut">Wake word</label><input id="sWake">
 <label class="mut">Speech rate</label><input id="sRate" type="range" min="0.7" max="1.4" step="0.1">
 <div class="row"><button class="btn" id="sSave">Save settings</button><a class="btn" href="privacy.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Privacy</a><button class="btn" id="sWelcome">Tutorials / Show welcome guide</button></div>
 </div>
@@ -464,7 +504,8 @@ $("#sSave").onclick=()=>{localStorage.setItem("mj_cid",$("#sCid").value.trim());
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let lastSpoken="",lastSpokeEnd=0,acked=false,awakeUntil=0,rec=null,listening=false,ptt=false,speaking=false;
 function hud(state,txt){["#hud1","#hud2"].forEach(i=>$(i).className="hud "+state);$("#hudtxt").textContent=$("#vTxt").textContent=txt}
-function speak(t){log("jarvis",t);lastSpoken=t;awakeUntil=Date.now()+10000;if(data.settings.muted)return;say(t)}
+function isChatMode(){return document.body.classList.contains("chat-fullscreen")}
+function speak(t){log("jarvis",t);lastSpoken=t;awakeUntil=Date.now()+10000;if(data.settings.muted||isChatMode())return;say(t)}
 function log(who,text){{const tk=$("#ticker");if(tk)tk.textContent=(who==="you"?"You: ":"Jarvis: ")+text}
 data.conversations.push({id:uid(),who,text,created:Date.now()});if(data.conversations.length>200)data.conversations.shift();renderHist();renderHomeChat();queueSave()}
 function renderHomeChat(){const h=$("#homeChatFeed");if(!h)return;const list=data.conversations.slice(-24);h.innerHTML=list.length?"":'<div class="mut">Your conversation with Jarvis will appear here.</div>';list.forEach(c=>{const d=document.createElement("div");d.className="chat-bubble "+(c.who==="you"?"you":"jarvis");d.textContent=(c.who==="you"?"You: ":"Jarvis: ")+c.text;h.appendChild(d)});h.scrollTop=h.scrollHeight}
@@ -510,22 +551,40 @@ const pttOn=()=>{rec=rec||makeRec();if(!rec)return;ptt=true;try{rec.start()}catc
 const pttOff=()=>{ptt=false;if(!listening&&rec)setTimeout(()=>rec.stop(),900);hud(listening?"listen":"off",listening?"Listening":"Voice idle")};
 const pb=$("#vPtt");pb.onmousedown=pttOn;pb.onmouseup=pttOff;pb.onmouseleave=()=>ptt&&pttOff();pb.ontouchstart=e=>{e.preventDefault();pttOn()};pb.ontouchend=pttOff;
 
+/* ---------- multimodal chat tools ---------- */
+let chatAttachments=[],chatImageMode=false,forceWebSearch=false;
+const chatStatus=()=>{const el=$("#chatAttachmentStatus");if(el)el.textContent=chatAttachments.length?chatAttachments.map(f=>f.name).join(" · ")+" ("+chatAttachments.length+" attached)":"Attach images, PDFs, audio, video or text files (up to 18 MB total)."};
+const readDataUrl=file=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(new Error("Could not read "+file.name));r.readAsDataURL(file)});
+$("#chatAttach").onclick=()=>$("#chatFiles").click();
+$("#chatClearFiles").onclick=()=>{chatAttachments=[];chatStatus();};
+$("#chatFiles").onchange=async e=>{const files=[...e.target.files||[]];e.target.value="";if(!files.length)return;try{let total=chatAttachments.reduce((n,f)=>n+f.bytes,0);for(const file of files){if(chatAttachments.length>=5)throw new Error("Attach up to 5 files at a time.");if(file.size>18*1024*1024||total+file.size>18*1024*1024)throw new Error("Keep all attachments under 18 MB total.");const mime=file.type||({pdf:"application/pdf",txt:"text/plain"}[file.name.split(".").pop().toLowerCase()]||"");if(!/^(image\/|application\/pdf$|audio\/|video\/(mp4|webm)$|text\/plain$)/i.test(mime))throw new Error("Unsupported file: "+file.name+". Use an image, PDF, audio, MP4/WebM video or text file.");const url=await readDataUrl(file);chatAttachments.push({name:file.name,mime,data:url.split(",")[1],bytes:file.size});total+=file.size;}chatStatus()}catch(err){status(err.message)} };
+$("#chatImageMode").onclick=()=>{chatImageMode=!chatImageMode;$("#chatImageMode").classList.toggle("on",chatImageMode);$("#chatImageMode").textContent=chatImageMode?"✦ Image mode ON":"✦ Create image";$("#homeChatInput").placeholder=chatImageMode?"Describe the image you want Jarvis to create...":"Message Jarvis..."};
+$("#chatWebMode").onclick=()=>{forceWebSearch=!forceWebSearch;$("#chatWebMode").classList.toggle("on",forceWebSearch);$("#chatWebMode").setAttribute("aria-pressed",String(forceWebSearch));$("#chatWebMode").textContent=forceWebSearch?"⌕ Web search: ON":"⌕ Web search: auto"};
+$("#chatNew").onclick=()=>{if(!confirm("Start a new conversation? This keeps your saved command history."))return;data.conversations=[];renderHist();renderHomeChat();queueSave();chatAttachments=[];chatStatus();status("New chat started.")};
+async function generateChatImage(prompt){
+  const key=localStorage.getItem("mj_key");if(!key){go("settings");return speak("Add your Gemini API key in Settings first.")}
+  const feed=$("#homeChatFeed");hud("speak","Creating image...");const statusEl=document.createElement("div");statusEl.className="chat-bubble jarvis";statusEl.textContent="Creating your image...";feed.appendChild(statusEl);feed.scrollTop=feed.scrollHeight;
+  try{const model="gemini-3.1-flash-image";const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseModalities:["TEXT","IMAGE"],imageConfig:{aspectRatio:"1:1"}}})});const j=await r.json();if(!r.ok)throw new Error(j.error?.message||("HTTP "+r.status));const parts=j.candidates?.[0]?.content?.parts||[];const caption=parts.filter(x=>x.text).map(x=>x.text).join(" ").trim();const img=parts.find(x=>x.inlineData?.data||x.inline_data?.data);const id=img&&(img.inlineData||img.inline_data);if(!id?.data)throw new Error(caption||"The image model did not return an image. Check model access and billing/quota.");statusEl.remove();log("jarvis",caption||"Here's the image I created.");const wrap=document.createElement("div");wrap.style.textAlign="center";const image=document.createElement("img");image.className="chat-generated-image";image.alt="Image generated by EJ Nexus";image.src="data:"+(id.mimeType||id.mime_type||"image/png")+";base64,"+id.data;const actions=document.createElement("div");actions.className="chat-image-actions";const save=document.createElement("a");save.href=image.src;save.download="ej-nexus-generated-image.png";save.textContent="Download image";actions.appendChild(save);wrap.append(image,actions);feed.appendChild(wrap);feed.scrollTop=feed.scrollHeight;lastAns={q:prompt,text:caption||"Generated image"};
+  }catch(err){statusEl.textContent="Image generation failed: "+err.message;status("Image generation: "+err.message)}finally{hud("off","Chat ready");chatImageMode=false;$("#chatImageMode").classList.remove("on");$("#chatImageMode").textContent="✦ Create image";$("#homeChatInput").placeholder="Message Jarvis..."}}
+
 /* ---------- phase 2: brain (Gemini) ---------- */
 async function ask(q){
   const key=localStorage.getItem("mj_key");
   if(!key){go("settings");return speak("I need a Gemini API key. Add it in Settings.")}
   const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
   hud("speak","Thinking");cue();
+  const voiceOutput=!isChatMode()&&!data.settings.muted;
   const notes=data.notes.slice(-10).map(n=>"- "+n.text).join("\n")||"none";
   const tasks=data.tasks.filter(t=>!t.done).map(t=>"- ["+t.priority+"] "+t.text).join("\n")||"none";
-  const sys="You are Jarvis, the personal AI assistant inside EJ Nexus. You are calm and witty, and your replies are spoken aloud. Be extremely brief. For definition questions reply with only the exact meaning in one short sentence. For every other question reply in one or two short sentences with just the answer: no preamble, no examples, no background and no follow-up questions. Give more only if the user explicitly asks you to explain, elaborate, or give details or steps. No markdown, lists or emojis.\nUser notes:\n"+notes+"\nUser open tasks:\n"+tasks+"\nUpcoming reminders:\n"+remList()+"\nFacts the user told you to remember:\n"+(data.facts.map(f=>"- "+f.text).join("\n")||"none")+"\nCurrent date and time: "+new Date().toString();
+  const sys=(isChatMode()?"You are Jarvis, the helpful personal AI assistant inside EJ Nexus. In chat mode, give complete, useful answers with clear explanations when appropriate. Use clear paragraphs and simple bullet lists when helpful. Be friendly, accurate and conversational; do not force answers to be short. Ask a focused question only when needed.":"You are Jarvis, the personal AI assistant inside EJ Nexus. You are calm and witty, and your replies are spoken aloud. Be extremely brief. For definition questions reply with only the exact meaning in one short sentence. For every other question reply in one or two short sentences with just the answer: no preamble, no examples, no background and no follow-up questions. Give more only if the user explicitly asks you to explain, elaborate, or give details or steps. No markdown, lists or emojis.")+"\nUser notes:\n"+notes+"\nUser open tasks:\n"+tasks+"\nUpcoming reminders:\n"+remList()+"\nFacts the user told you to remember:\n"+(data.facts.map(f=>"- "+f.text).join("\n")||"none")+"\nCurrent date and time: "+new Date().toString();
   const contents=[];
   data.conversations.slice(-4).forEach(c=>{const role=c.who==="you"?"user":"model";const l=contents[contents.length-1];if(l&&l.role===role)l.parts[0].text+="\n"+c.text;else contents.push({role,parts:[{text:c.text}]})});
   while(contents.length&&contents[0].role!=="user")contents.shift();
   if(!contents.length||contents[contents.length-1].role!=="user")contents.push({role:"user",parts:[{text:q}]});else contents[contents.length-1].parts[0].text=q;
+  if(isChatMode()&&chatAttachments.length){const attached=chatAttachments.splice(0);contents[contents.length-1].parts.push(...attached.map(f=>({inlineData:{mimeType:f.mime,data:f.data}})));chatStatus()}
   try{
     const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":streamGenerateContent?alt=sse";
-    const web=/\b(latest|news|today|tonight|currently|price of|score|who won|right now|this week|recent|update on|exchange rate|trending|breaking)\b/i.test(q);
+    const web=forceWebSearch||/\b(latest|news|today|tonight|currently|price of|score|who won|right now|this week|recent|update on|exchange rate|trending|breaking)\b/i.test(q);
     const go=(low,w)=>fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents,...(w?{tools:[{google_search:{}}]}:{}),...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"}}}:{})})});
     let r=await go(true,web);if(r.status===400)r=await go(false,web);if(r.status===400&&web)r=await go(false,false);
     if(!r.ok){const j=await r.json().catch(()=>({})),m=(j.error&&j.error.message)||("HTTP "+r.status);status("AI error: "+m);
@@ -535,10 +594,10 @@ async function ask(q){
     const feed=fin=>{const[o,rest]=takeSentences(pend,fin);pend=rest;o.forEach(x=>{lastSpoken+=" "+x;sqPush(x)})};
     for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
       while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(line.slice(0,5)!=="data:")continue;
-        try{const c=JSON.parse(line.slice(5)).candidates,p=c&&c[0]&&c[0].content&&c[0].content.parts,tx=p?p.map(x=>x.text||"").join("").replace(/[*#`_>]/g,""):"";if(tx){full+=tx;pend+=tx;if(!data.settings.muted)feed(false)}}catch(e){}}}
-    if(!data.settings.muted)feed(true);
-    full=full.trim();if(!full){full="I have no answer for that.";if(!data.settings.muted)sqPush(full)}
-    log("jarvis",full);lastAns={q:q,text:full};if(localStorage.getItem("mj_more")!=="0"&&!data.settings.muted){const f=["What else can I do for you?","Is there anything you would like me to do?"][Math.floor(Math.random()*2)];lastSpoken+=" "+f;sqPush(f)}followNext=true;sqFinish()
+        try{const c=JSON.parse(line.slice(5)).candidates,p=c&&c[0]&&c[0].content&&c[0].content.parts,tx=p?p.map(x=>x.text||"").join("").replace(/[*#`_>]/g,""):"";if(tx){full+=tx;pend+=tx;if(voiceOutput)feed(false)}}catch(e){}}}
+    if(voiceOutput)feed(true);
+    full=full.trim();if(!full){full="I have no answer for that.";if(voiceOutput)sqPush(full)}
+    log("jarvis",full);lastAns={q:q,text:full};if(localStorage.getItem("mj_more")!=="0"&&voiceOutput){const f=["What else can I do for you?","Is there anything you would like me to do?"][Math.floor(Math.random()*2)];lastSpoken+=" "+f;sqPush(f)}followNext=true;sqFinish()
   }catch(e){status("AI error: "+e.message);speak("I could not connect. Check your internet.")}
 }
 $("#vSend").onclick=()=>{const t=$("#vIn").value.trim();if(!t)return;$("#vIn").value="";log("you",t);command(t.replace(new RegExp("^"+data.settings.wake+"[\\s,.:!]*","i"),""))};
@@ -845,11 +904,17 @@ $("#wDrive").onclick=()=>signIn();
 $("#wMic").onclick=()=>{hideWelcome();go("home");$("#homeVoice").click();startListen();refreshWelcome()};
 $("#wChat").onclick=()=>{hideWelcome();go("home");$("#homeChat").click();$("#homeChatInput").focus();localStorage.setItem("mj_chat_used","1")};
 $("#wDone").onclick=hideWelcome;$("#wSkip").onclick=hideWelcome;$("#sWelcome").onclick=showWelcome;
-$("#homeVoice").onclick=()=>{$("#homeVoicePanel").hidden=false;$("#homeChatPanel").hidden=true;$("#homeVoice").classList.add("on");$("#homeChat").classList.remove("on")};
-$("#homeChat").onclick=()=>{$("#homeVoicePanel").hidden=true;$("#homeChatPanel").hidden=false;$("#homeChat").classList.add("on");$("#homeVoice").classList.remove("on");renderHomeChat();$("#homeChatInput").focus();localStorage.setItem("mj_chat_used","1")};
-function sendHomeChat(){const input=$("#homeChatInput"),q=input.value.trim();if(!q)return;input.value="";log("you",q);command(q)}
+function openChatMode(){$("#homeVoicePanel").hidden=true;$("#homeChatPanel").hidden=false;$("#homeChat").classList.add("on");$("#homeVoice").classList.remove("on");document.body.classList.add("chat-fullscreen");renderHomeChat();setTimeout(()=>$("#homeChatInput").focus(),80);localStorage.setItem("mj_chat_used","1")}
+function closeChatMode(){$("#homeChatPanel").hidden=true;document.body.classList.remove("chat-fullscreen")}
+$("#homeVoice").onclick=()=>{closeChatMode();$("#homeVoicePanel").hidden=false;$("#homeChat").classList.remove("on");$("#homeVoice").classList.add("on")};
+$("#homeChat").onclick=openChatMode;
+$("#chatExit").onclick=()=>{closeChatMode();go("home")};
+$("#chatVoiceMode").onclick=()=>{$("#homeVoice").click();go("home")};
+function sendHomeChat(){const input=$("#homeChatInput"),q0=input.value.trim();if(!q0&&!chatAttachments.length)return;input.value="";if(chatImageMode){if(!q0){status("Describe the image you want to create first.");return}log("you",q0);generateChatImage(q0);return}if(chatAttachments.length){const q=q0||"Please analyse the attached file(s) and explain what they contain.";log("you",q);ask(q);return}log("you",q0);command(q0)}
 $("#homeChatSend").onclick=sendHomeChat;
 $("#homeChatInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendHomeChat()}});
+document.querySelectorAll("[data-chat-prompt]").forEach(b=>b.onclick=()=>{const i=$("#homeChatInput");i.value=b.dataset.chatPrompt;sendHomeChat()});
+$("#clearHistory").onclick=()=>{if(!data.conversations.length){status("Command history is already empty.");return}if(!confirm("Clear all command and chat history on this device? This cannot be undone."))return;data.conversations=[];renderHist();renderHomeChat();queueSave();status("Command and chat history cleared.")};
 setInterval(()=>{if($("#welcome").style.display==="flex")refreshWelcome()},1000);
 const welWarn=$("#welWarn");if(welWarn&&/FBAN|FBAV|Instagram|Snapchat|musical_ly|TikTok|Line\/|; wv\)/i.test(navigator.userAgent))welWarn.textContent="You seem to be inside another app browser. Open EJ Nexus in Chrome.";
 if(!localStorage.getItem("mj_welcomed"))showWelcome();
