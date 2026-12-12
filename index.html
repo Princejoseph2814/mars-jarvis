@@ -520,12 +520,6 @@ const DEFAULT_CID="488052892316-l6v01i0gjug5k3vg58um7r6hjqhr343h.apps.googleuser
 const cid=()=>localStorage.getItem("mj_cid")||DEFAULT_CID;
 function status(m){$("#status").textContent=m}
 
-/* Account helpers are initialized before any startup or Google Drive callbacks. */
-const getAccts=()=>{try{return JSON.parse(localStorage.getItem("mj_accts")||"[]")}catch(e){return[]}};
-const setAccts=a=>localStorage.setItem("mj_accts",JSON.stringify(a));
-const activeEmail=()=>localStorage.getItem("mj_active")||"";
-
-
 /* navigation */
 function go(s){if(typeof closeAppMenu==="function")closeAppMenu();if(s==="memory"){s="settings";const d=$("#memorySettings");if(d)d.open=true}document.querySelectorAll("section").forEach(e=>e.classList.toggle("on",e.id===s));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.s===s))}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.s));
@@ -1344,7 +1338,9 @@ if(!localStorage.getItem("mj_welcomed"))showWelcome();
 ensureChatState();renderHomeChat();renderChatSessions();
 
 /* ---------- accounts + themes ---------- */
-
+const getAccts=()=>{try{return JSON.parse(localStorage.getItem("mj_accts")||"[]")}catch(e){return[]}};
+const setAccts=a=>localStorage.setItem("mj_accts",JSON.stringify(a));
+const activeEmail=()=>localStorage.getItem("mj_active")||"";
 function acctLabel(){const a=getAccts().find(x=>x.email===activeEmail());return a?(a.name||a.email):"Drive connected"}
 async function whoami(t){const r=await fetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)",{headers:{Authorization:"Bearer "+t}});if(!r.ok)return null;const j=await r.json();return j.user?{email:j.user.emailAddress,name:j.user.displayName}:null}
 function stashPrefs(){const a=getAccts(),x=a.find(y=>y.email===activeEmail());if(x){x.key=localStorage.getItem("mj_key")||"";x.cal=localStorage.getItem("mj_cal")||"";setAccts(a)}}
