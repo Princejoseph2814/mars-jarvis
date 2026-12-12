@@ -271,6 +271,45 @@ body.menu-active #menuToggle{background:var(--cy);color:#001018}
 .dashboard-controls input{width:auto}
 @media(max-width:720px){body{display:block;flex-direction:initial}main{height:100%;padding:10px 10px 78px}#appMenu{left:12px!important;bottom:72px!important}#menuToggle{left:12px;bottom:12px}}
 
+.tiles a .logo-svg{width:28px;height:28px;display:block}
+
+/* ---- menu bottom-right, solid panel; hide stop button; templates; landscape ---- */
+#menuToggle{left:auto!important;right:16px!important}
+#appMenu{left:auto!important;right:14px!important;background:rgb(var(--bg2))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid var(--cy)!important;box-shadow:0 18px 50px rgba(0,0,0,.65)!important}
+#appMenu button{opacity:1}
+#homeVoiceStop{display:none!important}
+body.chat-fullscreen #menuToggle{display:none}
+.tpl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tpl-card{position:relative;text-align:left;border:2px solid transparent;border-radius:14px;padding:12px;min-height:96px;cursor:pointer;color:#fff;font:inherit;overflow:hidden}
+.tpl-card b{display:block;font-size:14px;margin-bottom:3px}.tpl-card small{display:block;opacity:.85;font-size:11px;line-height:1.3}
+.tpl-card.on{border-color:#fff;box-shadow:0 0 16px rgba(255,255,255,.35)}
+.tpl-card.on:after{content:"\2713 Active";position:absolute;right:8px;top:8px;font-size:10px;background:#fff;color:#000;border-radius:8px;padding:1px 6px}
+@keyframes aur{50%{background-position:30% 20%,70% 80%,0 0}}
+body.lk-bg-dots{background:radial-gradient(rgba(var(--acc),.2) 1px,transparent 1.5px) 0 0/22px 22px,rgb(var(--bg1))!important;background-attachment:fixed}body.lk-bg-dots:before{display:none}
+body.lk-bg-none{background:rgb(var(--bg1))!important}body.lk-bg-none:before{display:none}
+body.lk-bg-aurora{background:radial-gradient(700px 500px at 20% 10%,rgba(var(--acc),.24),transparent 60%),radial-gradient(800px 600px at 90% 90%,rgba(var(--bg3),.7),transparent 60%),rgb(var(--bg1))!important;background-size:140% 140%,140% 140%,auto;animation:aur 22s ease-in-out infinite}
+body.lk-hud-orb .hud i{display:none}body.lk-hud-orb .hud b{inset:22%!important;box-shadow:0 0 60px rgb(var(--acc))}
+body.lk-hud-minimal .hud i:nth-child(1),body.lk-hud-minimal .hud i:nth-child(3){display:none}
+body.lk-lay-focus .dash,body.lk-lay-deck .dash{grid-template-areas:none!important;grid-auto-flow:row dense}
+body.lk-lay-focus .dash .w,body.lk-lay-deck .dash .w{grid-area:auto!important}
+body.lk-lay-focus .dash .w-core,body.lk-lay-focus .dash .w-launch{grid-column:1/-1!important}
+body.lk-lay-focus .w-core .hud{transform:scale(1.2);margin:22px auto}
+body.lk-lay-deck .dash{grid-template-columns:repeat(3,minmax(0,1fr))!important}body.lk-lay-deck .dash .w-core{grid-row:span 2!important}body.lk-lay-deck .dash .w-launch{grid-column:1/-1!important}
+body.lk-lay-compact .dash .w{padding:9px!important}body.lk-lay-compact .w-core .hud{width:120px;height:120px}
+body.tpl-terminal,body.tpl-edith,body.tpl-ultron{font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace}
+body.tpl-ultron h2,body.tpl-ultron h3,body.tpl-stark h2,body.tpl-stark h3{letter-spacing:5px}
+body.tpl-vision,body.tpl-midnight{font-family:Georgia,"Times New Roman",serif}
+@media (orientation:landscape) and (max-height:560px){
+ main{padding:6px 12px!important}
+ body .dash{grid-template-areas:none!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;grid-auto-flow:row dense}
+ body .dash .w{grid-area:auto!important;padding:10px!important}
+ body .dash .w-core{grid-row:span 2!important;grid-column:span 1!important}
+ body .dash .w-launch{grid-column:1/-1!important}
+ body .w-core .hud{width:120px!important;height:120px!important;transform:none!important;margin:0 auto 6px!important}
+ body .w-core .hud i:nth-child(2){inset:14px!important}body .w-core .hud i:nth-child(3){inset:34px!important}body .w-core .hud b{inset:48px!important}
+ h2{margin:4px 0 8px!important}.clock{font-size:34px!important}
+ #appMenu{max-height:82vh}
+}
 </style>
 </head>
 <body>
@@ -292,7 +331,7 @@ body.menu-active #menuToggle{background:var(--cy);color:#001018}
 <div class="dash">
 <div class="w glass" data-widget="identity" style="grid-column:1/-1;padding:14px 16px"><div style="display:flex;align-items:center;gap:10px"><div class="chat-orb">✦</div><div><div style="font-weight:750;letter-spacing:1.5px;color:var(--cy)">JARVIS</div><div class="mut">Your personal AI assistant · EJ Nexus</div></div></div><div class="mut" style="margin-top:8px">Calm, capable and ready to help. Ask a question, give a command, or let Jarvis organise your day.</div></div>
 <div class="w glass" data-widget="briefing" style="grid-column:1/-1"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Your daily briefing</h3><button class="btn on" id="dailyBriefBtn">Give me my briefing</button></div><div class="mut" id="dailyBriefSummary" style="margin-top:8px">Your tasks and reminders for today will appear here.</div></div>
-<div class="w glass" data-widget="actions" style="grid-column:1/-1"><h3 style="margin:0 0 8px">Action mode <em>Tell Jarvis what to do</em></h3><div class="mut" style="margin-bottom:9px">Create notes, add tasks, set reminders, open apps and organise your day with simple commands.</div><div class="chips"><button class="chip" data-cmd="add task Review my priorities">＋ Add a task</button><button class="chip" data-cmd="save note My quick note">✎ Save a note</button><button class="chip" data-cmd="show tasks">☑ View tasks</button><button class="chip" data-cmd="good morning">☀ Daily briefing</button></div></div>
+<div class="w glass" data-widget="actions" style="grid-column:1/-1"><h3 style="margin:0 0 8px">Action mode <em>Tell Jarvis what to do</em></h3><div class="mut" style="margin-bottom:9px">Create notes, add tasks, set reminders, open apps and organise your day with simple commands.</div><div class="chips"><button class="chip" data-cmd="add task Review my priorities">＋ Add a task</button><button class="chip" data-cmd="save note My quick note">✎ Save a note</button><button class="chip" data-cmd="show tasks">☑ View tasks</button><button class="chip" data-cmd="good morning">☀ Daily briefing</button><button class="chip" data-cmd="flashlight on">&#128294; Flashlight</button><button class="chip" data-cmd="battery percentage">&#128267; Battery</button><button class="chip" data-cmd="open whatsapp">&#128172; WhatsApp</button><button class="chip" data-cmd="change look">&#127912; Change look</button></div></div>
 <div class="w w-core" data-widget="assistant">
 <div style="font-size:18px;font-weight:700;margin-bottom:4px">How would you like to use Jarvis?</div>
 <div class="mut" style="margin-bottom:8px">Choose voice or chat. You can switch anytime.</div>
@@ -317,12 +356,12 @@ body.menu-active #menuToggle{background:var(--cy);color:#001018}
 <div class="w w-timer" data-widget="timers"><h3>Timers</h3><div id="wTimers"></div><div class="row"><button class="btn" data-tm="5">5m</button><button class="btn" data-tm="10">10m</button><button class="btn" data-tm="25">25m</button></div><div class="row"><input type="time" id="alTime" style="width:auto"><button class="btn" id="alBtn">Set alarm</button></div></div>
 <div class="w w-money" data-widget="money"><h3 data-go="memory">Money <em>this month</em></h3><div class="mrow"><span class="mut">Earned</span><b id="mIn">-</b></div><div class="mrow"><span class="mut">Spent</span><b id="mOut">-</b></div><div class="mrow"><span class="mut">Net</span><b id="mNet">-</b></div><div class="row"><input id="mAmt" type="number" inputmode="decimal" placeholder="Amount" style="width:90px"><input id="mNote" placeholder="Note" style="flex:1;min-width:70px"></div><div class="row"><button class="btn" id="mSp">Spent</button><button class="btn" id="mEa">Earned</button></div></div>
 <div class="w w-launch" data-widget="launch"><h3>Quick launch</h3><div class="tiles">
-<a href="whatsapp://send" data-app="whatsapp"><img src="https://www.google.com/s2/favicons?domain=whatsapp.com&sz=64" alt="">WhatsApp</a>
-<a href="https://www.youtube.com" data-app="youtube" target="_blank" rel="noopener"><img src="https://www.google.com/s2/favicons?domain=youtube.com&sz=64" alt="">YouTube</a>
-<a href="https://maps.google.com" data-app="maps" target="_blank" rel="noopener"><img src="https://www.google.com/s2/favicons?domain=maps.google.com&sz=64" alt="">Maps</a>
-<a href="https://mail.google.com" data-app="gmail" target="_blank" rel="noopener"><img src="https://www.google.com/s2/favicons?domain=gmail.com&sz=64" alt="">Gmail</a>
-<a href="https://www.instagram.com" data-app="instagram" target="_blank" rel="noopener"><img src="https://www.google.com/s2/favicons?domain=instagram.com&sz=64" alt="">Instagram</a>
-<a href="https://open.spotify.com" data-app="spotify" target="_blank" rel="noopener"><img src="https://www.google.com/s2/favicons?domain=spotify.com&sz=64" alt="">Spotify</a>
+<a href="whatsapp://send" data-app="whatsapp"><svg class="logo-svg" viewBox="0 0 24 24" width="28" height="28" role="img" aria-label="WhatsApp"><path fill="#25D366" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>WhatsApp</a>
+<a href="https://www.youtube.com" data-app="youtube" target="_blank" rel="noopener"><svg class="logo-svg" viewBox="0 0 24 24" width="28" height="28" role="img" aria-label="YouTube"><path fill="#FF0000" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>YouTube</a>
+<a href="https://maps.google.com" data-app="maps" target="_blank" rel="noopener"><svg class="logo-svg" viewBox="0 0 24 24" width="28" height="28" role="img" aria-label="Google Maps"><path fill="#4285F4" d="M19.527 4.799c1.212 2.608.937 5.678-.405 8.173-1.101 2.047-2.744 3.74-4.098 5.614-.619.858-1.244 1.75-1.669 2.727-.141.325-.263.658-.383.992-.121.333-.224.673-.34 1.008-.109.314-.236.684-.627.687h-.007c-.466-.001-.579-.53-.695-.887-.284-.874-.581-1.713-1.019-2.525-.51-.944-1.145-1.817-1.79-2.671L19.527 4.799zM8.545 7.705l-3.959 4.707c.724 1.54 1.821 2.863 2.871 4.18.247.31.494.622.737.936l4.984-5.925-.029.01c-1.741.601-3.691-.291-4.392-1.987a3.377 3.377 0 0 1-.209-.716c-.063-.437-.077-.761-.004-1.198l.001-.007zM5.492 3.149l-.003.004c-1.947 2.466-2.281 5.88-1.117 8.77l4.785-5.689-.058-.05-3.607-3.035zM14.661.436l-3.838 4.563a.295.295 0 0 1 .027-.01c1.6-.551 3.403.15 4.22 1.626.176.319.323.683.377 1.045.068.446.085.773.012 1.22l-.003.016 3.836-4.561A8.382 8.382 0 0 0 14.67.439l-.009-.003zM9.466 5.868L14.162.285l-.047-.012A8.31 8.31 0 0 0 11.986 0a8.439 8.439 0 0 0-6.169 2.766l-.016.018 3.665 3.084z"/></svg>Maps</a>
+<a href="https://mail.google.com" data-app="gmail" target="_blank" rel="noopener"><svg class="logo-svg" viewBox="0 0 24 24" width="28" height="28" role="img" aria-label="Gmail"><path fill="#EA4335" d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z"/></svg>Gmail</a>
+<a href="https://www.instagram.com" data-app="instagram" target="_blank" rel="noopener"><svg class="logo-svg" viewBox="0 0 24 24" width="28" height="28" role="img" aria-label="Instagram"><path fill="#FF0069" d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg>Instagram</a>
+<a href="https://open.spotify.com" data-app="spotify" target="_blank" rel="noopener"><svg class="logo-svg" viewBox="0 0 24 24" width="28" height="28" role="img" aria-label="Spotify"><path fill="#1ED760" d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>Spotify</a>
 <a href="tel:" data-app="phone"><span class="tile-emoji">☎</span>Phone</a>
 <a href="sms:" data-app="messages"><span class="tile-emoji">✉</span>Messages</a>
 <a href="#" id="tileCam"><span class="tile-emoji">📷</span>Camera</a>
@@ -426,6 +465,9 @@ body.menu-active #menuToggle{background:var(--cy);color:#001018}
 <div class="card glass"><div class="mut">Choose what appears on your Home dashboard. Your choices are saved on this device.</div><div class="dashboard-controls" id="dashboardControls"><label><input type="checkbox" data-widget-toggle="briefing"> Daily briefing</label><label><input type="checkbox" data-widget-toggle="actions"> Action Mode</label><label><input type="checkbox" data-widget-toggle="assistant"> Chat and Voice</label><label><input type="checkbox" data-widget-toggle="clock"> Clock and date</label><label><input type="checkbox" data-widget-toggle="tasks"> Tasks</label><label><input type="checkbox" data-widget-toggle="notes"> Notes</label><label><input type="checkbox" data-widget-toggle="reminders"> Reminders</label><label><input type="checkbox" data-widget-toggle="calendar"> Calendar</label><label><input type="checkbox" data-widget-toggle="weather"> Weather</label><label><input type="checkbox" data-widget-toggle="timers"> Timers</label><label><input type="checkbox" data-widget-toggle="money"> Money tracker</label><label><input type="checkbox" data-widget-toggle="launch"> Quick launch</label><label><input type="checkbox" data-widget-toggle="systems"> System status</label><label><input type="checkbox" data-widget-toggle="identity"> Jarvis introduction</label></div><div class="row"><button class="btn" id="dashboardReset">Show all cards</button></div></div>
 <h2>Smart notifications</h2>
 <div class="card glass"><label class="mut"><input type="checkbox" id="smartNotifEnabled" style="width:auto"> Enable daily briefing notification</label><div class="row"><label class="mut" for="smartNotifTime">Daily briefing time</label><input id="smartNotifTime" type="time" value="08:00" style="width:auto"></div><div class="row"><button class="btn" id="smartNotifEnable">Enable browser notifications</button><span class="mut" id="smartNotifStatus">Notifications are sent while EJ Nexus is open.</span></div><div class="mut">Reminder alerts and your scheduled daily briefing can appear as browser notifications. For reliable alerts while the app is closed, a push-notification server is still required.</div></div>
+<h2 id="tplHead">Templates</h2>
+<div class="tpl-grid" id="tplGrid"></div>
+<div class="mut" style="margin:6px 0 12px">Pick a complete look for Jarvis. You can still fine-tune colours below.</div>
 <h2>Themes</h2>
 <div class="card glass"><div class="swatches" id="swatches"></div><label class="mut">Custom accent colour</label><input id="accent" type="color" value="#5ab4ff" style="height:44px;padding:2px"><div class="row"><button class="btn" id="accentReset">Reset colour</button></div><label class="mut">Card style</label><select id="sStyle"><option value="glass">Glass</option><option value="solid">Solid</option><option value="outline">Outline</option></select><label class="mut">Corners</label><select id="sCorner"><option value="round">Round</option><option value="sharp">Sharp</option></select><label class="mut">Text size</label><select id="sFont"><option value="sm">Small</option><option value="md">Normal</option><option value="lg">Large</option></select><label class="mut"><input type="checkbox" id="fxCalm" style="width:auto"> Calm mode (no scanlines or animations)</label></div>
 <h2>About you and Jarvis</h2>
@@ -447,6 +489,7 @@ body.menu-active #menuToggle{background:var(--cy);color:#001018}
 <h2>Phone actions</h2>
 <div class="card glass"><input id="paName" placeholder="Name, e.g. flashlight on"><input id="paUrl" placeholder="Paste your MacroDroid webhook link" style="margin-top:6px"><div class="row"><button class="btn" id="paAdd">Save action</button><a class="btn" href="https://play.google.com/store/apps/details?id=com.arlosoft.macrodroid" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Get MacroDroid</a></div>
 <details><summary>How to set one up</summary><div class="mut" style="margin-top:8px;line-height:1.7">1. Install MacroDroid from the Play Store.<br>2. Add Macro, then Triggers, Connectivity, Webhook (URL). Give it an identifier like torchon. MacroDroid shows the link, so copy it.<br>3. Add an action, for example Flashlight on, then save the macro.<br>4. Paste the link above, name it "flashlight on" and save. Now say: Jarvis, flashlight on.<br>Links are private and stay on this phone only.</div></details></div>
+<div class="mut" style="margin:10px 0 4px">Quick setups. Tap one to fill the name:</div><div class="chips" id="paPresets"></div><div class="mut" id="paHint" style="margin-top:6px"></div></div>
 <div id="paList"></div>
 <h2>Routines</h2>
 <div class="card glass"><input id="rtName" placeholder="Routine name, e.g. study mode"><textarea id="rtSteps" rows="4" placeholder="One command per line, e.g.&#10;set a 25 minute timer&#10;show tasks&#10;open spotify"></textarea><div class="row"><button class="btn" id="rtAdd">Save routine</button></div><div class="mut">Say "Jarvis, run study mode". Say "good night" for the built-in night routine.</div></div>
@@ -455,7 +498,7 @@ body.menu-active #menuToggle{background:var(--cy);color:#001018}
 
 <div id="welcome"><div class="card glass" style="max-width:500px;width:100%">
 <h2>Welcome to EJ Nexus ✨</h2>
-<div class="mut" style="margin-bottom:10px">How may I be of assistance to you today? I'm Jarvis, your personal assistant.</div>
+<div class="mut" style="margin-bottom:10px">How may I be of assistance to you today? I'm Jarvis, your personal assistant.</div><div class="mut" id="welWarn" style="color:var(--amb);margin-bottom:6px"></div>
 <div class="wstep" id="wNameStep"><b>First, what should I call you?</b><div class="mut">Choose the name you would like Jarvis to use. You can change it anytime in Settings.</div><div class="row" style="margin-top:8px"><input id="wPreferredName" maxlength="40" autocomplete="given-name" placeholder="Your preferred name" style="flex:1"><button class="btn on" id="wNameSave">Save name</button></div><div class="mut" id="wNameStatus" aria-live="polite"></div></div>
 <div class="wstep" id="wk"><b>1. Connect your Gemini API key</b><div class="mut">This powers Jarvis's AI replies. Create a key in Google AI Studio, paste it below, then test it.</div>
 <a class="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="display:inline-block;text-decoration:none;margin:6px 0">Get a free Gemini API key</a>
@@ -695,7 +738,7 @@ async function ask(q){
   const personality=localStorage.getItem("mj_personality")||"balanced",detail=localStorage.getItem("mj_detail")||"normal";
   const persona={balanced:"Be warm, capable and natural.",professional:"Be professional, precise and direct. Avoid jokes.",friendly:"Be warm, encouraging and approachable.",funny:"Use light, tasteful humour when it fits. Never let jokes obscure the answer.",butler:"Speak like a polished, calm, discreet AI butler."}[personality];
   const detailRule={normal:"Use a sensible level of detail.",simple:"Use very simple words and keep answers concise unless asked for more.",detailed:"Give thorough explanations, steps and examples when useful."}[detail];
-  const sys=(isChatMode()?"You are Jarvis, the distinctive personal AI assistant of EJ Nexus. Your identity is calm, intelligent, dependable, observant and quietly confident. Speak naturally with a recognisable, warm butler-like clarity; never call yourself a generic chatbot or use role labels such as You: or Jarvis: in the message body. In chat mode, give complete, useful answers with clear explanations when appropriate. Use clear paragraphs and simple bullet lists when helpful. Be friendly, accurate and conversational; do not force answers to be short. Ask a focused question only when needed.":"You are Jarvis, the distinctive personal AI assistant inside EJ Nexus. You are calm, capable, observant and quietly witty. Your replies are spoken aloud. Be extremely brief. For definition questions reply with only the exact meaning in one short sentence. For every other question reply in one or two short sentences with just the answer: no preamble, no examples, no background and no follow-up questions. Give more only if the user explicitly asks you to explain, elaborate, or give details or steps. No markdown, lists or emojis.")+"\nIdentity: You are Jarvis, not a generic assistant. Be consistent, respectful and proactive without pretending to have feelings or capabilities you do not have. The user's preferred name is "+(localStorage.getItem("ej_preferred_name")||"not provided")+". Use it naturally in greetings and occasionally when it feels appropriate; do not overuse it. If no name is provided, do not guess one. Action rule: only say a task was completed after the app has actually completed it; if an action needs confirmation or an external app, explain the next step clearly. Long-term memory rule: use the saved facts below when relevant, and only treat information as a lasting preference or fact when the user asks you to remember it or clearly says it should be remembered.\nUser notes:\n"+notes+"\nUser open tasks:\n"+tasks+"\nUpcoming reminders:\n"+remList()+"\nFacts the user told you to remember:\n"+(data.facts.map(f=>"- "+f.text).join("\n")||"none")+"\nPersonality: "+persona+"\nAnswer detail: "+detailRule+"\nCurrent date and time: "+new Date().toString();
+  const sys=(isChatMode()?"You are Jarvis, the distinctive personal AI assistant of EJ Nexus. Your identity is calm, intelligent, dependable, observant and quietly confident. Speak naturally with a recognisable, warm butler-like clarity; never call yourself a generic chatbot or use role labels such as You: or Jarvis: in the message body. In chat mode, give complete, useful answers with clear explanations when appropriate. Use clear paragraphs and simple bullet lists when helpful. Be friendly, accurate and conversational; do not force answers to be short. Ask a focused question only when needed.":"You are Jarvis, the distinctive personal AI assistant inside EJ Nexus. You are calm, capable, observant and quietly witty. Your replies are spoken aloud. Be extremely brief. For definition questions reply with only the exact meaning in one short sentence. For every other question reply in one or two short sentences with just the answer: no preamble, no examples, no background and no follow-up questions. Give more only if the user explicitly asks you to explain, elaborate, or give details or steps. No markdown, lists or emojis.")+"\nIdentity: You are Jarvis, not a generic assistant. Be consistent, respectful and proactive without pretending to have feelings or capabilities you do not have. The user's preferred name is "+(localStorage.getItem("ej_preferred_name")||"not provided")+". Use it naturally in greetings and occasionally when it feels appropriate; do not overuse it. If no name is provided, do not guess one. Action rule: only say a task was completed after the app has actually completed it; if an action needs confirmation or an external app, explain the next step clearly. Long-term memory rule: use the saved facts below when relevant, and only treat information as a lasting preference or fact when the user asks you to remember it or clearly says it should be remembered.\nUser notes:\n"+notes+"\nUser open tasks:\n"+tasks+"\nUpcoming reminders:\n"+remList()+"\nFacts the user told you to remember:\n"+(data.facts.map(f=>"- "+f.text).join("\n")||"none")+"\nPersonality: "+persona+"\nAnswer detail: "+detailRule+"\nDevice: "+deviceInfo()+"\nCurrent date and time: "+new Date().toString();
   const contents=[];
   currentMessages().slice(-8).forEach(c=>{const role=c.who==="you"?"user":"model";const l=contents[contents.length-1];if(l&&l.role===role)l.parts[0].text+="\n"+c.text;else contents.push({role,parts:[{text:c.text}]})});
   while(contents.length&&contents[0].role!=="user")contents.shift();
@@ -706,9 +749,11 @@ async function ask(q){
     const web=forceWebSearch||/\b(latest|news|today|tonight|currently|price of|score|who won|right now|this week|recent|update on|exchange rate|trending|breaking)\b/i.test(q);
     const go=async(low,w)=>{const opts={method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents,...(w?{tools:[{google_search:{}}]}:{}),...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"}}}:{})})};for(let attempt=0;attempt<2;attempt++){try{const response=await fetch(url,opts);if(attempt===0&&[500,502,503,504].includes(response.status)){status("AI service is temporarily busy. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900));continue}return response}catch(err){if(attempt===1)throw err;status("Connection interrupted. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900))}}};
     let r=await go(true,web);if(r.status===400)r=await go(false,web);if(r.status===400&&web)r=await go(false,false);
+    if(r.status===429){await new Promise(x=>setTimeout(x,3500));r=await go(false,false)}
     if(!r.ok){const j=await r.json().catch(()=>({})),m=(j.error&&j.error.message)||("HTTP "+r.status);status("AI error: "+m);
-      return speak(r.status===429?"I am rate limited. Try again in a minute.":r.status===404?"That model name is not available. Check Settings.":/API key/i.test(m)?"Gemini rejected my key. Check Settings.":"I could not reach my brain. Check the status on Home.")}
-    stopAudio();sqEnded=false;lastSpoken="";
+      {const fb=askFallback;askFallback="";if(r.status===429&&fb)return speak("Gemini is busy right now, so here is your briefing without AI. "+fb)}
+      return speak(r.status===429?"Gemini's free limit is busy right now. Please try again in a minute.":r.status===404?"That model name is not available. Check Settings.":/API key/i.test(m)?"Gemini rejected my key. Check Settings.":"I could not reach my brain. Check the status on Home.")}
+    askFallback="";stopAudio();sqEnded=false;lastSpoken="";
     const rd=r.body.getReader(),dec=new TextDecoder();let buf="",full="",pend="";
     const feed=fin=>{const[o,rest]=takeSentences(pend,fin);pend=rest;o.forEach(x=>{lastSpoken+=" "+x;sqPush(x)})};
     for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
@@ -757,7 +802,7 @@ async function research(topic){
     const sources=(gm.groundingChunks||[]).map(x=>x.web).filter(Boolean).slice(0,4).map(w=>({title:w.title||w.uri,uri:w.uri}));
     if(!sources.length)grounded=false;
     addMemory("research",{topic,summary:text,sources,grounded});lastAns={q:topic,text};go("research");
-    speak(text.split(/(?<=[.!?])\s+/).slice(0,3).join(" ")+" The full brief is saved in Research."+(grounded?"":" Note that this was not checked against live web results."))
+    speak((text.match(/[^.!?]+[.!?]+/g)||[text]).slice(0,3).join(" ")+" The full brief is saved in Research."+(grounded?"":" Note that this was not checked against live web results."))
   }catch(e){status("AI error: "+e.message);speak("I could not connect. Check your internet.")}
 }
 $("#rGo").onclick=()=>{const t=$("#rText").value.trim();if(!t)return;$("#rText").value="";log("you","research "+t);research(t)};
@@ -808,7 +853,7 @@ async function briefing(){
   const rm=data.reminders.filter(r=>!r.done&&!r.fired&&new Date(r.due).toDateString()===new Date().toDateString());
   const sum="Open tasks: "+(o.length?o.map(x=>x.text+" ("+x.priority+")").join(", "):"none")+". Reminders today: "+(rm.length?rm.map(r=>r.text+" at "+new Date(r.due).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})).join(", "):"none")+".";
   const el=$("#dailyBriefSummary");if(el)el.textContent=(o.length?o.length+" open task"+(o.length===1?"":"s") : "No open tasks")+" · "+(rm.length?rm.length+" reminder"+(rm.length===1?"":"s")+" today":"No reminders due today")+". Tap the button for your full briefing.";
-  if(localStorage.getItem("mj_key"))return ask("Give me my daily briefing in a warm, clear tone. Mention the most important open tasks and today's reminders, then recommend one task to start with. "+sum);
+  askFallback="Here is your briefing. "+sum;if(localStorage.getItem("mj_key"))return ask("Give me my daily briefing in a warm, clear tone. Mention the most important open tasks and today's reminders, then recommend one task to start with. "+sum);
   speak("Good day. "+sum)}
 function updateDailyBrief(){const el=$("#dailyBriefSummary");if(!el)return;const o=data.tasks.filter(x=>!x.done);const rm=data.reminders.filter(r=>!r.done&&!r.fired&&new Date(r.due).toDateString()===new Date().toDateString());el.textContent=(o.length?o.length+" open task"+(o.length===1?"":"s"):"No open tasks")+" · "+(rm.length?rm.length+" reminder"+(rm.length===1?"":"s")+" today":"No reminders due today")+". Your day, at a glance."}
 const APPS={
@@ -1308,7 +1353,7 @@ function applyTheme(){
   b.toggle("st-solid",stl==="solid");b.toggle("st-outline",stl==="outline");b.toggle("corner-sharp",cor==="sharp");b.toggle("fs-sm",fnt==="sm");b.toggle("fs-lg",fnt==="lg");
   $("#sStyle").value=stl;$("#sCorner").value=cor;$("#sFont").value=fnt;
   const m=document.querySelector("meta[name=theme-color]");if(m)m.content="rgb("+t.bg1+")";
-  document.querySelectorAll(".sw").forEach(e=>e.classList.toggle("on",e.dataset.k===k))}
+  document.querySelectorAll(".sw").forEach(e=>e.classList.toggle("on",e.dataset.k===k));applyLook()}
 Object.entries(THEMES).forEach(([k,t])=>{const b=document.createElement("button");b.className="sw";b.dataset.k=k;b.style.background="linear-gradient(135deg,rgb("+t.bg3+"),rgb("+t.acc+"))";b.textContent=k;b.onclick=()=>{localStorage.setItem("mj_theme",k);localStorage.removeItem("mj_accent");applyTheme()};$("#swatches").appendChild(b)});
 $("#accent").oninput=e=>{localStorage.setItem("mj_accent",e.target.value);applyTheme()};
 $("#accentReset").onclick=()=>{localStorage.removeItem("mj_accent");applyTheme()};
@@ -1442,6 +1487,63 @@ function weeklyReview(){
   if(!localStorage.getItem("mj_key"))return speak("This week you added "+notes.length+" notes and have "+open.length+" open tasks.");
   return ask("Elaborate: give me a short, honest weekly review in at most four sentences and name one thing to focus on next week. "+info)}
 
+/* ---------- look & feel templates, device actions, battery ---------- */
+let askFallback="";
+const TEMPLATES=[
+ {id:"classic",name:"Classic HUD",tag:"The original blue Jarvis",theme:"navy",accent:"",style:"glass",corner:"round",font:"md",fx:"",lay:"",bg:"grid",hud:"radar"},
+ {id:"stark",name:"Stark Lab",tag:"Gold and crimson workshop",theme:"stark",accent:"",style:"glass",corner:"sharp",font:"md",fx:"",lay:"",bg:"grid",hud:"radar"},
+ {id:"friday",name:"Friday",tag:"Warm, friendly and bright",theme:"mars",accent:"#ff9a5c",style:"glass",corner:"round",font:"md",fx:"",lay:"",bg:"aurora",hud:"orb"},
+ {id:"edith",name:"Edith",tag:"Green augmented-reality scanner",theme:"emerald",accent:"",style:"outline",corner:"sharp",font:"md",fx:"",lay:"",bg:"grid",hud:"radar"},
+ {id:"vision",name:"Vision",tag:"Violet and gold, calm and regal",theme:"violet",accent:"#ffc848",style:"glass",corner:"round",font:"lg",fx:"",lay:"focus",bg:"aurora",hud:"orb"},
+ {id:"ultron",name:"Ultron",tag:"Red on black, sharp and serious",theme:"graphite",accent:"#ff3b3b",style:"outline",corner:"sharp",font:"md",fx:"",lay:"",bg:"grid",hud:"radar"},
+ {id:"hologram",name:"Hologram",tag:"Thin cyan light on deep blue",theme:"navy",accent:"#4dffea",style:"outline",corner:"round",font:"md",fx:"",lay:"",bg:"dots",hud:"minimal"},
+ {id:"neon",name:"Cyber Neon",tag:"Magenta night city",theme:"violet",accent:"#ff3df2",style:"solid",corner:"round",font:"md",fx:"",lay:"",bg:"aurora",hud:"orb"},
+ {id:"terminal",name:"Terminal",tag:"Green on black, hacker style",theme:"graphite",accent:"#3dff7a",style:"solid",corner:"sharp",font:"sm",fx:"calm",lay:"compact",bg:"none",hud:"minimal"},
+ {id:"minimal",name:"Minimal Glass",tag:"Quiet, clean and simple",theme:"graphite",accent:"#9ec5ff",style:"glass",corner:"round",font:"md",fx:"calm",lay:"focus",bg:"none",hud:"minimal"},
+ {id:"deck",name:"Command Deck",tag:"Big reactor, made for landscape",theme:"navy",accent:"",style:"glass",corner:"round",font:"md",fx:"",lay:"deck",bg:"grid",hud:"radar"},
+ {id:"midnight",name:"Midnight Gold",tag:"Black and gold luxury",theme:"graphite",accent:"#e6b450",style:"glass",corner:"round",font:"md",fx:"calm",lay:"",bg:"aurora",hud:"orb"}];
+function applyLook(){
+  const L=localStorage,b=document.body.classList;
+  [...b].filter(c=>/^(lk-|tpl-)/.test(c)).forEach(c=>b.remove(c));
+  const t=L.getItem("mj_tpl")||"classic";b.add("tpl-"+t);
+  ["lay","bg","hud"].forEach(k=>{const v=L.getItem("mj_lk_"+k);if(v&&v!=="grid"&&v!=="radar")b.add("lk-"+k+"-"+v)});
+  document.querySelectorAll(".tpl-card").forEach(c=>c.classList.toggle("on",c.dataset.id===t))}
+function applyTemplate(id){
+  const t=TEMPLATES.find(x=>x.id===id);if(!t)return;const L=localStorage;
+  L.setItem("mj_theme",t.theme);t.accent?L.setItem("mj_accent",t.accent):L.removeItem("mj_accent");
+  L.setItem("mj_style",t.style);L.setItem("mj_corner",t.corner);L.setItem("mj_font",t.font);L.setItem("mj_fx",t.fx);
+  L.setItem("mj_tpl",id);["lay","bg","hud"].forEach(k=>L.setItem("mj_lk_"+k,t[k]));
+  applyTheme();showAct(t.name+" template applied")}
+{const g=$("#tplGrid");TEMPLATES.forEach(t=>{const th=THEMES[t.theme]||THEMES.navy,acc=t.accent?hexRgb(t.accent):th.acc,c=document.createElement("button");c.className="tpl-card";c.dataset.id=t.id;c.type="button";
+  c.style.background="linear-gradient(135deg,rgb("+th.bg3+"),rgb("+th.bg1+") 70%),rgb("+th.bg1+")";c.style.boxShadow="inset 0 -4px 0 rgb("+acc+")";
+  c.innerHTML="<b></b><small></small>";c.querySelector("b").textContent=t.name;c.querySelector("small").textContent=t.tag;c.onclick=()=>applyTemplate(t.id);g.appendChild(c)})}
+applyLook();
+let batt=null;if(navigator.getBattery)navigator.getBattery().then(b=>batt=b).catch(()=>{});
+function deviceInfo(){const c=navigator.connection;return "battery "+(batt?Math.round(batt.level*100)+"%"+(batt.charging?" (charging)":""):"unknown")+", network "+(navigator.onLine?(c&&c.effectiveType?c.effectiveType:"online"):"offline")}
+function deviceSay(t){
+  if(/\bbattery\b/.test(t)){if(!batt)return speak("This browser does not share battery information. Chrome on Android does.");return speak("Your battery is at "+Math.round(batt.level*100)+" percent"+(batt.charging?" and charging.":"."))}
+  if(/\b(?:am i online|internet|network|connection)\b/.test(t)){const c=navigator.connection;return speak(navigator.onLine?"You are online"+(c&&c.effectiveType?" on a "+c.effectiveType.toUpperCase()+" connection"+(c.downlink?", about "+c.downlink+" megabits per second":""):"")+".":"You are offline.")}
+  if(/\btime\b/.test(t))return speak("It is "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+".");
+  return speak("Today is "+new Date().toLocaleDateString([],{weekday:"long",month:"long",day:"numeric",year:"numeric"})+".")}
+let torchStream=null;
+async function torch(on){
+  try{if(!on){if(torchStream){torchStream.getTracks().forEach(x=>x.stop());torchStream=null}return"off"}
+    if(torchStream)return"on";
+    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}}}),tr=st.getVideoTracks()[0],caps=tr.getCapabilities?tr.getCapabilities():{};
+    if(!caps.torch){st.getTracks().forEach(x=>x.stop());return"unsupported"}
+    await tr.applyConstraints({advanced:[{torch:true}]});torchStream=st;return"on"}
+  catch(e){return e&&e.name==="NotAllowedError"?"blocked":"unsupported"}}
+async function torchCmd(on){
+  const r=await torch(on);
+  if(r==="on")return speak("Flashlight on. It stays on while this screen is open.");
+  if(r==="off")return speak("Flashlight off.");
+  if(r==="blocked")return speak("I need camera permission to use the flashlight. Allow it in Chrome's site settings.");
+  return speak("This phone or browser does not let web pages use the flashlight. You can set it up with MacroDroid in Settings, Phone actions.")}
+{const P=[["screenshot","Needs Accessibility permission in MacroDroid"],["lock screen","Needs Accessibility permission in MacroDroid"],["wifi on",""],["wifi off",""],["bluetooth on",""],["bluetooth off",""],["volume up",""],["volume down",""],["silent mode",""],["do not disturb on",""],["do not disturb off",""],["brightness up",""],["brightness down",""],["airplane mode on",""]],box=$("#paPresets");
+  P.forEach(([n,h])=>{const b=document.createElement("button");b.className="chip";b.type="button";b.textContent=n;b.onclick=()=>{$("#paName").value=n;$("#paHint").textContent='Name it "'+n+'". In MacroDroid, make a macro with a Webhook (URL) trigger and the matching action (search the action list for the keyword). '+(h?h+". ":"")+"Paste its link above and save.";$("#paUrl").focus()};box.appendChild(b)})}
+document.querySelector("#hud1").addEventListener("click",e=>{if(speaking||sqRun){stopAudio();endSpeak();e.stopImmediatePropagation()}},true);
+if(!(window.SpeechRecognition||window.webkitSpeechRecognition)&&!sessionStorage.getItem("mj_nosr")){sessionStorage.setItem("mj_nosr","1");setTimeout(()=>showAct("Voice input is not supported in this browser, so use Chat. For voice, open EJ Nexus in Chrome or Edge."),1500)}
+
 /* ---------- command parser ---------- */
 const pnum=s=>{const w={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};return /^\d+$/.test(s)?+s:w[s]};
 function findTask(s){const n=pnum(s);const list=[...data.tasks].sort((a,b)=>a.done-b.done||order[a.priority]-order[b.priority]);return n?list[n-1]:list.find(t=>t.text.toLowerCase().includes(s))}
@@ -1483,14 +1585,20 @@ function command(raw){
   if(m=t.match(/^(?:open|show|go to)\s+(?:the\s+)?(wi-?fi|bluetooth|brightness|display|sound|volume|airplane(?: mode)?|location|battery(?: saver)?|data usage|phone)\s+settings?$/)){const k=m[1].replace("-","").replace(/ mode| saver/,""),act="android.settings."+SETI[k];showAct("Open "+k+" settings","intent:#Intent;action="+act+";end");return speak("Tap the button to open "+k+" settings.")}
   if(m=t.match(/^(?:set|create|make)?\s*(?:an? )?alarm\s*(?:for|at)\s+(.+)/)||t.match(/^wake me(?: up)?\s*(?:at|by)?\s*(.+)/)){const w=parseWhen("at "+m[1].replace(/^at\s+/,""));if(!w)return speak("What time? Say, set an alarm for 7 am.");const d=new Date(w.ts);setAlarm(d.getHours(),d.getMinutes(),w.text.replace(/^(?:called|named|for|to)\s+/,""));return speak("Tap the button to set your alarm for "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+".")}
   if(m=t.match(/^what (?:did|have) i (?:save|saved|write|wrote|written|note|noted|research|researched|store|stored)\b.*?\b(?:about|on)\s+(.+)/)||t.match(/^do i have (?:anything|something) (?:about|on)\s+(.+)/))return recall(m[1]);
+  if(!feat("money")&&(/^(?:i )?(?:spent|paid|earned|received)\s/.test(t)||/\bhow much\b.*\b(?:spen[dt]|earn|earned|make|made)\b|\bmoney summary\b|\bmy balance\b/.test(t)))return speak("The money tracker is turned off. You can turn it on in Settings.");
   if(m=t.match(/^(?:i )?(spent|paid|earned|received)\s+(?:\u20A6|n|ngn|\$|\u00A3|\u20AC)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|m|million)?\s*(?:naira|ngn|dollars?|pounds?|euros?)?\s*(?:on|for|from|to|in)?\s*(.*)$/)){let amt=parseFloat(m[2].replace(/,/g,""));if(m[3]==="k"||m[3]==="thousand")amt*=1e3;else if(m[3]==="m"||m[3]==="million")amt*=1e6;const inc=/earned|received/.test(m[1]),note=O(m[4]||"");addMoney(inc?"in":"out",amt,note);return speak((inc?"Logged income of ":"Logged ")+sayMoney(amt)+(note?" for "+note:"")+".")}
   if(/\bhow much\b.*\b(?:spen[dt]|earn|earned|make|made)\b|\bmoney summary\b|\bmy balance\b/.test(t))return moneySay(t);
   if(/^(?:what(?:'s| is) this|what am i looking at|identify this|scan this|what(?:'s| is) that)$/.test(t))return cameraCue("What is this? Answer in one or two short sentences.");
   if(/^(?:read this|read (?:the )?text|translate this)$/.test(t))return cameraCue(/translate/.test(t)?"Translate any text in this image to English.":"Read out the text in this image.");
   if(/^(?:help|what can you do|what can i say)$/.test(t)){go("settings");return speak("I can handle notes, tasks, timers, alarms, reminders, your calendar, money, research and your camera. See the voice commands list in Settings, or just ask me anything.")}
-  if(!feat("money")&&(/^(?:i )?(?:spent|paid|earned|received)\s/.test(t)||/\bhow much\b.*\b(?:spen[dt]|earn|earned|make|made)\b|\bmoney summary\b|\bmy balance\b/.test(t)))return speak("The money tracker is turned off. You can turn it on in Settings.");
   if(/^(?:weekly review|review my week|how was my week|week review)$/.test(t))return weeklyReview();
   if(m=t.match(/^(?:translate|how (?:do you|do i) say)\s+(.+?)\s+(?:in|to|into)\s+(yoruba|igbo|hausa|pidgin|french|spanish|arabic|german|portuguese|swahili|chinese|english)$/))return ask("Translate this into "+m[2]+". Reply with only the translation"+(m[2]==="english"?"":" and then a simple pronunciation guide in brackets")+": "+m[1]);
+  if(m=t.match(/^(?:turn |switch )?(?:(on|off)\s+)?(?:the\s+)?(?:flash ?light|torch)(?:\s+(on|off))?$/)){const w=m[1]||m[2]||"on";return torchCmd(w!=="off")}
+  if(/^(?:what(?:'s| is) (?:my |the )?battery|how much battery|battery (?:percentage|percent|level)|my battery|battery)\b/.test(t)||/\bbattery (?:percentage|percent|level|life)\b/.test(t))return deviceSay("battery");
+  if(/^(?:am i online|what(?:'s| is) my (?:network|connection|internet)|internet status|network status)\b/.test(t))return deviceSay("network");
+  if(/^what(?:'s| is) the time$|^what time is it$|^time please$/.test(t))return deviceSay("time");
+  if(/^what(?:'s| is) (?:today'?s )?date$|^what day is it$|^what(?:'s| is) today$/.test(t))return deviceSay("date");
+  if(/^(?:change|open|show|pick)(?: my| the)?(?: jarvis)? (?:look|theme|themes|template|templates|style)$/.test(t)){go("settings");setTimeout(()=>{const h=$("#tplHead");if(h)h.scrollIntoView({behavior:"smooth"})},250);return speak("Pick a template in Settings.")}
   if(m=t.match(/^(?:research|look up|find out about)(?: about| on)?\s+(.+)/))return research(m[1]);
   if(m=t.match(/^save (?:that|this|it)(?: as (?:a )?(note|research))?$/)){if(!lastAns)return speak("I have nothing to save yet.");if(m[1]==="note"){addMemory("notes",{text:lastAns.text});return speak("Saved as a note.")}addMemory("research",{topic:lastAns.q,summary:lastAns.text,sources:[],grounded:false});return speak("Saved to research.")}
   if(m=t.match(/^delete research (\w+)/)){const n=pnum(m[1]),o=data.research[n-1];return o?(deleteMemory("research",o.id),speak("Research deleted.")):speak("I could not find that entry.")}
