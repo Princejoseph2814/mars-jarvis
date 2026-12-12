@@ -226,6 +226,7 @@ body.lay-custom .dash{grid-template-areas:none;grid-auto-flow:row dense}body.lay
 <button data-i="▣" data-s="memory"><span class="ic">◫</span>Memory</button>
 <button data-i="✎" data-s="notes"><span class="ic">✎</span>Notes</button>
 <button data-i="☑" data-s="tasks"><span class="ic">☑</span>Tasks</button>
+<button data-i="▤" data-s="study"><span class="ic">▤</span>Study mode</button>
 <button data-i="⌕" data-s="research"><span class="ic">⌕</span>Research</button>
 <button data-i="◉" data-s="voice"><span class="ic">◉</span>Voice console</button>
 <button data-i="⚙" data-s="settings"><span class="ic">⚙︎</span>Settings</button>
@@ -243,7 +244,7 @@ body.lay-custom .dash{grid-template-areas:none;grid-auto-flow:row dense}body.lay
 <div id="homeChatPanel" hidden>
 <div class="chat-topbar"><div class="chat-brand"><div class="chat-orb">✦</div><div><div class="chat-title">JARVIS <span class="mut">/ CHAT</span></div><div class="chat-subtitle">EJ Nexus AI assistant</div></div></div><div class="chat-actions"><button class="btn" id="chatVoiceMode" title="Switch to voice">◉ Voice</button><button class="btn" id="chatExit" title="Exit full-screen chat">✕</button></div></div>
 <div class="chat-suggestions"><button class="chip" data-chat-prompt="Explain something to me simply">Explain something</button><button class="chip" data-chat-prompt="Help me plan my day">Plan my day</button><button class="chip" data-chat-prompt="Give me ideas for a project">Brainstorm</button><button class="chip" data-chat-prompt="Research the latest developments in artificial intelligence">Research</button></div>
-<div class="chat-tools"><button class="btn" id="chatAttach">＋ Attach file</button><button class="btn" id="chatClearFiles">Clear files</button><input id="chatFiles" type="file" accept="image/*,application/pdf,audio/*,video/mp4,video/webm,text/plain" multiple hidden><button class="btn" id="chatImageMode">✦ Create image</button><button class="btn" id="chatWebMode" aria-pressed="false">⌕ Web search: auto</button><button class="btn" id="chatNew">＋ New chat</button></div><div class="chat-attachment-status" id="chatAttachmentStatus">Attach images, PDFs, audio, video or text files (up to 18 MB total).</div>
+<div class="chat-tools"><button class="btn" id="chatAttach">＋ Attach file</button><button class="btn" id="chatClearFiles">Clear files</button><input id="chatFiles" type="file" accept="image/*,application/pdf,audio/*,video/mp4,video/webm,text/plain" multiple hidden><button class="btn" id="chatWebMode" aria-pressed="false">⌕ Web search: auto</button><button class="btn" id="chatHistoryToggle">▤ History</button><button class="btn" id="chatNew">＋ New chat</button></div><div id="chatHistoryPanel" class="card glass" hidden style="margin:8px 0;padding:10px"><div class="row"><input id="chatHistorySearch" placeholder="Search conversations..." style="flex:1"><button class="btn" id="chatHistoryClose">Close</button></div><div id="chatHistoryList" style="display:grid;gap:7px;margin-top:8px"></div></div><div class="chat-attachment-status" id="chatAttachmentStatus">Attach images, PDFs, audio, video or text files (up to 18 MB total).</div>
 <div class="chat-feed" id="homeChatFeed"><div class="mut">Your conversation with Jarvis will appear here.</div></div>
 <div class="row chat-compose"><input id="homeChatInput" placeholder="Message Jarvis..." autocomplete="off"><button class="btn on" id="homeChatSend">Send</button></div>
 </div>
@@ -303,6 +304,17 @@ body.lay-custom .dash{grid-template-areas:none;grid-auto-flow:row dense}body.lay
 <div id="rmList"></div>
 </section>
 
+<section id="study">
+<h2>Study mode</h2>
+<div class="card glass"><div class="mut" style="margin-bottom:8px">Choose a subject and topic. Jarvis will create exam-style practice questions, mark your answers and explain mistakes.</div>
+<label class="mut">Subject</label><input id="studySubject" placeholder="e.g. Mathematics, Biology, Government">
+<label class="mut">Topic</label><input id="studyTopic" placeholder="e.g. Simultaneous equations">
+<label class="mut">Number of questions</label><select id="studyCount"><option>5</option><option selected>10</option><option>15</option><option>20</option></select>
+<label class="mut">Question style</label><select id="studyStyle"><option value="JAMB/CBT multiple-choice">JAMB / CBT multiple-choice</option><option value="Short-answer practice">Short-answer practice</option><option value="Theory and essay questions">Theory / essay</option><option value="Flashcards with answers">Flashcards</option></select>
+<div class="row"><button class="btn on" id="studyStart">Create practice</button><button class="btn" id="studyMark">Mark my answers</button></div>
+<textarea id="studyAnswers" rows="5" placeholder="Type your answers here when you are ready for marking. For MCQ, use 1A, 2B, 3C..." style="margin-top:8px"></textarea>
+<div class="mut" id="studyStatus">Your practice and answers stay in this browser unless you save them as a note.</div></div>
+</section>
 <section id="research">
 <h2>Research</h2>
 <div class="card glass"><div class="row"><input id="rText" placeholder="Topic to research" style="flex:1"><button class="btn" id="rGo">Research</button></div></div>
@@ -327,6 +339,8 @@ body.lay-custom .dash{grid-template-areas:none;grid-auto-flow:row dense}body.lay
 <div class="card glass"><label class="mut"><input type="checkbox" id="fMoney" style="width:auto"> Money tracker</label><label class="mut"><input type="checkbox" id="fWeather" style="width:auto"> Weather widget</label><label class="mut"><input type="checkbox" id="fCal" style="width:auto"> Calendar and schedule</label><div class="mut">Turn off what you do not use. Hidden features also stop answering voice commands.</div></div>
 <h2>Themes</h2>
 <div class="card glass"><div class="swatches" id="swatches"></div><label class="mut">Custom accent colour</label><input id="accent" type="color" value="#5ab4ff" style="height:44px;padding:2px"><div class="row"><button class="btn" id="accentReset">Reset colour</button></div><label class="mut">Card style</label><select id="sStyle"><option value="glass">Glass</option><option value="solid">Solid</option><option value="outline">Outline</option></select><label class="mut">Corners</label><select id="sCorner"><option value="round">Round</option><option value="sharp">Sharp</option></select><label class="mut">Text size</label><select id="sFont"><option value="sm">Small</option><option value="md">Normal</option><option value="lg">Large</option></select><label class="mut"><input type="checkbox" id="fxCalm" style="width:auto"> Calm mode (no scanlines or animations)</label></div>
+<h2>Jarvis personality</h2>
+<div class="card glass"><label class="mut">Choose how Jarvis speaks</label><select id="sPersonality"><option value="balanced">Balanced (recommended)</option><option value="professional">Professional and direct</option><option value="friendly">Friendly and encouraging</option><option value="funny">Funny, but still helpful</option><option value="butler">Polished AI butler</option></select><label class="mut">Answer detail</label><select id="sDetail"><option value="normal">Normal</option><option value="simple">Very simple and concise</option><option value="detailed">Detailed explanations</option></select><div class="mut">These choices affect Jarvis's replies in chat and voice.</div></div>
 <h2>Settings</h2>
 <div class="card glass">
 <label class="mut">Google OAuth client ID</label><input id="sCid" placeholder="xxxx.apps.googleusercontent.com">
@@ -335,6 +349,8 @@ body.lay-custom .dash{grid-template-areas:none;grid-auto-flow:row dense}body.lay
 <label class="mut">Speech rate</label><input id="sRate" type="range" min="0.7" max="1.4" step="0.1">
 <div class="row"><button class="btn" id="sSave">Save settings</button><a class="btn" href="privacy.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Privacy</a><button class="btn" id="sWelcome">Tutorials / Show welcome guide</button></div>
 </div>
+<h2>Privacy and device controls</h2>
+<div class="card glass"><div class="mut" id="privacySummary">Checking your saved data...</div><div class="row"><button class="btn" id="privacyExport">Export my data</button><button class="btn danger" id="privacyClear">Clear local EJ Nexus data</button></div><div class="mut">Export downloads a copy of your notes, tasks, conversations, reminders and saved facts. Clear local data deletes these records from this browser only; it does not delete copies already saved in Google Drive.</div><div class="mut" id="offlineStatus" style="margin-top:8px">Checking offline support...</div></div>
 <h2>What can I say?</h2>
 <details class="card glass"><summary>Show voice commands</summary><div class="mut" style="margin-top:8px;line-height:1.7">Notes: add note..., show notes, search notes...<br>Tasks: add task... high priority, complete task 1<br>Timers: set a 10 minute timer, cancel timer<br>Alarms: set an alarm for 7 am, wake me at 6:30<br>Reminders: remind me at 5 pm to...<br>Calendar: what's on my calendar tomorrow, add meeting... at 3 pm<br>Money: spent 2000 on data, earned 15k from..., how much did I spend this week<br>Memory: remember that..., what do you remember about me, what did I save about...<br>Research: research...<br>Camera: what is this, read this<br>Phone: open WhatsApp, call 0801..., navigate to...<br>Routines: good night, run study mode<br>Review: weekly review<br>Translate: translate good morning to Yoruba<br>Latest info: ask about news, prices or scores<br>Anything else: just ask</div></details>
 <h2>Phone actions</h2>
@@ -368,8 +384,8 @@ const $=s=>document.querySelector(s);
 const SCOPE="https://www.googleapis.com/auth/drive.file",FILE="jarvis-data.json";
 const scope=()=>SCOPE+(localStorage.getItem("mj_cal")&&!addingAcct?" https://www.googleapis.com/auth/calendar.events":"");
 let addingAcct=false,calAsk=false,gemOff=0,ac=null,curSrc=null,ttsSeq=0;const ttsCache=new Map();
-const blank=()=>({notes:[],tasks:[],research:[],settings:{wake:"jarvis",rate:1,muted:false},conversations:[],reminders:[],facts:[],routines:[],money:[]});
-let data=blank(),token=null,fileId=null,tc=null,saveT=null,editId=null;
+const blank=()=>({notes:[],tasks:[],research:[],settings:{wake:"jarvis",rate:1,muted:false},conversations:[],chatSessions:[],reminders:[],facts:[],routines:[],money:[]});
+let data=(()=>{try{return {...blank(),...JSON.parse(localStorage.getItem("ej_local_data")||"{}")}}catch(e){return blank()}})(),token=null,fileId=null,tc=null,saveT=null,editId=null,activeChatId="";
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>{const d=document.createElement("div");d.textContent=s;return d.innerHTML};
 const DEFAULT_CID="488052892316-l6v01i0gjug5k3vg58um7r6hjqhr343h.apps.googleusercontent.com";
@@ -431,13 +447,13 @@ async function loadMemory(){
   try{fileId=await findFile();
     if(fileId){const j=await(await drive("https://www.googleapis.com/drive/v3/files/"+fileId+"?alt=media")).json();data={...blank(),...j};data.settings={...blank().settings,...data.settings}}
     else{fileId=await createFile();status("Created "+FILE+" in your Drive.")}
-    render();status("Memory loaded.");checkReminders()}catch(e){status(e.message)}}
+    try{localStorage.setItem("ej_local_data",JSON.stringify(data))}catch(e){}render();status("Memory loaded.");checkReminders()}catch(e){status(e.message)}}
 async function saveMemory(){
   if(!token)return status("Not saved: connect Drive first.");
   try{if(!fileId)fileId=await createFile();
     await drive("https://www.googleapis.com/upload/drive/v3/files/"+fileId+"?uploadType=media",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
     status("Saved "+new Date().toLocaleTimeString())}catch(e){status(e.message)}}
-function queueSave(){clearTimeout(saveT);saveT=setTimeout(saveMemory,800)}
+function queueSave(){try{localStorage.setItem("ej_local_data",JSON.stringify(data))}catch(e){status("Device storage is full. Download a backup and remove old conversations.")}if(token){clearTimeout(saveT);saveT=setTimeout(saveMemory,800)}}
 function editMemory(col,id,patch){const o=data[col].find(x=>x.id===id);if(o){Object.assign(o,patch);render();queueSave()}return o}
 function deleteMemory(col,id){const n=data[col].length;data[col]=data[col].filter(x=>x.id!==id);render();queueSave();return n!==data[col].length}
 function addMemory(col,obj){const o={id:uid(),created:Date.now(),...obj};data[col].push(o);render();queueSave();return o}
@@ -493,12 +509,12 @@ function render(){
   $("#mJson").textContent=JSON.stringify(data,null,2);
   const c=$("#mClear");c.innerHTML="";
   ["notes","tasks","research","reminders","facts","routines","money","conversations"].forEach(k=>{const b=document.createElement("button");b.className="btn danger";b.textContent="Clear "+k+" ("+data[k].length+")";b.onclick=()=>{if(confirm("Delete all "+k+"?")){data[k]=[];render();queueSave()}};c.appendChild(b)});
-  renderHist();renderHomeChat();
-  $("#sWake").value=data.settings.wake;$("#sRate").value=data.settings.rate;$("#sCid").value=cid();if(document.activeElement!==$("#sKey"))$("#sKey").value=localStorage.getItem("mj_key")||"";if(document.activeElement!==$("#sModel"))$("#sModel").value=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
+  ensureChatState();renderHist();renderHomeChat();renderChatSessions();if($("#privacySummary"))updatePrivacy();
+  $("#sPersonality").value=localStorage.getItem("mj_personality")||"balanced";$("#sDetail").value=localStorage.getItem("mj_detail")||"normal";$("#sWake").value=data.settings.wake;$("#sRate").value=data.settings.rate;$("#sCid").value=cid();if(document.activeElement!==$("#sKey"))$("#sKey").value=localStorage.getItem("mj_key")||"";if(document.activeElement!==$("#sModel"))$("#sModel").value=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
   $("#vMute").textContent=data.settings.muted?"Unmute voice":"Mute voice";$("#vWake").textContent="Wake word: "+(data.settings.noWake?"off":"on");
 }
 $("#mLoad").onclick=loadMemory;$("#mSave").onclick=saveMemory;$("#signin").onclick=signIn;
-$("#sSave").onclick=()=>{localStorage.setItem("mj_cid",$("#sCid").value.trim());tc=null;localStorage.setItem("mj_key",$("#sKey").value.trim());localStorage.setItem("mj_model",$("#sModel").value.trim()||"gemini-3.5-flash-lite");data.settings.wake=($("#sWake").value.trim()||"jarvis").toLowerCase();data.settings.rate=+$("#sRate").value;queueSave();status("Settings saved.")};
+$("#sSave").onclick=()=>{localStorage.setItem("mj_cid",$("#sCid").value.trim());tc=null;localStorage.setItem("mj_key",$("#sKey").value.trim());localStorage.setItem("mj_model",$("#sModel").value.trim()||"gemini-3.5-flash-lite");data.settings.wake=($("#sWake").value.trim()||"jarvis").toLowerCase();data.settings.rate=+$("#sRate").value;localStorage.setItem("mj_personality",$("#sPersonality").value);localStorage.setItem("mj_detail",$("#sDetail").value);queueSave();status("Settings saved.")};
 
 /* ---------- voice ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -506,16 +522,28 @@ let lastSpoken="",lastSpokeEnd=0,acked=false,awakeUntil=0,rec=null,listening=fal
 function hud(state,txt){["#hud1","#hud2"].forEach(i=>$(i).className="hud "+state);$("#hudtxt").textContent=$("#vTxt").textContent=txt}
 function isChatMode(){return document.body.classList.contains("chat-fullscreen")}
 function speak(t){log("jarvis",t);lastSpoken=t;awakeUntil=Date.now()+10000;if(data.settings.muted||isChatMode())return;say(t)}
+function ensureChatState(){
+  if(!Array.isArray(data.chatSessions))data.chatSessions=[];
+  if(!activeChatId){
+    if(data.conversations.length){const legacy="legacy-chat";data.conversations.forEach(c=>{if(!c.sessionId)c.sessionId=legacy});if(!data.chatSessions.some(x=>x.id===legacy))data.chatSessions.push({id:legacy,title:"Previous conversation",created:data.conversations[0].created||Date.now(),updated:data.conversations[data.conversations.length-1].created||Date.now()});activeChatId=legacy}
+    else activeChatId=uid();
+  }
+  if(!data.chatSessions.some(x=>x.id===activeChatId))data.chatSessions.push({id:activeChatId,title:"New conversation",created:Date.now(),updated:Date.now()});
+  data.conversations.forEach(c=>{if(!c.sessionId)c.sessionId=activeChatId});
+}
+function currentMessages(){ensureChatState();return data.conversations.filter(c=>c.sessionId===activeChatId)}
 function log(who,text){{const tk=$("#ticker");if(tk)tk.textContent=(who==="you"?"You: ":"Jarvis: ")+text}
-data.conversations.push({id:uid(),who,text,created:Date.now()});if(data.conversations.length>200)data.conversations.shift();renderHist();renderHomeChat();queueSave()}
-function renderHomeChat(){const h=$("#homeChatFeed");if(!h)return;const list=data.conversations.slice(-24);h.innerHTML=list.length?"":'<div class="mut">Your conversation with Jarvis will appear here.</div>';list.forEach(c=>{const d=document.createElement("div");d.className="chat-bubble "+(c.who==="you"?"you":"jarvis");d.textContent=(c.who==="you"?"You: ":"Jarvis: ")+c.text;h.appendChild(d)});h.scrollTop=h.scrollHeight}
+ensureChatState();const now=Date.now(),session=data.chatSessions.find(x=>x.id===activeChatId);if(session){session.updated=now;if(who==="you"&&session.title==="New conversation")session.title=text.slice(0,42)+(text.length>42?"…":"")}
+data.conversations.push({id:uid(),sessionId:activeChatId,who,text,created:now});if(data.conversations.length>500)data.conversations.shift();renderHist();renderHomeChat();renderChatSessions();queueSave()}
+function renderHomeChat(){const h=$("#homeChatFeed");if(!h)return;const list=currentMessages().slice(-60);h.innerHTML=list.length?"":'<div class="mut">Your conversation with Jarvis will appear here. Start a message below.</div>';list.forEach(c=>{const d=document.createElement("div");d.className="chat-bubble "+(c.who==="you"?"you":"jarvis");d.textContent=(c.who==="you"?"You: ":"Jarvis: ")+c.text;h.appendChild(d)});h.scrollTop=h.scrollHeight}
+function renderChatSessions(){const box=$("#chatHistoryList");if(!box)return;ensureChatState();const q=($("#chatHistorySearch")?.value||"").trim().toLowerCase();const sessions=[...data.chatSessions].sort((a,b)=>(b.updated||b.created)-(a.updated||a.created)).filter(x=>{const msgs=data.conversations.filter(c=>c.sessionId===x.id);return !q||(x.title||"").toLowerCase().includes(q)||msgs.some(m=>m.text.toLowerCase().includes(q))});box.innerHTML="";if(!sessions.length){box.innerHTML='<div class="mut">No matching conversations.</div>';return}sessions.forEach(x=>{const row=document.createElement("div");row.className="item glass";row.style.display="flex";row.style.alignItems="center";row.style.flexWrap="wrap";row.style.gap="6px";const info=document.createElement("div");info.style.flex="1";info.style.minWidth="0";const title=document.createElement("b");title.textContent=x.title||"Untitled conversation";const meta=document.createElement("div");meta.className="mut";meta.textContent=new Date(x.updated||x.created).toLocaleString();info.append(title,meta);const open=document.createElement("button");open.className="btn";open.textContent=x.id===activeChatId?"Open ✓":"Open";open.onclick=()=>{activeChatId=x.id;renderHomeChat();renderChatSessions();status("Conversation opened.")};const rename=document.createElement("button");rename.className="btn";rename.textContent="Rename";rename.onclick=()=>{const name=prompt("Rename this conversation:",x.title);if(name&&name.trim()){x.title=name.trim().slice(0,70);queueSave();renderChatSessions()}};const del=document.createElement("button");del.className="btn danger";del.textContent="Delete";del.onclick=()=>{if(!confirm("Delete this conversation and its messages?"))return;data.conversations=data.conversations.filter(c=>c.sessionId!==x.id);data.chatSessions=data.chatSessions.filter(c=>c.id!==x.id);if(activeChatId===x.id){activeChatId=uid();data.chatSessions.push({id:activeChatId,title:"New conversation",created:Date.now(),updated:Date.now()})}renderHomeChat();renderChatSessions();renderHist();queueSave()};row.append(info,open,rename,del);box.appendChild(row)})}
 function renderHist(){const h=$("#vHist");h.innerHTML=data.conversations.length?"":'<div class="mut">No commands yet.</div>';
   data.conversations.slice(-30).reverse().forEach(c=>{const d=document.createElement("div");d.innerHTML="<small>"+new Date(c.created).toLocaleTimeString()+" · "+c.who+"</small><br>"+esc(c.text);h.appendChild(d)})}
 function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start();setTimeout(()=>{o.stop();a.close()},120)}catch(e){}}
 const cue=()=>{if(navigator.vibrate)navigator.vibrate(40)};
 function isEcho(t){const cl=x=>x.toLowerCase().replace(/[^a-z0-9 ]/g,"").split(/\s+/).filter(Boolean),w=cl(t),ls=new Set(cl(lastSpoken)),d=Date.now()-lastSpokeEnd;if(!w.length||d<1200)return true;return d<10000&&w.filter(x=>ls.has(x)).length/w.length>=.6}
 function makeRec(){
-  if(!SR){speak("Speech recognition is not supported in this browser. Use Chrome or Edge.");return null}
+  if(!SR){hud("off","Voice input is unavailable in this browser. Please use chat or open EJ Nexus in Chrome.");status("Voice recognition is not supported here. Chat remains available.");return null}
   const r=new SR();r.continuous=true;r.interimResults=true;r.lang=localStorage.getItem("mj_lang")||"en-NG";
   const handle=(t,res)=>{
     const w=data.settings.wake.toLowerCase(),re=new RegExp(w==="jarvis"?"jarvis|jarvas|jervis|harvis|travis":w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"g");
@@ -552,21 +580,17 @@ const pttOff=()=>{ptt=false;if(!listening&&rec)setTimeout(()=>rec.stop(),900);hu
 const pb=$("#vPtt");pb.onmousedown=pttOn;pb.onmouseup=pttOff;pb.onmouseleave=()=>ptt&&pttOff();pb.ontouchstart=e=>{e.preventDefault();pttOn()};pb.ontouchend=pttOff;
 
 /* ---------- multimodal chat tools ---------- */
-let chatAttachments=[],chatImageMode=false,forceWebSearch=false;
+let chatAttachments=[],forceWebSearch=false;
 const chatStatus=()=>{const el=$("#chatAttachmentStatus");if(el)el.textContent=chatAttachments.length?chatAttachments.map(f=>f.name).join(" · ")+" ("+chatAttachments.length+" attached)":"Attach images, PDFs, audio, video or text files (up to 18 MB total)."};
 const readDataUrl=file=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(new Error("Could not read "+file.name));r.readAsDataURL(file)});
 $("#chatAttach").onclick=()=>$("#chatFiles").click();
 $("#chatClearFiles").onclick=()=>{chatAttachments=[];chatStatus();};
 $("#chatFiles").onchange=async e=>{const files=[...e.target.files||[]];e.target.value="";if(!files.length)return;try{let total=chatAttachments.reduce((n,f)=>n+f.bytes,0);for(const file of files){if(chatAttachments.length>=5)throw new Error("Attach up to 5 files at a time.");if(file.size>18*1024*1024||total+file.size>18*1024*1024)throw new Error("Keep all attachments under 18 MB total.");const mime=file.type||({pdf:"application/pdf",txt:"text/plain"}[file.name.split(".").pop().toLowerCase()]||"");if(!/^(image\/|application\/pdf$|audio\/|video\/(mp4|webm)$|text\/plain$)/i.test(mime))throw new Error("Unsupported file: "+file.name+". Use an image, PDF, audio, MP4/WebM video or text file.");const url=await readDataUrl(file);chatAttachments.push({name:file.name,mime,data:url.split(",")[1],bytes:file.size});total+=file.size;}chatStatus()}catch(err){status(err.message)} };
-$("#chatImageMode").onclick=()=>{chatImageMode=!chatImageMode;$("#chatImageMode").classList.toggle("on",chatImageMode);$("#chatImageMode").textContent=chatImageMode?"✦ Image mode ON":"✦ Create image";$("#homeChatInput").placeholder=chatImageMode?"Describe the image you want Jarvis to create...":"Message Jarvis..."};
 $("#chatWebMode").onclick=()=>{forceWebSearch=!forceWebSearch;$("#chatWebMode").classList.toggle("on",forceWebSearch);$("#chatWebMode").setAttribute("aria-pressed",String(forceWebSearch));$("#chatWebMode").textContent=forceWebSearch?"⌕ Web search: ON":"⌕ Web search: auto"};
-$("#chatNew").onclick=()=>{if(!confirm("Start a new conversation? This keeps your saved command history."))return;data.conversations=[];renderHist();renderHomeChat();queueSave();chatAttachments=[];chatStatus();status("New chat started.")};
-async function generateChatImage(prompt){
-  const key=localStorage.getItem("mj_key");if(!key){go("settings");return speak("Add your Gemini API key in Settings first.")}
-  const feed=$("#homeChatFeed");hud("speak","Creating image...");const statusEl=document.createElement("div");statusEl.className="chat-bubble jarvis";statusEl.textContent="Creating your image...";feed.appendChild(statusEl);feed.scrollTop=feed.scrollHeight;
-  try{const model="gemini-3.1-flash-image";const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseModalities:["TEXT","IMAGE"],imageConfig:{aspectRatio:"1:1"}}})});const j=await r.json();if(!r.ok)throw new Error(j.error?.message||("HTTP "+r.status));const parts=j.candidates?.[0]?.content?.parts||[];const caption=parts.filter(x=>x.text).map(x=>x.text).join(" ").trim();const img=parts.find(x=>x.inlineData?.data||x.inline_data?.data);const id=img&&(img.inlineData||img.inline_data);if(!id?.data)throw new Error(caption||"The image model did not return an image. Check model access and billing/quota.");statusEl.remove();log("jarvis",caption||"Here's the image I created.");const wrap=document.createElement("div");wrap.style.textAlign="center";const image=document.createElement("img");image.className="chat-generated-image";image.alt="Image generated by EJ Nexus";image.src="data:"+(id.mimeType||id.mime_type||"image/png")+";base64,"+id.data;const actions=document.createElement("div");actions.className="chat-image-actions";const save=document.createElement("a");save.href=image.src;save.download="ej-nexus-generated-image.png";save.textContent="Download image";actions.appendChild(save);wrap.append(image,actions);feed.appendChild(wrap);feed.scrollTop=feed.scrollHeight;lastAns={q:prompt,text:caption||"Generated image"};
-  }catch(err){statusEl.textContent="Image generation failed: "+err.message;status("Image generation: "+err.message)}finally{hud("off","Chat ready");chatImageMode=false;$("#chatImageMode").classList.remove("on");$("#chatImageMode").textContent="✦ Create image";$("#homeChatInput").placeholder="Message Jarvis..."}}
-
+$("#chatNew").onclick=()=>{ensureChatState();activeChatId=uid();data.chatSessions.push({id:activeChatId,title:"New conversation",created:Date.now(),updated:Date.now()});renderHomeChat();renderChatSessions();queueSave();chatAttachments=[];chatStatus();status("New conversation started. Your previous chats are saved in History.")};
+$("#chatHistoryToggle").onclick=()=>{$("#chatHistoryPanel").hidden=!$("#chatHistoryPanel").hidden;renderChatSessions()};
+$("#chatHistoryClose").onclick=()=>$("#chatHistoryPanel").hidden=true;
+$("#chatHistorySearch").oninput=renderChatSessions;
 /* ---------- phase 2: brain (Gemini) ---------- */
 async function ask(q){
   const key=localStorage.getItem("mj_key");
@@ -576,16 +600,19 @@ async function ask(q){
   const voiceOutput=!isChatMode()&&!data.settings.muted;
   const notes=data.notes.slice(-10).map(n=>"- "+n.text).join("\n")||"none";
   const tasks=data.tasks.filter(t=>!t.done).map(t=>"- ["+t.priority+"] "+t.text).join("\n")||"none";
-  const sys=(isChatMode()?"You are Jarvis, the helpful personal AI assistant inside EJ Nexus. In chat mode, give complete, useful answers with clear explanations when appropriate. Use clear paragraphs and simple bullet lists when helpful. Be friendly, accurate and conversational; do not force answers to be short. Ask a focused question only when needed.":"You are Jarvis, the personal AI assistant inside EJ Nexus. You are calm and witty, and your replies are spoken aloud. Be extremely brief. For definition questions reply with only the exact meaning in one short sentence. For every other question reply in one or two short sentences with just the answer: no preamble, no examples, no background and no follow-up questions. Give more only if the user explicitly asks you to explain, elaborate, or give details or steps. No markdown, lists or emojis.")+"\nUser notes:\n"+notes+"\nUser open tasks:\n"+tasks+"\nUpcoming reminders:\n"+remList()+"\nFacts the user told you to remember:\n"+(data.facts.map(f=>"- "+f.text).join("\n")||"none")+"\nCurrent date and time: "+new Date().toString();
+  const personality=localStorage.getItem("mj_personality")||"balanced",detail=localStorage.getItem("mj_detail")||"normal";
+  const persona={balanced:"Be warm, capable and natural.",professional:"Be professional, precise and direct. Avoid jokes.",friendly:"Be warm, encouraging and approachable.",funny:"Use light, tasteful humour when it fits. Never let jokes obscure the answer.",butler:"Speak like a polished, calm, discreet AI butler."}[personality];
+  const detailRule={normal:"Use a sensible level of detail.",simple:"Use very simple words and keep answers concise unless asked for more.",detailed:"Give thorough explanations, steps and examples when useful."}[detail];
+  const sys=(isChatMode()?"You are Jarvis, the helpful personal AI assistant inside EJ Nexus. In chat mode, give complete, useful answers with clear explanations when appropriate. Use clear paragraphs and simple bullet lists when helpful. Be friendly, accurate and conversational; do not force answers to be short. Ask a focused question only when needed.":"You are Jarvis, the personal AI assistant inside EJ Nexus. You are calm and witty, and your replies are spoken aloud. Be extremely brief. For definition questions reply with only the exact meaning in one short sentence. For every other question reply in one or two short sentences with just the answer: no preamble, no examples, no background and no follow-up questions. Give more only if the user explicitly asks you to explain, elaborate, or give details or steps. No markdown, lists or emojis.")+"\nUser notes:\n"+notes+"\nUser open tasks:\n"+tasks+"\nUpcoming reminders:\n"+remList()+"\nFacts the user told you to remember:\n"+(data.facts.map(f=>"- "+f.text).join("\n")||"none")+"\nPersonality: "+persona+"\nAnswer detail: "+detailRule+"\nCurrent date and time: "+new Date().toString();
   const contents=[];
-  data.conversations.slice(-4).forEach(c=>{const role=c.who==="you"?"user":"model";const l=contents[contents.length-1];if(l&&l.role===role)l.parts[0].text+="\n"+c.text;else contents.push({role,parts:[{text:c.text}]})});
+  currentMessages().slice(-8).forEach(c=>{const role=c.who==="you"?"user":"model";const l=contents[contents.length-1];if(l&&l.role===role)l.parts[0].text+="\n"+c.text;else contents.push({role,parts:[{text:c.text}]})});
   while(contents.length&&contents[0].role!=="user")contents.shift();
   if(!contents.length||contents[contents.length-1].role!=="user")contents.push({role:"user",parts:[{text:q}]});else contents[contents.length-1].parts[0].text=q;
   if(isChatMode()&&chatAttachments.length){const attached=chatAttachments.splice(0);contents[contents.length-1].parts.push(...attached.map(f=>({inlineData:{mimeType:f.mime,data:f.data}})));chatStatus()}
   try{
     const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":streamGenerateContent?alt=sse";
     const web=forceWebSearch||/\b(latest|news|today|tonight|currently|price of|score|who won|right now|this week|recent|update on|exchange rate|trending|breaking)\b/i.test(q);
-    const go=(low,w)=>fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents,...(w?{tools:[{google_search:{}}]}:{}),...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"}}}:{})})});
+    const go=async(low,w)=>{const opts={method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents,...(w?{tools:[{google_search:{}}]}:{}),...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"}}}:{})})};for(let attempt=0;attempt<2;attempt++){try{const response=await fetch(url,opts);if(attempt===0&&[500,502,503,504].includes(response.status)){status("AI service is temporarily busy. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900));continue}return response}catch(err){if(attempt===1)throw err;status("Connection interrupted. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900))}}};
     let r=await go(true,web);if(r.status===400)r=await go(false,web);if(r.status===400&&web)r=await go(false,false);
     if(!r.ok){const j=await r.json().catch(()=>({})),m=(j.error&&j.error.message)||("HTTP "+r.status);status("AI error: "+m);
       return speak(r.status===429?"I am rate limited. Try again in a minute.":r.status===404?"That model name is not available. Check Settings.":/API key/i.test(m)?"Gemini rejected my key. Check Settings.":"I could not reach my brain. Check the status on Home.")}
@@ -837,10 +864,19 @@ function renderFacts(){
   if(!data.facts.length){box.innerHTML='<div class="mut">Nothing yet. Say "Jarvis, remember that my sister\'s birthday is June 3".</div>';return}
   data.facts.forEach((f,i)=>{const d=document.createElement("div");d.className="item glass";
     const t=document.createElement("div");t.className="t";t.textContent="#"+(i+1)+" "+f.text;
-    const x=document.createElement("button");x.className="btn danger";x.textContent="Forget";x.onclick=()=>deleteMemory("facts",f.id);
-    d.append(t,x);box.appendChild(d)})}
+    const edit=document.createElement("button");edit.className="btn";edit.textContent="Edit";edit.onclick=()=>{const v=prompt("Edit this saved fact:",f.text);if(v&&v.trim())editMemory("facts",f.id,{text:v.trim()})};const x=document.createElement("button");x.className="btn danger";x.textContent="Forget";x.onclick=()=>deleteMemory("facts",f.id);
+    d.append(t,edit,x);box.appendChild(d)})}
 $("#fAdd").onclick=()=>{const t=$("#fText").value.trim();if(t){addMemory("facts",{text:t});$("#fText").value=""}};
 $("#fText").onkeydown=e=>{if(e.key==="Enter")$("#fAdd").click()};
+/* ---------- Study mode, privacy and offline status ---------- */
+function studyPrompt(marking){const subject=$("#studySubject").value.trim(),topic=$("#studyTopic").value.trim(),count=$("#studyCount").value,style=$("#studyStyle").value;if(!subject||!topic){$("#studyStatus").textContent="Enter both a subject and topic first.";return null}return marking?"Act as a patient exam teacher. Mark these answers for "+subject+", topic "+topic+". Questions/style: "+style+". Mark each answer, give the correct answer, explain mistakes simply, and give a score. Student answers: "+$("#studyAnswers").value:"Create "+count+" original "+style+" practice items for "+subject+" on the topic "+topic+". For multiple-choice, give four options A-D and put the answer key in a clearly separated section at the very end so I can avoid it while practising. Explain the answers briefly. Use Nigerian/JAMB exam level where suitable."}
+$("#studyStart").onclick=()=>{const q=studyPrompt(false);if(q){$("#studyStatus").textContent="Creating your practice...";go("home");if(!document.body.classList.contains("chat-fullscreen"))openChatMode();log("you","Create study practice: "+$("#studySubject").value+" — "+$("#studyTopic").value);ask(q).then(()=>{$("#studyStatus").textContent="Practice created. Return to Study mode to enter your answers."})}};
+$("#studyMark").onclick=()=>{const q=studyPrompt(true);if(q){$("#studyStatus").textContent="Marking your answers...";go("home");openChatMode();log("you","Mark my study answers");ask(q).then(()=>{$("#studyStatus").textContent="Marking complete."})}};
+function updatePrivacy(){const keys=["notes","tasks","research","reminders","facts","routines","money","conversations"];const total=keys.reduce((n,k)=>n+(data[k]||[]).length,0);$("#privacySummary").textContent=total+" saved records on this device (available offline after the app has loaded). Google Drive sync: "+(token?"connected":"not connected")+". API key: "+(localStorage.getItem("mj_key")?"saved on this device":"not saved")+".";$("#offlineStatus").textContent="Network: "+(navigator.onLine?"online":"offline")+". App shell cache: "+("serviceWorker" in navigator?"supported; add sw.js beside index.html":"not supported by this browser")+"."}
+$("#privacyExport").onclick=()=>{const payload={exportedAt:new Date().toISOString(),data,settings:{personality:localStorage.getItem("mj_personality")||"balanced",detail:localStorage.getItem("mj_detail")||"normal"}};const a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));a.href=u;a.download="ej-nexus-data-backup.json";a.click();URL.revokeObjectURL(u)};
+$("#privacyClear").onclick=()=>{if(!confirm("This deletes EJ Nexus records stored in this browser. Continue?"))return;if(!confirm("Last check: have you downloaded a backup or synced anything you need to Google Drive?"))return;data=blank();activeChatId="";localStorage.removeItem("ej_local_data");render();updatePrivacy();status("Local EJ Nexus records cleared. Your Google Drive backup was not changed; reload or reconnect Drive to restore it.")};
+addEventListener("online",updatePrivacy);addEventListener("offline",updatePrivacy);
+
 /* ---------- phase 8: timers + routines ---------- */
 let timers=[],runningRoutine=false;try{timers=JSON.parse(localStorage.getItem("mj_timers")||"[]")}catch(e){}
 const saveTimers=()=>localStorage.setItem("mj_timers",JSON.stringify(timers));
@@ -910,15 +946,15 @@ $("#homeVoice").onclick=()=>{closeChatMode();$("#homeVoicePanel").hidden=false;$
 $("#homeChat").onclick=openChatMode;
 $("#chatExit").onclick=()=>{closeChatMode();go("home")};
 $("#chatVoiceMode").onclick=()=>{$("#homeVoice").click();go("home")};
-function sendHomeChat(){const input=$("#homeChatInput"),q0=input.value.trim();if(!q0&&!chatAttachments.length)return;input.value="";if(chatImageMode){if(!q0){status("Describe the image you want to create first.");return}log("you",q0);generateChatImage(q0);return}if(chatAttachments.length){const q=q0||"Please analyse the attached file(s) and explain what they contain.";log("you",q);ask(q);return}log("you",q0);command(q0)}
+function sendHomeChat(){const input=$("#homeChatInput"),q0=input.value.trim();if(!q0&&!chatAttachments.length)return;input.value="";if(chatAttachments.length){const q=q0||"Please analyse the attached file(s) and explain what they contain.";log("you",q);ask(q);return}log("you",q0);command(q0)}
 $("#homeChatSend").onclick=sendHomeChat;
 $("#homeChatInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendHomeChat()}});
 document.querySelectorAll("[data-chat-prompt]").forEach(b=>b.onclick=()=>{const i=$("#homeChatInput");i.value=b.dataset.chatPrompt;sendHomeChat()});
-$("#clearHistory").onclick=()=>{if(!data.conversations.length){status("Command history is already empty.");return}if(!confirm("Clear all command and chat history on this device? This cannot be undone."))return;data.conversations=[];renderHist();renderHomeChat();queueSave();status("Command and chat history cleared.")};
+$("#clearHistory").onclick=()=>{if(!data.conversations.length){status("Command history is already empty.");return}if(!confirm("Clear all command and chat history on this device? This cannot be undone."))return;data.conversations=[];data.chatSessions=[];activeChatId=uid();data.chatSessions.push({id:activeChatId,title:"New conversation",created:Date.now(),updated:Date.now()});renderHist();renderHomeChat();renderChatSessions();queueSave();status("Command and chat history cleared.")};
 setInterval(()=>{if($("#welcome").style.display==="flex")refreshWelcome()},1000);
 const welWarn=$("#welWarn");if(welWarn&&/FBAN|FBAV|Instagram|Snapchat|musical_ly|TikTok|Line\/|; wv\)/i.test(navigator.userAgent))welWarn.textContent="You seem to be inside another app browser. Open EJ Nexus in Chrome.";
 if(!localStorage.getItem("mj_welcomed"))showWelcome();
-renderHomeChat();
+ensureChatState();renderHomeChat();renderChatSessions();
 
 /* ---------- accounts + themes ---------- */
 const getAccts=()=>{try{return JSON.parse(localStorage.getItem("mj_accts")||"[]")}catch(e){return[]}};
