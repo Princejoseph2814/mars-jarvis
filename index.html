@@ -250,7 +250,7 @@ nav{gap:4px}nav button{padding:9px 10px;font-size:13px;border-radius:12px}nav h1
 @media(max-width:720px){nav{justify-content:flex-start;gap:3px;padding:5px}nav button{padding:8px 9px;font-size:12px;flex:0 0 auto}main{padding:8px 10px}.memory-settings{margin:12px 0}}
 
 
-/* Compact ChatGPT-style bottom-left navigation drawer */
+/* Compact ChatGPT-style bottom-right navigation drawer */
 body{display:block;overflow:hidden}
 main{height:100%;width:100%;padding:16px 18px 24px}
 #appMenu{position:fixed!important;left:14px!important;bottom:78px!important;top:auto!important;width:min(290px,calc(100vw - 28px))!important;max-height:min(72vh,650px);overflow:auto;z-index:80;display:flex;flex-direction:column!important;margin:0!important;padding:16px!important;border-radius:18px;transform:translateY(14px) scale(.98);opacity:0;visibility:hidden;pointer-events:none;transition:transform .2s ease,opacity .2s ease,visibility .2s}
@@ -310,6 +310,26 @@ body.tpl-vision,body.tpl-midnight{font-family:Georgia,"Times New Roman",serif}
  h2{margin:4px 0 8px!important}.clock{font-size:34px!important}
  #appMenu{max-height:82vh}
 }
+
+/* EJ Nexus integrated update */
+#ejTour{position:fixed;inset:0;z-index:12000;background:rgba(0,4,14,.88);display:flex;align-items:center;justify-content:center;padding:16px}
+#ejTour[hidden]{display:none!important}
+.ej-tour-card{width:min(620px,100%);padding:20px;max-height:90vh;overflow:auto}
+.ej-tour-card p{line-height:1.7;margin:12px 0 22px}
+.ej-tour-dots{display:flex;gap:9px;justify-content:center;margin:14px 0 20px}
+.ej-tour-dots button{width:11px;height:11px;padding:0;border-radius:50%;border:1px solid var(--cy);background:transparent}
+.ej-tour-dots button[aria-current="step"]{background:var(--cy);box-shadow:0 0 12px var(--cy)}
+#ejDataSaverStatus{padding:9px;border:1px solid var(--line);border-radius:10px}
+body.ej-low-data .chat-generated-image{max-height:180px}
+body.ej-low-data .chat-feed{background:transparent}
+#chatRecordStatus{min-width:90px}
+#chatRecordVoice.recording{background:#b52b49;color:white;border-color:#ff879d;animation:ejPulse 1.1s infinite}
+@keyframes ejPulse{50%{box-shadow:0 0 0 5px rgba(255,92,122,.16)}}
+.tpl-card .tpl-preview{display:flex;gap:3px;height:24px;margin-top:8px;align-items:end}
+.tpl-card .tpl-preview i{display:block;flex:1;border-radius:3px 3px 0 0;background:rgba(255,255,255,.72)}
+@media(max-width:720px){.ej-tour-card{padding:15px}.ej-tour-card h2{font-size:18px}}
+@media(orientation:landscape) and (max-height:560px){.ej-tour-card{max-width:760px;max-height:94vh}.ej-tour-card p{margin:7px 0 10px}}
+
 </style>
 </head>
 <body>
@@ -340,7 +360,7 @@ body.tpl-vision,body.tpl-midnight{font-family:Georgia,"Times New Roman",serif}
 <div id="homeChatPanel" hidden>
 <div class="chat-topbar"><div class="chat-brand"><div class="chat-orb">✦</div><div><div class="chat-title">JARVIS <span class="mut">/ CHAT</span></div><div class="chat-subtitle">EJ Nexus AI assistant</div></div></div><div class="chat-actions"><button class="btn" id="chatVoiceMode" title="Switch to voice">◉ Voice</button><button class="btn" id="chatStopSpeaking" title="Stop Jarvis speaking">■ Stop</button><button class="btn" id="chatExit" title="Exit full-screen chat">✕</button></div></div>
 <div class="chat-suggestions"><button class="chip" data-chat-prompt="Explain something to me simply">Explain something</button><button class="chip" data-chat-prompt="Help me plan my day">Plan my day</button><button class="chip" data-chat-prompt="Give me ideas for a project">Brainstorm</button><button class="chip" data-chat-prompt="Research the latest developments in artificial intelligence">Research</button></div>
-<div class="chat-tools"><button class="btn" id="chatAttach">＋ Attach file</button><button class="btn" id="chatClearFiles">Clear files</button><input id="chatFiles" type="file" accept="image/*,application/pdf,audio/*,video/mp4,video/webm,text/plain" multiple hidden><button class="btn" id="chatWebMode" aria-pressed="false">⌕ Web search: auto</button><button class="btn" id="chatHistoryToggle">▤ History</button><button class="btn" id="chatNew">＋ New chat</button></div><div id="chatHistoryPanel" class="card glass" hidden style="margin:8px 0;padding:10px"><div class="row"><input id="chatHistorySearch" placeholder="Search conversations..." style="flex:1"><button class="btn" id="chatHistoryClose">Close</button></div><div id="chatHistoryList" style="display:grid;gap:7px;margin-top:8px"></div></div><div class="chat-attachment-status" id="chatAttachmentStatus">Attach images, PDFs, audio, video or text files (up to 18 MB total).</div>
+<div class="chat-tools"><button class="btn" id="chatAttach">＋ Attach file</button><button class="btn" id="chatRecordVoice" type="button">🎙 Record voice</button><span class="mut" id="chatRecordStatus" aria-live="polite"></span><button class="btn" id="chatClearFiles">Clear files</button><input id="chatFiles" type="file" accept="image/*,application/pdf,audio/*,video/mp4,video/webm,text/plain" multiple hidden><button class="btn" id="chatWebMode" aria-pressed="false">⌕ Web search: auto</button><button class="btn" id="chatHistoryToggle">▤ History</button><button class="btn" id="chatNew">＋ New chat</button></div><div id="chatHistoryPanel" class="card glass" hidden style="margin:8px 0;padding:10px"><div class="row"><input id="chatHistorySearch" placeholder="Search conversations..." style="flex:1"><button class="btn" id="chatHistoryClose">Close</button></div><div id="chatHistoryList" style="display:grid;gap:7px;margin-top:8px"></div></div><div class="chat-attachment-status" id="chatAttachmentStatus">Attach images, PDFs, audio, video or text files (up to 18 MB total).</div>
 <div class="chat-feed" id="homeChatFeed"><div class="mut">Your conversation with Jarvis will appear here.</div></div>
 <div class="row chat-compose"><textarea id="homeChatInput" rows="1" placeholder="Message Jarvis..." autocomplete="off" aria-label="Message Jarvis"></textarea><button class="btn on" id="homeChatSend">Send</button></div>
 </div>
@@ -405,10 +425,10 @@ body.tpl-vision,body.tpl-midnight{font-family:Georgia,"Times New Roman",serif}
 <h2>Study mode</h2>
 <div class="card glass study-builder">
   <div class="mut" style="margin-bottom:10px">Learn, practise and test yourself. Jarvis will create interactive activities you can use directly.</div>
-  <label class="mut" for="studySubject">Subject</label><input id="studySubject" list="studySubjectList" placeholder="Choose or type a subject"><datalist id="studySubjectList"><option>Mathematics</option><option>English Language</option><option>Physics</option><option>Chemistry</option><option>Biology</option><option>Economics</option><option>Government</option><option>Commerce</option><option>Accounting</option><option>Geography</option><option>Literature in English</option><option>Computer Studies</option><option>Basic Science</option><option>Social Studies</option><option>Civic Education</option><option>Agricultural Science</option></datalist>
-  <label class="mut" for="studyTopic">Topic</label><input id="studyTopic" placeholder="e.g. Simultaneous equations">
+  <label class="mut" for="studySubject">Subject</label><select id="studySubject"><option value="">Choose a subject</option><option value="Mathematics">Mathematics</option><option value="English Language">English Language</option><option value="Physics">Physics</option><option value="Chemistry">Chemistry</option><option value="Biology">Biology</option><option value="Economics">Economics</option><option value="Government">Government</option><option value="Commerce">Commerce</option><option value="Accounting">Accounting</option><option value="Geography">Geography</option><option value="Literature in English">Literature in English</option><option value="Computer Studies">Computer Studies</option><option value="Basic Science">Basic Science</option><option value="Social Studies">Social Studies</option><option value="Civic Education">Civic Education</option><option value="Agricultural Science">Agricultural Science</option></select>
+  <label class="mut" for="studyTopic">Topic</label><select id="studyTopic"><option value="All Topics">All Topics</option></select>
   <div class="row study-controls">
-    <div style="flex:1;min-width:110px"><label class="mut" for="studyCount">Number</label><select id="studyCount"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>
+    <div style="flex:1;min-width:110px"><label class="mut" for="studyCount">Number of questions</label><select id="studyCount"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>25</option><option>30</option><option>40</option><option>50</option><option>60</option><option>75</option><option>100</option></select></div>
     <div style="flex:1;min-width:130px"><label class="mut" for="studyLevel">Difficulty</label><select id="studyLevel"><option value="JAMB/WAEC standard">JAMB / WAEC standard</option><option value="Beginner">Beginner</option><option value="Intermediate">Intermediate</option><option value="Advanced">Advanced</option></select></div>
     <div style="flex:1;min-width:120px"><label class="mut" for="studyExamBoard">Exam style</label><select id="studyExamBoard"><option value="JAMB">JAMB</option><option value="WAEC">WAEC</option><option value="NECO">NECO</option><option value="General school practice">General</option></select></div>
   </div>
@@ -480,7 +500,16 @@ body.tpl-vision,body.tpl-midnight{font-family:Georgia,"Times New Roman",serif}
 <label class="mut">Gemini API key</label><input id="sKey" type="password" placeholder="Paste your Gemini API key">
 <div class="row"><a class="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">Get a Gemini API key</a><button class="btn" id="sKeyTest">Test key</button></div><div class="mut" id="keyStatus">Your key is stored in this browser on this device.</div><div class="mut" style="color:var(--amb)">Security note: this browser-only version keeps the API key on this device, but direct browser API calls can expose it to browser extensions or anyone with device access. A private server backend is recommended before public launch.</div><label class="mut">Gemini model</label><input id="sModel" placeholder="gemini-3.5-flash-lite"><label class="mut">Jarvis voice</label><select id="sVoice"><option value="">Default</option></select><label class="mut">Pitch</label><input id="sPitch" type="range" min="0.5" max="1.5" step="0.1" value="1"><div class="row"><button class="btn" id="sTest">Test voice</button></div><div class="mut" id="vDiag"></div><label class="mut">Voice engine</label><select id="sEngine"><option value="browser">Phone voice (instant)</option><option value="gemini">Gemini voice for short replies (saves your free limit)</option><option value="gemini-all">Gemini voice for everything (uses more limit)</option></select><label class="mut">Gemini voice</label><select id="sGVoice"><option>Orus</option><option>Charon</option><option>Fenrir</option><option>Algenib</option><option>Alnilam</option><option>Schedar</option><option>Puck</option><option>Kore</option><option>Zephyr</option><option>Aoede</option><option>Leda</option><option>Sulafat</option></select><label class="mut">Gemini voice model (leave blank for default)</label><input id="sTTSModel" placeholder="gemini-3.1-flash-tts-preview"><label class="mut"><input type="checkbox" id="sMore" style="width:auto"> Ask what else I can do after answers</label><label class="mut">Listening mode</label><select id="sMode"><option value="tap">Tap to talk (recommended)</option><option value="wake">Hands-free: say "Jarvis" (less reliable on phones)</option></select><label class="mut"><input type="checkbox" id="sFollow" style="width:auto"> Keep listening for a follow-up after answers</label><label class="mut">Listening language (better accuracy for your accent)</label><select id="sLang"><option value="en-NG">English (Nigeria)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-GH">English (Ghana)</option><option value="en-ZA">English (South Africa)</option><option value="en-KE">English (Kenya)</option><option value="en-IN">English (India)</option></select><label class="mut">Currency symbol</label><input id="sCur" placeholder="₦" style="width:90px"><label class="mut">Wake word</label><input id="sWake">
 <label class="mut">Speech rate</label><input id="sRate" type="range" min="0.7" max="1.4" step="0.1">
-<div class="row"><button class="btn" id="sSave">Save settings</button><a class="btn" href="privacy.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Privacy</a><button class="btn" id="sWelcome">Tutorials / Show welcome guide</button></div>
+<div class="row"><button class="btn" id="sSave">Save settings</button><a class="btn" href="privacy.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Privacy</a><button class="btn" id="sWelcome">Tutorials / Show welcome guide</button><button class="btn" id="ejTourOpen" type="button">Open 4-page guide</button></div>
+</div>
+
+<h2>Data Saver</h2>
+<div class="card glass" id="dataSaverPanel">
+  <div class="row" style="justify-content:space-between"><b>Reduce mobile data use</b><label><input id="ejDataSaverEnabled" type="checkbox" style="width:auto"> Enable Data Saver</label></div>
+  <div class="row"><label class="mut" for="ejDataSaverMode">Data mode</label><select id="ejDataSaverMode" style="flex:1;min-width:150px"><option value="low">Low Data Mode</option><option value="standard">Standard Mode</option></select></div>
+  <label class="mut"><input id="ejDataSaverAuto" type="checkbox" style="width:auto" checked> Automatically adapt when the connection appears slow or metered</label>
+  <div class="mut" id="ejDataSaverStatus" aria-live="polite" style="margin-top:8px">Data Saver status will appear here.</div>
+  <div class="mut" style="margin-top:8px">Low Data Mode reduces optional media loading, compresses supported images before upload, avoids automatic media previews and pauses optional background sync. It does not turn off chat, Study Hub, tasks, notes or manual uploads. Network/carrier detection depends on browser support; exact data usage and carrier are not available to this app.</div>
 </div>
 <h2>Privacy and device controls</h2>
 <div class="card glass"><div class="mut" id="privacySummary">Checking your saved data...</div><div class="row"><button class="btn" id="privacyExport">Export my data</button><button class="btn danger" id="privacyClear">Clear local EJ Nexus data</button></div><div class="mut">Export downloads a copy of your notes, tasks, conversations, reminders and saved facts. Clear local data deletes these records from this browser only; it does not delete copies already saved in Google Drive.</div><div class="mut" id="offlineStatus" style="margin-top:8px">Checking offline support...</div></div>
@@ -506,13 +535,23 @@ body.tpl-vision,body.tpl-midnight{font-family:Georgia,"Times New Roman",serif}
 <div class="wstep" id="wd"><b>2. Connect Google Drive (optional)</b><div class="mut">Connect your Google Drive to keep your notes, tasks and memory in your own Drive.</div><button class="btn" id="wDrive" style="margin-top:6px">Connect Google Drive</button></div>
 <div class="wstep" id="wm"><b>3. Choose how to talk to Jarvis</b><div class="mut">Use Chat to type messages, or Voice to speak. Voice works best in Chrome when microphone permission is allowed.</div><div class="row"><button class="btn" id="wChat">Try chat</button><button class="btn" id="wMic">Try voice</button></div></div>
 <div class="wstep"><b>4. Your updated EJ Nexus guide</b>
-<div class="tutorial-shot"><div class="tutorial-top">EJ NEXUS <span>Home dashboard</span></div><div class="tutorial-nav"><span>☰ Menu · bottom-left</span><span>⌂ Home</span><span>✎ Notes</span><span>☑ Tasks</span><span>▤ Study</span><span>⌕ Research</span><span>⚙ Settings</span></div><div class="tutorial-highlight">Tap the MENU button in the bottom-left corner to open the navigation drawer. Tap outside it or choose a section to close it.</div></div>
-<div class="mut" style="line-height:1.65"><b>Menu:</b> Tap the bottom-left MENU button to open Home, Notes, Tasks, Study, Research and Settings. The menu closes after you choose a section.<br><b>Personal dashboard:</b> Open Settings → Personal dashboard to hide or show Home cards.<br><b>Smart notifications:</b> Set a daily briefing time and enable browser notifications in Settings. Reminders and briefings are checked while the app is open.<br><b>Cloud memory:</b> Connect the same Google Drive account on your devices. Jarvis saves your memory file to your Drive automatically after changes.<br><b>Home:</b> Your main dashboard. Choose Chat to type or Voice to speak to Jarvis.<br><b>Action Mode:</b> Use the quick actions or tell Jarvis what to do, such as “add a task”, “save a note” or “remind me”. Jarvis carries out clear supported commands directly and reports the result.<br><b>Daily briefing:</b> Check the briefing card for open tasks and reminders due today, then tap “Give me my briefing” for a spoken or chat summary.<br><b>Notes and Tasks:</b> Save information and manage things you need to do.<br><b>Study:</b> Create interactive multiple-choice quizzes, flashcards, study notes, practice activities and timed exams. You can also scan pages or PDFs.<br><b>Research:</b> Ask Jarvis to research a topic and keep the result in your research list, including available source links.<br><b>Command Centre:</b> Open it from MENU to see Jarvis capabilities, permission status, quick commands and your daily planner. The Stop button in chat interrupts spoken replies.<br><b>Settings:</b> Change your preferred name, Jarvis's personality, voice, appearance and app preferences. Open “Memory & backups” here to manage saved facts and backups. Use Cloud memory sync to sync your data through your Google Drive.<br><b>Quick launch:</b> Open supported apps and websites from the Home dashboard.</div>
+<div class="tutorial-shot"><div class="tutorial-top">EJ NEXUS <span>Home dashboard</span></div><div class="tutorial-nav"><span>☰ Menu · bottom-right</span><span>⌂ Home</span><span>✎ Notes</span><span>☑ Tasks</span><span>▤ Study</span><span>⌕ Research</span><span>⚙ Settings</span></div><div class="tutorial-highlight">Tap the MENU button in the bottom-right corner to open the navigation drawer. Tap outside it or choose a section to close it.</div></div>
+<div class="mut" style="line-height:1.65"><b>Menu:</b> Tap the bottom-right MENU button to open Home, Notes, Tasks, Study, Research and Settings. The menu closes after you choose a section.<br><b>Personal dashboard:</b> Open Settings → Personal dashboard to hide or show Home cards.<br><b>Smart notifications:</b> Set a daily briefing time and enable browser notifications in Settings. Reminders and briefings are checked while the app is open.<br><b>Cloud memory:</b> Connect the same Google Drive account on your devices. Jarvis saves your memory file to your Drive automatically after changes.<br><b>Home:</b> Your main dashboard. Choose Chat to type or Voice to speak to Jarvis.<br><b>Action Mode:</b> Use the quick actions or tell Jarvis what to do, such as “add a task”, “save a note” or “remind me”. Jarvis carries out clear supported commands directly and reports the result.<br><b>Daily briefing:</b> Check the briefing card for open tasks and reminders due today, then tap “Give me my briefing” for a spoken or chat summary.<br><b>Notes and Tasks:</b> Save information and manage things you need to do.<br><b>Study:</b> Create interactive multiple-choice quizzes, flashcards, study notes, practice activities and timed exams. You can also scan pages or PDFs.<br><b>Research:</b> Ask Jarvis to research a topic and keep the result in your research list, including available source links.<br><b>Command Centre:</b> Open it from MENU to see Jarvis capabilities, permission status, quick commands and your daily planner. The Stop button in chat interrupts spoken replies.<br><b>Settings:</b> Change your preferred name, Jarvis's personality, voice, appearance and app preferences. Open “Memory & backups” here to manage saved facts and backups. Use Cloud memory sync to sync your data through your Google Drive.<br><b>Quick launch:</b> Open supported apps and websites from the Home dashboard.</div>
 </div>
 <div class="row" style="margin-top:12px"><button class="btn on" id="wDone">Let's go</button><button class="btn" id="wSkip">Skip for now</button><a href="privacy.html" target="_blank" rel="noopener" class="mut">Privacy</a></div>
 </div></div>
 <div id="login"><div class="box w"><div class="logo">EJ NEXUS</div><div class="mut" style="margin-bottom:12px">Sign in to load your private notes, tasks and memory from your own Google Drive.</div><div id="loginAccts"></div><button class="btn on" id="loginGo">Sign in with Google</button><a class="btn" href="https://accounts.google.com/signup" target="_blank" rel="noopener">Create a Google account</a><div class="mut" style="font-size:12px">No account yet? Create one, then come back and sign in.</div><div style="margin-top:10px"><a class="lnk" href="privacy.html" target="_blank" rel="noopener">Privacy</a> &middot; <button class="lnk" id="loginSkip">Continue without signing in</button></div></div></div>
 <div id="act" class="glass"><span id="actTxt"></span><a id="actLink" hidden>Open</a><a id="actLink2" hidden>Open Clock</a><button class="btn on" id="actGo" hidden></button><button class="btn" id="actX" aria-label="Dismiss">&#10005;</button></div>
+<div id="ejTour" role="dialog" aria-modal="true" aria-label="EJ Nexus quick guide" hidden>
+  <div class="ej-tour-card glass">
+    <div class="row" style="justify-content:space-between"><b style="color:var(--cy)">EJ NEXUS · QUICK GUIDE</b><button class="btn" id="ejTourClose" type="button" aria-label="Close guide">✕</button></div>
+    <div class="mut" id="ejTourCount">PAGE 1 OF 4</div>
+    <h2 id="ejTourTitle">Home Dashboard</h2>
+    <p id="ejTourText"></p>
+    <div class="ej-tour-dots" id="ejTourDots" aria-label="Guide pages"></div>
+    <div class="row" style="justify-content:space-between"><button class="btn" id="ejTourPrev" type="button">Previous</button><button class="btn on" id="ejTourNext" type="button">Next</button></div>
+  </div>
+</div>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
@@ -588,7 +627,16 @@ async function saveMemory(){
   try{if(!fileId)fileId=await createFile();
     await drive("https://www.googleapis.com/upload/drive/v3/files/"+fileId+"?uploadType=media",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
     status("Saved "+new Date().toLocaleTimeString())}catch(e){status(e.message)}}
-function queueSave(){try{localStorage.setItem("ej_local_data",JSON.stringify(data))}catch(e){status("Device storage is full. Download a backup and remove old conversations.")}if(token){clearTimeout(saveT);saveT=setTimeout(saveMemory,800)}}
+function queueSave(){
+  try{localStorage.setItem("ej_local_data",JSON.stringify(data))}
+  catch(e){status("Device storage is full. Download a backup and remove old conversations.")}
+  if(token){
+    clearTimeout(saveT);
+    if(window.EJNDataSaver?.isLowData?.()){
+      status("Saved on this device. Automatic Google Drive sync is paused by Low Data Mode; use Sync Now when ready.");
+    }else saveT=setTimeout(saveMemory,1200);
+  }
+}
 function editMemory(col,id,patch){const o=data[col].find(x=>x.id===id);if(o){Object.assign(o,patch);render();queueSave()}return o}
 function deleteMemory(col,id){const n=data[col].length;data[col]=data[col].filter(x=>x.id!==id);render();queueSave();return n!==data[col].length}
 function addMemory(col,obj){const o={id:uid(),created:Date.now(),...obj};data[col].push(o);render();queueSave();return o}
@@ -720,7 +768,24 @@ const chatStatus=()=>{const el=$("#chatAttachmentStatus");if(el)el.textContent=c
 const readDataUrl=file=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(new Error("Could not read "+file.name));r.readAsDataURL(file)});
 $("#chatAttach").onclick=()=>$("#chatFiles").click();
 $("#chatClearFiles").onclick=()=>{chatAttachments=[];chatStatus();};
-$("#chatFiles").onchange=async e=>{const files=[...e.target.files||[]];e.target.value="";if(!files.length)return;try{let total=chatAttachments.reduce((n,f)=>n+f.bytes,0);for(const file of files){if(chatAttachments.length>=5)throw new Error("Attach up to 5 files at a time.");if(file.size>18*1024*1024||total+file.size>18*1024*1024)throw new Error("Keep all attachments under 18 MB total.");const mime=file.type||({pdf:"application/pdf",txt:"text/plain"}[file.name.split(".").pop().toLowerCase()]||"");if(!/^(image\/|application\/pdf$|audio\/|video\/(mp4|webm)$|text\/plain$)/i.test(mime))throw new Error("Unsupported file: "+file.name+". Use an image, PDF, audio, MP4/WebM video or text file.");const url=await readDataUrl(file);chatAttachments.push({name:file.name,mime,data:url.split(",")[1],bytes:file.size});total+=file.size;}chatStatus()}catch(err){status(err.message)} };
+$("#chatFiles").onchange=async e=>{
+  const files=[...(window.__EJNCompressedChatFiles||e.target.files||[])];window.__EJNCompressedChatFiles=null;e.target.value="";if(!files.length)return;
+  try{
+    const pending=[];let total=chatAttachments.reduce((n,f)=>n+(f.bytes||0),0);
+    for(const file of files){
+      if(chatAttachments.length+pending.length>=5)throw new Error("Attach up to 5 files at a time.");
+      if(file.size>18*1024*1024||total+file.size>18*1024*1024)throw new Error("Keep all attachments under 18 MB total.");
+      const ext=file.name.split(".").pop().toLowerCase();
+      const mime=file.type||({pdf:"application/pdf",txt:"text/plain",md:"text/plain",csv:"text/plain",mp3:"audio/mpeg",mp4:"video/mp4",webm:"video/webm",wav:"audio/wav",ogg:"audio/ogg",m4a:"audio/mp4",aac:"audio/aac",flac:"audio/flac"}[ext]||"");
+      if(!/^(image\/(jpeg|png|webp|gif|heic|heif)|application\/pdf$|audio\/(mpeg|mp3|wav|ogg|webm|mp4|aac|flac)|video\/(mp4|webm)$|text\/plain$)/i.test(mime))
+        throw new Error("Unsupported file: "+file.name+". Use an image, PDF, supported audio/video or text file.");
+      const url=await readDataUrl(file);
+      pending.push({name:file.name,mime,data:url.split(",")[1],bytes:file.size});
+      total+=file.size;
+    }
+    chatAttachments.push(...pending);chatStatus();
+  }catch(err){status(err.message)}
+};
 $("#chatWebMode").onclick=()=>{forceWebSearch=!forceWebSearch;$("#chatWebMode").classList.toggle("on",forceWebSearch);$("#chatWebMode").setAttribute("aria-pressed",String(forceWebSearch));$("#chatWebMode").textContent=forceWebSearch?"⌕ Web search: ON":"⌕ Web search: auto"};
 $("#chatNew").onclick=()=>{ensureChatState();activeChatId=uid();data.chatSessions.push({id:activeChatId,title:"New conversation",created:Date.now(),updated:Date.now()});renderHomeChat();renderChatSessions();queueSave();chatAttachments=[];chatStatus();status("New conversation started. Your previous chats are saved in History.")};
 $("#chatHistoryToggle").onclick=()=>{$("#chatHistoryPanel").hidden=!$("#chatHistoryPanel").hidden;renderChatSessions()};
@@ -743,11 +808,27 @@ async function ask(q){
   currentMessages().slice(-8).forEach(c=>{const role=c.who==="you"?"user":"model";const l=contents[contents.length-1];if(l&&l.role===role)l.parts[0].text+="\n"+c.text;else contents.push({role,parts:[{text:c.text}]})});
   while(contents.length&&contents[0].role!=="user")contents.shift();
   if(!contents.length||contents[contents.length-1].role!=="user")contents.push({role:"user",parts:[{text:q}]});else contents[contents.length-1].parts[0].text=q;
-  if(isChatMode()&&chatAttachments.length){const attached=chatAttachments.splice(0);contents[contents.length-1].parts.push(...attached.map(f=>({inlineData:{mimeType:f.mime,data:f.data}})));chatStatus()}
+  if(isChatMode()&&chatAttachments.length){
+    const attached=chatAttachments.slice();
+    try{
+      const extra=[];
+      for(const f of attached){
+        if(f.mime==="text/plain"){
+          const bytes=Uint8Array.from(atob(f.data),c=>c.charCodeAt(0));
+          extra.push({text:"\\n\\nAttached text file ("+f.name+"):\\n"+new TextDecoder("utf-8").decode(bytes)});
+        }else{
+          extra.push({inlineData:{mimeType:f.mime,data:f.data}});
+        }
+      }
+      contents[contents.length-1].parts.push(...extra);
+      chatAttachments.splice(0,attached.length);chatStatus();
+    }catch(err){status("Could not prepare attachments: "+err.message);return}
+  }
   try{
     const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":streamGenerateContent?alt=sse";
     const web=forceWebSearch||/\b(latest|news|today|tonight|currently|price of|score|who won|right now|this week|recent|update on|exchange rate|trending|breaking)\b/i.test(q);
-    const go=async(low,w)=>{const opts={method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents,...(w?{tools:[{google_search:{}}]}:{}),...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"}}}:{})})};for(let attempt=0;attempt<2;attempt++){try{const response=await fetch(url,opts);if(attempt===0&&[500,502,503,504].includes(response.status)){status("AI service is temporarily busy. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900));continue}return response}catch(err){if(attempt===1)throw err;status("Connection interrupted. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900))}}};
+    const lowData=!!window.EJNDataSaver?.isLowData?.();
+    const go=async(low,w)=>{const opts={method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys+(lowData?"\\nData-saving preference: answer directly and concisely; avoid unnecessary detail.":"")}]},contents,...(w&&!lowData?{tools:[{google_search:{}}]}:{}),...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"},...(lowData?{maxOutputTokens:600}:{})}}:{})})};for(let attempt=0;attempt<2;attempt++){try{const response=await fetch(url,opts);if(attempt===0&&[500,502,503,504].includes(response.status)){status("AI service is temporarily busy. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900));continue}return response}catch(err){if(attempt===1)throw err;status("Connection interrupted. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900))}}};
     let r=await go(true,web);if(r.status===400)r=await go(false,web);if(r.status===400&&web)r=await go(false,false);
     if(r.status===429){await new Promise(x=>setTimeout(x,3500));r=await go(false,false)}
     if(!r.ok){const j=await r.json().catch(()=>({})),m=(j.error&&j.error.message)||("HTTP "+r.status);status("AI error: "+m);
@@ -1059,8 +1140,8 @@ function recordStudyResult(){
   saveStudyStore();renderStudyDashboard();
 }
 async function createStudy(kind,exam=false){
-  const subject=$("#studySubject").value.trim(),topic=$("#studyTopic").value.trim(),count=Number($("#studyCount").value),level=$("#studyLevel").value,examBoard=$("#studyExamBoard")?.value||"JAMB";
-  if(!subject||!topic){studyStatus("Please enter both a subject and topic.");return}
+  const subject=$("#studySubject").value.trim(),topic=$("#studyTopic").value.trim()||"All Topics",count=Math.min(100,Math.max(5,Number($("#studyCount").value)||10)),level=$("#studyLevel").value,examBoard=$("#studyExamBoard")?.value||"JAMB";
+  if(!subject){studyStatus("Please choose a subject.");return}
   const key=localStorage.getItem("mj_key");
   if(!key){studyStatus("Add your Gemini API key in Settings before creating study activities.");return}
   const labels={quiz:"multiple-choice quiz",flashcards:"flashcards",notes:"clear organised study notes",practice:"short-answer practice questions"};
@@ -1073,7 +1154,11 @@ async function createStudy(kind,exam=false){
     'Return ONLY valid JSON: {"title":"...","items":[{"question":"...","answer":"...","explanation":"..."}]}.';
   studyStatus("Jarvis is preparing your "+labels[kind]+"...");
   $("#studyWorkspace").innerHTML='<div class="study-card mut">Creating your activity…</div>';
-  const prompt="Create "+(exam?"a timed exam with ":"")+count+" "+labels[kind]+" for "+subject+", topic: "+topic+". Difficulty: "+level+". Exam style: "+examBoard+". Follow the selected Nigerian examination style and syllabus level. Use accurate curriculum-aligned content. Do not include filler. For quiz questions, provide four distinct plausible options and one correct answer. "+schema;
+  const syllabusTopics=window.EJNStudyTopics?.[subject]||[];
+  const coverage=topic==="All Topics"&&syllabusTopics.length
+    ? " Cover these syllabus areas across the set: "+syllabusTopics.join("; ")+"."
+    : "";
+  const prompt="Create exactly "+count+" "+labels[kind]+" for "+subject+(topic==="All Topics"?", covering the subject broadly across its topics":", topic: "+topic)+". Difficulty: "+level+". Exam style: "+examBoard+". Follow the selected Nigerian examination style and syllabus level. Use accurate curriculum-aligned content. Do not include filler. For quiz questions, provide four distinct plausible options and one correct answer. "+coverage+" "+schema;
   try{
     const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
     const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
@@ -1082,8 +1167,19 @@ async function createStudy(kind,exam=false){
     if(!response.ok)throw new Error(payload?.error?.message||"AI request failed ("+response.status+")");
     const raw=(payload.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("").trim().replace(/^```(?:json)?\s*/i,"").replace(/```$/,"");
     const parsed=JSON.parse(raw);
-    if(kind==="notes"&&!Array.isArray(parsed.sections))throw new Error("The notes were not returned in the expected format. Please try again.");
+    if(kind==="notes"&&(!Array.isArray(parsed.sections)||!parsed.sections.length))throw new Error("The notes were not returned in the expected format. Please try again.");
     if(kind!=="notes"&&(!Array.isArray(parsed.items)||!parsed.items.length))throw new Error("No study questions were returned. Please try again.");
+    if(kind!=="notes"){
+      parsed.items=parsed.items.slice(0,count);
+      if(kind==="quiz"){
+        parsed.items=parsed.items.filter(item=>Array.isArray(item.options)&&item.options.length>=2&&Number.isInteger(Number(item.answer))&&Number(item.answer)>=0&&Number(item.answer)<item.options.length);
+        if(!parsed.items.length)throw new Error("Jarvis returned quiz questions with invalid answer options. Please try again.");
+      }else{
+        parsed.items=parsed.items.filter(item=>item&&typeof item.question==="string"&&item.question.trim());
+        if(!parsed.items.length)throw new Error("Jarvis returned incomplete practice questions. Please try again.");
+      }
+      if(parsed.items.length<count)studyStatus("Jarvis returned "+parsed.items.length+" valid items instead of "+count+". You can try again for a full set.");
+    }
     if(studyTimerHandle){clearInterval(studyTimerHandle);studyTimerHandle=null}
     studyCurrentSubject=subject;studyCurrentTopic=topic;
     studyData={...parsed,kind,exam,subject,topic,started:Date.now(),seconds:exam?Math.max(300,count*60):0,deadline:exam?Date.now()+Math.max(300,count*60)*1000:0};
@@ -1202,7 +1298,7 @@ function checkStudyReminders(){
 setInterval(checkStudyReminders,60000);
 $("#studyScan").onclick=()=>$("#studyCamera").click();
 $("#studyCamera").onchange=async e=>{
-  const files=Array.from(e.target.files||[]);e.target.value="";if(!files.length)return;
+  const files=Array.from(window.__EJNCompressedStudyFiles||e.target.files||[]);window.__EJNCompressedStudyFiles=null;e.target.value="";if(!files.length)return;
   if(files.length>6){studyStatus("Choose up to 6 pages or files at a time.");return}
   if(files.some(f=>!(f.type.startsWith("image/")||f.type==="application/pdf"))){studyStatus("Choose image files or PDF documents only.");return}
   if(files.reduce((n,f)=>n+f.size,0)>18*1024*1024){studyStatus("The combined file size must be below 18 MB.");return}
@@ -1412,6 +1508,8 @@ let pendingQ="";
 function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL("image/jpeg",.8).split(",")[1])};img.onerror=()=>rej(new Error("bad image"));img.src=URL.createObjectURL(file)})}
 async function askImage(file){
   const key=localStorage.getItem("mj_key");if(!key){go("settings");return speak("I need a Gemini API key. Add it in Settings.")}
+  if(!file||!file.type?.startsWith("image/")){status("Please choose a supported image from your camera.");return}
+  if(file.size>18*1024*1024){status("That photo is too large. Choose an image under 18 MB.");return}
   hud("speak","Looking");beep();const q=pendingQ||"What is this?";pendingQ="";
   try{const b64=await shrink(file),model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
     const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:"You are Jarvis, the AI assistant inside EJ Nexus. Answer in one or two short plain sentences. No markdown."}]},contents:[{role:"user",parts:[{inlineData:{mimeType:"image/jpeg",data:b64}},{text:q}]}]})});
@@ -1490,18 +1588,18 @@ function weeklyReview(){
 /* ---------- look & feel templates, device actions, battery ---------- */
 let askFallback="";
 const TEMPLATES=[
- {id:"classic",name:"Classic HUD",tag:"The original blue Jarvis",theme:"navy",accent:"",style:"glass",corner:"round",font:"md",fx:"",lay:"",bg:"grid",hud:"radar"},
- {id:"stark",name:"Stark Lab",tag:"Gold and crimson workshop",theme:"stark",accent:"",style:"glass",corner:"sharp",font:"md",fx:"",lay:"",bg:"grid",hud:"radar"},
- {id:"friday",name:"Friday",tag:"Warm, friendly and bright",theme:"mars",accent:"#ff9a5c",style:"glass",corner:"round",font:"md",fx:"",lay:"",bg:"aurora",hud:"orb"},
- {id:"edith",name:"Edith",tag:"Green augmented-reality scanner",theme:"emerald",accent:"",style:"outline",corner:"sharp",font:"md",fx:"",lay:"",bg:"grid",hud:"radar"},
- {id:"vision",name:"Vision",tag:"Violet and gold, calm and regal",theme:"violet",accent:"#ffc848",style:"glass",corner:"round",font:"lg",fx:"",lay:"focus",bg:"aurora",hud:"orb"},
- {id:"ultron",name:"Ultron",tag:"Red on black, sharp and serious",theme:"graphite",accent:"#ff3b3b",style:"outline",corner:"sharp",font:"md",fx:"",lay:"",bg:"grid",hud:"radar"},
- {id:"hologram",name:"Hologram",tag:"Thin cyan light on deep blue",theme:"navy",accent:"#4dffea",style:"outline",corner:"round",font:"md",fx:"",lay:"",bg:"dots",hud:"minimal"},
- {id:"neon",name:"Cyber Neon",tag:"Magenta night city",theme:"violet",accent:"#ff3df2",style:"solid",corner:"round",font:"md",fx:"",lay:"",bg:"aurora",hud:"orb"},
- {id:"terminal",name:"Terminal",tag:"Green on black, hacker style",theme:"graphite",accent:"#3dff7a",style:"solid",corner:"sharp",font:"sm",fx:"calm",lay:"compact",bg:"none",hud:"minimal"},
- {id:"minimal",name:"Minimal Glass",tag:"Quiet, clean and simple",theme:"graphite",accent:"#9ec5ff",style:"glass",corner:"round",font:"md",fx:"calm",lay:"focus",bg:"none",hud:"minimal"},
- {id:"deck",name:"Command Deck",tag:"Big reactor, made for landscape",theme:"navy",accent:"",style:"glass",corner:"round",font:"md",fx:"",lay:"deck",bg:"grid",hud:"radar"},
- {id:"midnight",name:"Midnight Gold",tag:"Black and gold luxury",theme:"graphite",accent:"#e6b450",style:"glass",corner:"round",font:"md",fx:"calm",lay:"",bg:"aurora",hud:"orb"}];
+ {id:"classic",name:"JARVIS Classic",tag:"Cinematic blue holographic command deck",theme:"navy",accent:"",style:"glass",corner:"round",font:"md",fx:"",lay:"",bg:"grid",hud:"radar"},
+ {id:"stark",name:"Iron Man",tag:"Red and gold Stark-inspired interface",theme:"stark",accent:"",style:"glass",corner:"sharp",font:"md",fx:"",lay:"",bg:"grid",hud:"radar"},
+ {id:"friday",name:"Aurora",tag:"Warm atmospheric gradients and soft glow",theme:"mars",accent:"#ff9a5c",style:"glass",corner:"round",font:"md",fx:"",lay:"",bg:"aurora",hud:"orb"},
+ {id:"edith",name:"Tactical",tag:"Green augmented-reality command display",theme:"emerald",accent:"",style:"outline",corner:"sharp",font:"md",fx:"",lay:"",bg:"grid",hud:"radar"},
+ {id:"vision",name:"Quantum",tag:"Purple futuristic glass interface",theme:"violet",accent:"#ffc848",style:"glass",corner:"round",font:"lg",fx:"",lay:"focus",bg:"aurora",hud:"orb"},
+ {id:"ultron",name:"Reactor",tag:"Red reactor-inspired high-contrast display",theme:"graphite",accent:"#ff3b3b",style:"outline",corner:"sharp",font:"md",fx:"",lay:"",bg:"grid",hud:"radar"},
+ {id:"hologram",name:"Holographic",tag:"Transparent cyan hologram styling",theme:"navy",accent:"#4dffea",style:"outline",corner:"round",font:"md",fx:"",lay:"",bg:"dots",hud:"minimal"},
+ {id:"neon",name:"Neon Cyber",tag:"Electric neon night interface",theme:"violet",accent:"#ff3df2",style:"solid",corner:"round",font:"md",fx:"",lay:"",bg:"aurora",hud:"orb"},
+ {id:"terminal",name:"Stealth",tag:"Quiet, low-distraction dark interface",theme:"graphite",accent:"#3dff7a",style:"solid",corner:"sharp",font:"sm",fx:"calm",lay:"compact",bg:"none",hud:"minimal"},
+ {id:"minimal",name:"Minimal",tag:"Clean and elegant dashboard",theme:"graphite",accent:"#9ec5ff",style:"glass",corner:"round",font:"md",fx:"calm",lay:"focus",bg:"none",hud:"minimal"},
+ {id:"deck",name:"Command Centre",tag:"Big reactor, made for landscape",theme:"navy",accent:"",style:"glass",corner:"round",font:"md",fx:"",lay:"deck",bg:"grid",hud:"radar"},
+ {id:"midnight",name:"Light",tag:"Silver and white-inspired appearance",theme:"graphite",accent:"#e6b450",style:"glass",corner:"round",font:"md",fx:"calm",lay:"",bg:"aurora",hud:"orb"}];
 function applyLook(){
   const L=localStorage,b=document.body.classList;
   [...b].filter(c=>/^(lk-|tpl-)/.test(c)).forEach(c=>b.remove(c));
@@ -1516,7 +1614,7 @@ function applyTemplate(id){
   applyTheme();showAct(t.name+" template applied")}
 {const g=$("#tplGrid");TEMPLATES.forEach(t=>{const th=THEMES[t.theme]||THEMES.navy,acc=t.accent?hexRgb(t.accent):th.acc,c=document.createElement("button");c.className="tpl-card";c.dataset.id=t.id;c.type="button";
   c.style.background="linear-gradient(135deg,rgb("+th.bg3+"),rgb("+th.bg1+") 70%),rgb("+th.bg1+")";c.style.boxShadow="inset 0 -4px 0 rgb("+acc+")";
-  c.innerHTML="<b></b><small></small>";c.querySelector("b").textContent=t.name;c.querySelector("small").textContent=t.tag;c.onclick=()=>applyTemplate(t.id);g.appendChild(c)})}
+  c.innerHTML="<b></b><small></small><span class=\"tpl-preview\" aria-hidden=\"true\"><i style=\"height:35%\"></i><i style=\"height:75%\"></i><i style=\"height:52%\"></i><i style=\"height:90%\"></i></span>";c.querySelector("b").textContent=t.name;c.querySelector("small").textContent=t.tag;c.onclick=()=>applyTemplate(t.id);g.appendChild(c)})}
 applyLook();
 let batt=null;if(navigator.getBattery)navigator.getBattery().then(b=>batt=b).catch(()=>{});
 function deviceInfo(){const c=navigator.connection;return "battery "+(batt?Math.round(batt.level*100)+"%"+(batt.charging?" (charging)":""):"unknown")+", network "+(navigator.onLine?(c&&c.effectiveType?c.effectiveType:"online"):"offline")}
@@ -1608,7 +1706,7 @@ function command(raw){
 
 // Keep all existing memory controls, facts and backup tools, but place them inside Settings.
 const oldMemoryPanel=$("#memory");if(oldMemoryPanel){const details=document.createElement("details");details.id="memorySettings";details.className="card glass memory-settings";const summary=document.createElement("summary");summary.textContent="Memory & backups";details.appendChild(summary);const inner=document.createElement("div");inner.className="memory-settings-inner";while(oldMemoryPanel.firstChild)inner.appendChild(oldMemoryPanel.firstChild);details.appendChild(inner);$("#settings").appendChild(details);oldMemoryPanel.remove()}
-// Bottom-left navigation drawer
+// Bottom-right navigation drawer
 const menuEl=$("#appMenu"),menuShade=$("#menuShade"),menuToggle=$("#menuToggle");
 function closeAppMenu(){menuEl.classList.remove("menu-open");menuShade.classList.remove("menu-visible");document.body.classList.remove("menu-active");menuToggle.setAttribute("aria-expanded","false");menuToggle.setAttribute("aria-label","Open Jarvis menu")}
 function openAppMenu(){menuEl.classList.add("menu-open");menuShade.classList.add("menu-visible");document.body.classList.add("menu-active");menuToggle.setAttribute("aria-expanded","true");menuToggle.setAttribute("aria-label","Close Jarvis menu")}
@@ -1630,7 +1728,9 @@ function checkDailyBriefNotification(){const p=notifPrefs();if(!p.enabled||!("No
 function updateCloudSyncStatus(){const el=$("#cloudSyncStatus");if(el)el.textContent=token?"Connected to Google Drive. Changes are saved automatically and can be loaded on another device signed into the same Google account.":"Not connected. Connect Google Drive to enable cloud memory sync across your devices."}
 $("#cloudSyncNow").onclick=async()=>{if(!token){showAct("Connect Google Drive first.");return}await saveMemory();updateCloudSyncStatus()};
 const _setOnline=setOnline;setOnline=function(){_setOnline();updateCloudSyncStatus()};const _setOffline=setOffline;setOffline=function(){_setOffline();updateCloudSyncStatus()};
-window.addEventListener("online",()=>{if(token)saveMemory()});document.addEventListener("visibilitychange",()=>{if(!document.hidden&&token)saveMemory()});updateCloudSyncStatus();
+window.addEventListener("online",()=>{if(token&&!window.EJNDataSaver?.isLowData?.())saveMemory()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&token&&!window.EJNDataSaver?.isLowData?.())saveMemory()});
+updateCloudSyncStatus();
 const briefBtn=$("#dailyBriefBtn");if(briefBtn)briefBtn.onclick=()=>briefing();updateDailyBrief();
 render();hud("off","Voice idle");function updateGreeting(){const h=new Date().getHours(),base=h<12?"Good morning":h<17?"Good afternoon":"Good evening",name=localStorage.getItem("ej_preferred_name");$("#greet").textContent=base+(name?", "+name:" ")+"."}
 function tick(){const d=new Date();$("#clk").textContent=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});$("#dte").textContent=d.toLocaleDateString([],{weekday:"long",day:"numeric",month:"long"});updateGreeting()}
@@ -1655,6 +1755,277 @@ $("#homeVoiceStop")?.addEventListener("click",stopJarvisSpeaking);
 $("#vStopSpeaking")?.addEventListener("click",stopJarvisSpeaking);
 $("#ccSettings")?.addEventListener("click",()=>go("settings"));$("#ccRoutines")?.addEventListener("click",()=>{go("settings");setTimeout(()=>{const x=$("#rtName");if(x)x.scrollIntoView({behavior:"smooth",block:"center"})},80)});$("#ccPrivacy")?.addEventListener("click",()=>{go("settings");setTimeout(()=>$("#privacySummary")?.scrollIntoView({behavior:"smooth",block:"center"}),80)});
 refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventListener("offline",refreshCommandCentre);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshCommandCentre()});
+
+/* ===== EJ Nexus update layer: Data Saver, Study Hub, quick tour, voice capture, resume and remote keys ===== */
+(()=>{
+  "use strict";
+  const $id=id=>document.getElementById(id);
+  const safeRead=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||JSON.stringify(d))}catch(_){return d}};
+  const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
+
+  // Data Saver: never asks the user to select MTN/Airtel/Glo/9mobile or Wi-Fi.
+  const dsKey="ej_data_saver_v1";
+  const ds=Object.assign({enabled:false,mode:"low",auto:true},safeRead(dsKey,{}));
+  const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+  const effectiveLow=()=>!!(ds.auto&&connection&&(connection.saveData||/^(slow-2g|2g|3g)$/.test(connection.effectiveType||"")));
+  const lowData=()=>ds.enabled&&ds.mode==="low"||ds.enabled&&effectiveLow();
+  const updateDataSaver=()=>{
+    document.body.classList.toggle("ej-low-data",lowData());
+    const enabled=$id("ejDataSaverEnabled"),mode=$id("ejDataSaverMode"),auto=$id("ejDataSaverAuto"),status=$id("ejDataSaverStatus");
+    if(enabled)enabled.checked=!!ds.enabled;if(mode)mode.value=ds.mode;if(auto)auto.checked=!!ds.auto;
+    if(status){const net=connection?(connection.effectiveType||"connection info available"):"network detail unavailable in this browser";status.textContent=(lowData()?"Low Data Mode active":ds.enabled?"Standard Mode active":"Data Saver off")+" · "+net+(navigator.onLine?" · online":" · offline")+(connection?"":" · automatic network detection is not available here");}
+    save(dsKey,ds);
+  };
+  ["ejDataSaverEnabled","ejDataSaverMode","ejDataSaverAuto"].forEach(id=>$id(id)?.addEventListener("change",e=>{
+    if(id==="ejDataSaverEnabled")ds.enabled=e.target.checked;
+    if(id==="ejDataSaverMode")ds.mode=e.target.value;
+    if(id==="ejDataSaverAuto")ds.auto=e.target.checked;
+    updateDataSaver();
+  }));
+  if(connection)connection.addEventListener?.("change",updateDataSaver);
+  addEventListener("online",updateDataSaver);addEventListener("offline",updateDataSaver);updateDataSaver();
+  window.EJNDataSaver={isLowData:lowData,shouldLoadMedia:()=>!lowData(),getMode:()=>lowData()?"low":ds.enabled?"standard":"off"};
+  const mediaSaverStyle=document.createElement("style");
+  mediaSaverStyle.textContent=`body.ej-low-data video,body.ej-low-data audio{max-width:100%}body.ej-low-data img[loading="lazy"]{content-visibility:auto}body.ej-low-data .chat-generated-image{max-height:140px}body.ej-low-data video{background:#050b18}body.ej-low-data [data-optional-media="true"]{display:none}`;
+  document.head.appendChild(mediaSaverStyle);
+  document.querySelectorAll("img:not([loading])").forEach(img=>{if(!img.closest(".logo,.chat-orb,.orb"))img.loading="lazy"});
+  document.querySelectorAll("video").forEach(v=>{v.autoplay=false;v.preload="none";v.removeAttribute("autoplay")});
+  document.addEventListener("play",e=>{if(lowData()&&e.target?.tagName==="VIDEO"&&!e.target.dataset.userStarted){e.target.pause();status("Data Saver is on. Tap the video again to play it.")}},true);
+  document.addEventListener("click",e=>{const v=e.target?.closest?.("video");if(v&&lowData())v.dataset.userStarted="true"},true);
+
+  // Compress large images before they are added to chat or Study Hub; preserve originals if unsupported.
+  async function compressImage(file){
+    if(!lowData()||!file||!file.type?.startsWith("image/")||file.size<450*1024)return file;
+    try{
+      let source,width,height,cleanup=()=>{};
+      if("createImageBitmap"in window){
+        source=await createImageBitmap(file);width=source.width;height=source.height;cleanup=()=>source.close?.();
+      }else{
+        const url=URL.createObjectURL(file),img=new Image();
+        await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url});
+        source=img;width=img.naturalWidth;height=img.naturalHeight;cleanup=()=>URL.revokeObjectURL(url);
+      }
+      const scale=Math.min(1,1600/Math.max(width,height));
+      const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
+      const ctx=canvas.getContext("2d");if(!ctx){cleanup();return file}
+      ctx.drawImage(source,0,0,canvas.width,canvas.height);cleanup();
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.72));
+      if(!blob||blob.size>=file.size)return file;
+      return new File([blob],file.name.replace(/\.[^.]+$/,"")+".jpg",{type:"image/jpeg",lastModified:Date.now()});
+    }catch(_){return file}
+  }
+  const chatFiles=$id("chatFiles");
+  if(chatFiles){
+    const oldChatChange=chatFiles.onchange;
+    chatFiles.onchange=async e=>{
+      const originals=[...(e.target.files||[])];if(!originals.length)return;
+      const cooked=[];for(const f of originals)cooked.push(await compressImage(f));
+      let assigned=false;
+      try{if(typeof DataTransfer==="function"){const dt=new DataTransfer();cooked.forEach(f=>dt.items.add(f));e.target.files=dt.files;assigned=true;}}catch(_){}
+      if(!assigned)window.__EJNCompressedChatFiles=cooked;
+      if(typeof oldChatChange==="function")await oldChatChange.call(chatFiles,e);
+    };
+  }
+  const studyFiles=$id("studyCamera");
+  if(studyFiles){
+    const oldStudyChange=studyFiles.onchange;
+    studyFiles.onchange=async e=>{
+      const originals=[...(e.target.files||[])];if(!originals.length)return;
+      const cooked=[];for(const f of originals)cooked.push(await compressImage(f));
+      let assigned=false;
+      try{if(typeof DataTransfer==="function"){const dt=new DataTransfer();cooked.forEach(f=>dt.items.add(f));e.target.files=dt.files;assigned=true;}}catch(_){}
+      if(!assigned)window.__EJNCompressedStudyFiles=cooked;
+      if(typeof oldStudyChange==="function")await oldStudyChange.call(studyFiles,e);
+    };
+  }
+
+  // Study subject/topic catalogue. "All Topics" deliberately stays the first topic option.
+  const topicCatalogue={"Mathematics":["Number bases","Fractions, decimals and percentages","Indices and logarithms","Sets","Algebraic expressions","Linear equations and inequalities","Simultaneous equations","Quadratic equations","Variation","Sequences and series","Geometry","Mensuration","Trigonometry","Coordinate geometry","Statistics","Probability","Vectors","Differentiation","Integration"],"English Language":["Lexis and structure","Synonyms and antonyms","Sentence interpretation","Idioms and figurative expressions","Concord","Tenses","Parts of speech","Clauses and phrases","Question tags","Punctuation","Oral English","Vowels and consonants","Stress and intonation","Comprehension","Summary writing","Essay writing","Formal and informal letters"],"Physics":["Measurements and units","Motion","Scalars and vectors","Force and equilibrium","Work, energy and power","Simple machines","Pressure","Heat and temperature","Waves","Sound","Light and optics","Electricity","Magnetism","Electromagnetic induction","Atomic physics","Radioactivity","Electronics"],"Chemistry":["Particulate nature of matter","Atomic structure","Periodic table","Chemical bonding","Chemical equations","Mole concept","Gas laws","Acids, bases and salts","Oxidation and reduction","Electrolysis","Rates of reaction","Chemical equilibrium","Organic chemistry","Hydrocarbons","Metals and their compounds","Fats and oils","Hydrogenation"],"Biology":["Cell structure and organisation","Nutrition","Transport systems","Respiration","Excretion","Coordination and control","Reproduction","Growth","Genetics and heredity","Evolution","Ecology","Food chains and webs","Microorganisms","Classification","Adaptation","Conservation"],"Economics":["Basic economic concepts","Demand and supply","Elasticity","Production","Factors of production","Division of labour","Market structures","National income","Money and banking","Inflation","Public finance","International trade","Balance of payments","Economic growth and development","Comparative advantage"],"Government":["Meaning and scope of government","Basic concepts of government","Constitution","Rule of law","Separation of powers","Arms of government","Citizenship","Political parties","Electoral systems","Public opinion","Public administration","Local government","Federalism","Nigerian political development","Foreign policy","International organisations"],"Commerce":["Meaning and scope of commerce","Trade","Home trade","Foreign trade","Aids to trade","Transportation","Communication","Warehousing","Insurance","Banking","Advertising","Business units","Consumer protection","Documents used in trade"],"Accounting":["Introduction to accounting","Accounting principles","Double-entry bookkeeping","Source documents","Books of original entry","Ledger accounts","Trial balance","Cash book","Bank reconciliation","Depreciation","Control accounts","Final accounts","Partnership accounts","Company accounts","Ratio analysis"],"Geography":["The earth and solar system","Latitude and longitude","Weather and climate","Rocks","Relief and landforms","Drainage","Vegetation","Soils","Population","Settlement","Agriculture","Mining","Manufacturing","Transportation","Map reading","Environmental resources"],"Literature in English":["Literary genres","Elements of prose","Elements of drama","Elements of poetry","Plot and setting","Characterisation","Themes and motifs","Figures of speech","Diction and tone","Literary appreciation","African literature","Non-African literature"],"Computer Studies":["Computer fundamentals","Computer hardware","Computer software","Data representation","Input and output devices","Storage devices","Operating systems","Word processing","Spreadsheets","Database systems","Computer networks","Internet and web","Programming concepts","Cybersecurity","ICT ethics"],"Basic Science":["Living and non-living things","The human body","Nutrition and health","Matter","Energy","Force and motion","Simple machines","Air and water","Environment","Soil","Plants and animals","Reproduction","Electricity and magnetism","Safety and first aid"],"Social Studies":["Family and socialisation","Culture","Social groups","Social values","Human rights","Drug abuse","Conflict and cooperation","National consciousness","National unity","National integration","Political apathy","Population","Social problems","Responsible citizenship"],"Civic Education":["Values","Citizenship","Duties and obligations","Human rights","Rule of law","Democracy","Constitution","National symbols","National consciousness","National unity","Public service","Corruption","Political participation","Peace and conflict resolution"],"Agricultural Science":["Meaning and importance of agriculture","Types of farming","Farm tools and machinery","Soil formation","Soil properties","Soil fertility","Crop production","Crop pests and diseases","Animal production","Livestock management","Agricultural economics","Farm records","Agricultural extension","Fisheries","Forestry"]};
+  window.EJNStudyTopics=topicCatalogue;
+  const subject=$id("studySubject"),topic=$id("studyTopic");
+  function updateTopics(){
+    if(!subject||!topic)return;
+    const selected=subject.value,items=topicCatalogue[selected]||[];
+    topic.innerHTML="";
+    const all=document.createElement("option");all.value="All Topics";all.textContent="All Topics";topic.appendChild(all);
+    items.forEach(label=>{const o=document.createElement("option");o.value=label;o.textContent=label;topic.appendChild(o)});
+    topic.value="All Topics";
+  }
+  if(subject&&topic){subject.addEventListener("change",updateTopics);updateTopics();}
+  const count=$id("studyCount");
+  if(count){const allowed=[5,10,15,20,25,30,40,50,60,75,100];if(!allowed.includes(Number(count.value)))count.value="10";}
+
+  // 4-page guide. Swipe left/right and arrow keys work on the guide.
+  const pages=[
+    ["Home Dashboard","Your dashboard brings Jarvis, your daily briefing, tasks, notes, reminders, timers, device status and Quick Launch together. Choose voice or chat from the Jarvis panel. Use the widget settings to show or hide dashboard cards."],
+    ["Menu & Navigation","Open the floating MENU control at the bottom-right. Use it to move between Home, Notes, Tasks, Study Hub, Research, Command Centre and Settings. On a TV remote, move focus with the arrow keys and activate a focused control with OK or Enter."],
+    ["Work with Jarvis","Use Chat for messages, supported attachments, web-search mode and saved conversation history. Use the microphone for voice interaction; stop Jarvis speaking whenever needed. Study Hub can create quizzes, flashcards, notes and practice activities. Camera and file permissions are requested only when you use those features."],
+    ["Personalise & Protect","Choose one of the 12 appearance templates, adjust widgets and themes, and configure Data Saver. Keep Google Drive optional: it is for backup and sync, not required for local notes, tasks or the dashboard. Review Privacy settings to export or clear local data."]
+  ];
+  let pageIndex=0,touchX=null;
+  const tour=$id("ejTour"),title=$id("ejTourTitle"),body=$id("ejTourText"),counter=$id("ejTourCount"),dots=$id("ejTourDots"),prev=$id("ejTourPrev"),next=$id("ejTourNext");
+  function drawTour(){
+    if(!tour)return;title.textContent=pages[pageIndex][0];body.textContent=pages[pageIndex][1];counter.textContent="PAGE "+(pageIndex+1)+" OF 4";
+    dots.innerHTML="";pages.forEach((_,i)=>{const b=document.createElement("button");b.type="button";b.setAttribute("aria-label","Go to page "+(i+1));if(i===pageIndex)b.setAttribute("aria-current","step");b.onclick=()=>{pageIndex=i;drawTour()};dots.appendChild(b)});
+    prev.disabled=pageIndex===0;next.textContent=pageIndex===3?"Finish":"Next";
+  }
+  function openTour(){pageIndex=0;drawTour();tour.hidden=false;$id("ejTourClose")?.focus()}
+  function closeTour(){tour.hidden=true;$id("ejTourOpen")?.focus()}
+  $id("ejTourOpen")?.addEventListener("click",openTour);$id("ejTourClose")?.addEventListener("click",closeTour);
+  prev?.addEventListener("click",()=>{pageIndex=Math.max(0,pageIndex-1);drawTour()});
+  next?.addEventListener("click",()=>{if(pageIndex===3)closeTour();else{pageIndex++;drawTour()}});
+  tour?.addEventListener("touchstart",e=>{touchX=e.touches[0]?.clientX??null},{passive:true});
+  tour?.addEventListener("touchend",e=>{if(touchX===null)return;const dx=e.changedTouches[0].clientX-touchX;touchX=null;if(Math.abs(dx)>55){pageIndex=Math.max(0,Math.min(3,pageIndex+(dx<0?1:-1)));drawTour()}},{passive:true});
+  addEventListener("keydown",e=>{if(!tour||tour.hidden)return;if(e.key==="Escape")closeTour();if(e.key==="ArrowRight"){pageIndex=Math.min(3,pageIndex+1);drawTour()}if(e.key==="ArrowLeft"){pageIndex=Math.max(0,pageIndex-1);drawTour()}});
+
+  // In-chat voice recorder: preview, play/pause, delete, then attach to the outgoing message.
+  const recordBtn=$id("chatRecordVoice"),recordStatus=$id("chatRecordStatus");
+  let recorder=null,recordedChunks=[],recordedBlob=null,recordedUrl=null,recordTimer=null,recordStart=0,preview=null;
+  function setRecordStatus(s){if(recordStatus)recordStatus.textContent=s}
+  function stopTracks(){try{recorder?.stream?.getTracks().forEach(t=>t.stop())}catch(_){}}
+  function stopRecorder(){
+    if(recordTimer){clearInterval(recordTimer);recordTimer=null}
+    if(recorder&&recorder.state!=="inactive")try{recorder.stop()}catch(_){}
+    stopTracks();recordBtn?.classList.remove("recording");if(recordBtn)recordBtn.textContent="🎙 Record voice";
+  }
+  recordBtn?.addEventListener("click",async()=>{
+    if(recorder&&recorder.state==="recording"){stopRecorder();return}
+    if(!window.isSecureContext){setRecordStatus("Microphone access requires HTTPS. Open EJ Nexus using its secure https:// address.");return}
+    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){setRecordStatus("This browser does not support microphone recording. Try an updated Chrome browser on Android.");return}
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      const mime=["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(t=>MediaRecorder.isTypeSupported?.(t))||"";
+      recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);recordedChunks=[];recordedBlob=null;if(preview){preview.remove();preview=null;}if(recordedUrl){URL.revokeObjectURL(recordedUrl);recordedUrl=null;}
+      recorder.ondataavailable=e=>{if(e.data?.size)recordedChunks.push(e.data)};
+      recorder.onstop=()=>{
+        recordedBlob=new Blob(recordedChunks,{type:recorder.mimeType||"audio/webm"});
+        if(recordedUrl)URL.revokeObjectURL(recordedUrl);recordedUrl=URL.createObjectURL(recordedBlob);
+        if(preview)preview.remove();
+        preview=document.createElement("div");preview.className="card glass";preview.style.margin="8px 0";
+        const audio=document.createElement("audio");audio.controls=true;audio.src=recordedUrl;audio.style.width="100%";
+        const row=document.createElement("div");row.className="row";
+        const use=document.createElement("button");use.className="btn on";use.textContent="Attach voice message";use.onclick=()=>{
+          const ext=recordedBlob.type.includes("mp4")?"m4a":"webm";
+          const file=new File([recordedBlob],"Jarvis-voice-message."+ext,{type:recordedBlob.type});
+          if(file.size>18*1024*1024){setRecordStatus("Recording is larger than the 18 MB attachment limit.");return}
+          if(typeof chatAttachments!=="undefined"){
+            const total=chatAttachments.reduce((n,f)=>n+(f.bytes||f.size||0),0);
+            if(chatAttachments.length>=5||total+file.size>18*1024*1024){setRecordStatus("Clear an attachment or shorten the recording first.");return}
+            // Match the attachment record format used by the existing chat uploader.
+            const reader=new FileReader();reader.onload=()=>{chatAttachments.push({name:file.name,mime:file.type,bytes:file.size,data:String(reader.result).split(",")[1]});if(typeof chatStatus==="function")chatStatus();setRecordStatus("Voice message attached. Send a message to Jarvis.")};reader.onerror=()=>setRecordStatus("Could not prepare the recording. Please record again.");reader.readAsDataURL(file);
+          }
+        };
+        const del=document.createElement("button");del.className="btn danger";del.textContent="Delete recording";del.onclick=()=>{preview.remove();preview=null;recordedBlob=null;if(recordedUrl)URL.revokeObjectURL(recordedUrl);recordedUrl=null;setRecordStatus("Recording deleted.")};
+        row.append(use,del);preview.append(audio,row);const panel=$id("homeChatPanel");if(panel){const feed=panel.querySelector(".chat-feed");panel.insertBefore(preview,feed||null);}
+        setRecordStatus("Recording ready · "+Math.round(recordedBlob.size/1024)+" KB");
+      };
+      recorder.start();recordStart=Date.now();recordBtn.classList.add("recording");recordBtn.textContent="■ Stop recording";setRecordStatus("Recording · 00:00");
+      recordTimer=setInterval(()=>{const sec=Math.floor((Date.now()-recordStart)/1000);setRecordStatus("Recording · "+String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0"))},500);
+    }catch(e){setRecordStatus(e.name==="NotAllowedError"?"Microphone permission was denied.":"Could not start recording: "+e.message)}
+  });
+  // Never leave a microphone recording running when the user leaves Chat or the page.
+  const chatExit=$id("chatExit"),homeVoice=$id("homeVoice");
+  chatExit?.addEventListener("click",stopRecorder);homeVoice?.addEventListener("click",stopRecorder);
+  const chatViewObserver=new MutationObserver(()=>{
+    if(!document.body.classList.contains("chat-fullscreen"))stopRecorder();
+  });
+  chatViewObserver.observe(document.body,{attributes:true,attributeFilter:["class"]});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)stopRecorder()});
+  addEventListener("pagehide",stopRecorder);
+
+  // Preserve unsent chat text and start a fresh conversation each time Chat is opened.
+  const draftKey="ej_nexus_chat_draft_v1",chatInput=$id("homeChatInput");
+  if(chatInput){chatInput.value=localStorage.getItem(draftKey)||"";chatInput.addEventListener("input",()=>{try{localStorage.setItem(draftKey,chatInput.value)}catch(_){}})}
+  const originalOpenChat=window.openChatMode;
+  if(typeof originalOpenChat==="function"){
+    window.openChatMode=function(){
+      try{
+        if(typeof activeChatId!=="undefined"&&typeof data!=="undefined"){
+          const id=typeof uid==="function"?uid():String(Date.now());
+          activeChatId=id;data.chatSessions=data.chatSessions||[];data.chatSessions.push({id,title:"New conversation",created:Date.now(),updated:Date.now()});
+          if(typeof queueSave==="function")queueSave();if(typeof renderChatSessions==="function")renderChatSessions();
+        }
+      }catch(_){}
+      if(chatInput)chatInput.value=localStorage.getItem(draftKey)||"";
+      originalOpenChat();
+    };
+  }
+  const newChatButton=$id("chatNew");
+  newChatButton?.addEventListener("click",()=>{if(chatInput){chatInput.value="";localStorage.removeItem(draftKey)}});
+  // The original send handler clears the input synchronously after it has accepted
+  // the message. Observe that result (rather than the already-cleared value in a
+  // later click listener) so unsent drafts survive navigation and failed attempts.
+  const sendButton=$id("homeChatSend");
+  if(sendButton&&typeof sendButton.onclick==="function"){
+    const originalSend=sendButton.onclick;
+    sendButton.onclick=function(event){
+      const hadText=!!chatInput?.value.trim();
+      originalSend.call(this,event);
+      if(hadText&&chatInput?.value===""){
+        try{localStorage.removeItem(draftKey)}catch(_){}
+      }
+    };
+  }
+  // Ctrl/Meta+Enter uses sendHomeChat directly; capture the text before that
+  // existing handler runs, then clear the saved draft only if it cleared the field.
+  chatInput?.addEventListener("keydown",e=>{
+    if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){
+      const hadText=!!chatInput.value.trim();
+      setTimeout(()=>{if(hadText&&chatInput.value===""){try{localStorage.removeItem(draftKey)}catch(_){}}},0);
+    }
+  },true);
+
+  // Smart app resume: remember the current section and restore it without reviving live media.
+  const activeSection=()=>document.querySelector("section.on")?.id||"home";
+  addEventListener("pagehide",()=>{try{save("ej_nexus_resume_v1",{section:activeSection(),at:Date.now()})}catch(_){}});
+  addEventListener("pageshow",()=>{
+    try{const r=safeRead("ej_nexus_resume_v1",null);if(r&&r.section&&$id(r.section)&&Date.now()-r.at<7*24*60*60*1000){if(typeof go==="function")go(r.section)}}catch(_){}
+    stopRecorder();
+  });
+
+  // TV remotes and keyboard-only navigation: Enter/OK activates focused controls.
+  document.addEventListener("keydown",e=>{
+    if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey)return;
+    const el=document.activeElement;
+    if(["Enter","NumpadEnter","Select","OK"].includes(e.key)||e.keyCode===23||e.keyCode===66){
+      if(el&&el!==document.body&&(el.tagName==="BUTTON"||el.tagName==="A"||el.getAttribute("role")==="button")){
+        e.preventDefault();el.click();
+      }
+      return;
+    }
+    if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)){
+      if(el&&["INPUT","TEXTAREA","SELECT"].includes(el.tagName))return;
+      const candidates=[...document.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[role="button"]:not([aria-disabled="true"]),[tabindex="0"]')]
+        .filter(x=>x.getClientRects().length&&!x.closest("[hidden]")&&getComputedStyle(x).visibility!=="hidden");
+      if(!candidates.length)return;
+      if(!el||el===document.body){candidates[0].focus();candidates[0].scrollIntoView({block:"nearest",inline:"nearest"});e.preventDefault();return}
+      const a=el.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;
+      const dir={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+      let best=null,bestScore=Infinity;
+      for(const c of candidates){
+        if(c===el)continue;
+        const r=c.getBoundingClientRect(),dx=(r.left+r.width/2)-ax,dy=(r.top+r.height/2)-ay;
+        const primary=dx*dir[0]+dy*dir[1],cross=Math.abs(dx*dir[1]-dy*dir[0]);
+        if(primary<=2)continue;
+        const score=primary+cross*2.2;
+        if(score<bestScore){best=c;bestScore=score}
+      }
+      if(!best){
+        const idx=candidates.indexOf(el),step=(e.key==="ArrowRight"||e.key==="ArrowDown")?1:-1;
+        best=candidates[(Math.max(0,idx)+step+candidates.length)%candidates.length];
+      }
+      best?.focus();best?.scrollIntoView({block:"nearest",inline:"nearest"});e.preventDefault();
+    }
+  });
+  // A visible focus ring helps remote-control users locate the active item.
+  const remoteStyle=document.createElement("style");remoteStyle.textContent=':focus-visible{outline:3px solid var(--cy)!important;outline-offset:3px!important;box-shadow:0 0 0 5px rgba(var(--acc),.18)!important}';document.head.appendChild(remoteStyle);
+
+  // Keep tutorial and Data Saver settings current after the original app initialises.
+  setTimeout(()=>{updateDataSaver();if(subject&&topic)updateTopics()},0);
+})();
+
 </script>
+
+
 </body>
 </html>
