@@ -963,7 +963,7 @@ async function briefing(){
   const sum="Open tasks: "+(o.length?o.map(x=>x.text+" ("+x.priority+")").join(", "):"none")+". Reminders today: "+(rm.length?rm.map(r=>r.text+" at "+new Date(r.due).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})).join(", "):"none")+".";
   const el=$("#dailyBriefSummary");if(el)el.textContent=(o.length?o.length+" open task"+(o.length===1?"":"s") : "No open tasks")+" · "+(rm.length?rm.length+" reminder"+(rm.length===1?"":"s")+" today":"No reminders due today")+". Tap the button for your full briefing.";
   askFallback="Here is your briefing. "+sum;if(localStorage.getItem("mj_key"))return ask("Give me my daily briefing in a warm, clear tone. Mention the most important open tasks and today's reminders, then recommend one task to start with. "+sum);
-  speak("Good day. "+sum)}
+  speak((new Date().getHours()<12?"Good morning":new Date().getHours()<17?"Good afternoon":"Good evening")+(localStorage.getItem("ej_preferred_name")?", "+localStorage.getItem("ej_preferred_name"):"")+". "+sum)}
 function updateDailyBrief(){const el=$("#dailyBriefSummary");if(!el)return;const o=data.tasks.filter(x=>!x.done);const rm=data.reminders.filter(r=>!r.done&&!r.fired&&new Date(r.due).toDateString()===new Date().toDateString());el.textContent=(o.length?o.length+" open task"+(o.length===1?"":"s"):"No open tasks")+" · "+(rm.length?rm.length+" reminder"+(rm.length===1?"":"s")+" today":"No reminders due today")+". Your day, at a glance."}
 const APPS={
  whatsapp:{deep:"intent://send/#Intent;scheme=whatsapp;package=com.whatsapp;end",web:"https://wa.me/"},
@@ -1635,7 +1635,7 @@ function weeklyReview(){
 let askFallback="";
 const TEMPLATES=[
  {id:"classic",name:"JARVIS Classic",tag:"Cinematic blue holographic command deck",theme:"navy",accent:"",style:"glass",corner:"round",font:"md",fx:"",lay:"",bg:"grid",hud:"radar"},
- {id:"stark",name:"Iron Man",tag:"Red and gold Stark-inspired interface",theme:"stark",accent:"",style:"glass",corner:"sharp",font:"md",fx:"",lay:"",bg:"grid",hud:"radar"},
+ {id:"stark",name:"Crimson Circuit",tag:"Red and gold cinematic command interface",theme:"stark",accent:"",style:"glass",corner:"sharp",font:"md",fx:"",lay:"",bg:"grid",hud:"radar"},
  {id:"friday",name:"Aurora",tag:"Warm atmospheric gradients and soft glow",theme:"mars",accent:"#ff9a5c",style:"glass",corner:"round",font:"md",fx:"",lay:"",bg:"aurora",hud:"orb"},
  {id:"edith",name:"Tactical",tag:"Green augmented-reality command display",theme:"emerald",accent:"",style:"outline",corner:"sharp",font:"md",fx:"",lay:"",bg:"grid",hud:"radar"},
  {id:"vision",name:"Quantum",tag:"Purple futuristic glass interface",theme:"violet",accent:"#ffc848",style:"glass",corner:"round",font:"lg",fx:"",lay:"focus",bg:"aurora",hud:"orb"},
@@ -1701,7 +1701,7 @@ function finishPendingAction(raw){
   if(p.type==="task"){addMemory("tasks",{text:reply,priority:"medium",done:false});ejPendingAction=null;speak("Task added.");return true}
   if(p.type==="fact"){addMemory("facts",{text:reply});ejPendingAction=null;speak("Saved to memory. I will use that when relevant.");return true}
   if(p.type==="reminder"){
-    const w=parseWhen(reply),due=w?.ts||p.ts,what=(w?.text||p.text||(p.ts&&!w?reply:"")).replace(/^to\\s+/i,"").trim();
+    const w=parseWhen(reply),due=w?.ts||p.ts,what=(w?.text||p.text||(!w?reply:"")).replace(/^to\\s+/i,"").trim();
     if(w?.ts&&!w.text&&!p.text){p.ts=w.ts;speak("What should I remind you about?");return true}
     if(!due){p.text=what||p.text;speak("What time should I remind you? For example, tomorrow at 5 pm.");return true}
     if(!what){p.ts=due;speak("What should I remind you about?");return true}
@@ -1709,7 +1709,7 @@ function finishPendingAction(raw){
     speak("Reminder saved for "+new Date(due).toLocaleString([],{weekday:"long",hour:"numeric",minute:"2-digit"})+".");return true
   }
   if(p.type==="event"){
-    const w=parseWhen(reply),when=w?.ts||p.ts,what=(w?.text||p.text||(p.ts&&!w?reply:"")).replace(/^to\\s+/i,"").trim();
+    const w=parseWhen(reply),when=w?.ts||p.ts,what=(w?.text||p.text||(!w?reply:"")).replace(/^to\\s+/i,"").trim();
     if(w?.ts&&!w.text&&!p.text){p.ts=w.ts;speak("What is the event called?");return true}
     if(!when){p.text=what||p.text;speak("What date and time should I put it on your calendar?");return true}
     if(!what){p.ts=when;speak("What is the event called?");return true}
@@ -1810,7 +1810,7 @@ window.addEventListener("online",()=>{if(token&&!window.EJNDataSaver?.isLowData?
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&token&&!window.EJNDataSaver?.isLowData?.())saveMemory()});
 updateCloudSyncStatus();
 const briefBtn=$("#dailyBriefBtn");if(briefBtn)briefBtn.onclick=()=>briefing();updateDailyBrief();
-render();hud("off","Voice idle");function updateGreeting(){const h=new Date().getHours(),base=h<12?"Good morning":h<17?"Good afternoon":"Good evening",name=localStorage.getItem("ej_preferred_name");$("#greet").textContent=base+(name?", "+name:" ")+"."}
+render();hud("off","Voice idle");function updateGreeting(){const h=new Date().getHours(),base=h<12?"Good morning":h<17?"Good afternoon":"Good evening",name=(localStorage.getItem("ej_preferred_name")||"").trim();$("#greet").textContent=base+(name?", "+name:"")+"."}
 function tick(){const d=new Date();$("#clk").textContent=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});$("#dte").textContent=d.toLocaleDateString([],{weekday:"long",day:"numeric",month:"long"});updateGreeting()}
 tick();setInterval(tick,30000);
 document.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>{const c=b.dataset.cmd;log("you",c);command(c)});
