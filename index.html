@@ -1218,10 +1218,13 @@ async function createStudy(kind,exam=false){
     if(kind!=="notes"){
       parsed.items=parsed.items.slice(0,count);
       if(kind==="quiz"){
-        parsed.items=parsed.items.filter(item=>Array.isArray(item.options)&&item.options.length>=2&&Number.isInteger(Number(item.answer))&&Number(item.answer)>=0&&Number(item.answer)<item.options.length);
+        parsed.items=parsed.items.filter(item=>item&&typeof item.question==="string"&&item.question.trim()&&Array.isArray(item.options)&&item.options.length===4&&Number.isInteger(Number(item.answer))&&Number(item.answer)>=0&&Number(item.answer)<item.options.length);
         if(!parsed.items.length)throw new Error("Jarvis returned quiz questions with invalid answer options. Please try again.");
+      }else if(kind==="flashcards"){
+        parsed.items=parsed.items.filter(item=>item&&typeof item.front==="string"&&item.front.trim()&&typeof item.back==="string"&&item.back.trim());
+        if(!parsed.items.length)throw new Error("Jarvis did not return usable front-and-back flashcards. Please try again.");
       }else{
-        parsed.items=parsed.items.filter(item=>item&&typeof item.question==="string"&&item.question.trim());
+        parsed.items=parsed.items.filter(item=>item&&typeof item.question==="string"&&item.question.trim()&&typeof item.answer==="string"&&item.answer.trim());
         if(!parsed.items.length)throw new Error("Jarvis returned incomplete practice questions. Please try again.");
       }
       if(parsed.items.length<count)studyStatus("Jarvis returned "+parsed.items.length+" valid items instead of "+count+". You can try again for a full set.");
