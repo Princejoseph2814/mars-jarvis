@@ -1034,6 +1034,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 /* ---------- home widgets ---------- */
 function countdown(ts){const m=Math.round((ts-Date.now())/6e4);if(m<1)return"any moment";if(m<60)return"in "+m+" min";return"in "+Math.floor(m/60)+"h "+(m%60)+"m"}
 function renderWidgets(){
+  renderScheduleLocal();
   const wt=$("#wTasks");wt.innerHTML="";
   const o=data.tasks.filter(t=>!t.done).sort((a,b)=>order[a.priority]-order[b.priority]).slice(0,4);
   if(!o.length)wt.innerHTML='<div class="mut">All clear</div>';
@@ -1130,15 +1131,20 @@ async function calApi(url,opt={}){
 async function calEvents(a,b){return(await calApi("https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=15&timeMin="+encodeURIComponent(a.toISOString())+"&timeMax="+encodeURIComponent(b.toISOString()))).items||[]}
 const evTime=e=>e.start&&e.start.dateTime?new Date(e.start.dateTime).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"all day";
 function dayRange(off){const a=new Date();a.setHours(0,0,0,0);a.setDate(a.getDate()+off);const b=new Date(a);b.setDate(b.getDate()+1);return[a,b]}
+function renderScheduleLocal(){
+  const w=$("#wCal"),count=$("#calN");if(!w)return;
+  const now=Date.now(),today=new Date();today.setHours(0,0,0,0);const end=new Date(today);end.setDate(end.getDate()+1);
+  const local=(data.events||[]).filter(e=>Number(e.ts)>=now&&Number(e.ts)<end.getTime()).sort((a,b)=>a.ts-b.ts);
+  w.replaceChildren();if(count)count.textContent=local.length||"";
+  if(!local.length){const empty=document.createElement("div");empty.className="mut";empty.textContent="No events today. Add a meeting or appointment to your schedule.";w.appendChild(empty);return}
+  local.forEach(e=>{const d=document.createElement("div");d.className="wi";d.textContent=new Date(e.ts).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+" · "+e.text;w.appendChild(d)});
+}
 async function loadCal(){
-  if(!feat("calendar"))return;
-  const w=$("#wCal"),btn=$("#calBtn"),on=!!localStorage.getItem("mj_cal");if(btn)btn.hidden=on;
-  const now=Date.now(),local=(data.events||[]).filter(e=>Number(e.ts)>=now&&new Date(e.ts).toDateString()===new Date().toDateString()).sort((a,b)=>a.ts-b.ts);
-  w.replaceChildren();$("#calN").textContent=local.length||"";
-  local.slice(0,3).forEach(e=>{const d=document.createElement("div");d.className="wi";d.textContent=new Date(e.ts).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+" "+e.text;w.appendChild(d)});
-  if(!token||!on){if(!local.length){const empty=document.createElement("div");empty.className="mut";empty.textContent=token?"Connect Calendar to see Google events.":"Your local schedule is ready. Connect Google Calendar to sync online.";w.appendChild(empty)}return}
-  try{const[a,b]=dayRange(0),ev=await calEvents(new Date(Math.max(Date.now(),a.getTime())),b);$("#calN").textContent=(local.length+ev.length)||"";if(!local.length&&!ev.length){const empty=document.createElement("div");empty.className="mut";empty.textContent="Nothing left today";w.appendChild(empty)}
-    ev.slice(0,3).forEach(e=>{const d=document.createElement("div");d.className="wi";d.textContent=evTime(e)+" "+(e.summary||"Busy");w.appendChild(d)})}catch(e){if(!local.length)w.textContent=e.message}
+  const btn=$("#calBtn"),on=!!localStorage.getItem("mj_cal");if(btn)btn.hidden=on;
+  renderScheduleLocal();if(!token||!on)return;
+  try{const[a,b]=dayRange(0),ev=await calEvents(new Date(Math.max(Date.now(),a.getTime())),b),w=$("#wCal");if(!w)return;
+    ev.forEach(e=>{const d=document.createElement("div");d.className="wi";d.textContent=evTime(e)+" · "+(e.summary||"Busy");w.appendChild(d)});$("#calN").textContent=(Number($("#calN").textContent)||0)+ev.length}
+  catch(e){status("Google Calendar sync unavailable: "+e.message)}
 }
 $("#calBtn").onclick=async()=>{if(!token)return showAct("Connect Google Drive first.");calAsk=true;localStorage.setItem("mj_cal","1");tc=null;try{await initTC();tc.requestAccessToken({prompt:"consent"})}catch(e){status(e.message)}};
 async function calSpeak(off){
@@ -1152,7 +1158,6 @@ async function calSpeak(off){
   speak("You have "+ev.length+" event"+(ev.length>1?"s":"")+" "+day+". "+ev.slice(0,5).map(e=>(e.summary||"Busy")+(evTime(e)==="all day"?", all day":", at "+evTime(e))).join(". "))
 }
 async function addEvent(w){
-  if(!feat("calendar"))return speak("The calendar is turned off in Settings.");
   if(!Number.isFinite(Number(w.ts))||!String(w.text||"").trim())return speak("I still need the event name and date/time before I can save it.");
   const local={id:uid(),text:String(w.text).trim(),ts:Number(w.ts),created:Date.now(),synced:false};
   if(!Array.isArray(data.events))data.events=[];data.events.push(local);queueSave();
@@ -1160,7 +1165,7 @@ async function addEvent(w){
     try{await calApi("https://www.googleapis.com/calendar/v3/calendars/primary/events",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({summary:local.text,start:{dateTime:new Date(local.ts).toISOString()},end:{dateTime:new Date(local.ts+36e5).toISOString()}})});local.synced=true;queueSave();status("Event saved to this device and Google Calendar.")}
     catch(e){status("Saved on this device. Google Calendar sync failed: "+e.message)}
   }else status("Event saved on this device. Connect Google Calendar to sync it online.");
-  if(typeof loadCal==="function")loadCal();speak("Saved "+local.text+" to your EJ Nexus schedule for "+new Date(local.ts).toLocaleString([],{weekday:"long",hour:"numeric",minute:"2-digit"})+".")
+  renderScheduleLocal();if(typeof loadCal==="function")loadCal();speak("Saved "+local.text+" to your EJ Nexus schedule for "+new Date(local.ts).toLocaleString([],{weekday:"long",hour:"numeric",minute:"2-digit"})+".")
 }
 
 $("#sMore").checked=localStorage.getItem("mj_more")!=="0";$("#sMore").onchange=e=>localStorage.setItem("mj_more",e.target.checked?"1":"0");
