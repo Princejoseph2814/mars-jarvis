@@ -1,1 +1,78 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#020817"><title>EJ Nexus Privacy</title><style>body{max-width:760px;margin:40px auto;padding:0 18px;background:#020817;color:#e6efff;font:16px/1.65 system-ui}h1,h2{color:#5ab4ff}a{color:#5ab4ff}</style><h1>EJ Nexus Privacy & Data</h1><p>EJ Nexus stores app preferences, notes, tasks, conversation history and the Gemini API key in browser storage on the device where the app is used. Clearing browser site data can remove this information. Use the app's backup feature to export your personal data.</p><h2>AI requests</h2><p>When you use AI features, prompts and any files you attach are sent to Google Gemini using the API key you provide. Review Google's applicable terms and privacy information before using the service.</p><h2>API key security</h2><p>This static browser app sends requests directly to Google's API. A key stored in browser storage is not protected like a server-side secret. Do not use a personal key on a shared or untrusted device. For a public multi-user launch, connect a secure backend, add authentication, enforce quotas and store provider keys server-side.</p><h2>Permissions</h2><p>Microphone, camera, notifications and Google account access are requested only when you use the related feature. You can revoke these permissions in your browser or Google account settings.</p><p><a href="./index.html">Return to EJ Nexus</a></p></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#020817">
+  <title>EJ Nexus — Privacy &amp; Data</title>
+  <style>
+    :root{color-scheme:dark}
+    *{box-sizing:border-box}
+    body{max-width:820px;margin:32px auto;padding:0 18px 48px;background:#020817;color:#e6efff;font:16px/1.7 system-ui,-apple-system,Segoe UI,sans-serif}
+    h1,h2{color:#5ab4ff;line-height:1.25}
+    h1{font-size:clamp(28px,5vw,38px)}
+    h2{font-size:21px;margin-top:30px}
+    a{color:#7bc7ff}
+    .note{padding:14px 16px;border:1px solid #31527c;border-radius:12px;background:#0b1930}
+    li{margin:7px 0}
+    footer{margin-top:36px;color:#9db0cc;font-size:13px}
+  </style>
+</head>
+<body>
+  <h1>EJ Nexus Privacy &amp; Data</h1>
+  <p><strong>What this page covers:</strong> the EJ Nexus browser app currently published from this repository. EJ Nexus is a static web app; it does not currently provide a private server account or a server-side AI-key service.</p>
+
+  <div class="note">
+    <strong>Important:</strong> The current app asks users to enter their own Gemini API key. The key is stored in browser local storage and AI requests are sent directly from the browser to Google. Do not enter a sensitive or valuable key on a shared or untrusted device. This is not equivalent to secure server-side key storage.
+  </div>
+
+  <h2>1. Information stored on your device</h2>
+  <p>EJ Nexus stores app information in your browser's local storage. Depending on which features you use, this can include:</p>
+  <ul>
+    <li>Notes, tasks, reminders, saved facts/memory, routines, money records and chat/conversation history.</li>
+    <li>App preferences, appearance choices, feature settings and study data.</li>
+    <li>Your Gemini API key and selected Gemini model.</li>
+    <li>Google sign-in token information and Google connection preferences when you connect Google services.</li>
+    <li>Weather coordinates if you request location-based weather and allow the browser to provide your location.</li>
+  </ul>
+  <p>This information is stored by the browser on the device you use. Other people who can access that browser profile or the device may be able to access information stored there. Clearing browser/site data may remove locally stored information.</p>
+
+  <h2>2. Gemini AI requests</h2>
+  <p>When you use an AI-powered feature, EJ Nexus sends the relevant prompt and conversation context to the Google Gemini API from your browser. Files or images you choose to attach or scan for an AI request are also sent to Google for processing. The request uses the Gemini API key you entered.</p>
+  <p>Google processes those requests under its own terms and privacy policies. Review Google's current documentation before sending personal, confidential, school, work or other sensitive information. EJ Nexus does not control Google's retention or handling of submitted content.</p>
+  <p>Gemini API availability, model support, quotas, free-tier limits and billing conditions are controlled by Google and may change.</p>
+
+  <h2>3. Google Drive and Calendar (optional)</h2>
+  <p>Google Drive connection is optional. If you connect Drive, EJ Nexus uses the Google Drive file permission to create or update an app data file named <code>jarvis-data.json</code> in your Drive. This can include app records such as notes, tasks, reminders, saved facts, preferences and other data included in the app's sync payload.</p>
+  <p>Google Calendar access is optional. If you enable the Calendar feature and grant permission, EJ Nexus requests the Google Calendar events permission to work with calendar events.</p>
+  <p>Google account tokens are handled by the browser-based app and stored in browser storage. You can revoke EJ Nexus access through your Google Account's third-party connections/security settings. Removing local EJ Nexus data does not automatically delete a Drive backup or revoke Google's permissions.</p>
+
+  <h2>4. Weather and location</h2>
+  <p>If you request location-based weather and approve the browser's location prompt, EJ Nexus stores the returned coordinates in browser storage and sends those coordinates to Open-Meteo to retrieve weather information. You can deny location permission; the weather feature may then be unavailable. Review Open-Meteo's own privacy information for its handling of requests.</p>
+
+  <h2>5. Microphone, camera, notifications and device features</h2>
+  <p>Microphone, camera/torch, location and notification access are requested only when you use the related feature or grant the browser permission. Speech recognition and text-to-speech may be provided by the browser or operating system and can be subject to their own privacy practices.</p>
+  <p>Optional app links or MacroDroid actions may open another app or service. Those services operate under their own terms and privacy policies. Device support varies; EJ Nexus cannot guarantee that every phone, browser or TV supports every action.</p>
+
+  <h2>6. Data export and deletion</h2>
+  <p>EJ Nexus provides controls to export app data and clear local EJ Nexus data. Exported backup files are saved to the location chosen by your browser and are your responsibility to protect.</p>
+  <p>Clearing local data affects the data stored by EJ Nexus in that browser. It does not automatically:</p>
+  <ul>
+    <li>Delete a copy previously synced to Google Drive.</li>
+    <li>Delete Google Calendar events created by or accessed through the app.</li>
+    <li>Revoke Google permissions or delete your Gemini API key from any other place where you saved it.</li>
+    <li>Remove prompts, files or other information already sent to Google or another third-party service.</li>
+  </ul>
+  <p>To remove synced files or revoke third-party access, use the relevant Google account controls and service settings.</p>
+
+  <h2>7. Security and public use</h2>
+  <p>The current GitHub Pages version is a browser-only frontend. It does not include a secure server-side Gemini proxy, user authentication system, server-side rate limiting or server-managed per-user quotas. A key entered into the browser must be treated as exposed to anyone with access to that browser profile.</p>
+  <p>Do not use this build to handle highly sensitive information or to distribute an owner API key to the public. A public multi-user launch should wait until a properly secured backend, abuse controls, privacy review and security testing are in place.</p>
+
+  <h2>8. Changes to this page</h2>
+  <p>This notice should be updated whenever the app adds or changes data collection, storage, third-party services, permissions or backend processing. The live app may change as new versions are published.</p>
+
+  <p><a href="./index.html">Return to EJ Nexus</a></p>
+  <footer>Last updated: 14 December 2026. This is a plain-language description of the current frontend, not legal advice or a guarantee about third-party services.</footer>
+</body>
+</html>
