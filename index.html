@@ -1429,7 +1429,7 @@ $("#wDrive").onclick=()=>signIn();
 $("#wMic").onclick=()=>{hideWelcome();go("home");$("#homeVoice").click();startListen();refreshWelcome()};
 $("#wChat").onclick=()=>{hideWelcome();go("home");$("#homeChat").click();$("#homeChatInput").focus();localStorage.setItem("mj_chat_used","1")};
 $("#wDone").onclick=hideWelcome;$("#wSkip").onclick=hideWelcome;$("#sWelcome").onclick=showWelcome;
-function openChatMode(){$("#homeVoicePanel").hidden=true;$("#homeChatPanel").hidden=false;$("#homeChat").classList.add("on");$("#homeVoice").classList.remove("on");document.body.classList.add("chat-fullscreen");renderHomeChat();setTimeout(()=>$("#homeChatInput").focus(),80);localStorage.setItem("mj_chat_used","1")}
+function openChatMode(){ensureChatState();activeChatId=uid();data.chatSessions.push({id:activeChatId,title:"New conversation",created:Date.now(),updated:Date.now()});queueSave();renderChatSessions();chatAttachments=[];if(typeof chatStatus==="function")chatStatus();$("#homeVoicePanel").hidden=true;$("#homeChatPanel").hidden=false;$("#homeChat").classList.add("on");$("#homeVoice").classList.remove("on");document.body.classList.add("chat-fullscreen");renderHomeChat();setTimeout(()=>$("#homeChatInput").focus(),80);localStorage.setItem("mj_chat_used","1")}
 function closeChatMode(){$("#homeChatPanel").hidden=true;document.body.classList.remove("chat-fullscreen")}
 $("#homeVoice").onclick=()=>{closeChatMode();$("#homeVoicePanel").hidden=false;$("#homeChat").classList.remove("on");$("#homeVoice").classList.add("on")};
 $("#homeChat").onclick=openChatMode;
@@ -2044,20 +2044,6 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
   // Preserve unsent chat text and start a fresh conversation each time Chat is opened.
   const draftKey="ej_nexus_chat_draft_v1",chatInput=$id("homeChatInput");
   if(chatInput){chatInput.value=localStorage.getItem(draftKey)||"";chatInput.addEventListener("input",()=>{try{localStorage.setItem(draftKey,chatInput.value)}catch(_){}})}
-  const originalOpenChat=window.openChatMode;
-  if(typeof originalOpenChat==="function"){
-    window.openChatMode=function(){
-      try{
-        if(typeof activeChatId!=="undefined"&&typeof data!=="undefined"){
-          const id=typeof uid==="function"?uid():String(Date.now());
-          activeChatId=id;data.chatSessions=data.chatSessions||[];data.chatSessions.push({id,title:"New conversation",created:Date.now(),updated:Date.now()});
-          if(typeof queueSave==="function")queueSave();if(typeof renderChatSessions==="function")renderChatSessions();
-        }
-      }catch(_){}
-      if(chatInput)chatInput.value=localStorage.getItem(draftKey)||"";
-      originalOpenChat();
-    };
-  }
   const newChatButton=$id("chatNew");
   newChatButton?.addEventListener("click",()=>{if(chatInput){chatInput.value="";localStorage.removeItem(draftKey)}});
   // The original send handler clears the input synchronously after it has accepted
