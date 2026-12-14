@@ -2,11 +2,10 @@
   "id": "./",
   "name": "EJ Nexus",
   "short_name": "EJ Nexus",
-  "description": "EJ Nexus \u2014 your personal AI assistant, Jarvis.",
+  "description": "EJ Nexus — your personal AI assistant, Jarvis.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#020817",
   "theme_color": "#020817",
   "icons": [
