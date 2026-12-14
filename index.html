@@ -274,7 +274,7 @@ body.menu-active #menuToggle{background:var(--cy);color:#001018}
 .tiles a .logo-svg{width:28px;height:28px;display:block}
 
 /* ---- menu bottom-right, solid panel; hide stop button; templates; landscape ---- */
-#menuToggle{left:auto!important;right:16px!important}
+#menuToggle{left:auto!important;right:16px!important}body.welcome-open #menuToggle{display:none!important}
 #appMenu{left:auto!important;right:14px!important;background:rgb(var(--bg2))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid var(--cy)!important;box-shadow:0 18px 50px rgba(0,0,0,.65)!important}
 #appMenu button{opacity:1}
 #homeVoiceStop{display:none!important}
@@ -1400,11 +1400,11 @@ function refreshWelcome(){
   $("#wd").classList.toggle("ok",!!token);
   $("#wm").classList.toggle("ok",!!localStorage.getItem("mj_chat_used")||listening);
 }
-function showWelcome(){$("#welcome").style.display="flex";const savedName=localStorage.getItem("ej_preferred_name")||"";$("#wPreferredName").value=savedName;$("#wNameStatus").textContent=savedName?"Jarvis will call you "+savedName+".":"You can skip this and add a name later in Settings.";refreshWelcome()}
+function showWelcome(){document.body.classList.add("welcome-open");$("#welcome").style.display="flex";const savedName=localStorage.getItem("ej_preferred_name")||"";$("#wPreferredName").value=savedName;$("#wNameStatus").textContent=savedName?"Jarvis will call you "+savedName+".":"You can skip this and add a name later in Settings.";refreshWelcome()}
 function savePreferredName(value){const name=String(value||"").trim().replace(/\s+/g," ").slice(0,40);if(!name){$("#wNameStatus").textContent="Enter a name or nickname, or skip for now.";return false}localStorage.setItem("ej_preferred_name",name);$("#wPreferredName").value=name;$("#sPreferredName").value=name;$("#wNameStatus").textContent="Lovely. Jarvis will call you "+name+".";updateGreeting();return true}
 $("#wNameSave").onclick=()=>savePreferredName($("#wPreferredName").value);
 $("#wPreferredName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();savePreferredName(e.target.value)}});
-function hideWelcome(){$("#welcome").style.display="none";localStorage.setItem("mj_welcomed","1")}
+function hideWelcome(){$("#welcome").style.display="none";document.body.classList.remove("welcome-open");localStorage.setItem("mj_welcomed","1");window.dispatchEvent(new Event("ej-overlay-closed"))}
 $("#wKeySave").onclick=()=>{const k=$("#wKey").value.trim();if(k){localStorage.setItem("mj_key",k);$("#sKey").value=k;$("#wKey").value="";$("#wKeyStatus").textContent="Key saved on this device. Test it to confirm it works.";refreshWelcome()}};
 $("#wKeyTest").onclick=async()=>{const k=$("#wKey").value.trim()||localStorage.getItem("mj_key")||"";if(k){localStorage.setItem("mj_key",k);$("#sKey").value=k;await testGeminiKey(k,"#wKeyStatus");refreshWelcome()}else $("#wKeyStatus").textContent="Paste your API key first."};
 $("#wDrive").onclick=()=>signIn();
@@ -1948,7 +1948,7 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
     prev.disabled=pageIndex===0;next.textContent=pageIndex===3?"Finish":"Next";
   }
   function openTour(){pageIndex=0;drawTour();tour.hidden=false;$id("ejTourClose")?.focus()}
-  function closeTour(){tour.hidden=true;$id("ejTourOpen")?.focus()}
+  function closeTour(){tour.hidden=true;window.dispatchEvent(new Event("ej-overlay-closed"));$id("ejTourOpen")?.focus()}
   $id("ejTourOpen")?.addEventListener("click",openTour);$id("ejTourClose")?.addEventListener("click",closeTour);
   prev?.addEventListener("click",()=>{pageIndex=Math.max(0,pageIndex-1);drawTour()});
   next?.addEventListener("click",()=>{if(pageIndex===3)closeTour();else{pageIndex++;drawTour()}});
@@ -2216,11 +2216,13 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
   const title=overlay.querySelector("#ejstTitle");
   const desc=overlay.querySelector("#ejstDesc");
   const items=overlay.querySelector("#ejstItems");
-  let activeSection="";
+  let activeSection="",pendingSection="";
   function showGuide(section){
     const key=section==="memory"?"memory":section;
     const guide=guides[key];
     if(!guide)return;
+    const welcome=document.querySelector("#welcome"),globalTour=document.querySelector("#ejTour"),login=document.querySelector("#login");
+    if(document.body.classList.contains("welcome-open")||(globalTour&&!globalTour.hidden)||(login&&login.style.display==="flex")){pendingSection=key;return}
     activeSection=key;
     title.textContent=guide.title;
     desc.textContent=guide.desc;
@@ -2237,6 +2239,7 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
     overlay.querySelector("#ejstSkip").focus();
   }
   function hideGuide(){overlay.hidden=true}
+  window.addEventListener("ej-overlay-closed",()=>{if(pendingSection){const key=pendingSection;pendingSection="";setTimeout(()=>showGuide(key),180)}});
   overlay.querySelector("#ejstSkip").addEventListener("click",hideGuide);
   overlay.querySelector("#ejstClose").addEventListener("click",hideGuide);
   overlay.querySelector("#ejstDone").addEventListener("click",hideGuide);
