@@ -1643,7 +1643,7 @@ renderPA();
 const FEATD={money:false,weather:true,calendar:true};
 const feat=n=>{const v=localStorage.getItem("mj_f_"+n);return v===null?FEATD[n]:v==="1"};
 function applyFeatures(){const L=["money","weather","calendar"];L.forEach(n=>document.body.classList.toggle("no-"+n,!feat(n)));document.body.classList.toggle("lay-custom",L.some(n=>!feat(n)))}
-[["fMoney","money"],["fWeather","weather"],["fCal","calendar"]].forEach(([id,n])=>{$("#"+id).checked=feat(n);$("#"+id).onchange=e=>{localStorage.setItem("mj_f_"+n,e.target.checked?"1":"0");applyFeatures();if(n==="calendar")loadCal()}});
+[["fMoney","money"],["fWeather","weather"],["fCal","calendar"]].forEach(([id,n])=>{$("#"+id).checked=feat(n);$("#"+id).onchange=e=>{localStorage.setItem("mj_f_"+n,e.target.checked?"1":"0");if(n==="money"){const p=getDashPrefs();p.money=e.target.checked;localStorage.setItem("ej_dashboard_v1",JSON.stringify(p));const t=document.querySelector('[data-widget-toggle="money"]');if(t)t.checked=e.target.checked}applyFeatures();if(n==="calendar")loadCal()}});
 applyFeatures();
 function weeklyReview(){
   const wk=Date.now()-7*864e5,notes=data.notes.filter(n=>n.created>=wk),open=data.tasks.filter(t=>!t.done),done=data.tasks.filter(t=>t.done).length;
@@ -1816,7 +1816,7 @@ const DASH_KEYS=["identity","briefing","actions","assistant","clock","systems","
 function getDashPrefs(){try{return JSON.parse(localStorage.getItem("ej_dashboard_v1")||"{}")}catch(e){return {}}}
 function applyDashPrefs(){const prefs=getDashPrefs();DASH_KEYS.forEach(k=>{const el=document.querySelector('.dash [data-widget="'+k+'"]');if(el)el.classList.toggle("widget-hidden",prefs[k]===false)});document.querySelectorAll("[data-widget-toggle]").forEach(c=>{c.checked=prefs[c.dataset.widgetToggle]!==false})}
 function saveDashPref(key,value){const p=getDashPrefs();p[key]=!!value;localStorage.setItem("ej_dashboard_v1",JSON.stringify(p));applyDashPrefs()}
-document.querySelectorAll("[data-widget-toggle]").forEach(c=>c.addEventListener("change",()=>saveDashPref(c.dataset.widgetToggle,c.checked)));$("#dashboardReset").onclick=()=>{localStorage.removeItem("ej_dashboard_v1");applyDashPrefs()};applyDashPrefs();
+document.querySelectorAll("[data-widget-toggle]").forEach(c=>c.addEventListener("change",()=>{saveDashPref(c.dataset.widgetToggle,c.checked);if(c.dataset.widgetToggle==="money"){localStorage.setItem("mj_f_money",c.checked?"1":"0");const f=$("#fMoney");if(f)f.checked=c.checked;applyFeatures()}}));$("#dashboardReset").onclick=()=>{localStorage.removeItem("ej_dashboard_v1");applyDashPrefs()};applyDashPrefs();
 // Smart notifications: daily briefing is scheduled when the app is active.
 function notifPrefs(){return {enabled:localStorage.getItem("ej_daily_notif_enabled")==="1",time:localStorage.getItem("ej_daily_notif_time")||"08:00"}}
 function renderNotifPrefs(){const p=notifPrefs();$("#smartNotifEnabled").checked=p.enabled;$("#smartNotifTime").value=p.time;$("#smartNotifStatus").textContent=("Notification" in window?"Permission: "+Notification.permission:"Browser notifications unavailable")+" · checks while app is open."}
