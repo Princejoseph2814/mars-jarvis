@@ -1739,6 +1739,8 @@ function finishPendingAction(raw){
   ejPendingAction=null;return false;
 }
 function command(raw){
+  raw=String(raw||"").trim().replace(/^(?:hey\s+)?jarvis[\s,.:!-]*/i,"").trim();
+  if(!raw)return;
   if(finishPendingAction(raw))return;
   const t=raw.toLowerCase().replace(/[.!?]+$/,"").trim();let m;
   const O=x=>{const r=raw.replace(/[.!?]+$/,"").trim();return r.slice(r.length-x.length)};
