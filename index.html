@@ -1861,10 +1861,10 @@ menuToggle.onclick=()=>menuEl.classList.contains("menu-open")?closeAppMenu():ope
 menuEl.querySelectorAll("button[data-s]").forEach(b=>b.addEventListener("click",closeAppMenu));
 // Personal dashboard visibility preferences
 const DASH_KEYS=["identity","briefing","actions","assistant","clock","systems","weather","tasks","notes","calendar","reminders","timers","money","launch"];
-function getDashPrefs(){try{return JSON.parse(localStorage.getItem("ej_dashboard_v1")||"{}")}catch(e){return {}}}
+function getDashPrefs(){const defaults={briefing:false,actions:false,money:false};try{return {...defaults,...JSON.parse(localStorage.getItem("ej_dashboard_v1")||"{}")}}catch(e){return defaults}}
 function applyDashPrefs(){const prefs=getDashPrefs();DASH_KEYS.forEach(k=>{const el=document.querySelector('.dash [data-widget="'+k+'"]');if(el)el.classList.toggle("widget-hidden",prefs[k]===false)});document.querySelectorAll("[data-widget-toggle]").forEach(c=>{c.checked=prefs[c.dataset.widgetToggle]!==false})}
 function saveDashPref(key,value){const p=getDashPrefs();p[key]=!!value;localStorage.setItem("ej_dashboard_v1",JSON.stringify(p));applyDashPrefs()}
-document.querySelectorAll("[data-widget-toggle]").forEach(c=>c.addEventListener("change",()=>{saveDashPref(c.dataset.widgetToggle,c.checked);if(c.dataset.widgetToggle==="money"){localStorage.setItem("mj_f_money",c.checked?"1":"0");const f=$("#fMoney");if(f)f.checked=c.checked;applyFeatures()}}));$("#dashboardReset").onclick=()=>{localStorage.removeItem("ej_dashboard_v1");applyDashPrefs()};applyDashPrefs();
+document.querySelectorAll("[data-widget-toggle]").forEach(c=>c.addEventListener("change",()=>{saveDashPref(c.dataset.widgetToggle,c.checked);if(c.dataset.widgetToggle==="money"){localStorage.setItem("mj_f_money",c.checked?"1":"0");const f=$("#fMoney");if(f)f.checked=c.checked;applyFeatures()}}));$("#dashboardReset").onclick=()=>{const p={};DASH_KEYS.forEach(k=>p[k]=true);localStorage.setItem("ej_dashboard_v1",JSON.stringify(p));applyDashPrefs()};applyDashPrefs();
 // Smart notifications: daily briefing is scheduled when the app is active.
 function notifPrefs(){return {enabled:localStorage.getItem("ej_daily_notif_enabled")==="1",time:localStorage.getItem("ej_daily_notif_time")||"08:00"}}
 function renderNotifPrefs(){const p=notifPrefs();$("#smartNotifEnabled").checked=p.enabled;$("#smartNotifTime").value=p.time;$("#smartNotifStatus").textContent=("Notification" in window?"Permission: "+Notification.permission:"Browser notifications unavailable")+" · checks while app is open."}
