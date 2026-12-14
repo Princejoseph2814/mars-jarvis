@@ -368,7 +368,91 @@ body.chat-fullscreen #appMenu{right:12px!important;left:auto!important;top:calc(
 body.chat-fullscreen #menuShade{z-index:9998!important}
 body.chat-fullscreen #chatMenuTrigger{position:relative;z-index:10002}
 @media(max-width:720px){body.chat-fullscreen #homeChatPanel{padding-bottom:calc(12px + env(safe-area-inset-bottom))}body.chat-fullscreen .chat-compose{position:relative;z-index:2}body.chat-fullscreen #appMenu{width:min(290px,calc(100vw - 24px))!important}}
-</style></head>
+</style>
+<style id="ej-settings-reactor-refresh">
+/* Cleaner settings control centre */
+#settings{max-width:1000px;padding:4px 2px 28px}
+#settings>h2:first-child{font-size:26px;letter-spacing:1.2px;margin:8px 0 16px}
+#settings .ej-setting-group{margin:0 0 12px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:linear-gradient(145deg,rgba(var(--bg3),.20),rgba(var(--bg1),.52));box-shadow:0 8px 28px rgba(0,0,0,.18)}
+#settings .ej-setting-group>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:16px 18px;cursor:pointer;font-size:14px;font-weight:750;letter-spacing:1.1px;text-transform:uppercase;color:var(--cy);min-height:54px}
+#settings .ej-setting-group>summary::-webkit-details-marker{display:none}
+#settings .ej-setting-group>summary:after{content:"＋";margin-left:auto;font-size:19px;opacity:.75}
+#settings .ej-setting-group[open]>summary:after{content:"−"}
+#settings .ej-setting-content{padding:2px 16px 16px;border-top:1px solid var(--line)}
+#settings .ej-setting-content>h2{font-size:12px;letter-spacing:1.8px;text-transform:uppercase;color:var(--mut);margin:15px 0 9px}
+#settings .ej-setting-content>.card{border-radius:14px;background:rgba(var(--bg2),.28);box-shadow:none;margin:8px 0;padding:15px}
+#settings .ej-setting-content .dashboard-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:9px}
+#settings .ej-setting-content .dashboard-controls label,#settings .ej-setting-content label{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:rgba(var(--bg1),.28);line-height:1.4}
+#settings .ej-setting-content label input[type=checkbox]{width:18px;height:18px;flex:0 0 18px;margin:0;accent-color:var(--cy)}
+#settings .ej-setting-content input:not([type=checkbox]),#settings .ej-setting-content select,#settings .ej-setting-content textarea{margin:5px 0 10px}
+#settings .tpl-grid{gap:12px;margin:8px 0}
+#settings .tpl-card{min-height:116px;border-radius:15px;padding:13px;text-align:left;position:relative;overflow:hidden}
+#settings .tpl-card b{display:block;font-size:13px;letter-spacing:.5px}
+#settings .tpl-card small{display:block;font-size:10px;line-height:1.35;opacity:.78;margin-top:4px}
+#settings .tpl-card .tpl-preview{height:36px;width:62px;margin-top:8px;position:relative;display:block;border:1px solid rgba(255,255,255,.2);border-radius:50%;overflow:hidden;background:radial-gradient(circle,rgba(255,255,255,.5) 0 3%,transparent 4% 23%,rgba(255,255,255,.5) 24% 26%,transparent 27% 43%,rgba(255,255,255,.4) 44% 46%,transparent 47%)}
+#settings .tpl-card .tpl-preview i{display:none}
+#settings .tpl-card.on{outline:2px solid var(--cy);outline-offset:2px}
+#settings .voice-studio{border:1px solid var(--line);border-radius:16px;padding:15px;background:linear-gradient(140deg,rgba(var(--acc),.12),rgba(var(--bg1),.4))}
+#settings .voice-studio h3{margin:0 0 6px;color:var(--cy);letter-spacing:1.4px}
+#settings .voice-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:12px}
+#settings .voice-controls>label{display:block;min-width:0}
+#settings .voice-controls input[type=range]{accent-color:var(--cy)}
+@media(max-width:650px){#settings .ej-setting-group>summary{padding:14px;font-size:12px}#settings .ej-setting-content{padding:2px 10px 12px}#settings .ej-setting-content>.card{padding:11px}#settings .tpl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Reactor identities: each dashboard template gets its own animated core */
+.w-core .hud{isolation:isolate;filter:drop-shadow(0 0 10px rgba(var(--acc),.22))}
+.w-core .hud:before,.w-core .hud:after{content:"";position:absolute;pointer-events:none;border-radius:50%;z-index:0}
+.w-core .hud:before{inset:9%;border:1px solid rgba(var(--acc),.52);box-shadow:0 0 18px rgba(var(--acc),.18),inset 0 0 18px rgba(var(--acc),.10)}
+.w-core .hud:after{inset:31%;border:1px dashed rgba(var(--acc),.62);animation:ejReactorSpin 18s linear infinite}
+.w-core .hud i,.w-core .hud b{z-index:1}
+@keyframes ejReactorSpin{to{transform:rotate(360deg)}}
+@keyframes ejCorePulse{0%,100%{transform:scale(.88);opacity:.55}50%{transform:scale(1.08);opacity:1}}
+@keyframes ejSweep{to{transform:rotate(360deg)}}
+@keyframes ejFlicker{0%,100%{opacity:.75}50%{opacity:1}}
+/* Classic: concentric arc reactor */
+body.tpl-classic .w-core .hud:before{inset:5%;border:3px double rgba(var(--acc),.72);clip-path:polygon(0 0,100% 0,100% 42%,0 42%)}
+body.tpl-classic .w-core .hud:after{inset:23%;border:2px solid rgba(var(--acc),.7);border-left-color:transparent;border-right-color:transparent}
+/* Stark: angular crimson containment core */
+body.tpl-stark .w-core .hud:before{inset:5%;border:3px solid rgba(var(--acc),.85);border-radius:22%;transform:rotate(45deg);box-shadow:0 0 22px rgba(var(--acc),.35)}
+body.tpl-stark .w-core .hud:after{inset:28%;border:3px solid rgba(var(--acc),.65);border-radius:18%;transform:rotate(45deg)}
+body.tpl-stark .w-core .hud i{border-radius:18%;border-style:solid}
+/* Friday: warm orbital rings */
+body.tpl-friday .w-core .hud:before{inset:3%;border:1px solid rgba(var(--acc),.8);box-shadow:0 0 30px rgba(var(--acc),.3)}
+body.tpl-friday .w-core .hud:after{inset:18%;border:2px dotted rgba(var(--acc),.8);transform:rotateX(62deg);animation:ejReactorSpin 9s linear infinite}
+/* Edith: tactical targeting reticle */
+body.tpl-edith .w-core .hud:before{inset:4%;border:1px dashed rgba(var(--acc),.85);background:repeating-conic-gradient(from 0deg,transparent 0 43deg,rgba(var(--acc),.2) 44deg 45deg)}
+body.tpl-edith .w-core .hud:after{inset:34%;border:1px solid rgba(var(--acc),.9);border-radius:4px;transform:rotate(45deg)}
+body.tpl-edith .w-core .hud i{border-radius:8px;border-style:solid}
+/* Vision: quantum energy nodes */
+body.tpl-vision .w-core .hud:before{inset:5%;border:1px dotted rgba(var(--acc),.9);box-shadow:0 0 24px rgba(var(--acc),.25)}
+body.tpl-vision .w-core .hud:after{inset:20%;border:2px solid rgba(var(--acc),.6);border-top-color:transparent;border-bottom-color:transparent;transform:rotate(55deg)}
+body.tpl-vision .w-core .hud b{clip-path:polygon(50% 0,63% 35%,100% 50%,63% 65%,50% 100%,37% 65%,0 50%,37% 35%);border-radius:0}
+/* Ultron: segmented red reactor */
+body.tpl-ultron .w-core .hud:before{inset:4%;border:5px double rgba(var(--acc),.9);border-left-color:transparent;border-right-color:transparent;box-shadow:0 0 26px rgba(var(--acc),.28)}
+body.tpl-ultron .w-core .hud:after{inset:27%;border:4px solid rgba(var(--acc),.75);border-top-color:transparent;animation:ejSweep 4s linear infinite}
+body.tpl-ultron .w-core .hud b{background:var(--cy);box-shadow:0 0 35px var(--cy);animation:ejFlicker .8s infinite}
+/* Hologram: layered transparent scan rings */
+body.tpl-hologram .w-core .hud:before{inset:7%;border:1px solid rgba(var(--acc),.8);background:repeating-linear-gradient(0deg,transparent 0 6px,rgba(var(--acc),.08) 7px 8px)}
+body.tpl-hologram .w-core .hud:after{inset:24%;border:1px solid rgba(var(--acc),.9);box-shadow:0 0 16px rgba(var(--acc),.4)}
+body.tpl-hologram .w-core .hud i{border-style:solid;border-color:rgba(var(--acc),.4)}
+/* Neon: electric pulsing rings */
+body.tpl-neon .w-core .hud:before{inset:4%;border:3px solid rgba(var(--acc),.8);box-shadow:0 0 12px var(--cy),inset 0 0 18px rgba(var(--acc),.3);animation:ejFlicker 2s infinite}
+body.tpl-neon .w-core .hud:after{inset:25%;border:3px double rgba(var(--acc),.9);box-shadow:0 0 18px var(--cy)}
+/* Terminal: minimal waveform / data core */
+body.tpl-terminal .w-core .hud:before{inset:8%;border:1px dashed rgba(var(--acc),.8);border-radius:10px;transform:rotate(45deg)}
+body.tpl-terminal .w-core .hud:after{inset:28%;border:1px solid rgba(var(--acc),.9);border-radius:8px;box-shadow:0 0 12px rgba(var(--acc),.3)}
+body.tpl-terminal .w-core .hud b{border-radius:3px;inset:43%;animation:ejFlicker 1.2s infinite}
+/* Minimal: clean single luminous ring */
+body.tpl-minimal .w-core .hud:before{inset:13%;border:1px solid rgba(var(--acc),.65)}
+body.tpl-minimal .w-core .hud:after{inset:31%;border:1px solid rgba(var(--acc),.45);border-style:solid}
+/* Deck: large mechanical turbine */
+body.tpl-deck .w-core .hud:before{inset:2%;border:5px double rgba(var(--acc),.75);clip-path:polygon(50% 0,62% 8%,88% 8%,92% 35%,100% 50%,92% 65%,88% 92%,62% 92%,50% 100%,38% 92%,12% 92%,8% 65%,0 50%,8% 35%,12% 8%,38% 8%)}
+body.tpl-deck .w-core .hud:after{inset:21%;border:3px dashed rgba(var(--acc),.8);animation:ejReactorSpin 7s linear infinite}
+/* Midnight: eclipse / silver core */
+body.tpl-midnight .w-core .hud:before{inset:7%;border:2px solid rgba(var(--acc),.72);box-shadow:0 0 24px rgba(var(--acc),.24)}
+body.tpl-midnight .w-core .hud:after{inset:24%;border:0;background:radial-gradient(circle at 65% 35%,transparent 0 35%,rgba(var(--acc),.42) 36% 39%,transparent 40%);transform:rotate(-35deg)}
+@media(prefers-reduced-motion:reduce){.w-core .hud:before,.w-core .hud:after,.w-core .hud i,.w-core .hud b{animation:none!important}}
+</style>
+</head>
 <body>
 <div id="menuShade" aria-hidden="true"></div><button id="menuToggle" class="menu-toggle" aria-label="Open Jarvis menu" aria-expanded="false"><span>☰</span><small>MENU</small></button>
 <nav class="glass" id="appMenu" aria-label="Main menu">
@@ -2477,6 +2561,60 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
   }
   // Existing render/backup functions are global lexical declarations in the main app script.
   setTimeout(()=>{renderResearchWorkspace();renderHabits();renderWeekly();backupReminder()},0);
+})();
+</script>
+
+
+<script id="ej-settings-layout-upgrade">
+(()=>{
+ const section=document.getElementById("settings");
+ if(!section||section.dataset.layoutUpgraded)return;
+ section.dataset.layoutUpgraded="1";
+ // Turn the long settings page into neat expandable control-centre groups.
+ const headings=[...section.querySelectorAll(":scope > h2")];
+ headings.forEach((heading,index)=>{
+   const group=document.createElement("details");
+   group.className="ej-setting-group";
+   const summary=document.createElement("summary");
+   summary.textContent=heading.textContent.trim();
+   const content=document.createElement("div");content.className="ej-setting-content";
+   let node=heading.nextSibling;
+   const nextHeading=headings[index+1]||null;
+   while(node&&node!==nextHeading){
+     const next=node.nextSibling;content.appendChild(node);node=next;
+   }
+   group.append(summary,content);
+   heading.replaceWith(group);
+   // Keep the first account overview and the key appearance section easy to discover.
+   if(index===0||heading.textContent.trim()==="Templates")group.open=true;
+ });
+ // Remove the duplicate pitch slider from the earlier add-on; the original sPitch control is wired to speech.
+ const oldExtra=document.getElementById("ejVoiceExtras");
+ if(oldExtra)oldExtra.remove();
+ const voiceIds=["sVoice","sPitch","sTest","vDiag","sEngine","sGVoice","sTTSModel","sMode","sFollow","sLang","sWake","sRate"];
+ const labels=[];
+ voiceIds.forEach(id=>{
+   const el=document.getElementById(id);if(!el)return;
+   const label=el.closest("label");
+   const item=label||el.closest(".row")||el;
+   if(!labels.includes(item))labels.push(item);
+ });
+ const settingsGroup=[...section.querySelectorAll(".ej-setting-group")].find(g=>g.querySelector("summary")?.textContent==="Settings");
+ if(settingsGroup&&!document.getElementById("ejVoiceStudio")){
+   const content=settingsGroup.querySelector(".ej-setting-content");
+   const studio=document.createElement("div");studio.id="ejVoiceStudio";studio.className="voice-studio";
+   studio.innerHTML='<h3>VOICE STUDIO</h3><div class="mut">Tune how Jarvis sounds and listens. Your phone/browser determines which spoken voices are available.</div><div class="voice-controls" id="ejVoiceControls"></div><label class="mut" style="margin-top:12px"><input id="ejAutoListen" type="checkbox" style="width:auto"> Start listening automatically when EJ Nexus opens</label><div class="mut">Automatic listening is off by default. The browser may still require you to grant microphone access and start listening manually.</div>';
+   const controls=studio.querySelector("#ejVoiceControls");
+   labels.forEach(el=>{if(el.isConnected)controls.appendChild(el)});
+   content.appendChild(studio);
+   const auto=document.getElementById("ejAutoListen");
+   if(auto){auto.checked=localStorage.getItem("ej_auto_listen")==="1";auto.onchange=()=>localStorage.setItem("ej_auto_listen",auto.checked?"1":"0")}
+ }
+ // Make each reactor template preview visually distinct instead of showing generic bars.
+ document.querySelectorAll(".tpl-card").forEach(card=>{
+   const preview=card.querySelector(".tpl-preview");if(!preview)return;
+   preview.dataset.reactor=card.dataset.id;
+ });
 })();
 </script>
 
