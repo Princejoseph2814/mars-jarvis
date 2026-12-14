@@ -401,8 +401,6 @@ body.chat-fullscreen #chatMenuTrigger{position:relative;z-index:10002}
 <div class="chat-feed" id="homeChatFeed"><div class="mut">Your conversation with Jarvis will appear here.</div></div>
 <div class="chat-compose whatsapp-compose" id="chatComposer">
 <button class="composer-icon composer-plus" id="chatAttach" type="button" aria-label="Add attachment" title="Add attachment">+</button>
-<button class="composer-icon" id="chatEmoji" type="button" aria-label="Open emoji picker" title="Emoji">😊</button>
-<button class="composer-icon" id="chatImageAttach" type="button" aria-label="Attach an image" title="Attach an image" hidden>▧</button>
 <textarea id="homeChatInput" rows="1" placeholder="Message" autocomplete="off" aria-label="Message Jarvis"></textarea>
 <button class="composer-action" id="chatComposerAction" type="button" aria-label="Record voice message" title="Record voice message">
 <svg class="composer-mic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v4m-4 0h8"/></svg>
@@ -2291,37 +2289,5 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
 </script>
 
 
-<style id="ej-emoji-picker-styles">
-#ejEmojiPicker{display:none;position:absolute;left:10px;bottom:calc(100% + 9px);z-index:120;max-width:min(360px,calc(100vw - 28px));padding:10px;border:1px solid var(--line);border-radius:16px;background:rgb(var(--bg2));box-shadow:0 12px 34px #0009}
-#ejEmojiPicker.open{display:block}
-#ejEmojiPicker .ej-emoji-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;max-height:210px;overflow:auto}
-#ejEmojiPicker button{border:0;border-radius:8px;background:transparent;padding:6px 2px;font-size:22px;cursor:pointer}
-#ejEmojiPicker button:hover,#ejEmojiPicker button:focus-visible{background:rgba(var(--acc),.2)}
-#chatComposer{position:relative}
-#chatAttachmentStatus{display:none!important}
-</style>
-<script id="ej-emoji-picker">
-(()=>{
- const emojiButton=document.getElementById("chatEmoji");
- const input=document.getElementById("homeChatInput");
- const composer=document.getElementById("chatComposer");
- if(!emojiButton||!input||!composer)return;
- const panel=document.createElement("div");
- panel.id="ejEmojiPicker";
- panel.setAttribute("role","dialog");
- panel.setAttribute("aria-label","Choose an emoji");
- const emojis=["😀","😃","😄","😁","😆","😅","😂","🤣","🥲","😊","😇","🙂","🙃","😉","😍","🥰","😘","😋","😎","🤩","🥳","😭","😢","🥺","😔","😴","🤔","🫡","🤗","🤭","🫢","😮","😱","😤","🙄","😏","👍","👎","👏","🙌","🙏","💪","❤️","🧡","💛","💚","💙","💜","🖤","💔","🔥","✨","⭐","🎉","💯","✅","❌","⚡","🚀","💡","📌","📚","🎯","🤝","👋","✍️","💬","🌹","☀️","🌙","☕","🍕","🎵","🐱","🐶"];
- const grid=document.createElement("div");grid.className="ej-emoji-grid";
- emojis.forEach(emoji=>{const b=document.createElement("button");b.type="button";b.textContent=emoji;b.setAttribute("aria-label",emoji);b.addEventListener("click",()=>{
-   const start=input.selectionStart??input.value.length,end=input.selectionEnd??start;
-   input.setRangeText(emoji,start,end,"end");input.focus();input.dispatchEvent(new Event("input",{bubbles:true}));panel.classList.remove("open");emojiButton.setAttribute("aria-expanded","false");
- });grid.appendChild(b)});
- panel.appendChild(grid);composer.insertBefore(panel,composer.firstChild);
- emojiButton.setAttribute("aria-expanded","false");
- emojiButton.onclick=e=>{e.preventDefault();e.stopPropagation();const open=!panel.classList.contains("open");panel.classList.toggle("open",open);emojiButton.setAttribute("aria-expanded",String(open));if(open)grid.querySelector("button")?.focus()};
- document.addEventListener("click",e=>{if(!panel.contains(e.target)&&e.target!==emojiButton){panel.classList.remove("open");emojiButton.setAttribute("aria-expanded","false")}});
- document.addEventListener("keydown",e=>{if(e.key==="Escape"&&panel.classList.contains("open")){panel.classList.remove("open");emojiButton.setAttribute("aria-expanded","false");emojiButton.focus()}});
-})();
-</script>
 </body>
 </html>
