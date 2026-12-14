@@ -1132,20 +1132,25 @@ const evTime=e=>e.start&&e.start.dateTime?new Date(e.start.dateTime).toLocaleTim
 function dayRange(off){const a=new Date();a.setHours(0,0,0,0);a.setDate(a.getDate()+off);const b=new Date(a);b.setDate(b.getDate()+1);return[a,b]}
 async function loadCal(){
   if(!feat("calendar"))return;
-  const w=$("#wCal"),btn=$("#calBtn"),on=!!localStorage.getItem("mj_cal");btn.hidden=on;
-  if(!token){w.textContent="Connect Drive first";return}
-  if(!on){w.textContent="Calendar is off";return}
-  try{const[a,b]=dayRange(0),ev=await calEvents(new Date(Math.max(Date.now(),a.getTime())),b);$("#calN").textContent=ev.length||"";w.innerHTML=ev.length?"":"Nothing left today";
-    ev.slice(0,3).forEach(e=>{const d=document.createElement("div");d.className="wi";d.textContent=evTime(e)+" "+(e.summary||"Busy");w.appendChild(d)})}catch(e){w.textContent=e.message}}
+  const w=$("#wCal"),btn=$("#calBtn"),on=!!localStorage.getItem("mj_cal");if(btn)btn.hidden=on;
+  const now=Date.now(),local=(data.events||[]).filter(e=>Number(e.ts)>=now&&new Date(e.ts).toDateString()===new Date().toDateString()).sort((a,b)=>a.ts-b.ts);
+  w.replaceChildren();$("#calN").textContent=local.length||"";
+  local.slice(0,3).forEach(e=>{const d=document.createElement("div");d.className="wi";d.textContent=new Date(e.ts).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+" "+e.text;w.appendChild(d)});
+  if(!token||!on){if(!local.length){const empty=document.createElement("div");empty.className="mut";empty.textContent=token?"Connect Calendar to see Google events.":"Your local schedule is ready. Connect Google Calendar to sync online.";w.appendChild(empty)}return}
+  try{const[a,b]=dayRange(0),ev=await calEvents(new Date(Math.max(Date.now(),a.getTime())),b);$("#calN").textContent=(local.length+ev.length)||"";if(!local.length&&!ev.length){const empty=document.createElement("div");empty.className="mut";empty.textContent="Nothing left today";w.appendChild(empty)}
+    ev.slice(0,3).forEach(e=>{const d=document.createElement("div");d.className="wi";d.textContent=evTime(e)+" "+(e.summary||"Busy");w.appendChild(d)})}catch(e){if(!local.length)w.textContent=e.message}
+}
 $("#calBtn").onclick=async()=>{if(!token)return showAct("Connect Google Drive first.");calAsk=true;localStorage.setItem("mj_cal","1");tc=null;try{await initTC();tc.requestAccessToken({prompt:"consent"})}catch(e){status(e.message)}};
 async function calSpeak(off){
   if(!feat("calendar"))return speak("The calendar is turned off in Settings.");
-  if(!token)return speak("Connect Google Drive first.");
-  if(!localStorage.getItem("mj_cal"))return speak("Tap Connect Calendar on the home screen first.");
-  try{const[a,b]=dayRange(off),ev=await calEvents(a,b),day=off?"tomorrow":"today";
-    if(!ev.length)return speak("You have nothing on your calendar "+day+".");
-    speak("You have "+ev.length+" event"+(ev.length>1?"s":"")+" "+day+". "+ev.slice(0,5).map(e=>(e.summary||"Busy")+(evTime(e)==="all day"?", all day":", at "+evTime(e))).join(". "))
-  }catch(e){status(e.message);speak("I could not read your calendar.")}}
+  const[a,b]=dayRange(off),day=off?"tomorrow":"today";
+  const local=(data.events||[]).filter(e=>Number(e.ts)>=a.getTime()&&Number(e.ts)<b.getTime()).sort((x,y)=>x.ts-y.ts).map(e=>({summary:e.text,start:{dateTime:new Date(e.ts).toISOString()}}));
+  let remote=[];
+  if(token&&localStorage.getItem("mj_cal")){try{remote=await calEvents(a,b)}catch(e){status("Google Calendar could not be read: "+e.message)}}
+  const ev=[...local,...remote].sort((x,y)=>new Date(x.start?.dateTime||x.start?.date||0)-new Date(y.start?.dateTime||y.start?.date||0));
+  if(!ev.length)return speak("You have nothing on your EJ Nexus schedule "+day+".");
+  speak("You have "+ev.length+" event"+(ev.length>1?"s":"")+" "+day+". "+ev.slice(0,5).map(e=>(e.summary||"Busy")+(evTime(e)==="all day"?", all day":", at "+evTime(e))).join(". "))
+}
 async function addEvent(w){
   if(!feat("calendar"))return speak("The calendar is turned off in Settings.");
   if(!Number.isFinite(Number(w.ts))||!String(w.text||"").trim())return speak("I still need the event name and date/time before I can save it.");
@@ -1793,7 +1798,8 @@ function command(raw){
   if(/^(?:what(?:'s| is) the )?weather(?: like)?(?: today)?$/.test(t))return speak(wxText||"Tap Enable on the weather widget first.");
   if(/^(?:what(?:'s| is)?|show|read|check)\b.*\b(?:calendar|schedule|agenda)\b/.test(t))return calSpeak(/tomorrow/.test(t)?1:0);
   if(/^(?:add it|put it|schedule it) (?:to|on|in) (?:my )?(?:schedule|calendar)$/.test(t)||/^(?:add to|put on) (?:my )?(?:schedule|calendar)$/.test(t)){ejPendingAction={type:"event"};return speak("What event should I add, and what date and time?")}
-  if(m=t.match(/^(?:add|create|schedule|book)(?: an?)? (?:event|meeting|appointment)(?: for| called| to)?\s+(.+)/)||t.match(/^(?:add|put) (.+?) (?:to|on|in) (?:my )?(?:calendar|schedule)$/)||t.match(/^(?:add|schedule|put) (?:a )?(meeting|appointment|event) to (?:my )?(?:calendar|schedule)\s+(.+)$/)){const phrase=m[2]||m[1],w=parseWhen(phrase);if(!w){ejPendingAction={type:"event",text:phrase};return speak("What date and time should I schedule "+phrase+"?")}if(!w.text){ejPendingAction={type:"event",ts:w.ts};return speak("What should I call this event?")}return addEvent({ts:w.ts,text:w.text})}
+  if(m=t.match(/^(?:add|schedule|put) (?:a )?(meeting|appointment|event) to (?:my )?(?:calendar|schedule)\s+(.+)$/)){const title=m[1],w=parseWhen(m[2]);if(!w){ejPendingAction={type:"event",text:title};return speak("What date and time should I schedule the "+title+"?")}if(!w.ts){ejPendingAction={type:"event",text:title};return speak("What date and time should I schedule the "+title+"?")}return addEvent({ts:w.ts,text:title})}
+  if(m=t.match(/^(?:add|create|schedule|book)(?: an?)? (?:event|meeting|appointment)(?: for| called| to)?\s+(.+)/)||t.match(/^(?:add|put) (.+?) (?:to|on|in) (?:my )?(?:calendar|schedule)$/)){const phrase=m[1],w=parseWhen(phrase);if(!w){ejPendingAction={type:"event",text:phrase};return speak("What date and time should I schedule "+phrase+"?")}if(!w.text){ejPendingAction={type:"event",ts:w.ts};return speak("What should I call this event?")}return addEvent({ts:w.ts,text:w.text})}
   if(/^(?:add|save)(?: it)? to (?:my )?memory$/.test(t)){ejPendingAction={type:"fact"};return speak("What would you like me to remember?")}
   if(m=t.match(/^(?:remember(?: that)?|add to memory|save to memory)\s+(.+)/)){addMemory("facts",{text:O(m[1])});return speak("Saved to memory. I will use that when relevant.")}
   if(/^(?:what do you (?:remember|know) about me|what(?:'s| is) in your memory|list (?:my )?facts)$/.test(t)){const f=data.facts;return speak(f.length?"I remember "+f.length+" thing"+(f.length>1?"s":"")+". "+f.slice(0,5).map(x=>x.text).join(". "):"I do not know anything about you yet. Say, remember that, and tell me something.")}
