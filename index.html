@@ -401,6 +401,7 @@ body.chat-fullscreen #chatMenuTrigger{position:relative;z-index:10002}
 <div class="chat-feed" id="homeChatFeed"><div class="mut">Your conversation with Jarvis will appear here.</div></div>
 <div class="chat-compose whatsapp-compose" id="chatComposer">
 <button class="composer-icon composer-plus" id="chatAttach" type="button" aria-label="Add attachment" title="Add attachment">+</button>
+<button class="composer-icon" id="chatEmoji" type="button" aria-label="Open emoji picker" title="Emoji">😊</button>
 <button class="composer-icon" id="chatImageAttach" type="button" aria-label="Attach an image" title="Attach an image" hidden>▧</button>
 <textarea id="homeChatInput" rows="1" placeholder="Message" autocomplete="off" aria-label="Message Jarvis"></textarea>
 <button class="composer-action" id="chatComposerAction" type="button" aria-label="Record voice message" title="Record voice message">
@@ -2301,10 +2302,10 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
 </style>
 <script id="ej-emoji-picker">
 (()=>{
- const plus=document.getElementById("chatAttach");
+ const emojiButton=document.getElementById("chatEmoji");
  const input=document.getElementById("homeChatInput");
  const composer=document.getElementById("chatComposer");
- if(!plus||!input||!composer)return;
+ if(!emojiButton||!input||!composer)return;
  const panel=document.createElement("div");
  panel.id="ejEmojiPicker";
  panel.setAttribute("role","dialog");
@@ -2313,16 +2314,13 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
  const grid=document.createElement("div");grid.className="ej-emoji-grid";
  emojis.forEach(emoji=>{const b=document.createElement("button");b.type="button";b.textContent=emoji;b.setAttribute("aria-label",emoji);b.addEventListener("click",()=>{
    const start=input.selectionStart??input.value.length,end=input.selectionEnd??start;
-   input.setRangeText(emoji,start,end,"end");input.focus();input.dispatchEvent(new Event("input",{bubbles:true}));panel.classList.remove("open");plus.setAttribute("aria-expanded","false");
+   input.setRangeText(emoji,start,end,"end");input.focus();input.dispatchEvent(new Event("input",{bubbles:true}));panel.classList.remove("open");emojiButton.setAttribute("aria-expanded","false");
  });grid.appendChild(b)});
  panel.appendChild(grid);composer.insertBefore(panel,composer.firstChild);
- plus.textContent="+";
- plus.setAttribute("aria-label","Open emoji picker");
- plus.title="Insert emoji";
- plus.setAttribute("aria-expanded","false");
- plus.onclick=e=>{e.preventDefault();e.stopPropagation();const open=!panel.classList.contains("open");panel.classList.toggle("open",open);plus.setAttribute("aria-expanded",String(open));if(open)grid.querySelector("button")?.focus()};
- document.addEventListener("click",e=>{if(!panel.contains(e.target)&&e.target!==plus){panel.classList.remove("open");plus.setAttribute("aria-expanded","false")}});
- document.addEventListener("keydown",e=>{if(e.key==="Escape"&&panel.classList.contains("open")){panel.classList.remove("open");plus.setAttribute("aria-expanded","false");plus.focus()}});
+ emojiButton.setAttribute("aria-expanded","false");
+ emojiButton.onclick=e=>{e.preventDefault();e.stopPropagation();const open=!panel.classList.contains("open");panel.classList.toggle("open",open);emojiButton.setAttribute("aria-expanded",String(open));if(open)grid.querySelector("button")?.focus()};
+ document.addEventListener("click",e=>{if(!panel.contains(e.target)&&e.target!==emojiButton){panel.classList.remove("open");emojiButton.setAttribute("aria-expanded","false")}});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&panel.classList.contains("open")){panel.classList.remove("open");emojiButton.setAttribute("aria-expanded","false");emojiButton.focus()}});
 })();
 </script>
 </body>
