@@ -1133,11 +1133,10 @@ const evTime=e=>e.start&&e.start.dateTime?new Date(e.start.dateTime).toLocaleTim
 function dayRange(off){const a=new Date();a.setHours(0,0,0,0);a.setDate(a.getDate()+off);const b=new Date(a);b.setDate(b.getDate()+1);return[a,b]}
 function renderScheduleLocal(){
   const w=$("#wCal"),count=$("#calN");if(!w)return;
-  const now=Date.now(),today=new Date();today.setHours(0,0,0,0);const end=new Date(today);end.setDate(end.getDate()+1);
-  const local=(data.events||[]).filter(e=>Number(e.ts)>=now&&Number(e.ts)<end.getTime()).sort((a,b)=>a.ts-b.ts);
-  w.replaceChildren();if(count)count.textContent=local.length||"";
-  if(!local.length){const empty=document.createElement("div");empty.className="mut";empty.textContent="No events today. Add a meeting or appointment to your schedule.";w.appendChild(empty);return}
-  local.forEach(e=>{const d=document.createElement("div");d.className="wi";d.textContent=new Date(e.ts).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+" · "+e.text;w.appendChild(d)});
+  const now=Date.now(),upcoming=(data.events||[]).filter(e=>Number(e.ts)>=now).sort((a,b)=>a.ts-b.ts).slice(0,5);
+  w.replaceChildren();if(count)count.textContent=upcoming.length||"";
+  if(!upcoming.length){const empty=document.createElement("div");empty.className="mut";empty.textContent="No upcoming events. Add a meeting or appointment to your schedule.";w.appendChild(empty);return}
+  upcoming.forEach(e=>{const d=document.createElement("div");d.className="wi";const when=new Date(e.ts),sameDay=when.toDateString()===new Date().toDateString();d.textContent=(sameDay?"Today":when.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"}))+" · "+when.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+" · "+e.text;w.appendChild(d)});
 }
 async function loadCal(){
   const btn=$("#calBtn"),on=!!localStorage.getItem("mj_cal");if(btn)btn.hidden=on;
