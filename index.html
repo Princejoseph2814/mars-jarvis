@@ -1701,7 +1701,7 @@ function finishPendingAction(raw){
   if(p.type==="task"){addMemory("tasks",{text:reply,priority:"medium",done:false});ejPendingAction=null;speak("Task added.");return true}
   if(p.type==="fact"){addMemory("facts",{text:reply});ejPendingAction=null;speak("Saved to memory. I will use that when relevant.");return true}
   if(p.type==="reminder"){
-    const w=parseWhen(reply),due=w?.ts||p.ts,what=(w?.text||p.text||(!w?reply:"")).replace(/^to\\s+/i,"").trim();
+    const w=parseWhen(reply),due=w?.ts||p.ts,what=(w?.text||p.text||(!w?reply:"")).replace(/^to\s+/i,"").trim();
     if(w?.ts&&!w.text&&!p.text){p.ts=w.ts;speak("What should I remind you about?");return true}
     if(!due){p.text=what||p.text;speak("What time should I remind you? For example, tomorrow at 5 pm.");return true}
     if(!what){p.ts=due;speak("What should I remind you about?");return true}
@@ -1709,7 +1709,7 @@ function finishPendingAction(raw){
     speak("Reminder saved for "+new Date(due).toLocaleString([],{weekday:"long",hour:"numeric",minute:"2-digit"})+".");return true
   }
   if(p.type==="event"){
-    const w=parseWhen(reply),when=w?.ts||p.ts,what=(w?.text||p.text||(!w?reply:"")).replace(/^to\\s+/i,"").trim();
+    const w=parseWhen(reply),when=w?.ts||p.ts,what=(w?.text||p.text||(!w?reply:"")).replace(/^to\s+/i,"").trim();
     if(w?.ts&&!w.text&&!p.text){p.ts=w.ts;speak("What is the event called?");return true}
     if(!when){p.text=what||p.text;speak("What date and time should I put it on your calendar?");return true}
     if(!what){p.ts=when;speak("What is the event called?");return true}
@@ -1722,18 +1722,18 @@ function command(raw){
   const t=raw.toLowerCase().replace(/[.!?]+$/,"").trim();let m;
   const O=x=>{const r=raw.replace(/[.!?]+$/,"").trim();return r.slice(r.length-x.length)};
   if(/^(?:add|create|save)(?: a| new)? note$/.test(t)){ejPendingAction={type:"note"};return speak("What would you like me to save as a note?")}
-  if(m=t.match(/^(?:save|add|create|take|make)(?: a| new)? note[:,]?\\s*(.+)/)){addMemory("notes",{text:O(m[1])});return speak("I have saved your note.")}
+  if(m=t.match(/^(?:save|add|create|take|make)(?: a| new)? note[:,]?\s*(.+)/)){addMemory("notes",{text:O(m[1])});return speak("I have saved your note.")}
   if(/^(?:show|list|read|open)(?: me)?(?: my| all)? notes$/.test(t)){go("notes");return speak(data.notes.length?"You have "+data.notes.length+" notes. The latest says: "+data.notes[data.notes.length-1].text:"You have no notes.")}
   if(m=t.match(/^(?:search|find) notes?(?: for)?\s+(.+)/)){go("notes");$("#nSearch").value=m[1];renderNotes();const n=data.notes.filter(x=>x.text.toLowerCase().includes(m[1])).length;return speak("Found "+n+" matching notes.")}
   if(m=t.match(/^delete note (\w+)/)){const n=pnum(m[1]),o=data.notes[n-1];return o?(deleteMemory("notes",o.id),speak("Note deleted.")):speak("I could not find that note.")}
   if(/^(?:add|create|new)(?: a)? task$/.test(t)){ejPendingAction={type:"task"};return speak("What task should I add?")}
-  if(m=t.match(/^(?:add|create|new)(?: a)? task[:,]?\\s*(.+)/)){let x=O(m[1]),p="medium";const pm=m[1].match(/\\s*(high|medium|low) priority$/);if(pm){p=pm[1];x=x.slice(0,x.length-pm[0].length)}addMemory("tasks",{text:x,priority:p,done:false});return speak("Task added with "+p+" priority.")}
+  if(m=t.match(/^(?:add|create|new)(?: a)? task[:,]?\s*(.+)/)){let x=O(m[1]),p="medium";const pm=m[1].match(/\s*(high|medium|low) priority$/);if(pm){p=pm[1];x=x.slice(0,x.length-pm[0].length)}addMemory("tasks",{text:x,priority:p,done:false});return speak("Task added with "+p+" priority.")}
   if(/^(?:show|list|read|open)(?: me)?(?: my| all)? tasks$/.test(t)){go("tasks");const o=data.tasks.filter(x=>!x.done);return speak(o.length?"You have "+o.length+" open tasks. "+o.map(x=>x.text).join(". "):"You have no open tasks.")}
   if(m=t.match(/^(?:complete|finish|finished|done with|check off)(?: task)?\s+(.+)/)){const o=findTask(m[1]);return o?(editMemory("tasks",o.id,{done:true}),speak("Task completed.")):speak("I could not find that task.")}
   if(m=t.match(/^delete task\s+(.+)/)){const o=findTask(m[1]);return o?(deleteMemory("tasks",o.id),speak("Task deleted.")):speak("I could not find that task.")}
   if(m=t.match(/^(?:set )?priority (high|medium|low)(?: on| for)? task\s+(.+)/)){const o=findTask(m[2]);return o?(editMemory("tasks",o.id,{priority:m[1]}),speak("Priority set to "+m[1]+".")):speak("I could not find that task.")}
   if(/^(?:set|create|add)(?: a)? reminder$/.test(t)){ejPendingAction={type:"reminder"};return speak("What should I remind you about, and when?")}
-  if(m=t.match(/^(?:remind me|set a reminder to|set reminder to|add reminder to)\\s+(.+)/)){const w=parseWhen(m[1]);if(!w){ejPendingAction={type:"reminder",text:m[1].replace(/^to\\s+/i,"")};return speak("When should I remind you? For example, at 5 pm or tomorrow at 9 am.")}if(!w.text){ejPendingAction={type:"reminder",ts:w.ts};return speak("What should I remind you about?")}addMemory("reminders",{text:w.text,due:w.ts,done:false,fired:false});return speak("Reminder saved for "+new Date(w.ts).toLocaleString([],{weekday:"long",hour:"numeric",minute:"2-digit"})+".")}
+  if(m=t.match(/^(?:remind me|set a reminder to|set reminder to|add reminder to)\s+(.+)/)){const w=parseWhen(m[1]);if(!w){ejPendingAction={type:"reminder",text:m[1].replace(/^to\s+/i,"")};return speak("When should I remind you? For example, at 5 pm or tomorrow at 9 am.")}if(!w.text){ejPendingAction={type:"reminder",ts:w.ts};return speak("What should I remind you about?")}addMemory("reminders",{text:w.text,due:w.ts,done:false,fired:false});return speak("Reminder saved for "+new Date(w.ts).toLocaleString([],{weekday:"long",hour:"numeric",minute:"2-digit"})+".")}
   if(/^(?:good morning|morning briefing|daily briefing|brief me|give me my briefing)$/.test(t))return briefing();
   if(m=t.match(/^(?:open|launch|start) (whatsapp|youtube|instagram|facebook|tiktok|telegram|gmail|maps|spotify|chrome)$/)){launchApp(m[1]);return speak("Trying to open "+m[1]+". If it is installed and your browser allows app launching, it should open directly.")}
   if(m=t.match(/^call ([\d\s+]{7,})$/)){const n=digits(m[1]);showAct("Call "+n,"tel:"+n);return speak("Tap the button to call "+n.split("").join(" ")+".")}
