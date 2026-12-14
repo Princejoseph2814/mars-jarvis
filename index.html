@@ -2009,7 +2009,7 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
             const total=chatAttachments.reduce((n,f)=>n+(f.bytes||f.size||0),0);
             if(chatAttachments.length>=5||total+file.size>18*1024*1024){setRecordStatus("Clear an attachment or shorten the recording first.");return}
             // Match the attachment record format used by the existing chat uploader.
-            const reader=new FileReader();reader.onload=()=>{const encoded=String(reader.result).split(",")[1]||"";chatAttachments.push({name:file.name,mime:file.type,bytes:file.size,data:encoded});if(typeof chatStatus==="function")chatStatus();const input=$id("homeChatInput");if(input&&!input.value.trim())input.value="Please transcribe and respond to this voice message.";if(typeof sendHomeChat==="function")sendHomeChat();const sent=[...(data.conversations||[])].reverse().find(c=>c.sessionId===activeChatId&&c.who==="you");if(sent){sent.audioData=encoded;sent.audioType=file.type;try{queueSave()}catch(_){}renderHomeChat()}setRecordStatus("Voice message sent. It is saved in this chat.");if(preview){preview.remove();preview=null}recordedBlob=null;const arrow=$id("chatComposerAction");if(arrow){arrow.classList.remove("is-send");arrow.setAttribute("aria-label","Record voice message");arrow.title="Record voice message"}};reader.onerror=()=>setRecordStatus("Could not prepare the recording. Please record again.");reader.readAsDataURL(file);
+            const reader=new FileReader();reader.onload=()=>{const encoded=String(reader.result).split(",")[1]||"";chatAttachments.push({name:file.name,mime:file.type,bytes:file.size,data:encoded});if(typeof chatStatus==="function")chatStatus();const input=$id("homeChatInput");if(input&&!input.value.trim())input.value="Please transcribe and respond to this voice message.";if(typeof sendHomeChat==="function")sendHomeChat();const sent=[...(data.conversations||[])].reverse().find(c=>c.sessionId===activeChatId&&c.who==="you");if(sent){sent.text="";sent.message="";sent.audioData=encoded;sent.audioType=file.type;try{queueSave()}catch(_){}renderHomeChat()}setRecordStatus("");if(preview){preview.remove();preview=null}recordedBlob=null;const arrow=$id("chatComposerAction");if(arrow){arrow.classList.remove("is-send");arrow.setAttribute("aria-label","Record voice message");arrow.title="Record voice message"}};reader.onerror=()=>setRecordStatus("Could not prepare the recording. Please record again.");reader.readAsDataURL(file);
           }
         };
         const del=document.createElement("button");del.className="btn danger";del.textContent="Delete recording";del.onclick=()=>{preview.remove();preview=null;recordedBlob=null;if(recordedUrl)URL.revokeObjectURL(recordedUrl);recordedUrl=null;const arrow=$id("chatComposerAction");if(arrow){arrow.classList.remove("is-send");arrow.setAttribute("aria-label","Record voice message");arrow.title="Record voice message"}setRecordStatus("Recording deleted.")};
@@ -2240,6 +2240,8 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
     const key=section==="memory"?"memory":section;
     const guide=guides[key];
     if(!guide)return;
+    let seen=[];try{seen=JSON.parse(localStorage.getItem("ej_nexus_section_guides_seen_v1")||"[]")}catch(_){}
+    if(seen.includes(key))return;
     const welcome=document.querySelector("#welcome"),globalTour=document.querySelector("#ejTour"),login=document.querySelector("#login");
     if(document.body.classList.contains("welcome-open")||(globalTour&&!globalTour.hidden)||(login&&login.style.display==="flex")){pendingSection=key;return}
     activeSection=key;
@@ -2257,7 +2259,10 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
     overlay.hidden=false;
     overlay.querySelector("#ejstSkip").focus();
   }
-  function hideGuide(){overlay.hidden=true}
+  function hideGuide(){
+    if(activeSection){let seen=[];try{seen=JSON.parse(localStorage.getItem("ej_nexus_section_guides_seen_v1")||"[]")}catch(_){}if(!seen.includes(activeSection)){seen.push(activeSection);try{localStorage.setItem("ej_nexus_section_guides_seen_v1",JSON.stringify(seen))}catch(_){}}}
+    overlay.hidden=true;activeSection="";
+  }
   window.addEventListener("ej-overlay-closed",()=>{if(pendingSection){const key=pendingSection;pendingSection="";setTimeout(()=>showGuide(key),180)}});
   overlay.querySelector("#ejstSkip").addEventListener("click",hideGuide);
   overlay.querySelector("#ejstClose").addEventListener("click",hideGuide);
