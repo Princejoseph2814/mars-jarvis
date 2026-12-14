@@ -1147,7 +1147,6 @@ async function loadCal(){
 }
 $("#calBtn").onclick=async()=>{if(!token)return showAct("Connect Google Drive first.");calAsk=true;localStorage.setItem("mj_cal","1");tc=null;try{await initTC();tc.requestAccessToken({prompt:"consent"})}catch(e){status(e.message)}};
 async function calSpeak(off){
-  if(!feat("calendar"))return speak("The calendar is turned off in Settings.");
   const[a,b]=dayRange(off),day=off?"tomorrow":"today";
   const local=(data.events||[]).filter(e=>Number(e.ts)>=a.getTime()&&Number(e.ts)<b.getTime()).sort((x,y)=>x.ts-y.ts).map(e=>({summary:e.text,start:{dateTime:new Date(e.ts).toISOString()}}));
   let remote=[];
@@ -1688,7 +1687,7 @@ renderPA();
 /* ---------- features, weekly review, translate ---------- */
 const FEATD={money:false,weather:true,calendar:true};
 const feat=n=>{const v=localStorage.getItem("mj_f_"+n);return v===null?FEATD[n]:v==="1"};
-function applyFeatures(){const L=["money","weather","calendar"];L.forEach(n=>document.body.classList.toggle("no-"+n,!feat(n)));document.body.classList.toggle("lay-custom",L.some(n=>!feat(n)))}
+function applyFeatures(){const L=["money","weather"];L.forEach(n=>document.body.classList.toggle("no-"+n,!feat(n)));document.body.classList.toggle("lay-custom",L.some(n=>!feat(n)))}
 [["fMoney","money"],["fWeather","weather"],["fCal","calendar"]].forEach(([id,n])=>{$("#"+id).checked=feat(n);$("#"+id).onchange=e=>{localStorage.setItem("mj_f_"+n,e.target.checked?"1":"0");if(n==="money"){const p=getDashPrefs();p.money=e.target.checked;localStorage.setItem("ej_dashboard_v1",JSON.stringify(p));const t=document.querySelector('[data-widget-toggle="money"]');if(t)t.checked=e.target.checked}applyFeatures();if(n==="calendar")loadCal()}});
 applyFeatures();
 function weeklyReview(){
