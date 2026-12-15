@@ -66,7 +66,7 @@ self.addEventListener("notificationclick", event => {
       return;
     }
     const message = isCall
-      ? { type: "EJ_INCOMING_CALL", callId: data.callId || null, source: "notification" }
+      ? { type: action === "answer" ? "EJ_INCOMING_CALL_ANSWER" : "EJ_INCOMING_CALL", callId: data.callId || null, source: "notification" }
       : { type: "EJ_OPEN_VOICE", reminderText };
     for (const client of windows) {
       if ("focus" in client) {
