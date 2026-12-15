@@ -1,6 +1,6 @@
 /* EJ Nexus offline app-shell cache.
    Bump the version whenever the app shell or cached assets change. */
-const CACHE_NAME = "ej-nexus-shell-v36";
+const CACHE_NAME = "ej-nexus-shell-v37";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -31,7 +31,7 @@ self.addEventListener("activate", event => {
       .then(notifications => notifications
         .filter(notification => {
           const tag = notification.tag || "";
-          const body = String(notification.body || "").trim().toLowerCase();
+          const body = String(notification.body || "").normalize("NFKC").trim().toLowerCase().replace(/[.!?]+$/, "");
           return tag.startsWith("ej-reminder-") || tag.startsWith("ej-local-") || body === "continue my work";
         })
         .forEach(notification => notification.close()))
