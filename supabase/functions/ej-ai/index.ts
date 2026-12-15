@@ -59,7 +59,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const model = typeof payload.model === "string" ? payload.model : (
-    action === "audio" ? "gemini-3.1-flash-tts-preview" : "gemini-2.5-flash"
+    action === "audio" ? "gemini-3.1-flash-tts-preview" : "gemini-3.5-flash-lite"
   );
   if (!/^[a-zA-Z0-9._-]{1,100}$/.test(model)) {
     return jsonError("Invalid model name.", 400, cors);
