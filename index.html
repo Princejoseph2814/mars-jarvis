@@ -1277,7 +1277,7 @@ function renderReminders(){
     d.append(t,b1,b2);box.appendChild(d)})}
 function fireReminder(r,now){
   const late=now-r.due>120000;beep();if(navigator.vibrate)navigator.vibrate([300,150,300]);
-  try{if("Notification"in window&&Notification.permission==="granted"){navigator.serviceWorker?.ready.then(reg=>reg.showNotification("EJ Nexus — Jarvis",{body:r.text,icon:"icon-192.png",tag:"ej-local-"+r.id,data:{url:"./?voice=1&reminder="+encodeURIComponent(r.text)}})).catch(()=>new Notification("EJ Nexus — Jarvis",{body:r.text}))}}catch(e){}
+  try{if("Notification"in window&&Notification.permission==="granted"){navigator.serviceWorker?.ready.then(reg=>reg.showNotification("EJ Nexus — Jarvis",{body:r.text,icon:"icon-192.png",tag:"ej-local-"+r.id,data:{url:"./?voice=1",reminderText:r.text}})).catch(()=>new Notification("EJ Nexus — Jarvis",{body:r.text}))}}catch(e){}
   showAct("Reminder: "+r.text);speak((late?"Missed reminder: ":"Reminder: ")+r.text)}
 function checkReminders(){const now=Date.now();data.reminders.filter(r=>!r.done&&!r.fired&&r.due<=now).forEach(r=>{editMemory("reminders",r.id,{fired:true});fireReminder(r,now)})}
 $("#rmAdd").onclick=()=>{const t=$("#rmText").value.trim(),w=$("#rmWhen").value;if(!t||!w)return showAct("Enter a reminder and a time.");addMemory("reminders",{text:t,due:new Date(w).getTime(),done:false,fired:false});$("#rmText").value=""};
@@ -1513,8 +1513,8 @@ $("#ejPushTest")?.addEventListener("click",async()=>{
  finally{button.disabled=false}
 });
 if("serviceWorker"in navigator){
- navigator.serviceWorker.addEventListener("message",event=>{if(event.data?.type==="EJ_OPEN_VOICE"){go("home");$("#homeVoice")?.click();showAct("Your reminder is ready. Tap the reactor to start talking to Jarvis.")}});
- const ejLaunchParams=new URLSearchParams(location.search);if(ejLaunchParams.get("voice")==="1"){const reminderText=ejLaunchParams.get("reminder");history.replaceState({}, "", location.pathname);go("home");$("#homeVoice")?.click();setTimeout(()=>{if(reminderText)speak("Reminder: "+reminderText);else showAct("Your reminder is ready. Tap the reactor to start talking to Jarvis.")},650)}
+ navigator.serviceWorker.addEventListener("message",event=>{if(event.data?.type==="EJ_OPEN_VOICE"){go("home");$("#homeVoice")?.click();if(event.data.reminderText)speak("Reminder: "+event.data.reminderText);else showAct("Your reminder is ready. Tap the reactor to start talking to Jarvis.")}});
+ const ejLaunchParams=new URLSearchParams(location.search);if(ejLaunchParams.get("voice")==="1"){history.replaceState({}, "", location.pathname);go("home");$("#homeVoice")?.click();setTimeout(()=>showAct("Your reminder is ready. Tap the reactor to start talking to Jarvis."),650)}
  navigator.serviceWorker.ready.then(async registration=>{if("Notification"in window&&Notification.permission==="granted"&&await registration.pushManager?.getSubscription())ejSyncReminders()}).catch(()=>{});
 }
 function ejSetConversationMode(enabled){
