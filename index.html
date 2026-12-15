@@ -1631,7 +1631,7 @@ async function gemPlay(t){
   await new Promise(res=>{const b=ac.createBuffer(1,f.length,24000);b.copyToChannel(f,0);const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);curSrc=s;s.onended=()=>{if(curSrc===s)curSrc=null;res()};setTimeout(res,f.length/24+2000);s.start()})}
 async function eistPlay(t){
   const seq=ttsSeq;
-  const r=await ejAIRequest({contents:[{parts:[{text:"Speak this text in English only, using a clear natural English accent. Do not switch languages: "+String(t)}]}],voice:"af_heart"},"eist-audio","eist-1");
+  const r=await ejAIRequest({contents:[{parts:[{text:String(t)}]}],voice:"af_heart"},"eist-audio","eist-1");
   if(!r.ok){let j={};try{j=await r.json()}catch(_){}throw new Error(j?.error?.message||"Free backup voice unavailable ("+r.status+")")}
   const partial=r.headers.get("X-EJ-Eist-Partial");if(partial){const note="Éist returned partial audio: "+partial;status(note);diag(note)}const blob=await r.blob();if(!blob.size)throw new Error("Free backup returned empty audio");
   ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")await ac.resume();
