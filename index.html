@@ -1498,7 +1498,7 @@ async function ejEnableBackgroundPush(){
 }
 async function ejSyncReminders(){
  try{
-  if(!("serviceWorker"in navigator)||Notification.permission!=="granted")return;
+  if(!("serviceWorker"in navigator)||!("Notification"in window)||Notification.permission!=="granted")return;
   const registration=await navigator.serviceWorker.ready;
   if(!await registration.pushManager.getSubscription())return;
   const reminders=(data.reminders||[]).map(r=>({id:r.id,text:r.text,due:r.due,done:!!r.done,fired:!!r.fired}));
@@ -1515,7 +1515,7 @@ $("#ejPushTest")?.addEventListener("click",async()=>{
 if("serviceWorker"in navigator){
  navigator.serviceWorker.addEventListener("message",event=>{if(event.data?.type==="EJ_OPEN_VOICE"){go("home");$("#homeVoice")?.click();showAct("Your reminder is ready. Tap the reactor to start talking to Jarvis.")}});
  if(new URLSearchParams(location.search).get("voice")==="1"){history.replaceState({}, "", location.pathname);go("home");$("#homeVoice")?.click();setTimeout(()=>showAct("Your reminder is ready. Tap the reactor to start talking to Jarvis."),500)}
- navigator.serviceWorker.ready.then(async registration=>{if(Notification.permission==="granted"&&await registration.pushManager?.getSubscription())ejSyncReminders()}).catch(()=>{});
+ navigator.serviceWorker.ready.then(async registration=>{if("Notification"in window&&Notification.permission==="granted"&&await registration.pushManager?.getSubscription())ejSyncReminders()}).catch(()=>{});
 }
 function ejSetConversationMode(enabled){
  localStorage.setItem("ej_conversation_mode",enabled?"1":"0");
