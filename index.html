@@ -2844,13 +2844,26 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
  makePanel("reminders","Reminders");
  makePanel("background","Background work");
  makePanel("research","Research");
+ makePanel("schedule","Schedule");
  const notesHeading=document.createElement("h2");notesHeading.textContent="Saved notes";panels.notes.appendChild(notesHeading);
  const researchHeading=document.createElement("h2");researchHeading.textContent="Research workspace";panels.research.appendChild(researchHeading);
+ const scheduleHeading=document.createElement("h2");scheduleHeading.textContent="Your schedule";panels.schedule.appendChild(scheduleHeading);
+ const scheduleCard=document.createElement("div");scheduleCard.className="card glass";scheduleCard.innerHTML='<div class="row"><input id="ejCoreScheduleTitle" placeholder="Event or appointment" style="flex:1;min-width:130px"><input id="ejCoreScheduleWhen" type="datetime-local" style="flex:1;min-width:150px"><button class="btn on" id="ejCoreScheduleAdd" type="button">Add</button></div><div class="mut">Saved on this device. Connect Google Calendar in Settings to sync events online.</div>';
+ panels.schedule.appendChild(scheduleCard);
+ const scheduleList=document.createElement("div");scheduleList.id="ejCoreScheduleList";panels.schedule.appendChild(scheduleList);
+ function renderCoreSchedule(){
+   const host=document.getElementById("ejCoreScheduleList");if(!host)return;host.replaceChildren();
+   const events=(Array.isArray(window.data?.events)?window.data.events:[]).slice().sort((a,b)=>Number(a.ts)-Number(b.ts));
+   if(!events.length){const empty=document.createElement("div");empty.className="mut";empty.textContent="No scheduled events yet. Add one above or ask EJ Nexus by voice or chat.";host.appendChild(empty);return;}
+   events.forEach(event=>{const row=document.createElement("div");row.className="item glass";const info=document.createElement("div");info.className="t";info.textContent=event.text+" · "+new Date(Number(event.ts)).toLocaleString();const del=document.createElement("button");del.className="btn danger";del.type="button";del.textContent="Delete";del.addEventListener("click",()=>{window.data.events=window.data.events.filter(x=>x.id!==event.id);if(typeof window.queueSave==="function")window.queueSave();renderCoreSchedule();});row.append(info,del);host.appendChild(row);});
+ }
+ document.getElementById("ejCoreScheduleAdd")?.addEventListener("click",async()=>{const title=document.getElementById("ejCoreScheduleTitle").value.trim(),when=document.getElementById("ejCoreScheduleWhen").value;if(!title||!when){const host=document.getElementById("ejCoreScheduleList");if(host)host.textContent="Enter an event name and date/time.";return;}if(typeof window.addEvent!=="function"){return;}await window.addEvent({text:title,ts:new Date(when).getTime()});document.getElementById("ejCoreScheduleTitle").value="";document.getElementById("ejCoreScheduleWhen").value="";renderCoreSchedule();});
  function activate(key){
    if(!panels[key])key="tasks";
    Object.entries(panels).forEach(([k,p])=>p.classList.toggle("active",k===key));
    tabs.querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.coreTab===key)));
    tasks.dataset.coreActive=key;
+   if(key==="schedule")renderCoreSchedule();
  }
  // Move the existing task, background-job and reminder controls intact so their event handlers remain connected.
  const children=[...tasks.children];let current="tasks";
@@ -2890,7 +2903,7 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
  const originalGo=window.go;
  if(typeof originalGo==="function"){
    window.go=function(section){
-     const map={notes:"notes",tasks:"tasks",research:"research"};
+     const map={notes:"notes",tasks:"tasks",research:"research",schedule:"schedule"};
      if(map[section]){
        originalGo("tasks");
        activate(map[section]);
