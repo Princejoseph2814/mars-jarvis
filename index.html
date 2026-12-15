@@ -2942,6 +2942,9 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
    }
    command(raw);return true;
  }
+ // Voice and chat handlers are defined outside this Agent Core setup block.
+ // Publish the dispatcher so those handlers can call it safely.
+ window.ejDispatchCommand=ejDispatchCommand;
  function activate(key){
    if(!panels[key])key="tasks";
    Object.entries(panels).forEach(([k,p])=>p.classList.toggle("active",k===key));
