@@ -1,6 +1,6 @@
 /* EJ Nexus offline app-shell cache.
    Bump the version whenever the app shell or cached assets change. */
-const CACHE_NAME = "ej-nexus-shell-v19";
+const CACHE_NAME = "ej-nexus-shell-v20";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -42,7 +42,7 @@ self.addEventListener("push", event => {
     tag: payload.tag || "ej-nexus-push",
     renotify: true,
     requireInteraction: true,
-    data: { url: payload.url || "./?voice=1" }
+    data: { url: payload.url || "./?voice=1", reminderText: payload.reminderText || payload.body || "" }
   };
   event.waitUntil(self.registration.showNotification(title, options));
 });
