@@ -63,7 +63,7 @@ Deno.serve(async (req: Request) => {
       const count = await sendToUser(userId, {
         type: isCall ? "incoming_call" : "notification",
         title: isCall ? "Incoming call from Jarvis" : title,
-        body: isCall ? "Jarvis is calling you. Tap Answer to talk." : message,
+        body: isCall ? "Jarvis is calling. Open EJ Nexus to answer." : message,
         url: "./?voice=1",
         callId,
         tag: isCall ? "ej-incoming-call-" + callId : String(body.tag || "ej-agent-update").slice(0, 100)
