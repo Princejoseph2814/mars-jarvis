@@ -736,7 +736,7 @@ h2{margin:5px 0 10px}
     <option value="sonar">Deep Sonar</option>
     <option value="digital">Digital Alert</option>
   </select>
-  <div class="row"><button class="btn" id="ejRingtonePreview" type="button">▶ Preview ringtone</button><span class="mut" id="ejRingtoneStatus" aria-live="polite">Your selection is saved on this device.</span></div>
+  <div class="row"><button class="btn" id="ejRingtonePreview" type="button">▶ Preview ringtone</button><button class="btn" id="ejIncomingTest" type="button">Test incoming-call screen</button><span class="mut" id="ejRingtoneStatus" aria-live="polite">Your selection is saved on this device.</span></div>
   <div class="mut">This is EJ Nexus’s own ringtone. It plays when an incoming-call screen is active. Browser and Android background restrictions may still limit sound when the app is fully closed.</div>
 </div>
 <h2>Jarvis personality</h2>
@@ -3187,6 +3187,7 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
  const select=byId("ejRingtoneSelect");
  if(select){select.value=selected();select.addEventListener("change",()=>{try{localStorage.setItem(STORAGE_KEY,select.value)}catch(_){}byId("ejRingtoneStatus").textContent=presets[select.value].label+" selected and saved."})}
  byId("ejRingtonePreview")?.addEventListener("click",preview);
+ byId("ejIncomingTest")?.addEventListener("click",()=>show({test:true}));
  byId("ejIncomingAnswer")?.addEventListener("click",()=>{
   stopRingtone();status.textContent="Connecting…";hide();
   if(typeof window.ejStartLiveCall==="function")window.ejStartLiveCall();
