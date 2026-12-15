@@ -519,6 +519,19 @@ h2{margin:5px 0 10px}
 #ejLiveCall .ej-call-transcript{max-height:150px;overflow:auto;text-align:left;border-radius:12px;background:rgba(255,255,255,.045);padding:10px;font-size:12px;line-height:1.5;margin:12px 0}
 #ejLiveCall .ej-call-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 #ejLiveCall .ej-call-actions button{min-width:92px}
+#ejIncomingCall{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;padding:18px;background:radial-gradient(circle at 50% 35%,rgba(18,75,112,.96),rgba(1,7,18,.99) 68%);color:#f3f8ff}
+#ejIncomingCall.open{display:flex}
+#ejIncomingCall .ej-incoming-card{width:min(430px,100%);min-height:min(680px,92dvh);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:34px 22px 28px;border:1px solid rgba(104,224,255,.35);border-radius:30px;background:linear-gradient(160deg,rgba(10,31,55,.94),rgba(2,9,23,.98));box-shadow:0 24px 90px #000b;text-align:center}
+#ejIncomingCall .ej-incoming-orb{width:124px;height:124px;border-radius:50%;display:grid;place-items:center;font-size:48px;color:#75e8ff;border:1px solid rgba(117,232,255,.8);box-shadow:0 0 28px #38c9ff55,inset 0 0 28px #38c9ff33;animation:ejIncomingPulse 1.8s ease-in-out infinite}
+@keyframes ejIncomingPulse{50%{transform:scale(1.07);box-shadow:0 0 56px #38c9ff99,inset 0 0 34px #38c9ff66}}
+#ejIncomingCall .ej-incoming-actions{width:100%;display:flex;justify-content:space-around;align-items:center;margin-top:26px}
+#ejIncomingCall .ej-incoming-action{width:72px;height:72px;border:0;border-radius:50%;display:grid;place-items:center;color:white;font-size:27px;box-shadow:0 8px 26px #0008}
+#ejIncomingCall .ej-incoming-action.answer{background:#159b62}
+#ejIncomingCall .ej-incoming-action.decline{background:#c6384c}
+#ejIncomingCall .ej-incoming-label{font-size:11px;letter-spacing:3px;color:#85a9c9}
+#ejIncomingCall .ej-incoming-name{font-size:34px;font-weight:700;letter-spacing:1px}
+#ejIncomingCall .ej-incoming-sub{font-size:13px;color:#9db8d3}
+@media(max-height:600px){#ejIncomingCall .ej-incoming-card{min-height:94dvh;padding:16px}.ej-incoming-orb{width:86px!important;height:86px!important}}
 </style></head>
 <body>
 <div id="menuShade" aria-hidden="true"></div><button id="menuToggle" class="menu-toggle" aria-label="Open Jarvis menu" aria-expanded="false"><span>☰</span><small>MENU</small></button>
@@ -3030,6 +3043,7 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
  window.ejOpenAgentCoreTab=activate;
 })();
 </script>
+<div id="ejIncomingCall" aria-hidden="true" role="dialog" aria-label="Incoming call from Jarvis"><div class="ej-incoming-card"><div><div class="ej-incoming-label">EJ NEXUS · SECURE VOICE</div><div class="mut" style="margin-top:18px;color:#b6cee5">Incoming call from</div><div class="ej-incoming-name">JARVIS</div><div class="ej-incoming-sub">EJ Nexus AI Assistant</div></div><div class="ej-incoming-orb">✦</div><div style="color:#a9c5df;font-size:13px" id="ejIncomingStatus">Calling you…</div><div class="ej-incoming-actions"><div style="display:grid;justify-items:center;gap:9px"><button class="ej-incoming-action decline" id="ejIncomingDecline" type="button" aria-label="Decline call">✕</button><span style="font-size:12px;color:#c6d7e8">Decline</span></div><div style="display:grid;justify-items:center;gap:9px"><button class="ej-incoming-action answer" id="ejIncomingAnswer" type="button" aria-label="Answer call">☎</button><span style="font-size:12px;color:#c6d7e8">Answer</span></div></div></div></div>
 <div id="ejLiveCall" aria-hidden="true"><div class="ej-call-card"><div style="display:flex;justify-content:space-between;align-items:center"><strong> EJ NEXUS · LIVE CALL</strong><button class="btn" id="ejCallClose" type="button" aria-label="Close call panel">✕</button></div><div class="ej-call-orb">✦</div><div style="font-size:19px;font-weight:700">Jarvis</div><div class="mut" style="font-size:12px">Private internet voice session</div><div class="ej-call-status" id="ejCallStatus">Ready to connect</div><div class="ej-call-transcript" id="ejCallTranscript">Your live conversation will appear here.</div><div class="ej-call-actions"><button class="btn" id="ejCallMute" type="button" disabled>Mute mic</button><button class="btn" id="ejCallEnd" type="button" disabled style="border-color:#ef5350;color:#ff8a80">End call</button></div><div class="mut" style="font-size:10px;margin-top:12px">Uses your internet connection and microphone. Audio is processed by Gemini Live.</div></div></div><script id="ej-live-call-script">
 (()=>{
  const byId=id=>document.getElementById(id);
@@ -3083,6 +3097,7 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
      active=true;byId("ejCallMute").disabled=false;byId("ejCallEnd").disabled=false;panel.classList.add("active");setStatus("Connecting to Jarvis…");
    }catch(e){setStatus(e?.message||"Could not start the call.");cleanup(false)}
  }
+ window.ejStartLiveCall=start;
  function cleanup(closeSocket=true){
    active=false;panel.classList.remove("active");byId("ejCallMute").disabled=true;byId("ejCallEnd").disabled=true;byId("ejCallMute").textContent="Mute mic";
    try{if(processor){processor.disconnect();processor.onaudioprocess=null}}catch(_){}try{source?.disconnect()}catch(_){}try{silentGain?.disconnect()}catch(_){}
@@ -3090,11 +3105,63 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
    stopAudio();if(closeSocket&&ws&&ws.readyState<2)ws.close(1000,"Call ended");ws=null;processor=source=silentGain=null;muted=false;
  }
  function closePanel(){cleanup();panel.classList.remove("open");panel.setAttribute("aria-hidden","true");setStatus("Call ended")}
+ window.ejCloseLiveCall=closePanel;
  byId("ejCallStartBtn")?.addEventListener("click",start);
  byId("ejCallEnd")?.addEventListener("click",()=>closePanel());
  byId("ejCallClose")?.addEventListener("click",()=>closePanel());
  byId("ejCallMute")?.addEventListener("click",()=>{muted=!muted;byId("ejCallMute").textContent=muted?"Unmute mic":"Mute mic";setStatus(muted?"Microphone muted":"Connected · Listening")});
  window.addEventListener("beforeunload",()=>cleanup());
+})();
+</script><script id="ej-incoming-call-script">
+(()=>{
+ const byId=id=>document.getElementById(id);
+ const screen=byId("ejIncomingCall"),status=byId("ejIncomingStatus");
+ let ringContext=null,ringTimer=null,ringing=false,callData=null;
+ function stopRingtone(){
+   ringing=false;if(ringTimer){clearInterval(ringTimer);ringTimer=null}
+   if(ringContext){try{ringContext.close()}catch(_){}ringContext=null}
+ }
+ function tone(freq,duration,when,gainValue){
+   if(!ringContext)return;
+   const osc=ringContext.createOscillator(),gain=ringContext.createGain();
+   osc.type="sine";osc.frequency.value=freq;gain.gain.setValueAtTime(.0001,when);
+   gain.gain.exponentialRampToValueAtTime(gainValue,when+.025);
+   gain.gain.setValueAtTime(gainValue,when+duration-.04);
+   gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
+   osc.connect(gain);gain.connect(ringContext.destination);osc.start(when);osc.stop(when+duration+.02);
+ }
+ function ring(){
+   if(ringing)return;ringing=true;
+   try{
+     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error("Audio unavailable");
+     ringContext=new AC();ringContext.resume().catch(()=>{});
+     const pattern=()=>{if(!ringing||!ringContext)return;const t=ringContext.currentTime;
+       tone(740,.32,t,.11);tone(587,.32,t+.38,.11);tone(740,.32,t+.82,.11);tone(587,.32,t+1.20,.11);
+     };
+     pattern();ringTimer=setInterval(pattern,2600);
+   }catch(_){status.textContent="Incoming call · Tap Answer to connect";}
+ }
+ function hide(){screen.classList.remove("open");screen.setAttribute("aria-hidden","true");stopRingtone();callData=null}
+ function show(data={}){
+   callData=data;status.textContent="Calling you…";screen.classList.add("open");screen.setAttribute("aria-hidden","false");ring();
+ }
+ byId("ejIncomingAnswer")?.addEventListener("click",()=>{
+   stopRingtone();status.textContent="Connecting…";hide();
+   if(typeof window.ejStartLiveCall==="function")window.ejStartLiveCall();
+   else status.textContent="Call service is not ready. Please reopen EJ Nexus.";
+ });
+ byId("ejIncomingDecline")?.addEventListener("click",()=>{hide();try{window.dispatchEvent(new CustomEvent("ej:call-declined",{detail:callData}))}catch(_){}});
+ if("serviceWorker" in navigator){
+   navigator.serviceWorker.addEventListener("message",event=>{
+     const msg=event.data||{};
+     if(msg.type==="EJ_INCOMING_CALL")show(msg);
+     if(msg.type==="EJ_CALL_DECLINED")hide();
+     if(msg.type==="EJ_OPEN_VOICE"&&msg.reminderText){window.dispatchEvent(new CustomEvent("ej:reminder-open",{detail:msg.reminderText}))}
+   });
+ }
+ window.addEventListener("ej:incoming-call",event=>show(event.detail||{}));
+ window.ejShowIncomingCall=show;
+ window.addEventListener("pagehide",stopRingtone);
 })();
 </script></body>
 </html>
