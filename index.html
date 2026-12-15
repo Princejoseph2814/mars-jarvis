@@ -821,13 +821,13 @@ $("#tAdd").onclick=()=>{const t=$("#tText").value.trim();if(!t)return;addMemory(
 $("#tText").onkeydown=e=>{if(e.key==="Enter")$("#tAdd").click()};
 
 async function testGeminiKey(key, statusEl){
-  const out=$(statusEl);if(!key){if(out)out.textContent="Paste your Gemini API key first.";return false}
-  if(out)out.textContent="Testing connection…";
+  const out=$(statusEl);
+  if(out)out.textContent="Testing the shared EJ Nexus AI service…";
   try{
     const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
     const r=await ejAIRequest({contents:[{role:"user",parts:[{text:"Reply with OK only."}]}],generationConfig:{maxOutputTokens:8}},"generate",model);
     const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
-    if(out)out.textContent="Connected successfully. Jarvis can use this Gemini key.";
+    if(out)out.textContent="Shared EJ Nexus AI service is connected. No personal API key is needed.";
     return true;
   }catch(e){if(out)out.textContent="Connection failed: "+e.message;return false}
 }
