@@ -1,0 +1,83 @@
+// EJ Nexus Agent Core API. User requests are scoped to their Supabase Auth identity.
+const cors = {
+  "Access-Control-Allow-Origin": "https://princejoseph2814.github.io",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Cache-Control": "no-store",
+};
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const anon = Deno.env.get("SUPABASE_ANON_KEY");
+  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !anon || !service) return json({ error: "Agent Core is not configured on the server." }, 503);
+
+  const authorization = req.headers.get("authorization") || "";
+  if (!authorization.startsWith("Bearer ")) return json({ error: "Sign in to your EJ Nexus profile first." }, 401);
+
+  // Validate the caller's token with Supabase Auth; never trust a user ID supplied in JSON.
+  const identity = await fetch(url + "/auth/v1/user", {
+    headers: { apikey: anon, Authorization: authorization },
+  });
+  if (!identity.ok) return json({ error: "Your EJ Nexus session has expired. Reconnect your profile." }, 401);
+  const user = await identity.json();
+  if (!user?.id) return json({ error: "Could not verify your EJ Nexus profile." }, 401);
+
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+    if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error();
+  } catch {
+    return json({ error: "Invalid request." }, 400);
+  }
+
+  const db = (path: string, init: RequestInit = {}) => fetch(url + "/rest/v1/" + path, {
+    ...init,
+    headers: {
+      apikey: service,
+      Authorization: "Bearer " + service,
+      "Content-Type": "application/json",
+      ...(init.headers || {}),
+    },
+  });
+
+  const action = body.action;
+  if (action === "list") {
+    const response = await db("ej_agent_jobs?select=id,job_type,title,instructions,due_at,status,result,last_error,created_at,completed_at&order=created_at.desc&limit=50&owner_id=eq." + encodeURIComponent(user.id));
+    const data = await response.json().catch(() => []);
+    return response.ok ? json({ jobs: data }) : json({ error: "Could not load your agent tasks." }, 502);
+  }
+
+  if (action === "create") {
+    const title = String(body.title || "").trim().slice(0, 160);
+    const instructions = String(body.instructions || "").trim().slice(0, 12000);
+    const jobType = ["task", "research", "reminder"].includes(String(body.job_type)) ? String(body.job_type) : "task";
+    const dueAt = body.due_at ? new Date(String(body.due_at)) : new Date();
+    if (!title || !instructions || !Number.isFinite(dueAt.getTime())) return json({ error: "Add a title, instructions and a valid due date." }, 400);
+    if (dueAt.getTime() > Date.now() + 366 * 86400000) return json({ error: "Schedule a task within the next 12 months." }, 400);
+    const response = await db("ej_agent_jobs", {
+      method: "POST",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({ owner_id: user.id, job_type: jobType, title, instructions, due_at: dueAt.toISOString() }),
+    });
+    const data = await response.json().catch(() => []);
+    return response.ok ? json({ job: Array.isArray(data) ? data[0] : data }) : json({ error: "Could not save this agent task." }, 502);
+  }
+
+  if (action === "cancel") {
+    const id = String(body.id || "");
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: "Invalid task ID." }, 400);
+    const response = await db("ej_agent_jobs?id=eq." + encodeURIComponent(id) + "&owner_id=eq." + encodeURIComponent(user.id) + "&status=eq.pending", {
+      method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status: "cancelled", updated_at: new Date().toISOString() }),
+    });
+    const data = await response.json().catch(() => []);
+    return response.ok ? json({ cancelled: Array.isArray(data) && data.length > 0 }) : json({ error: "Could not cancel this task." }, 502);
+  }
+
+  return json({ error: "Unknown Agent Core action." }, 400);
+});
