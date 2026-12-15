@@ -1470,7 +1470,8 @@ $("#sMore").checked=localStorage.getItem("mj_more")!=="0";$("#sMore").onchange=e
 
 /* ---------- EJ Nexus background push + cloud reminder delivery ---------- */
 const EJ_PUSH_PUBLIC_KEY="BDDLhTmIZ6a1uj5cKLPuQqN3udCOizWapSUEVYc5hsOYWBPUBg_2c2p9JFsI3hDIuMGW-s9zTCh99Mpl2Wowf40";
-function ejPushStatus(message,isError=false){const el=$("#ejPushStatus");if(el){el.textContent=message;el.style.color=isError?"var(--red)":""}}
+function ejReadableError(error,fallback="Something went wrong. Please try again."){if(error instanceof Error&&error.message)return error.message;if(typeof error==="string"&&error.trim())return error;if(error&&typeof error==="object"){if(typeof error.message==="string"&&error.message)return error.message;if(typeof error.error==="string"&&error.error)return error.error;if(typeof error.msg==="string"&&error.msg)return error.msg;try{return JSON.stringify(error)}catch(_){return fallback}}return fallback}
+function ejPushStatus(message,isError=false){const el=$("#ejPushStatus");if(el){el.textContent=typeof message==="string"?message:ejReadableError(message);el.style.color=isError?"var(--red)":""}}
 function ejUrlBase64ToBytes(value){const pad="=".repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
 async function ejPushRequest(action,payload={}){
  const session=await ejEnsureAgentProfile();
@@ -1493,7 +1494,7 @@ async function ejEnableBackgroundPush(){
   await ejSyncReminders();
   ejPushStatus(result.message||"Background notifications connected. You can now receive reminders when the app is closed.");
   if(button)button.textContent="Background push enabled";
- }catch(error){ejPushStatus(error.message||"Could not enable background notifications.",true);if(button)button.textContent="Enable background push"}
+ }catch(error){ejPushStatus("Could not enable background notifications: "+ejReadableError(error),true);if(button)button.textContent="Enable background push"}
  finally{if(button)button.disabled=false}
 }
 async function ejSyncReminders(){
@@ -1503,13 +1504,13 @@ async function ejSyncReminders(){
   if(!await registration.pushManager.getSubscription())return;
   const reminders=(data.reminders||[]).map(r=>({id:r.id,text:r.text,due:r.due,done:!!r.done,fired:!!r.fired}));
   await ejPushRequest("sync_reminders",{reminders});
- }catch(error){ejPushStatus("Saved on this device. Cloud reminder sync is waiting: "+(error.message||"connection unavailable."),true)}
+ }catch(error){ejPushStatus("Saved on this device. Cloud reminder sync is waiting: "+ejReadableError(error,"connection unavailable."),true)}
 }
 $("#ejPushEnable")?.addEventListener("click",ejEnableBackgroundPush);
 $("#ejPushTest")?.addEventListener("click",async()=>{
  const button=$("#ejPushTest");button.disabled=true;
  try{const result=await ejPushRequest("test");ejPushStatus(result.message||"Test notification sent.");}
- catch(error){ejPushStatus(error.message||"Could not send a test notification.",true)}
+ catch(error){ejPushStatus("Could not send a test notification: "+ejReadableError(error),true)}
  finally{button.disabled=false}
 });
 if("serviceWorker"in navigator){
