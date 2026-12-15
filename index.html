@@ -1283,7 +1283,7 @@ function renderResearch(){
     const b2=document.createElement("button");b2.className="btn danger";b2.textContent="Delete";b2.onclick=()=>deleteMemory("research",x.id);
     d.append(t,b1,b2);box.appendChild(d)})}
 let researchBusy=false;
-async async function ejFreeResearchSources(topic){
+async function ejFreeResearchSources(topic){
   const sources=[],context=[];
   try{
     const wikiUrl="https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch="+encodeURIComponent(topic)+"&srlimit=4&format=json&origin=*";
