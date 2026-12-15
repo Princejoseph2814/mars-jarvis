@@ -29,9 +29,16 @@ Deno.serve(async (req: Request) => {
   const cors = corsHeaders(origin);
 
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-  if (req.method !== "POST") return jsonError("Method not allowed.", 405, cors);
 
   const apiKey = Deno.env.get("GEMINI_API_KEY");
+  // Safe health check: confirms that this exact function is deployed without exposing secrets.
+  if (req.method === "GET") {
+    return new Response(JSON.stringify({ ok: true, service: "ej-ai", configured: Boolean(apiKey) }), {
+      status: 200,
+      headers: { ...Object.fromEntries(new Headers(cors)), "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
+  }
+  if (req.method !== "POST") return jsonError("Method not allowed.", 405, cors);
   if (!apiKey) {
     return jsonError("EJ Nexus AI is not configured yet. The owner must add GEMINI_API_KEY to Supabase Function Secrets.", 503, cors);
   }
