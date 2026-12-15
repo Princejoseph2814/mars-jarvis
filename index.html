@@ -966,7 +966,7 @@ $("#chatHistorySearch").oninput=renderChatSessions;
 async function ask(q){
   // Shared AI gateway: the Gemini secret stays in Supabase Function Secrets.
   const savedModel=localStorage.getItem("mj_model");
-  const model=(!savedModel||savedModel==="gemini-3.5-flash-lite")?"gemini-2.5-flash":savedModel;
+  const model=(!savedModel||savedModel==="gemini-2.5-flash")?"gemini-3.5-flash-lite":savedModel;
   hud("speak","Thinking");cue();
   const voiceOutput=!isChatMode()&&!data.settings.muted;
   const notes=data.notes.slice(-10).map(n=>"- "+n.text).join("\n")||"none";
