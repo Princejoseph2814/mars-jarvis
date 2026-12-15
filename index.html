@@ -1064,11 +1064,21 @@ function ejRenderAgentJobs(jobs){
     const meta=document.createElement("div");meta.className="mut";meta.textContent=(job.job_type||"task")+" · "+new Date(job.due_at).toLocaleString();
     const details=document.createElement("div");details.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px;font-size:13px";details.textContent=job.result||job.last_error||job.instructions||"";
     card.append(top,meta,details);
+    const actions=document.createElement("div");actions.className="row";actions.style.marginTop="8px";
     if(job.status==="pending"){
-      const cancel=document.createElement("button");cancel.className="btn danger";cancel.type="button";cancel.textContent="Cancel";cancel.style.marginTop="8px";
+      const cancel=document.createElement("button");cancel.className="btn";cancel.type="button";cancel.textContent="Cancel";
       cancel.addEventListener("click",async()=>{cancel.disabled=true;try{await ejAgentRequest("cancel",{id:job.id});await ejRefreshAgentJobs()}catch(e){ejAgentStatus(e.message,true);cancel.disabled=false}});
-      card.appendChild(cancel);
+      actions.appendChild(cancel);
     }
+    const remove=document.createElement("button");remove.className="btn danger";remove.type="button";remove.textContent="Delete";
+    remove.setAttribute("aria-label","Delete background item: "+job.title);
+    remove.addEventListener("click",async()=>{
+      if(!confirm("Permanently delete \""+job.title.replace(/[\"\\]/g,"")+"\" from Background Work?"))return;
+      remove.disabled=true;remove.textContent="Deleting…";
+      try{const result=await ejAgentRequest("delete",{id:job.id});if(!result.deleted)throw new Error("This item was not deleted. Refresh and try again.");await ejRefreshAgentJobs()}
+      catch(e){ejAgentStatus(e.message,true);remove.disabled=false;remove.textContent="Delete"}
+    });
+    actions.appendChild(remove);card.appendChild(actions);
     host.appendChild(card);
   });
 }
