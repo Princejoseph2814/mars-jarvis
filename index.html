@@ -1048,14 +1048,14 @@ async function ejLoadAgentPreferences(){
   if($("#ejAgentIndependence"))$("#ejAgentIndependence").value=p.independence||"high";
   if($("#ejAgentCalling"))$("#ejAgentCalling").value=p.calling_preference||"important";
   if($("#ejAgentAutonomous"))$("#ejAgentAutonomous").checked=p.autonomous_enabled!==false;
-  const status=$("#ejAgentPrefsStatus");if(status)status.textContent="High independence · proactive planning enabled · Jarvis may initiate an in-app call invitation whenever useful, within device and permission limits.";
+  const status=$("#ejAgentPrefsStatus");if(status)status.textContent=(p.independence||"high")+" independence · "+(p.autonomous_enabled===false?"autonomous planning paused":"proactive planning enabled")+" · calling: "+({anytime:"whenever useful",important:"important triggers only",scheduled:"scheduled check-ins only"}[p.calling_preference]||"restricted")+".";
 }
 async function ejSaveAgentPreferences(){
   const button=$("#ejAgentSavePrefs"),status=$("#ejAgentPrefsStatus");
   button.disabled=true;button.textContent="Saving…";
   try{
     await ejAgentRequest("preferences_save",{independence:$("#ejAgentIndependence").value,calling_preference:$("#ejAgentCalling").value,autonomous_enabled:$("#ejAgentAutonomous").checked});
-    if(status)status.textContent="Saved · "+$("#ejAgentIndependence").value+" independence · calls "+($("#ejAgentCalling").value==="anytime"?"whenever useful":"when important")+". "+($("#ejAgentAutonomous").checked?"Autonomous planning enabled.":"Autonomous planning paused.");
+    if(status)status.textContent="Saved · "+$("#ejAgentIndependence").value+" independence · calls "+(({anytime:"whenever useful",important:"when important",scheduled:"scheduled check-ins only"}[$("#ejAgentCalling").value]||"restricted"))+". "+($("#ejAgentAutonomous").checked?"Autonomous planning enabled.":"Autonomous planning paused.");
   }catch(e){if(status)status.textContent=e.message;ejAgentStatus(e.message,true)}
   finally{button.disabled=false;button.textContent="Save"}
 }
