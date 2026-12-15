@@ -29,7 +29,8 @@ function geminiMessages(payload: Record<string, unknown>) {
   const messages: Array<{role: string; content: string}> = [];
   const system = payload.systemInstruction as { parts?: Array<{text?: string}> } | undefined;
   const systemText = Array.isArray(system?.parts) ? system.parts.map(p => p?.text || "").join("\n") : "";
-  if (systemText) messages.push({ role: "system", content: systemText });
+  const englishOnly = "MANDATORY LANGUAGE RULE: Respond in English only. All generated text and spoken-response text must be in clear, natural English. Never switch languages or produce non-English output, even if the user writes or speaks another language. Understand other languages when possible, but always answer in English.";
+  messages.push({ role: "system", content: [systemText, englishOnly].filter(Boolean).join("\n\n") });
   const contents = payload.contents as Array<{role?: string; parts?: Array<{text?: string}>}> | undefined;
   for (const item of contents || []) {
     const content = Array.isArray(item.parts) ? item.parts.map(p => p?.text || "").filter(Boolean).join("\n") : "";
