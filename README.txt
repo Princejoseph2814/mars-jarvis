@@ -29,6 +29,8 @@ The current index.html includes:
 - Data Saver controls intended to reduce optional media and background data use.
 - Optional Google Drive data sync and optional Google Calendar access.
 - Browser notifications and selected Android app/MacroDroid actions, where supported.
+- Background Web Push notifications and server-scheduled reminders using the Supabase `ej-push` Edge Function, VAPID keys and the existing minute worker. Users must grant browser notification permission; the private VAPID key must be configured as the `EJ_VAPID_KEYS` Edge Function secret before remote push delivery can work.
+- Voice Conversation Mode: turn-based hands-free conversation that listens again after Jarvis finishes speaking, subject to microphone and browser speech-recognition support.
 - A four-page in-app guide and keyboard/remote navigation support.
 
 A feature appearing in the interface does not mean it works on every device. Browser permissions, device capabilities, Google account setup, model support, API quota and network availability can affect results. Test important features on the devices you intend to support.
@@ -67,7 +69,7 @@ OFFLINE AND DEVICE LIMITATIONS
 ------------------------------
 The service worker caches the app shell. This does not make Gemini AI, Google Drive, Google Calendar, weather, external app links or all other online services work offline.
 
-Reminders and browser notifications are not a guaranteed background alarm. In the current frontend, reminders are checked while the page is running; they may not fire after the browser or app has been closed.
+Local reminders can speak and display notifications while EJ Nexus is running. Background reminder delivery is now wired through Web Push and the scheduled Supabase worker, but it remains inactive until the owner configures the private `EJ_VAPID_KEYS` Edge Function secret and each user enables push permission. Delivery is still subject to browser, device, network and operating-system behaviour.
 
 Microphone, camera/torch, battery information, speech recognition, notifications, app launching and TV remote controls depend on the device and browser. Some features may be unavailable or require HTTPS, permission, or additional Android configuration.
 
