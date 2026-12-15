@@ -730,11 +730,11 @@ h2{margin:5px 0 10px}
 <div class="card glass" id="ejRingtoneSettings">
   <label class="mut" for="ejRingtoneSelect">EJ Nexus ringtone</label>
   <select id="ejRingtoneSelect">
-    <option value="nexus">Nexus Pulse</option>
-    <option value="classic">Classic Double Ring</option>
     <option value="chime">Crystal Chime</option>
-    <option value="sonar">Deep Sonar</option>
-    <option value="digital">Digital Alert</option>
+    <option value="aurora">Aurora Bells</option>
+    <option value="orbit">Orbit Echo</option>
+    <option value="harp">Starlight Harp</option>
+    <option value="velvet">Velvet Tones</option>
   </select>
   <div class="row"><button class="btn" id="ejRingtonePreview" type="button">▶ Preview ringtone</button><button class="btn" id="ejIncomingTest" type="button">Test incoming-call screen</button><span class="mut" id="ejRingtoneStatus" aria-live="polite">Your selection is saved on this device.</span></div>
   <div class="mut">This is EJ Nexus’s own ringtone. It plays when an incoming-call screen is active. Browser and Android background restrictions may still limit sound when the app is fully closed.</div>
@@ -1288,12 +1288,14 @@ async function research(topic){
     let result;
     try{result=await call(true)}catch(_){result={r:{ok:false,status:0},j:{error:{message:"The web-search request could not connect."}}}}
     let {r,j}=result,grounded=r.ok;
-    if(!r.ok&&r.status!==429){
+    if(!r.ok){
       if(researchStatus)researchStatus.textContent="Live web search was unavailable. Retrying with the standard AI research service…";
       ({r,j}=await call(false));grounded=false;
     }
     if(!r.ok){
-      const m=(j.error&&j.error.message)||("HTTP "+(r.status||"network error"));
+      const raw=(j.error&&j.error.message)||("HTTP "+(r.status||"network error"));
+      const quota=r.status===429||/quota|rate.?limit|resource_exhausted/i.test(raw);
+      const m=quota?"The Gemini service has reached its current limit. EJ Nexus also tried research without live web grounding, but the provider is still limiting requests. Please try again after the quota resets.":raw;
       if(researchStatus)researchStatus.textContent="Research failed: "+m;
       status("Research failed: "+m);return;
     }
@@ -3067,7 +3069,7 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
 (()=>{
  const byId=id=>document.getElementById(id);
  const panel=byId("ejLiveCall"),status=byId("ejCallStatus"),transcript=byId("ejCallTranscript");
- let ws=null,stream=null,audioCtx=null,processor=null,source=null,silentGain=null,muted=false,active=false,nextPlayTime=0,playing=[];
+ let ws=null,stream=null,audioCtx=null,processor=null,source=null,silentGain=null,muted=false,active=false,callReady=false,setupTimer=null,nextPlayTime=0,playing=[];
  const liveUrl=EJ_AGENT_URL.replace(/^https:/,"wss:")+"/functions/v1/ej-live-call";
  function setStatus(t){if(status)status.textContent=t}
  function addText(t){if(!t)return;const p=document.createElement("div");p.textContent=t;transcript.appendChild(p);transcript.scrollTop=transcript.scrollHeight}
@@ -3076,7 +3078,8 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
  function playPcm(b64,rate=24000){if(!audioCtx)return;const bytes=decode64(b64),view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),samples=new Float32Array(Math.floor(bytes.byteLength/2));for(let i=0;i<samples.length;i++)samples[i]=view.getInt16(i*2,true)/32768;const buffer=audioCtx.createBuffer(1,samples.length,rate);buffer.copyToChannel(samples,0);const node=audioCtx.createBufferSource();node.buffer=buffer;node.connect(audioCtx.destination);const start=Math.max(audioCtx.currentTime+.02,nextPlayTime);node.start(start);nextPlayTime=start+buffer.duration;playing.push(node);node.onended=()=>{playing=playing.filter(x=>x!==node)}}
  function handleMessage(raw){let msg;try{msg=JSON.parse(raw)}catch(_){return}
    if(msg.ejError){setStatus(msg.ejError);return}
-   if(msg.setupComplete){setStatus("Connected · Listening");return}
+   if(msg.error?.message){setStatus("Gemini: "+msg.error.message);return}
+   if(msg.setupComplete){callReady=true;if(setupTimer){clearTimeout(setupTimer);setupTimer=null}setStatus("Connected · Listening");return}
    const sc=msg.serverContent||{};
    const inputText=msg.inputTranscription?.text||sc.inputTranscription?.text;
    const outputText=msg.outputTranscription?.text||sc.outputTranscription?.text;
@@ -3096,17 +3099,19 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
      audioCtx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:16000});await audioCtx.resume();
      ws=new WebSocket(liveUrl,["ej-nexus-live","jwt."+session.access_token]);
      ws.onopen=()=>{
+       setStatus("Server reached · starting voice session…");
+       setupTimer=setTimeout(()=>{if(active&&!callReady){setStatus("Jarvis did not finish connecting. The live voice provider may be unavailable or over quota. Please try again shortly.");cleanup()}},20000);
        const setup={setup:{model:"models/gemini-2.5-flash-native-audio-latest",generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Aoede"}}}},systemInstruction:{parts:[{text:"You are Jarvis, the natural spoken assistant inside EJ Nexus. Speak warmly, clearly and concisely. Respond conversationally, listen carefully, allow the user to interrupt you, and do not claim to perform actions unless the connected app tools actually confirm them. The user prefers simple, direct explanations. You are speaking in a live voice call, not reading a formal essay."}]},inputAudioTranscription:{},outputAudioTranscription:{}}};
        ws.send(JSON.stringify(setup));
      };
      ws.onmessage=e=>handleMessage(e.data);
-     ws.onerror=()=>setStatus("Connection error. Check your internet and try again.");
+     ws.onerror=()=>{setStatus("The secure call connection failed. Check your internet and sign-in, then try again.");};
      ws.onclose=e=>{if(active){setStatus(e.reason||"Call disconnected.");cleanup(false)}};
      source=audioCtx.createMediaStreamSource(stream);
      processor=audioCtx.createScriptProcessor(4096,1,1);
      silentGain=audioCtx.createGain();silentGain.gain.value=0;
      processor.onaudioprocess=e=>{
-       if(!active||muted||!ws||ws.readyState!==WebSocket.OPEN)return;
+       if(!active||!callReady||muted||!ws||ws.readyState!==WebSocket.OPEN)return;
        const input=e.inputBuffer.getChannelData(0),pcm=new Int16Array(input.length);
        for(let i=0;i<input.length;i++){const v=Math.max(-1,Math.min(1,input[i]));pcm[i]=v<0?v*32768:v*32767}
        let bin="";const bytes=new Uint8Array(pcm.buffer);for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
@@ -3118,7 +3123,7 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
  }
  window.ejStartLiveCall=start;
  function cleanup(closeSocket=true){
-   active=false;panel.classList.remove("active");byId("ejCallMute").disabled=true;byId("ejCallEnd").disabled=true;byId("ejCallMute").textContent="Mute mic";
+   active=false;callReady=false;if(setupTimer){clearTimeout(setupTimer);setupTimer=null}panel.classList.remove("active");byId("ejCallMute").disabled=true;byId("ejCallEnd").disabled=true;byId("ejCallMute").textContent="Mute mic";
    try{if(processor){processor.disconnect();processor.onaudioprocess=null}}catch(_){}try{source?.disconnect()}catch(_){}try{silentGain?.disconnect()}catch(_){}
    if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}if(audioCtx){audioCtx.close().catch(()=>{});audioCtx=null}
    stopAudio();if(closeSocket&&ws&&ws.readyState<2)ws.close(1000,"Call ended");ws=null;processor=source=silentGain=null;muted=false;
@@ -3137,14 +3142,14 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
  const screen=byId("ejIncomingCall"),status=byId("ejIncomingStatus");
  const STORAGE_KEY="ejNexusIncomingRingtone";
  const presets={
-  nexus:{label:"Nexus Pulse",notes:[[740,.28,0],[587,.28,.34],[880,.34,.72],[660,.34,1.12]]},
-  classic:{label:"Classic Double Ring",notes:[[660,.38,0],[660,.38,.48],[520,.42,1.12],[520,.42,1.62]]},
   chime:{label:"Crystal Chime",notes:[[784,.42,0],[988,.42,.18],[1175,.58,.42],[988,.42,1.1]]},
-  sonar:{label:"Deep Sonar",notes:[[440,.62,0],[554,.62,.72],[440,.62,1.55]]},
-  digital:{label:"Digital Alert",notes:[[880,.16,0],[0,.10,.20],[1046,.16,.34],[0,.10,.54],[1318,.32,.68]]}
+  aurora:{label:"Aurora Bells",notes:[[659,.48,0],[784,.55,.24],[1047,.62,.62],[1319,.72,1.12]]},
+  orbit:{label:"Orbit Echo",notes:[[523,.34,0],[659,.34,.42],[784,.48,.84],[659,.34,1.52],[523,.5,1.96]]},
+  harp:{label:"Starlight Harp",notes:[[880,.36,0],[1175,.42,.16],[1397,.5,.42],[1760,.62,.78]]},
+  velvet:{label:"Velvet Tones",notes:[[587,.5,0],[740,.5,.32],[880,.62,.72],[740,.48,1.42]]}
  };
  let ringContext=null,ringTimer=null,ringing=false,callData=null,previewContext=null;
- function selected(){try{return presets[localStorage.getItem(STORAGE_KEY)]?localStorage.getItem(STORAGE_KEY):"nexus"}catch(_){return"nexus"}}
+ function selected(){try{const saved=localStorage.getItem(STORAGE_KEY);return presets[saved]?saved:"chime"}catch(_){return"chime"}}
  function playPattern(ctx,key,volume=.105){
   const preset=presets[key]||presets.nexus,base=ctx.currentTime;
   preset.notes.forEach(([freq,duration,offset])=>{
