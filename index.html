@@ -1086,7 +1086,8 @@ async function ejCreateCallTrigger(){
 }
 $("#ejCallTriggerAdd")?.addEventListener("click",ejCreateCallTrigger);
 $("#ejCallTriggerRefresh")?.addEventListener("click",ejRefreshCallTriggers);
-\nfunction ejRenderAgentJobs(jobs){
+
+function ejRenderAgentJobs(jobs){
   const host=$("#ejAgentJobs");if(!host)return;host.replaceChildren();
   if(!jobs?.length){const empty=document.createElement("div");empty.className="mut";empty.textContent="No background tasks yet. Schedule one above.";host.appendChild(empty);return}
   jobs.forEach(job=>{
