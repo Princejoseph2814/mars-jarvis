@@ -2868,6 +2868,9 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
    window.command=function(raw){
      const text=String(raw||"").trim();
      const lower=text.toLowerCase();
+     if(/^(?:go to|open|show)(?: the)? (?:schedule|calendar|agenda)\b/.test(lower)){originalGo("tasks");activate("schedule");if(typeof window.speak==="function")window.speak("Opening your schedule.");return;}
+     if(/^(?:go to|open|show)(?: my| the)? reminders?\b/.test(lower)){originalGo("tasks");activate("reminders");if(typeof window.speak==="function")window.speak("Opening your reminders.");return;}
+     if(/^(?:go to|open|show)(?: the)? (?:agent core|background tasks)\b/.test(lower)){originalGo("tasks");activate("background");if(typeof window.speak==="function")window.speak("Opening Agent Core background work.");return;}
      const isBackground=/\b(in the background|background task|prepare a report|write a report|compile a report|monitor (?:this|my|the)|keep track of)\b/.test(lower);
      if(isBackground&&typeof window.ejAgentRequest==="function"){
        const title=text.length>72?text.slice(0,69).trim()+"…":text;
