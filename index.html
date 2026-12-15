@@ -532,6 +532,12 @@ h2{margin:5px 0 10px}
 #ejIncomingCall .ej-incoming-name{font-size:34px;font-weight:700;letter-spacing:1px}
 #ejIncomingCall .ej-incoming-sub{font-size:13px;color:#9db8d3}
 @media(max-height:600px){#ejIncomingCall .ej-incoming-card{min-height:94dvh;padding:16px}.ej-incoming-orb{width:86px!important;height:86px!important}}
+/* Smaller workspace tabs and settings controls */
+.agent-core-tabs{gap:5px;padding:1px 0 4px}
+.agent-core-tab{padding:5px 8px;font-size:10px;min-height:28px;border-radius:7px}
+@media(max-width:720px){.agent-core-tab{padding:5px 7px;font-size:10px;min-height:27px}}
+#ejRingtoneSettings select{max-width:100%}
+#ejRingtoneSettings .row{align-items:center}
 </style></head>
 <body>
 <div id="menuShade" aria-hidden="true"></div><button id="menuToggle" class="menu-toggle" aria-label="Open Jarvis menu" aria-expanded="false"><span>☰</span><small>MENU</small></button>
@@ -720,6 +726,19 @@ h2{margin:5px 0 10px}
 <div class="card glass"><div class="swatches" id="swatches"></div><label class="mut">Custom accent colour</label><input id="accent" type="color" value="#5ab4ff" style="height:44px;padding:2px"><div class="row"><button class="btn" id="accentReset">Reset colour</button></div><label class="mut">Card style</label><select id="sStyle"><option value="glass">Glass</option><option value="solid">Solid</option><option value="outline">Outline</option></select><label class="mut">Corners</label><select id="sCorner"><option value="round">Round</option><option value="sharp">Sharp</option></select><label class="mut">Text size</label><select id="sFont"><option value="sm">Small</option><option value="md">Normal</option><option value="lg">Large</option></select><label class="mut"><input type="checkbox" id="fxCalm" style="width:auto"> Calm mode (no scanlines or animations)</label></div>
 <h2>About you and Jarvis</h2>
 <div class="card glass"><label class="mut" for="sPreferredName">What should Jarvis call you?</label><input id="sPreferredName" maxlength="40" autocomplete="given-name" placeholder="Your preferred name"><div class="mut">This name is saved on this device and used in Jarvis’s greetings and replies. You can change or clear it anytime.</div></div>
+<h2>Incoming call ringtone</h2>
+<div class="card glass" id="ejRingtoneSettings">
+  <label class="mut" for="ejRingtoneSelect">EJ Nexus ringtone</label>
+  <select id="ejRingtoneSelect">
+    <option value="nexus">Nexus Pulse</option>
+    <option value="classic">Classic Double Ring</option>
+    <option value="chime">Crystal Chime</option>
+    <option value="sonar">Deep Sonar</option>
+    <option value="digital">Digital Alert</option>
+  </select>
+  <div class="row"><button class="btn" id="ejRingtonePreview" type="button">▶ Preview ringtone</button><span class="mut" id="ejRingtoneStatus" aria-live="polite">Your selection is saved on this device.</span></div>
+  <div class="mut">This is EJ Nexus’s own ringtone. It plays when an incoming-call screen is active. Browser and Android background restrictions may still limit sound when the app is fully closed.</div>
+</div>
 <h2>Jarvis personality</h2>
 <div class="card glass"><label class="mut">Choose how Jarvis speaks</label><select id="sPersonality"><option value="balanced">Balanced (recommended)</option><option value="professional">Professional and direct</option><option value="friendly">Friendly and encouraging</option><option value="funny">Funny, but still helpful</option><option value="butler">Polished AI butler</option></select><label class="mut">Answer detail</label><select id="sDetail"><option value="normal">Normal</option><option value="simple">Very simple and concise</option><option value="detailed">Detailed explanations</option></select><div class="mut">These choices affect Jarvis's replies in chat and voice.</div></div>
 <h2>Settings</h2>
@@ -3116,49 +3135,72 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
 (()=>{
  const byId=id=>document.getElementById(id);
  const screen=byId("ejIncomingCall"),status=byId("ejIncomingStatus");
- let ringContext=null,ringTimer=null,ringing=false,callData=null;
- function stopRingtone(){
-   ringing=false;if(ringTimer){clearInterval(ringTimer);ringTimer=null}
-   if(ringContext){try{ringContext.close()}catch(_){}ringContext=null}
+ const STORAGE_KEY="ejNexusIncomingRingtone";
+ const presets={
+  nexus:{label:"Nexus Pulse",notes:[[740,.28,0],[587,.28,.34],[880,.34,.72],[660,.34,1.12]]},
+  classic:{label:"Classic Double Ring",notes:[[660,.38,0],[660,.38,.48],[520,.42,1.12],[520,.42,1.62]]},
+  chime:{label:"Crystal Chime",notes:[[784,.42,0],[988,.42,.18],[1175,.58,.42],[988,.42,1.1]]},
+  sonar:{label:"Deep Sonar",notes:[[440,.62,0],[554,.62,.72],[440,.62,1.55]]},
+  digital:{label:"Digital Alert",notes:[[880,.16,0],[0,.10,.20],[1046,.16,.34],[0,.10,.54],[1318,.32,.68]]}
+ };
+ let ringContext=null,ringTimer=null,ringing=false,callData=null,previewContext=null;
+ function selected(){try{return presets[localStorage.getItem(STORAGE_KEY)]?localStorage.getItem(STORAGE_KEY):"nexus"}catch(_){return"nexus"}}
+ function playPattern(ctx,key,volume=.105){
+  const preset=presets[key]||presets.nexus,base=ctx.currentTime;
+  preset.notes.forEach(([freq,duration,offset])=>{
+   if(!freq)return;
+   const osc=ctx.createOscillator(),gain=ctx.createGain();
+   osc.type="sine";osc.frequency.value=freq;
+   gain.gain.setValueAtTime(.0001,base+offset);
+   gain.gain.exponentialRampToValueAtTime(volume,base+offset+.025);
+   gain.gain.setValueAtTime(volume,base+offset+duration-.04);
+   gain.gain.exponentialRampToValueAtTime(.0001,base+offset+duration);
+   osc.connect(gain);gain.connect(ctx.destination);osc.start(base+offset);osc.stop(base+offset+duration+.02);
+  });
  }
- function tone(freq,duration,when,gainValue){
-   if(!ringContext)return;
-   const osc=ringContext.createOscillator(),gain=ringContext.createGain();
-   osc.type="sine";osc.frequency.value=freq;gain.gain.setValueAtTime(.0001,when);
-   gain.gain.exponentialRampToValueAtTime(gainValue,when+.025);
-   gain.gain.setValueAtTime(gainValue,when+duration-.04);
-   gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
-   osc.connect(gain);gain.connect(ringContext.destination);osc.start(when);osc.stop(when+duration+.02);
+ function stopRingtone(){
+  ringing=false;if(ringTimer){clearInterval(ringTimer);ringTimer=null}
+  if(ringContext){try{ringContext.close()}catch(_){}ringContext=null}
+ }
+ function preview(){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC){byId("ejRingtoneStatus").textContent="Audio preview is not supported in this browser.";return}
+  try{
+   if(previewContext)previewContext.close().catch(()=>{});
+   previewContext=new AC();previewContext.resume().catch(()=>{});
+   playPattern(previewContext,selected(),.13);
+   byId("ejRingtoneStatus").textContent="Previewing "+presets[selected()].label;
+   const ctx=previewContext;setTimeout(()=>{if(previewContext===ctx){ctx.close().catch(()=>{});previewContext=null;byId("ejRingtoneStatus").textContent="Preview finished."}},2800);
+  }catch(_){byId("ejRingtoneStatus").textContent="Could not play preview. Tap Preview again."}
  }
  function ring(){
-   if(ringing)return;ringing=true;
-   try{
-     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error("Audio unavailable");
-     ringContext=new AC();ringContext.resume().catch(()=>{});
-     const pattern=()=>{if(!ringing||!ringContext)return;const t=ringContext.currentTime;
-       tone(740,.32,t,.11);tone(587,.32,t+.38,.11);tone(740,.32,t+.82,.11);tone(587,.32,t+1.20,.11);
-     };
-     pattern();ringTimer=setInterval(pattern,2600);
-   }catch(_){status.textContent="Incoming call · Tap Answer to connect";}
+  if(ringing)return;ringing=true;
+  try{
+   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error("Audio unavailable");
+   ringContext=new AC();ringContext.resume().catch(()=>{});
+   const pattern=()=>{if(ringing&&ringContext)playPattern(ringContext,selected(),.11)};
+   pattern();ringTimer=setInterval(pattern,3000);
+  }catch(_){status.textContent="Incoming call · Tap Answer to connect"}
  }
  function hide(){screen.classList.remove("open");screen.setAttribute("aria-hidden","true");stopRingtone();callData=null}
- function show(data={}){
-   callData=data;status.textContent="Calling you…";screen.classList.add("open");screen.setAttribute("aria-hidden","false");ring();
- }
+ function show(data={}){callData=data;status.textContent="Calling you…";screen.classList.add("open");screen.setAttribute("aria-hidden","false");ring()}
+ const select=byId("ejRingtoneSelect");
+ if(select){select.value=selected();select.addEventListener("change",()=>{try{localStorage.setItem(STORAGE_KEY,select.value)}catch(_){}byId("ejRingtoneStatus").textContent=presets[select.value].label+" selected and saved."})}
+ byId("ejRingtonePreview")?.addEventListener("click",preview);
  byId("ejIncomingAnswer")?.addEventListener("click",()=>{
-   stopRingtone();status.textContent="Connecting…";hide();
-   if(typeof window.ejStartLiveCall==="function")window.ejStartLiveCall();
-   else status.textContent="Call service is not ready. Please reopen EJ Nexus.";
+  stopRingtone();status.textContent="Connecting…";hide();
+  if(typeof window.ejStartLiveCall==="function")window.ejStartLiveCall();
+  else status.textContent="Call service is not ready. Please reopen EJ Nexus.";
  });
  byId("ejIncomingDecline")?.addEventListener("click",()=>{hide();try{window.dispatchEvent(new CustomEvent("ej:call-declined",{detail:callData}))}catch(_){}});
  if("serviceWorker" in navigator){
-   navigator.serviceWorker.addEventListener("message",event=>{
-     const msg=event.data||{};
-     if(msg.type==="EJ_INCOMING_CALL")show(msg);
-     if(msg.type==="EJ_INCOMING_CALL_ANSWER"){hide();if(typeof window.ejStartLiveCall==="function")window.ejStartLiveCall();else show({});}
-     if(msg.type==="EJ_CALL_DECLINED")hide();
-     if(msg.type==="EJ_OPEN_VOICE"&&msg.reminderText){window.dispatchEvent(new CustomEvent("ej:reminder-open",{detail:msg.reminderText}))}
-   });
+  navigator.serviceWorker.addEventListener("message",event=>{
+   const msg=event.data||{};
+   if(msg.type==="EJ_INCOMING_CALL")show(msg);
+   if(msg.type==="EJ_INCOMING_CALL_ANSWER"){hide();if(typeof window.ejStartLiveCall==="function")window.ejStartLiveCall();else show({})}
+   if(msg.type==="EJ_CALL_DECLINED")hide();
+   if(msg.type==="EJ_OPEN_VOICE"&&msg.reminderText)window.dispatchEvent(new CustomEvent("ej:reminder-open",{detail:msg.reminderText}));
+  });
  }
  window.addEventListener("ej:incoming-call",event=>show(event.detail||{}));
  window.ejShowIncomingCall=show;
