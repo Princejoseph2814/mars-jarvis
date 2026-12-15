@@ -570,6 +570,15 @@ body.tpl-midnight .w-core .hud:after{inset:24%;border:0;background:radial-gradie
 <h2>Tasks</h2>
 <div class="card glass"><div class="row"><input id="tText" placeholder="New task" style="flex:1"><select id="tPri" style="width:auto"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select><button class="btn" id="tAdd">Add task</button></div></div>
 <div id="tList"></div>
+<h2>Agent Core · Background tasks</h2>
+<div class="card glass" id="ejAgentPanel">
+  <div class="mut" id="ejAgentStatus">Private background tasks. EJ Nexus will create a private device profile automatically.</div>
+  <div class="row"><input id="ejAgentTitle" placeholder="Task title" style="flex:1;min-width:130px"><select id="ejAgentType" style="width:auto"><option value="task">Task</option><option value="research">Research</option><option value="reminder">Reminder</option></select></div>
+  <textarea id="ejAgentInstructions" rows="3" placeholder="Tell EJ Nexus what to work on in the background…"></textarea>
+  <div class="row"><label class="mut" style="flex:1">Run at <input id="ejAgentDue" type="datetime-local"></label><button class="btn on" id="ejAgentCreate" type="button">Schedule task</button></div>
+  <div class="row"><button class="btn" id="ejAgentRefresh" type="button">Refresh tasks</button><span class="mut" id="ejAgentProfile"></span></div>
+  <div id="ejAgentJobs"><div class="mut">Your background tasks will appear here.</div></div>
+</div>
 <h2>Reminders</h2>
 <div class="card glass"><div class="row"><input id="rmText" placeholder="Remind me to..." style="flex:1"><input id="rmWhen" type="datetime-local" style="width:auto"><button class="btn" id="rmAdd">Add reminder</button></div><div class="row"><button class="btn" id="rmNotif">Enable notifications</button></div><div class="mut">Reminders only fire while this page is open on screen. Use Keep screen on in the Voice console.</div></div>
 <div id="rmList"></div>
@@ -819,6 +828,93 @@ function renderTasks(){
     d.querySelector(".danger").onclick=()=>deleteMemory("tasks",t.id);box.appendChild(d)})}
 $("#tAdd").onclick=()=>{const t=$("#tText").value.trim();if(!t)return;addMemory("tasks",{text:t,priority:$("#tPri").value,done:false});$("#tText").value=""};
 $("#tText").onkeydown=e=>{if(e.key==="Enter")$("#tAdd").click()};
+
+/* ---------- private Agent Core profile and background tasks ---------- */
+const EJ_AGENT_URL="https://fuyhihdqzjydqdpzntkp.supabase.co";
+const EJ_AGENT_KEY="sb_publishable_tMujSlPno6v5MRvHScWBMw_YyvI_HjX";
+let ejAgentClient=null,ejAgentBusy=false,ejAgentPoll=null;
+async function ejLoadSupabaseSDK(){
+  if(window.supabase?.createClient)return window.supabase;
+  if(window.ejSupabaseSdkPromise)return window.ejSupabaseSdkPromise;
+  window.ejSupabaseSdkPromise=new Promise((resolve,reject)=>{
+    const script=document.createElement("script");
+    script.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js";
+    script.onload=()=>window.supabase?.createClient?resolve(window.supabase):reject(new Error("Supabase library did not load."));
+    script.onerror=()=>reject(new Error("Could not load the secure sign-in library. Check your internet connection and try again."));
+    document.head.appendChild(script);
+  });
+  return window.ejSupabaseSdkPromise;
+}
+async function ejEnsureAgentProfile(){
+  const sdk=await ejLoadSupabaseSDK();
+  if(!ejAgentClient)ejAgentClient=sdk.createClient(EJ_AGENT_URL,EJ_AGENT_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storage:window.localStorage,storageKey:"ej_nexus_agent_auth"}});
+  let {data,error}=await ejAgentClient.auth.getSession();
+  if(error)throw error;
+  if(!data.session){
+    const signed=await ejAgentClient.auth.signInAnonymously({options:{data:{app:"EJ Nexus",profile_type:"device"}}});
+    if(signed.error)throw new Error(signed.error.message||"Could not create your private EJ Nexus profile.");
+    data={session:signed.data.session};
+  }
+  if(!data.session?.access_token)throw new Error("Your private profile could not be opened. Please refresh and try again.");
+  $("#ejAgentProfile").textContent="Private device profile ready";
+  return data.session;
+}
+async function ejAgentRequest(action,payload={}){
+  const session=await ejEnsureAgentProfile();
+  const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-agent",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({action,...payload})});
+  const result=await response.json().catch(()=>({error:"The Agent Core returned an unreadable response."}));
+  if(!response.ok)throw new Error(result.error||("Agent Core error "+response.status));
+  return result;
+}
+function ejAgentStatus(message,isError=false){const el=$("#ejAgentStatus");if(el){el.textContent=message;el.style.color=isError?"var(--red)":""}}
+function ejRenderAgentJobs(jobs){
+  const host=$("#ejAgentJobs");if(!host)return;host.replaceChildren();
+  if(!jobs?.length){const empty=document.createElement("div");empty.className="mut";empty.textContent="No background tasks yet. Schedule one above.";host.appendChild(empty);return}
+  jobs.forEach(job=>{
+    const card=document.createElement("div");card.className="item glass";card.style.display="block";
+    const top=document.createElement("div");top.style.cssText="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap";
+    const title=document.createElement("strong");title.textContent=job.title;
+    const statusTag=document.createElement("span");statusTag.className="mut";statusTag.textContent=(job.status||"pending").toUpperCase();
+    top.append(title,statusTag);
+    const meta=document.createElement("div");meta.className="mut";meta.textContent=(job.job_type||"task")+" · "+new Date(job.due_at).toLocaleString();
+    const details=document.createElement("div");details.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px;font-size:13px";details.textContent=job.result||job.last_error||job.instructions||"";
+    card.append(top,meta,details);
+    if(job.status==="pending"){
+      const cancel=document.createElement("button");cancel.className="btn danger";cancel.type="button";cancel.textContent="Cancel";cancel.style.marginTop="8px";
+      cancel.addEventListener("click",async()=>{cancel.disabled=true;try{await ejAgentRequest("cancel",{id:job.id});await ejRefreshAgentJobs()}catch(e){ejAgentStatus(e.message,true);cancel.disabled=false}});
+      card.appendChild(cancel);
+    }
+    host.appendChild(card);
+  });
+}
+async function ejRefreshAgentJobs(){
+  if(ejAgentBusy)return;
+  ejAgentBusy=true;
+  try{ejAgentStatus("Connecting to your private Agent Core…");const result=await ejAgentRequest("list");ejRenderAgentJobs(result.jobs||[]);ejAgentStatus("Private profile connected · "+(result.jobs||[]).length+" background task(s).")}
+  catch(e){ejAgentStatus(e.message,true)}
+  finally{ejAgentBusy=false}
+}
+async function ejCreateAgentJob(){
+  const title=$("#ejAgentTitle").value.trim(),instructions=$("#ejAgentInstructions").value.trim(),dueValue=$("#ejAgentDue").value;
+  if(!title||!instructions){ejAgentStatus("Add a task title and instructions first.",true);return}
+  const button=$("#ejAgentCreate");button.disabled=true;button.textContent="Saving…";
+  try{
+    const dueAt=dueValue?new Date(dueValue):new Date();
+    if(!Number.isFinite(dueAt.getTime()))throw new Error("Choose a valid date and time.");
+    await ejAgentRequest("create",{title,instructions,job_type:$("#ejAgentType").value,due_at:dueAt.toISOString()});
+    $("#ejAgentTitle").value="";$("#ejAgentInstructions").value="";$("#ejAgentDue").value="";
+    ejAgentStatus("Task saved to your private Agent Core.");
+    await ejRefreshAgentJobs();
+  }catch(e){ejAgentStatus(e.message,true)}
+  finally{button.disabled=false;button.textContent="Schedule task"}
+}
+$("#ejAgentCreate")?.addEventListener("click",ejCreateAgentJob);
+$("#ejAgentRefresh")?.addEventListener("click",ejRefreshAgentJobs);
+if($("#ejAgentPanel")){
+  // Restore the same private anonymous profile on later visits; do not sign users out.
+  ejRefreshAgentJobs();
+  ejAgentPoll=setInterval(()=>{if(!document.hidden&&$("#tasks")?.classList.contains("on"))ejRefreshAgentJobs()},45000);
+}
 
 async function testGeminiKey(key, statusEl){
   const out=$(statusEl);
