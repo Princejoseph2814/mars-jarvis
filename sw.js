@@ -1,6 +1,6 @@
 /* EJ Nexus offline app-shell cache.
    Bump the version whenever the app shell or cached assets change. */
-const CACHE_NAME = "ej-nexus-shell-v20";
+const CACHE_NAME = "ej-nexus-shell-v21";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -34,37 +34,52 @@ self.addEventListener("activate", event => {
 self.addEventListener("push", event => {
   let payload = {};
   try { payload = event.data ? event.data.json() : {}; } catch (_) {}
-  const title = payload.title || "EJ Nexus · Jarvis";
+  const incomingCall = payload.type === "incoming_call";
+  const title = incomingCall ? "Incoming call from Jarvis" : (payload.title || "EJ Nexus · Jarvis");
   const options = {
-    body: payload.body || "You have an important reminder.",
+    body: incomingCall ? "Jarvis is calling you. Tap Answer to talk." : (payload.body || "You have an important reminder."),
     icon: "./icon-192.png",
     badge: "./icon-192.png",
-    tag: payload.tag || "ej-nexus-push",
+    tag: payload.tag || (incomingCall ? "ej-incoming-call" : "ej-nexus-push"),
     renotify: true,
     requireInteraction: true,
-    data: { url: payload.url || "./?voice=1", reminderText: payload.reminderText || payload.body || "" }
+    vibrate: incomingCall ? [500, 250, 500, 250, 800] : [180, 90, 180],
+    actions: incomingCall ? [{ action: "answer", title: "Answer" }, { action: "decline", title: "Decline" }] : [],
+    data: { type: payload.type || "notification", url: payload.url || "./?voice=1", reminderText: payload.reminderText || payload.body || "", callId: payload.callId || null }
   };
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
 self.addEventListener("notificationclick", event => {
-  const reminderText = event.notification.data?.reminderText || "";
+  const data = event.notification.data || {};
+  const reminderText = data.reminderText || "";
+  const isCall = data.type === "incoming_call";
+  const action = event.action || "open";
   event.notification.close();
   const target = new URL("./?voice=1", self.registration.scope).href;
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (isCall && action === "decline") {
+      for (const client of windows) {
+        try { client.postMessage({ type: "EJ_CALL_DECLINED", callId: data.callId || null }); } catch (_) {}
+      }
+      return;
+    }
+    const message = isCall
+      ? { type: "EJ_INCOMING_CALL", callId: data.callId || null, source: "notification" }
+      : { type: "EJ_OPEN_VOICE", reminderText };
     for (const client of windows) {
       if ("focus" in client) {
         await client.focus();
-        try { client.postMessage({ type: "EJ_OPEN_VOICE", reminderText }); } catch (_) {}
+        try { client.postMessage(message); } catch (_) {}
         return;
       }
     }
     if (self.clients.openWindow) {
       const opened = await self.clients.openWindow(target);
       if (opened) {
-        await new Promise(resolve => setTimeout(resolve, 700));
-        try { opened.postMessage({ type: "EJ_OPEN_VOICE", reminderText }); } catch (_) {}
+        await new Promise(resolve => setTimeout(resolve, 900));
+        try { opened.postMessage(message); } catch (_) {}
       }
     }
   })());
