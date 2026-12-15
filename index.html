@@ -936,7 +936,16 @@ $("#chatHistorySearch").oninput=renderChatSessions;
 /* ---------- phase 2: brain (EJ Nexus secure AI gateway) ---------- */
 const EJ_SUPABASE_URL="https://fuyhihdqzjydqdpzntkp.supabase.co";
 const EJ_SUPABASE_PUBLISHABLE_KEY="sb_publishable_tMujSlPno6v5MRvHScWBMw_YyvI_HjX";
-const ejModel=()=>localStorage.getItem("mj_model")||"gemini-2.5-flash";
+try{
+  localStorage.removeItem("mj_key");
+  const savedAccounts=JSON.parse(localStorage.getItem("mj_accts")||"[]");
+  if(Array.isArray(savedAccounts)){
+    let changed=false;
+    savedAccounts.forEach(account=>{if(account&&Object.prototype.hasOwnProperty.call(account,"key")){delete account.key;changed=true}});
+    if(changed)localStorage.setItem("mj_accts",JSON.stringify(savedAccounts));
+  }
+}catch(_){}
+const ejModel=()=>{const saved=localStorage.getItem("mj_model");return !saved||saved==="gemini-3.5-flash-lite"?"gemini-2.5-flash":saved};
 async function ejAiRequest(payload,action="generate"){
   return fetch(EJ_SUPABASE_URL+"/functions/v1/ej-ai",{
     method:"POST",
