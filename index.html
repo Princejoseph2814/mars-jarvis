@@ -1974,7 +1974,7 @@ function renderPA(){
     d.append(t,b1,b2);box.appendChild(d);
     const k=document.createElement("a");k.href="#";k.innerHTML="<b>&#9889;</b>";k.append(a.name);k.onclick=e=>{e.preventDefault();runPA(a)};tiles.appendChild(k)})}
 $("#paAdd").onclick=()=>{const n=$("#paName").value.trim(),u=$("#paUrl").value.trim();if(!n||!/^https:\/\//.test(u))return showAct("Enter a name and a link that starts with https://");setPA([...getPA(),{name:n,url:u}]);$("#paName").value="";$("#paUrl").value="";renderPA()};
-function matchPA(t){let best=null,bs=0;getPA().forEach(a=>{const w=a.name.toLowerCase().split(/\W+/).filter(Boolean);if(w.length&&w.every(x=>new RegExp("\\b"+x+"\\b").test(t))&&w.length>bs){best=a;bs=w.length}});return best}
+function matchPA(t){let best=null,bs=0;getPA().forEach(a=>{const w=a.name.toLowerCase().split(/\W+/).filter(Boolean);if(w.length&&w.every(x=>new RegExp("\b"+x+"\b").test(t))&&w.length>bs){best=a;bs=w.length}});return best}
 const SETI={wifi:"WIFI_SETTINGS",bluetooth:"BLUETOOTH_SETTINGS",brightness:"DISPLAY_SETTINGS",display:"DISPLAY_SETTINGS",sound:"SOUND_SETTINGS",volume:"SOUND_SETTINGS",airplane:"AIRPLANE_MODE_SETTINGS",location:"LOCATION_SOURCE_SETTINGS",battery:"BATTERY_SAVER_SETTINGS","data usage":"DATA_USAGE_SETTINGS",phone:"SETTINGS"};
 renderPA();
 
@@ -2868,10 +2868,10 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
    window.command=function(raw){
      const text=String(raw||"").trim();
      const lower=text.toLowerCase();
-     const isBackground=/\\b(in the background|background task|prepare a report|write a report|compile a report|monitor (?:this|my|the)|keep track of)\\b/.test(lower);
+     const isBackground=/\b(in the background|background task|prepare a report|write a report|compile a report|monitor (?:this|my|the)|keep track of)\b/.test(lower);
      if(isBackground&&typeof window.ejAgentRequest==="function"){
        const title=text.length>72?text.slice(0,69).trim()+"…":text;
-       const type=/\\b(research|report|investigate|monitor)\\b/.test(lower)?"research":"task";
+       const type=/\b(research|report|investigate|monitor)\b/.test(lower)?"research":"task";
        window.ejAgentRequest("create",{title,instructions:text,job_type:type,due_at:new Date().toISOString()})
          .then(()=>{if(typeof window.ejRefreshAgentJobs==="function")window.ejRefreshAgentJobs();if(typeof window.speak==="function")window.speak("I've sent that instruction to Agent Core for background work.");})
          .catch(error=>{if(typeof window.speak==="function")window.speak("I couldn't send that to Agent Core: "+(error?.message||"Please try again."));});
