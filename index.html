@@ -2567,7 +2567,7 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
   function backupReminder(){
     const last=Number(localStorage.getItem(backupKey)||0),age=last?Date.now()-last:Infinity;
     let box=$("backupReminder");
-    if(!box){box=document.createElement("div");box.id="backupReminder";box.className="mut";const h=[...memorySection.querySelectorAll("h2")].find(x=>x.textContent==="Backup");if(h)h.insertAdjacentElement("afterend",box)}
+    if(!box&&memorySection){box=document.createElement("div");box.id="backupReminder";box.className="mut";const h=[...memorySection.querySelectorAll("h2")].find(x=>x.textContent==="Backup");if(h)h.insertAdjacentElement("afterend",box)}
     if(box)box.textContent=!last?"Backup reminder: you have not downloaded a backup from this device yet.":age>14*86400000?"Backup reminder: your last downloaded backup is over 14 days old.":"Last backup downloaded "+Math.max(0,Math.floor(age/86400000))+" day(s) ago.";
   }
   backupReminder();
