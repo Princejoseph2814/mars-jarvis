@@ -538,7 +538,15 @@ h2{margin:5px 0 10px}
 @media(max-width:720px){.agent-core-tab{padding:5px 7px;font-size:10px;min-height:27px}}
 #ejRingtoneSettings select{max-width:100%}
 #ejRingtoneSettings .row{align-items:center}
-</style></head>
+</style>
+<style id="ej-chat-typing-style">
+.ej-chat-typing{display:flex;align-items:center;gap:5px;width:max-content;max-width:88px;padding:11px 14px;margin:6px 0 10px;border-radius:16px;background:rgba(var(--acc),.09);border:1px solid rgba(var(--acc),.2)}
+.ej-chat-typing span{width:6px;height:6px;border-radius:50%;background:var(--cy);opacity:.45;animation:ejTypingPulse .9s infinite ease-in-out}
+.ej-chat-typing span:nth-child(2){animation-delay:.14s}.ej-chat-typing span:nth-child(3){animation-delay:.28s}
+@keyframes ejTypingPulse{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-4px);opacity:1}}
+@media(prefers-reduced-motion:reduce){.ej-chat-typing span{animation:none;opacity:.8}}
+</style>
+</head>
 <body>
 <div id="menuShade" aria-hidden="true"></div><button id="menuToggle" class="menu-toggle" aria-label="Open Jarvis menu" aria-expanded="false"><span>☰</span><small>MENU</small></button>
 <nav class="glass" id="appMenu" aria-label="Main menu">
@@ -1198,7 +1206,10 @@ $("#chatHistoryToggle").onclick=()=>{$("#chatHistoryPanel").hidden=!$("#chatHist
 $("#chatHistoryClose").onclick=()=>$("#chatHistoryPanel").hidden=true;
 $("#chatHistorySearch").oninput=renderChatSessions;
 /* ---------- phase 2: brain (Gemini) ---------- */
+function showChatTyping(){if(!isChatMode())return;const feed=$("#homeChatFeed");if(!feed)return;feed.querySelector(".ej-chat-typing")?.remove();const d=document.createElement("div");d.className="ej-chat-typing";d.setAttribute("role","status");d.setAttribute("aria-label","Jarvis is typing");d.innerHTML="<span></span><span></span><span></span>";feed.appendChild(d);feed.scrollTop=feed.scrollHeight}
+function hideChatTyping(){document.querySelectorAll(".ej-chat-typing").forEach(x=>x.remove())}
 async function ask(q){
+  showChatTyping();
   // Shared AI gateway: the Gemini secret stays in Supabase Function Secrets.
   const savedModel=localStorage.getItem("mj_model");
   const model=(!savedModel||savedModel==="gemini-2.5-flash")?"gemini-3.5-flash-lite":savedModel;
@@ -1237,7 +1248,7 @@ async function ask(q){
     const go=async(low,w)=>{const opts={method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_tMujSlPno6v5MRvHScWBMw_YyvI_HjX"},body:JSON.stringify({action:"stream",model,systemInstruction:{parts:[{text:sys+(lowData?"\\nData-saving preference: answer directly and concisely; avoid unnecessary detail.":"")}]},contents,...(w&&!lowData?{tools:[{google_search:{}}]}:{}),...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"},...(lowData?{maxOutputTokens:600}:{})}}:{})})};for(let attempt=0;attempt<2;attempt++){try{const response=await fetch(url,opts);if(attempt===0&&[500,502,503,504].includes(response.status)){status("AI service is temporarily busy. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900));continue}return response}catch(err){if(attempt===1)throw err;status("Connection interrupted. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900))}}};
     let r=await go(true,web);if(r.status===400)r=await go(false,web);if(r.status===400&&web)r=await go(false,false);
     if(r.status===429&&r.headers.get("X-EJ-AI-Provider")==="Gemini"){status("Gemini is rate-limited. Trying the free backup again…");await new Promise(x=>setTimeout(x,2500));r=await go(false,false)}
-    if(!r.ok){const j=await r.json().catch(()=>({})),m=(j.error&&j.error.message)||("HTTP "+r.status);status("AI error: "+m);
+    if(!r.ok){hideChatTyping();const j=await r.json().catch(()=>({})),m=(j.error&&j.error.message)||("HTTP "+r.status);status("AI error: "+m);
       {const fb=askFallback;askFallback="";if(r.status===429&&fb)return speak("Gemini is busy right now, so here is your briefing without AI. "+fb)}
       return speak(r.status===429?"The free AI providers are busy right now. Please try again shortly.":r.status===404?"The AI gateway or requested Gemini model returned 404: "+m+". Check that the ej-ai function is deployed and the model is available.":/API key/i.test(m)?"The EJ Nexus AI service needs its private key configured by the owner.":"I could not reach my brain. Check the status on Home.")}
     const activeProvider=r.headers.get("X-EJ-AI-Provider")||"AI";
@@ -1250,8 +1261,8 @@ async function ask(q){
         try{const c=JSON.parse(line.slice(5)).candidates,p=c&&c[0]&&c[0].content&&c[0].content.parts,tx=p?p.map(x=>x.text||"").join("").replace(/[*#`_>]/g,""):"";if(tx){full+=tx;pend+=tx;if(voiceOutput)feed(false)}}catch(e){}}}
     if(voiceOutput)feed(true);
     full=full.trim();if(!full){full="I have no answer for that.";if(voiceOutput)sqPush(full)}
-    log("jarvis",full);lastAns={q:q,text:full};if(localStorage.getItem("mj_more")!=="0"&&voiceOutput){const f=["What else can I do for you?","Is there anything you would like me to do?"][Math.floor(Math.random()*2)];lastSpoken+=" "+f;sqPush(f)}followNext=true;sqFinish()
-  }catch(e){status("AI error: "+e.message);speak("I could not connect. Check your internet.")}
+    hideChatTyping();log("jarvis",full);lastAns={q:q,text:full};if(localStorage.getItem("mj_more")!=="0"&&voiceOutput){const f=["What else can I do for you?","Is there anything you would like me to do?"][Math.floor(Math.random()*2)];lastSpoken+=" "+f;sqPush(f)}followNext=true;sqFinish()
+  }catch(e){hideChatTyping();status("AI error: "+e.message);speak("I could not connect. Check your internet.")}
 }
 $("#vSend").onclick=()=>{const t=$("#vIn").value.trim();if(!t)return;$("#vIn").value="";log("you",t);ejDispatchCommand(t.replace(new RegExp("^"+data.settings.wake+"[\\s,.:!]*","i"),""))};
 $("#vIn").onkeydown=e=>{if(e.key==="Enter")$("#vSend").click()};
