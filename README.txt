@@ -24,7 +24,7 @@ The current index.html includes:
 - Local saved facts/memory, routines and chat history.
 - Study Hub activities, including quizzes, flashcards, study notes, practice and study-page scanning.
 - Research requests using Gemini and Google Search grounding when enabled/supported.
-- Agent Core background task processing through the deployed Supabase Edge Functions and scheduled worker. This currently handles queued tasks/research/reminders; it is not a general-purpose always-on autonomous agent.
+- Agent Core background task processing through the deployed Supabase Edge Functions and scheduled worker. Clear long-running requests sent through Chat or Voice (for example, “prepare a report on renewable energy in the background”) are routed to the Agent Core queue. This currently handles queued tasks/research/reminders; it is not a general-purpose always-on autonomous agent.
 - Personal dashboard, appearance settings and quick-launch links.
 - Data Saver controls intended to reduce optional media and background data use.
 - Optional Google Drive data sync and optional Google Calendar access.
