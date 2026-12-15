@@ -27,6 +27,10 @@ self.addEventListener("activate", event => {
           .map(key => caches.delete(key))
       ))
       .then(() => self.clients.claim())
+      .then(() => self.registration.getNotifications())
+      .then(notifications => notifications
+        .filter(notification => notification.tag === "ej-reminder-undefined")
+        .forEach(notification => notification.close()))
   );
 });
 
