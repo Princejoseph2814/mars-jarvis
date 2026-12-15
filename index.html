@@ -533,7 +533,7 @@ h2{margin:5px 0 10px}
 <div style="font-size:18px;font-weight:700;margin-bottom:4px">How would you like to use Jarvis?</div>
 <div class="mut" style="margin-bottom:8px">Choose voice or chat. You can switch anytime.</div>
 <div class="mode-choice"><button class="btn on" id="homeVoice">◉ Use voice</button><button class="btn" id="homeChat">▤ Use chat</button></div>
-<div id="homeVoicePanel"><div class="hud off" id="hud1" role="button" tabindex="0" aria-label="Tap to start or stop listening"><i></i><i></i><i></i><b></b></div><div id="hudtxt" class="mut">Voice idle</div><div class="ticker" id="ticker">Tap the reactor to start listening</div><div class="row" style="justify-content:center;margin-top:8px"><button class="btn" id="homeVoiceStop" type="button">■ Stop speaking</button></div></div>
+<div id="homeVoicePanel"><div class="hud off" id="hud1" role="button" tabindex="0" aria-label="Tap to start or stop listening"><i></i><i></i><i></i><b></b></div><div id="hudtxt" class="mut">Voice idle</div><div class="ticker" id="ticker">Tap the reactor to start listening</div><div class="row" style="justify-content:center;margin-top:8px"><button class="btn on" id="ejConversationToggle" type="button">Start conversation mode</button><button class="btn" id="homeVoiceStop" type="button">■ Stop speaking</button></div><div class="mut" id="ejConversationStatus" aria-live="polite" style="text-align:center">Conversation mode is off. Turn it on to speak naturally, one turn at a time.</div></div>
 <div id="homeChatPanel" hidden>
 <div class="chat-topbar"><div class="chat-brand"><div class="chat-orb">✦</div><div><div class="chat-title">JARVIS <span class="mut">/ CHAT</span></div><div class="chat-subtitle">EJ Nexus AI assistant</div></div></div><div class="chat-actions"><button class="btn chat-menu-trigger" id="chatMenuTrigger" type="button" aria-label="Open menu" title="Open menu">☰</button><button class="btn" id="chatVoiceMode" title="Switch to voice">◉ Voice</button><button class="btn" id="chatStopSpeaking" title="Stop Jarvis speaking">■ Stop</button><button class="btn" id="chatExit" title="Exit full-screen chat">✕</button></div></div>
 <div class="chat-suggestions"><button class="chip" data-chat-prompt="Explain something to me simply">Explain something</button><button class="chip" data-chat-prompt="Help me plan my day">Plan my day</button><button class="chip" data-chat-prompt="Give me ideas for a project">Brainstorm</button><button class="chip" data-chat-prompt="Research the latest developments in artificial intelligence">Research</button></div>
@@ -613,7 +613,7 @@ h2{margin:5px 0 10px}
   <div id="ejAgentJobs"><div class="mut">Your background tasks will appear here.</div></div>
 </div>
 <h2>Reminders</h2>
-<div class="card glass"><div class="row"><input id="rmText" placeholder="Remind me to..." style="flex:1"><input id="rmWhen" type="datetime-local" style="width:auto"><button class="btn" id="rmAdd">Add reminder</button></div><div class="row"><button class="btn" id="rmNotif">Enable notifications</button></div><div class="mut">Reminders only fire while this page is open on screen. Use Keep screen on in the Voice console.</div></div>
+<div class="card glass"><div class="row"><input id="rmText" placeholder="Remind me to..." style="flex:1"><input id="rmWhen" type="datetime-local" style="width:auto"><button class="btn" id="rmAdd">Add reminder</button></div><div class="row"><button class="btn" id="rmNotif">Enable device notifications</button><button class="btn on" id="ejPushEnable" type="button">Enable background push</button><button class="btn" id="ejPushTest" type="button">Test push</button></div><div class="mut" id="ejPushStatus" aria-live="polite">Background push can deliver scheduled reminders when EJ Nexus is closed after you enable it.</div></div>
 <div id="rmList"></div>
 </section>
 
@@ -830,9 +830,9 @@ function queueSave(){
     }else saveT=setTimeout(saveMemory,1200);
   }
 }
-function editMemory(col,id,patch){const o=data[col].find(x=>x.id===id);if(o){Object.assign(o,patch);render();queueSave()}return o}
-function deleteMemory(col,id){const n=data[col].length;data[col]=data[col].filter(x=>x.id!==id);render();queueSave();return n!==data[col].length}
-function addMemory(col,obj){const o={id:uid(),created:Date.now(),...obj};data[col].push(o);render();queueSave();return o}
+function editMemory(col,id,patch){const o=data[col].find(x=>x.id===id);if(o){Object.assign(o,patch);render();queueSave();if(col==="reminders"&&typeof ejSyncReminders==="function")ejSyncReminders()}return o}
+function deleteMemory(col,id){const n=data[col].length;data[col]=data[col].filter(x=>x.id!==id);render();queueSave();if(col==="reminders"&&typeof ejSyncReminders==="function")ejSyncReminders();return n!==data[col].length}
+function addMemory(col,obj){const o={id:uid(),created:Date.now(),...obj};data[col].push(o);render();queueSave();if(col==="reminders"&&typeof ejSyncReminders==="function")ejSyncReminders();return o}
 
 /* ---------- notes ---------- */
 function renderNotes(){
@@ -1277,7 +1277,7 @@ function renderReminders(){
     d.append(t,b1,b2);box.appendChild(d)})}
 function fireReminder(r,now){
   const late=now-r.due>120000;beep();if(navigator.vibrate)navigator.vibrate([300,150,300]);
-  try{if("Notification"in window&&Notification.permission==="granted")new Notification("EJ Nexus — Jarvis",{body:r.text})}catch(e){}
+  try{if("Notification"in window&&Notification.permission==="granted"){navigator.serviceWorker?.ready.then(reg=>reg.showNotification("EJ Nexus — Jarvis",{body:r.text,icon:"icon-192.png",tag:"ej-local-"+r.id,data:{url:"./?voice=1"}})).catch(()=>new Notification("EJ Nexus — Jarvis",{body:r.text}))}}catch(e){}
   showAct("Reminder: "+r.text);speak((late?"Missed reminder: ":"Reminder: ")+r.text)}
 function checkReminders(){const now=Date.now();data.reminders.filter(r=>!r.done&&!r.fired&&r.due<=now).forEach(r=>{editMemory("reminders",r.id,{fired:true});fireReminder(r,now)})}
 $("#rmAdd").onclick=()=>{const t=$("#rmText").value.trim(),w=$("#rmWhen").value;if(!t||!w)return showAct("Enter a reminder and a time.");addMemory("reminders",{text:t,due:new Date(w).getTime(),done:false,fired:false});$("#rmText").value=""};
@@ -1467,6 +1467,68 @@ async function addEvent(w){
 }
 
 $("#sMore").checked=localStorage.getItem("mj_more")!=="0";$("#sMore").onchange=e=>localStorage.setItem("mj_more",e.target.checked?"1":"0");
+
+/* ---------- EJ Nexus background push + cloud reminder delivery ---------- */
+const EJ_PUSH_PUBLIC_KEY="BDDLhTmIZ6a1uj5cKLPuQqN3udCOizWapSUEVYc5hsOYWBPUBg_2c2p9JFsI3hDIuMGW-s9zTCh99Mpl2Wowf40";
+function ejPushStatus(message,isError=false){const el=$("#ejPushStatus");if(el){el.textContent=message;el.style.color=isError?"var(--red)":""}}
+function ejUrlBase64ToBytes(value){const pad="=".repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
+async function ejPushRequest(action,payload={}){
+ const session=await ejEnsureAgentProfile();
+ const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-push",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({action,...payload})});
+ const result=await response.json().catch(()=>({error:"The notification service returned an unreadable response."}));
+ if(!response.ok)throw new Error(result.error||("Push service error "+response.status));
+ return result;
+}
+async function ejEnableBackgroundPush(){
+ const button=$("#ejPushEnable");if(button){button.disabled=true;button.textContent="Connecting…"}
+ try{
+  if(!("serviceWorker"in navigator)||!("PushManager"in window)||!("Notification"in window))throw new Error("This browser does not support background web push. Install EJ Nexus in an updated Chrome browser and try again.");
+  if(!window.isSecureContext)throw new Error("Background notifications require the secure EJ Nexus HTTPS address.");
+  const permission=await Notification.requestPermission();
+  if(permission!=="granted")throw new Error("Notification permission was not granted. Allow notifications for EJ Nexus in your browser settings.");
+  const registration=await navigator.serviceWorker.ready;
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ejUrlBase64ToBytes(EJ_PUSH_PUBLIC_KEY)});
+  const result=await ejPushRequest("subscribe",{subscription:subscription.toJSON()});
+  await ejSyncReminders();
+  ejPushStatus(result.message||"Background notifications connected. You can now receive reminders when the app is closed.");
+  if(button)button.textContent="Background push enabled";
+ }catch(error){ejPushStatus(error.message||"Could not enable background notifications.",true);if(button)button.textContent="Enable background push"}
+ finally{if(button)button.disabled=false}
+}
+async function ejSyncReminders(){
+ try{
+  if(!("serviceWorker"in navigator)||Notification.permission!=="granted")return;
+  const registration=await navigator.serviceWorker.ready;
+  if(!await registration.pushManager.getSubscription())return;
+  const reminders=(data.reminders||[]).map(r=>({id:r.id,text:r.text,due:r.due,done:!!r.done,fired:!!r.fired}));
+  await ejPushRequest("sync_reminders",{reminders});
+ }catch(error){ejPushStatus("Saved on this device. Cloud reminder sync is waiting: "+(error.message||"connection unavailable."),true)}
+}
+$("#ejPushEnable")?.addEventListener("click",ejEnableBackgroundPush);
+$("#ejPushTest")?.addEventListener("click",async()=>{
+ const button=$("#ejPushTest");button.disabled=true;
+ try{const result=await ejPushRequest("test");ejPushStatus(result.message||"Test notification sent.");}
+ catch(error){ejPushStatus(error.message||"Could not send a test notification.",true)}
+ finally{button.disabled=false}
+});
+if("serviceWorker"in navigator){
+ navigator.serviceWorker.addEventListener("message",event=>{if(event.data?.type==="EJ_OPEN_VOICE"){go("home");$("#homeVoice")?.click();showAct("Your reminder is ready. Tap the reactor to start talking to Jarvis.")}});
+ if(new URLSearchParams(location.search).get("voice")==="1"){history.replaceState({}, "", location.pathname);go("home");$("#homeVoice")?.click();setTimeout(()=>showAct("Your reminder is ready. Tap the reactor to start talking to Jarvis."),500)}
+ navigator.serviceWorker.ready.then(async registration=>{if(Notification.permission==="granted"&&await registration.pushManager?.getSubscription())ejSyncReminders()}).catch(()=>{});
+}
+function ejSetConversationMode(enabled){
+ localStorage.setItem("ej_conversation_mode",enabled?"1":"0");
+ localStorage.setItem("mj_follow",enabled?"1":"0");
+ const button=$("#ejConversationToggle"),status=$("#ejConversationStatus");
+ if(button)button.textContent=enabled?"End conversation mode":"Start conversation mode";
+ if(status)status.textContent=enabled?"Conversation mode is on. Jarvis will listen again after each spoken reply. Say 'Jarvis stop' or tap End conversation mode to finish.":"Conversation mode is off.";
+ if(enabled){if(!SR){if(status)status.textContent="Speech recognition is not supported in this browser. Try Chrome.";localStorage.setItem("ej_conversation_mode","0");return}if(modeTap())listenOnce();else startWake();}
+ else stopListen();
+}
+$("#ejConversationToggle")?.addEventListener("click",()=>ejSetConversationMode(localStorage.getItem("ej_conversation_mode")!=="1"));
+if(localStorage.getItem("ej_conversation_mode")==="1"){const b=$("#ejConversationToggle");if(b)b.textContent="End conversation mode";const s=$("#ejConversationStatus");if(s)s.textContent="Conversation mode is on. Jarvis will listen again after each spoken reply."}
+
 /* ---------- phase 7: facts memory ---------- */
 function renderFacts(){
   const box=$("#fList");box.innerHTML="";
