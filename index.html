@@ -616,6 +616,14 @@ h2{margin:5px 0 10px}
 <h2>Agent Core · Background tasks</h2>
 <div class="card glass" id="ejAgentPanel">
   <div class="mut" id="ejAgentStatus">Private background tasks. EJ Nexus will create a private device profile automatically.</div>
+  <div class="card glass" style="margin:10px 0;padding:10px">
+    <strong style="font-size:13px;color:var(--cy)">Autonomy preferences</strong>
+    <div class="mut" style="margin:4px 0 8px">Jarvis can plan and follow up on your EJ Nexus tasks. It must stay within the permissions you grant.</div>
+    <div class="row"><label class="mut" for="ejAgentIndependence" style="flex:1">Independence</label><select id="ejAgentIndependence" style="width:auto;min-width:145px"><option value="limited">Limited</option><option value="high" selected>High</option><option value="maximum">Maximum</option></select></div>
+    <div class="row"><label class="mut" for="ejAgentCalling" style="flex:1">When may Jarvis call?</label><select id="ejAgentCalling" style="width:auto;min-width:145px"><option value="important" selected>Important only</option><option value="anytime">Whenever useful</option><option value="scheduled">Allowed hours only</option></select></div>
+    <div class="row"><label class="mut" style="display:flex;gap:8px;align-items:center;flex:1"><input id="ejAgentAutonomous" type="checkbox" checked style="width:auto">Allow proactive planning and follow-ups</label><button class="btn on" id="ejAgentSavePrefs" type="button">Save</button></div>
+    <div class="mut" id="ejAgentPrefsStatus" aria-live="polite"></div>
+  </div>
   <div id="ejAgentCaptchaWrap" hidden style="margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px"><div class="mut" style="margin-bottom:8px">Please complete this quick security check to create your private device profile.</div><div id="ejAgentCaptcha"></div></div>
   <div class="row"><input id="ejAgentTitle" placeholder="Task title" style="flex:1;min-width:130px"><select id="ejAgentType" style="width:auto"><option value="task">Task</option><option value="research">Research</option><option value="reminder">Reminder</option></select></div>
   <textarea id="ejAgentInstructions" rows="3" placeholder="Tell EJ Nexus what to work on in the background…"></textarea>
@@ -946,6 +954,23 @@ async function ejAgentRequest(action,payload={}){
   return result;
 }
 function ejAgentStatus(message,isError=false){const el=$("#ejAgentStatus");if(el){el.textContent=message;el.style.color=isError?"var(--red)":""}}
+async function ejLoadAgentPreferences(){
+  const result=await ejAgentRequest("preferences_get"),p=result.preferences||{};
+  if($("#ejAgentIndependence"))$("#ejAgentIndependence").value=p.independence||"high";
+  if($("#ejAgentCalling"))$("#ejAgentCalling").value=p.calling_preference||"important";
+  if($("#ejAgentAutonomous"))$("#ejAgentAutonomous").checked=p.autonomous_enabled!==false;
+  const status=$("#ejAgentPrefsStatus");if(status)status.textContent="Your preferences are saved to your private EJ Nexus profile.";
+}
+async function ejSaveAgentPreferences(){
+  const button=$("#ejAgentSavePrefs"),status=$("#ejAgentPrefsStatus");
+  button.disabled=true;button.textContent="Saving…";
+  try{
+    await ejAgentRequest("preferences_save",{independence:$("#ejAgentIndependence").value,calling_preference:$("#ejAgentCalling").value,autonomous_enabled:$("#ejAgentAutonomous").checked});
+    if(status)status.textContent="Saved · High independence · Important calls only.";
+  }catch(e){if(status)status.textContent=e.message;ejAgentStatus(e.message,true)}
+  finally{button.disabled=false;button.textContent="Save"}
+}
+$("#ejAgentSavePrefs")?.addEventListener("click",ejSaveAgentPreferences);
 function ejRenderAgentJobs(jobs){
   const host=$("#ejAgentJobs");if(!host)return;host.replaceChildren();
   if(!jobs?.length){const empty=document.createElement("div");empty.className="mut";empty.textContent="No background tasks yet. Schedule one above.";host.appendChild(empty);return}
@@ -992,6 +1017,7 @@ $("#ejAgentRefresh")?.addEventListener("click",ejRefreshAgentJobs);
 if($("#ejAgentPanel")){
   // Restore the same private anonymous profile on later visits; do not sign users out.
   ejRefreshAgentJobs();
+  ejLoadAgentPreferences().catch(e=>{const status=$("#ejAgentPrefsStatus");if(status)status.textContent=e.message});
   ejAgentPoll=setInterval(()=>{if(!document.hidden&&$("#tasks")?.classList.contains("on"))ejRefreshAgentJobs()},45000);
 }
 
