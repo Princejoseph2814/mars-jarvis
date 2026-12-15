@@ -964,8 +964,9 @@ $("#chatHistoryClose").onclick=()=>$("#chatHistoryPanel").hidden=true;
 $("#chatHistorySearch").oninput=renderChatSessions;
 /* ---------- phase 2: brain (Gemini) ---------- */
 async function ask(q){
-  // The Gemini key is kept on the Netlify server; visitors never enter or store it.
-  const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
+  // Shared AI gateway: the Gemini secret stays in Supabase Function Secrets.
+  const savedModel=localStorage.getItem("mj_model");
+  const model=(!savedModel||savedModel==="gemini-3.5-flash-lite")?"gemini-2.5-flash":savedModel;
   hud("speak","Thinking");cue();
   const voiceOutput=!isChatMode()&&!data.settings.muted;
   const notes=data.notes.slice(-10).map(n=>"- "+n.text).join("\n")||"none";
@@ -995,10 +996,10 @@ async function ask(q){
     }catch(err){status("Could not prepare attachments: "+err.message);return}
   }
   try{
-    const url="https://mars-jarvis-7hbk.netlify.app/.netlify/functions/chat";
+    const url="https://fuyhihdqzjydqdpzntkp.supabase.co/functions/v1/ej-ai";
     const web=forceWebSearch||/\b(latest|news|today|tonight|currently|price of|score|who won|right now|this week|recent|update on|exchange rate|trending|breaking)\b/i.test(q);
     const lowData=!!window.EJNDataSaver?.isLowData?.();
-    const go=async(low,w)=>{const opts={method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys+(lowData?"\\nData-saving preference: answer directly and concisely; avoid unnecessary detail.":"")}]},contents,...(w&&!lowData?{tools:[{google_search:{}}]}:{}),...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"},...(lowData?{maxOutputTokens:600}:{})}}:{})})};for(let attempt=0;attempt<2;attempt++){try{const response=await fetch(url,opts);if(attempt===0&&[500,502,503,504].includes(response.status)){status("AI service is temporarily busy. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900));continue}return response}catch(err){if(attempt===1)throw err;status("Connection interrupted. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900))}}};
+    const go=async(low,w)=>{const opts={method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_tMujSlPno6v5MRvHScWBMw_YyvI_HjX"},body:JSON.stringify({action:"stream",model,systemInstruction:{parts:[{text:sys+(lowData?"\\nData-saving preference: answer directly and concisely; avoid unnecessary detail.":"")}]},contents,...(w&&!lowData?{tools:[{google_search:{}}]}:{}),...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"},...(lowData?{maxOutputTokens:600}:{})}}:{})})};for(let attempt=0;attempt<2;attempt++){try{const response=await fetch(url,opts);if(attempt===0&&[500,502,503,504].includes(response.status)){status("AI service is temporarily busy. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900));continue}return response}catch(err){if(attempt===1)throw err;status("Connection interrupted. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900))}}};
     let r=await go(true,web);if(r.status===400)r=await go(false,web);if(r.status===400&&web)r=await go(false,false);
     if(r.status===429){await new Promise(x=>setTimeout(x,3500));r=await go(false,false)}
     if(!r.ok){const j=await r.json().catch(()=>({})),m=(j.error&&j.error.message)||("HTTP "+r.status);status("AI error: "+m);
@@ -2530,7 +2531,7 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
   if(memorySection&&!$("memoryEditorPanel")){
     const panel=document.createElement("div");panel.id="memoryEditorPanel";panel.className="card glass";
     panel.innerHTML='<h2>Direct Memory Editor</h2><div class="mut">Advanced: view or edit your saved EJ Nexus data as JSON. Download a backup first. Invalid JSON will not be applied.</div><textarea id="memoryEditor" rows="10" spellcheck="false"></textarea><div class="row"><button class="btn" id="memoryEditorReload">Reload current data</button><button class="btn on" id="memoryEditorApply">Apply changes</button></div><div class="mut" id="memoryEditorStatus"></div>';
-    const factsHeading=[...memorySection.querySelectorAll("h2")].find(h=>h.textContent.includes("Facts Jarvis knows"));
+    const factsHeading=[...(memorySection?.querySelectorAll("h2")||[])].find(h=>h.textContent.includes("Facts Jarvis knows"));
     memorySection.insertBefore(panel,factsHeading||null);
   }
   function refreshMemoryEditor(){if($("memoryEditor"))$("memoryEditor").value=JSON.stringify(data,null,2)}
@@ -2548,7 +2549,7 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
   if(settingsSection&&!$("ejVoiceExtras")){
     const panel=document.createElement("div");panel.id="ejVoiceExtras";panel.className="card glass";
     panel.innerHTML='<h2>Voice customisation</h2><div class="row"><label class="mut" style="flex:1">Voice pitch <span id="ejPitchValue">1.0</span><input id="ejVoicePitch" type="range" min="0.7" max="1.5" step="0.1" style="width:100%"></label></div><label class="mut"><input id="ejAutoListen" type="checkbox" style="width:auto"> Start listening automatically when EJ Nexus opens (microphone permission required)</label><div class="mut">Your existing wake-word and speech-rate settings remain available above. Auto-listen is off until you enable it.</div>';
-    const featureHeading=[...settingsSection.querySelectorAll("h2")].find(h=>h.textContent.includes("Features"));
+    const featureHeading=[...(settingsSection?.querySelectorAll("h2")||[])].find(h=>h.textContent.includes("Features"));
     settingsSection.insertBefore(panel,featureHeading||null);
   }
   const pitch=$("ejVoicePitch"),pitchValue=$("ejPitchValue"),auto=$("ejAutoListen");
@@ -2591,7 +2592,7 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
  if(!section||section.dataset.layoutUpgraded)return;
  section.dataset.layoutUpgraded="1";
  // Turn the long settings page into neat expandable control-centre groups.
- const headings=[...section.querySelectorAll(":scope > h2")];
+ const headings=[...(section?.querySelectorAll(":scope > h2")||[])];
  headings.forEach((heading,index)=>{
    const group=document.createElement("details");
    group.className="ej-setting-group";
