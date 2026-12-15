@@ -1,6 +1,6 @@
 /* EJ Nexus offline app-shell cache.
    Bump the version whenever the app shell or cached assets change. */
-const CACHE_NAME = "ej-nexus-shell-v43";
+const CACHE_NAME = "ej-nexus-shell-v44";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -45,14 +45,14 @@ self.addEventListener("push", event => {
   const incomingCall = payload.type === "incoming_call";
   const title = incomingCall ? "Incoming call from Jarvis" : (payload.title || "EJ Nexus · Jarvis");
   const options = {
-    body: incomingCall ? "Jarvis is calling you. Tap Answer to talk." : (payload.body || "You have an important reminder."),
+    body: incomingCall ? "Jarvis is calling. Open EJ Nexus to answer." : (payload.body || "You have an important reminder."),
     icon: "./icon-192.png",
     badge: "./icon-192.png",
     tag: payload.tag || (incomingCall ? "ej-incoming-call" : "ej-nexus-push"),
     renotify: incomingCall,
     requireInteraction: incomingCall,
     vibrate: incomingCall ? [500, 250, 500, 250, 800] : [180, 90, 180],
-    actions: incomingCall ? [{ action: "answer", title: "Answer" }, { action: "decline", title: "Decline" }] : [],
+    actions: incomingCall ? [{ action: "open_call", title: "Open call" }, { action: "decline", title: "Decline" }] : [],
     data: { type: payload.type || "notification", url: payload.url || "./?voice=1", reminderText: payload.reminderText || payload.body || "", callId: payload.callId || null }
   };
   event.waitUntil(self.registration.showNotification(title, options));
@@ -64,7 +64,9 @@ self.addEventListener("notificationclick", event => {
   const isCall = data.type === "incoming_call";
   const action = event.action || "open";
   event.notification.close();
-  const target = new URL("./?voice=1", self.registration.scope).href;
+  const targetUrl = new URL("./?voice=1", self.registration.scope);
+  if (isCall && data.callId) targetUrl.searchParams.set("incomingCall", String(data.callId));
+  const target = targetUrl.href;
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     if (isCall && action === "decline") {
