@@ -1019,13 +1019,9 @@ function renderResearch(){
     const b2=document.createElement("button");b2.className="btn danger";b2.textContent="Delete";b2.onclick=()=>deleteMemory("research",x.id);
     d.append(t,b1,b2);box.appendChild(d)})}
 async function research(topic){
-  const key=localStorage.getItem("mj_key");
-  if(!key){go("settings");return speak("I need a Gemini API key. Add it in Settings.")}
-  const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
   hud("speak","Researching");speak("Researching "+topic+".");
-  const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
   const body={systemInstruction:{parts:[{text:"You are a careful research assistant. Write a clear research brief with key facts, context and uncertainty. Prefer primary and reputable sources, compare sources where useful, and never invent a citation. Use Google Search grounding and cite supporting sources in the response when available. Distinguish verified facts from estimates or disputed claims. Say clearly when information may be out of date. No markdown, lists or emojis."}]},contents:[{role:"user",parts:[{text:"Research topic: "+topic}]}]};
-  const call=async web=>{const b={...body};if(web)b.tools=[{google_search:{}}];const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(b)});return{r,j:await r.json()}};
+  const call=async web=>{const b={...body};if(web)b.tools=[{google_search:{}}];const r=await ejAiRequest(b,"generate");return{r,j:await r.json()}};
   try{
     let {r,j}=await call(true),grounded=r.ok;
     if(!r.ok&&r.status!==429){({r,j}=await call(false));grounded=false}
@@ -1165,7 +1161,7 @@ if(window.speechSynthesis){speechSynthesis.onvoiceschanged=loadVoices;loadVoices
   $("#sTest").onclick=testVoice}
 
 /* ---------- phase 6: natural voice + calendar ---------- */
-const useGem=t=>{const e=localStorage.getItem("mj_engine");return(e==="gemini-all"||(e==="gemini"&&(!t||t.length<=160)))&&!!localStorage.getItem("mj_key")&&Date.now()>gemOff};
+const useGem=t=>{const e=localStorage.getItem("mj_engine");return(e==="gemini-all"||(e==="gemini"&&(!t||t.length<=160)))&&Date.now()>gemOff};
 function endSpeak(){if(followNext&&modeTap()&&localStorage.getItem("mj_follow")!=="0"){followNext=false;setTimeout(listenOnce,350)}speaking=false;lastSpokeEnd=Date.now();awakeUntil=Date.now()+10000;hud(listening?"listen":"off",listening?"Listening for \""+data.settings.wake+"\"":"Voice idle")}
 let sq=[],sqRun=0,sqGen=0,sqEnded=true;
 let interruptRec=null,interruptArmed=false;
@@ -1184,7 +1180,7 @@ function gemAudio(t){
   const v=localStorage.getItem("mj_gvoice")||"Orus",k=v+"|"+t;if(ttsCache.has(k))return ttsCache.get(k);
   const p=(async()=>{
     const model=localStorage.getItem("mj_ttsmodel")||"gemini-3.1-flash-tts-preview";
-    const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":localStorage.getItem("mj_key")},body:JSON.stringify({contents:[{parts:[{text:"Say in a calm, confident, slightly dry British voice, like a polished AI butler: "+t}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:v}}}}})});
+    const r=await ejAiRequest({contents:[{parts:[{text:"Say in a calm, confident, slightly dry British voice, like a polished AI butler: "+t}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:v}}}},model},"audio");
     const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||"HTTP "+r.status);
     const c=(j.candidates||[])[0],part=c&&c.content&&c.content.parts&&c.content.parts.find(x=>x.inlineData);if(!part)throw new Error("no audio returned");
     const bin=atob(part.inlineData.data),n=bin.length>>1,f=new Float32Array(n);
@@ -1310,8 +1306,6 @@ function recordStudyResult(){
 async function createStudy(kind,exam=false){
   const subject=$("#studySubject").value.trim(),topic=$("#studyTopic").value.trim()||"All Topics",count=Math.min(100,Math.max(5,Number($("#studyCount").value)||10)),level=$("#studyLevel").value,examBoard=$("#studyExamBoard")?.value||"JAMB";
   if(!subject){studyStatus("Please choose a subject.");return}
-  const key=localStorage.getItem("mj_key");
-  if(!key){studyStatus("Add your Gemini API key in Settings before creating study activities.");return}
   const labels={quiz:"multiple-choice quiz",flashcards:"flashcards",notes:"clear organised study notes",practice:"short-answer practice questions"};
   const schema=kind==="quiz"?
     'Return ONLY valid JSON: {"title":"...","items":[{"question":"...","options":["A. ...","B. ...","C. ...","D. ..."],"answer":0,"explanation":"..."}]}. answer is zero-based option index.':
@@ -1328,9 +1322,7 @@ async function createStudy(kind,exam=false){
     : "";
   const prompt="Create exactly "+count+" "+labels[kind]+" for "+subject+(topic==="All Topics"?", covering the subject broadly across its topics":", topic: "+topic)+". Difficulty: "+level+". Exam style: "+examBoard+". Follow the selected Nigerian examination style and syllabus level. Use accurate curriculum-aligned content. Do not include filler. For quiz questions, provide four distinct plausible options and one correct answer. "+coverage+" "+schema;
   try{
-    const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
-    const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
-    const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({generationConfig:{responseMimeType:"application/json"},contents:[{role:"user",parts:[{text:prompt}]}]})});
+    const response=await ejAiRequest({generationConfig:{responseMimeType:"application/json"},contents:[{role:"user",parts:[{text:prompt}]}]},"generate");
     const payload=await response.json();
     if(!response.ok)throw new Error(payload?.error?.message||"AI request failed ("+response.status+")");
     const raw=(payload.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("").trim().replace(/^```(?:json)?\s*/i,"").replace(/```$/,"");
@@ -1371,13 +1363,11 @@ function finishStudyExam(){
   if(box)box.innerHTML='<div class="study-card"><h3>Time is up</h3><div style="font-size:26px;font-weight:800">'+score+' / '+items.length+'</div><p>Your exam has ended.</p></div>';
 }
 async function explainStudyMistake(index){
-  const item=studyData.items[index],choice=studyAnswered[index]?.choice,key=localStorage.getItem("mj_key");
-  if(!key)return;
+  const item=studyData.items[index],choice=studyAnswered[index]?.choice;
   const host=$("#studyExplain_"+index);if(host)host.textContent="Jarvis is explaining the mistake…";
   try{
     const prompt="A student answered this multiple-choice question incorrectly. Explain the misconception simply, show why their selected option is wrong, and why the correct option is right. Question: "+item.question+" Options: "+(item.options||[]).join(" | ")+" Student selected: "+(item.options?.[choice]||"No answer")+" Correct answer: "+(item.options?.[Number(item.answer)]||"")+" Existing explanation: "+(item.explanation||"");
-    const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
-    const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}]})});
+    const r=await ejAiRequest({contents:[{role:"user",parts:[{text:prompt}]}]},"generate");
     const j=await r.json();if(!r.ok)throw new Error(j?.error?.message||"Request failed");
     const answer=(j.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("\n").trim();
     if(host)host.textContent=answer||"No explanation was returned.";
@@ -1386,13 +1376,11 @@ async function explainStudyMistake(index){
 
 async function markStudyResponse(index){
   const responseText=$("#studyResponse")?.value.trim();if(!responseText){studyStatus("Type your answer first.");return}
-  const key=localStorage.getItem("mj_key");if(!key){studyStatus("Add your Gemini API key in Settings to mark written answers.");return}
   const item=studyData?.items?.[index];if(!item)return;
   const btn=$("#studyCheckAnswer");if(btn){btn.disabled=true;btn.textContent="Marking…"}
   try{
-    const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite",url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
     const prompt=`Mark this student's answer fairly for a Nigerian secondary-school exam. Accept equivalent wording and correct methods. Do not require exact wording. Return ONLY JSON: {"correct":true,"score":1,"feedback":"...","modelAnswer":"..."}. score must be between 0 and 1. Question: '+item.question+'\nExpected answer: '+(item.answer||"")+'\nMarking guidance: '+(item.explanation||"")+'\nStudent answer: '+responseText`;
-    const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({generationConfig:{responseMimeType:"application/json"},contents:[{role:"user",parts:[{text:prompt}]}]})});
+    const res=await ejAiRequest({generationConfig:{responseMimeType:"application/json"},contents:[{role:"user",parts:[{text:prompt}]}]},"generate");
     const data=await res.json();if(!res.ok)throw new Error(data?.error?.message||"Marking failed");
     const raw=(data.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("").trim().replace(/^```(?:json)?\s*/i,"").replace(/```$/,"");
     const marked=JSON.parse(raw);if(typeof marked.correct!=="boolean"||!marked.feedback)throw new Error("The marker returned an incomplete result.");
