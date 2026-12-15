@@ -76,6 +76,10 @@ class MainActivity : Activity() {
     private fun setStatus(s: String) { status.text = "Status: $s" }
     private fun host(): String = ip.text.toString().trim().removePrefix("http://").removeSuffix("/")
     private fun connectTv() {
+        if (brand.selectedItemPosition != 0) {
+            setStatus("this TV adapter is not available yet; Roku ECP is the only implemented adapter")
+            return
+        }
         val address = host()
         if (address.isBlank()) { setStatus("enter the TV's local IP address"); return }
         scope.launch(Dispatchers.IO) {
@@ -86,6 +90,10 @@ class MainActivity : Activity() {
         }
     }
     private fun rokuKey(key: String) {
+        if (brand.selectedItemPosition != 0) {
+            setStatus("remote controls for this TV system are not available yet")
+            return
+        }
         val address = host()
         if (address.isBlank()) { setStatus("enter or discover a Roku TV first"); return }
         scope.launch(Dispatchers.IO) {
@@ -96,6 +104,10 @@ class MainActivity : Activity() {
         }
     }
     private fun discoverRoku() {
+        if (brand.selectedItemPosition != 0) {
+            setStatus("automatic discovery currently supports Roku only")
+            return
+        }
         setStatus("searching local network for Roku devices…")
         scope.launch(Dispatchers.IO) {
             val found = runCatching {
