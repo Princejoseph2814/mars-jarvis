@@ -58,6 +58,9 @@
   <p>Microphone, camera/torch, location and notification access are requested only when you use the related feature or grant the browser permission. Speech recognition and text-to-speech may be provided by the browser or operating system and can be subject to their own privacy practices.</p>
   <p>Optional app links or MacroDroid actions may open another app or service. Those services operate under their own terms and privacy policies. Device support varies; EJ Nexus cannot guarantee that every phone, browser or TV supports every action.</p>
 
+  <h2>5.1 Background push notifications and scheduled reminders</h2>
+  <p>If you choose to enable background push notifications, EJ Nexus asks the browser for notification permission and stores the browser push subscription (including its endpoint and encryption keys) in the EJ Nexus Supabase backend, associated with the private device profile. The endpoint and subscription keys are used only to deliver notifications to that browser installation. Scheduled reminder text and due times are also synced to Supabase so the background worker can send a push notification when a reminder is due, even when the app is not open. The push payload contains the reminder text and a link back to EJ Nexus. Push delivery depends on browser, device, network and operating-system support and is not guaranteed. You can revoke notification permission in your browser settings; subscription records may remain until removed through the app/backend.</p>
+
   <h2>6. Data export and deletion</h2>
   <p>EJ Nexus provides controls to export app data and clear local EJ Nexus data. Exported backup files are saved to the location chosen by your browser and are your responsibility to protect.</p>
   <p>Clearing local data affects the data stored by EJ Nexus in that browser. It does not automatically:</p>
@@ -77,6 +80,6 @@
   <p>This notice should be updated whenever the app adds or changes data collection, storage, third-party services, permissions or backend processing. The live app may change as new versions are published.</p>
 
   <p><a href="./index.html">Return to EJ Nexus</a></p>
-  <footer>Last updated: 14 December 2026. This is a plain-language description of the current frontend, not legal advice or a guarantee about third-party services.</footer>
+  <footer>Last updated: 15 December 2026. This is a plain-language description of the current frontend, not legal advice or a guarantee about third-party services.</footer>
 </body>
 </html>
