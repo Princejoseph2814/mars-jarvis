@@ -3350,6 +3350,19 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
  }
  window.addEventListener("ej:incoming-call",event=>show(event.detail||{}));
  window.ejShowIncomingCall=show;
+ // Cold-start recovery: a push notification can open a brand-new PWA window.
+ // Carry the call ID in the URL so the incoming-call screen is not lost if
+ // the service-worker postMessage arrives before this script is ready.
+ try{
+  const launchUrl=new URL(window.location.href);
+  const incomingCallId=launchUrl.searchParams.get("incomingCall");
+  if(incomingCallId){
+   launchUrl.searchParams.delete("incomingCall");
+   launchUrl.searchParams.delete("answer");
+   history.replaceState(null,"",launchUrl.pathname+launchUrl.search+launchUrl.hash);
+   show({callId:incomingCallId,source:"notification"});
+  }
+ }catch(_){}
  window.addEventListener("pagehide",stopRingtone);
 })();
 </script>
