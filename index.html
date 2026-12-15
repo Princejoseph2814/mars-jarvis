@@ -1477,7 +1477,7 @@ async function ejPushRequest(action,payload={}){
  const session=await ejEnsureAgentProfile();
  const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-push",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({action,...payload})});
  const result=await response.json().catch(()=>({error:"The notification service returned an unreadable response."}));
- if(!response.ok)throw new Error(result.error||("Push service error "+response.status));
+ if(!response.ok)throw new Error(ejReadableError(result.error||result.message,"Push service error "+response.status));
  return result;
 }
 async function ejEnableBackgroundPush(){
