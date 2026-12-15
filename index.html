@@ -1277,7 +1277,7 @@ function renderResearch(){
     const t=document.createElement("div");t.className="t";
     const h=document.createElement("b");h.textContent="#"+(i+1)+" "+x.topic;t.appendChild(h);
     t.appendChild(document.createElement("br"));t.appendChild(document.createTextNode(x.summary));
-    const m=document.createElement("div");m.className="mut";m.textContent=new Date(x.created).toLocaleString()+" · "+(x.grounded?"checked with web search":"AI only, not web-checked");t.appendChild(m);
+    const m=document.createElement("div");m.className="mut";m.textContent=new Date(x.created).toLocaleString()+" · "+(x.sourceType==="google"?"Google Search checked":x.sourceType==="reference"?"free reference sources attached":"AI only, not web-checked");t.appendChild(m);
     (x.sources||[]).filter(s=>/^https:\/\//.test(s.uri)).forEach(s=>{const a=document.createElement("a");a.href=s.uri;a.target="_blank";a.rel="noopener noreferrer";a.textContent=s.title||s.uri;a.style.cssText="display:block;color:var(--cy);font-size:13px;word-break:break-all";t.appendChild(a)});
     const b1=document.createElement("button");b1.className="btn";b1.textContent="Save as note";b1.onclick=()=>addMemory("notes",{text:x.topic+": "+x.summary});
     const b2=document.createElement("button");b2.className="btn danger";b2.textContent="Delete";b2.onclick=()=>deleteMemory("research",x.id);
@@ -1362,7 +1362,7 @@ function research(topic){
     let sources=(gm.groundingChunks||[]).map(x=>x.web).filter(Boolean).slice(0,6).map(w=>({title:w.title||w.uri,uri:w.uri}));
     if(!sources.length)sources=fallbackSources;
     grounded=sources.length>0;
-    addMemory("research",{topic,summary:answer,sources,grounded});
+    addMemory("research",{topic,summary:answer,sources,grounded,sourceType:gm.groundingChunks?.length?"google":fallbackSources.length?"reference":"none"});
     lastAns={q:topic,text:answer};
     if(researchStatus)researchStatus.textContent="Research completed and saved below."+(gm.groundingChunks?.length?" Google Search sources checked.":fallbackSources.length?" Free Wikipedia and scholarly reference sources used; this is not live news search.":" No external sources were available for this response.");
     go("research");
