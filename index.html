@@ -1142,6 +1142,7 @@ $("#ejAgentRefresh")?.addEventListener("click",ejRefreshAgentJobs);
 if($("#ejAgentPanel")){
   // Restore the same private anonymous profile on later visits; do not sign users out.
   ejRefreshAgentJobs();
+  ejRefreshCallTriggers();
   ejLoadAgentPreferences().catch(e=>{const status=$("#ejAgentPrefsStatus");if(status)status.textContent=e.message});
   ejAgentPoll=setInterval(()=>{if(!document.hidden&&$("#tasks")?.classList.contains("on"))ejRefreshAgentJobs()},45000);
 }
