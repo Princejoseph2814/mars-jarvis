@@ -1,29 +1,30 @@
-# EJ Nexus Agent Core (first backend stage)
+# EJ Nexus Supabase backend
 
-This is the first server-side foundation for background tasks. It does not yet place phone calls or send push notifications.
+The live Supabase project is fuyhihdqzjydqdpzntkp. The deployed functions are active and their current source is mirrored under supabase/functions/.
 
-## What it adds
-- Private per-user background jobs in `public.ej_agent_jobs`.
-- An authenticated API to create, list and cancel jobs.
-- A scheduled worker that claims due jobs and asks the server-held Gemini key to complete them.
-- The Gemini key remains in Supabase Function Secrets.
+## Deployed functions
+- ej-ai — active version 11. Shared AI gateway. Gemini primary, OpenRouter free fallback for supported text actions, and Éist speech requests. Provider keys are read from server-side Function Secrets.
+- ej-agent — active version 8. Authenticated per-profile Agent Core API, including create/list/cancel/delete operations.
+- ej-agent-worker — active version 11. Scheduled job processor and proactive review worker. It calls the shared AI gateway.
+- ej-live-call — active version 9. WebSocket bridge for authenticated in-app Gemini Live sessions.
+- ej-push — active version 12. Push subscription management and scheduled reminder handling.
 
-The frontend is not connected to this API yet. Existing local tasks and reminders are unchanged.
+## Security rules
+- Keep GEMINI_API_KEY, OPENROUTER_API_KEY, EIST_API_KEY, EJ_VAPID_KEYS, and EJ_AGENT_WORKER_SECRET in Supabase Function Secrets only.
+- Never copy provider keys, service-role credentials, VAPID private keys or worker secrets into index.html, public GitHub files, or browser storage.
+- The website uses only the Supabase publishable key in its public client request headers.
+- ej-agent verifies the user's access token and scopes records by the verified Auth user. The worker uses its separate secret.
+- Keep Live Voice and push endpoints restricted to the configured origin and their own authentication checks.
 
-## Supabase setup (manual)
-1. In Supabase, open **SQL Editor** and run the contents of `supabase/migrations/202612150001_agent_core.sql`.
-2. Deploy Edge Function `ej-agent` from `supabase/functions/ej-agent/index.ts`. Keep JWT verification ON for this function.
-3. Deploy Edge Function `ej-agent-worker` from `supabase/functions/ej-agent-worker/index.ts`.
-4. For `ej-agent-worker` only, turn **Verify JWT** OFF in the function settings. The worker checks its own private `EJ_AGENT_WORKER_SECRET` header. Do not turn JWT verification off for `ej-agent`.
-5. Ensure the Edge Function secrets include the automatically supplied `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and existing `GEMINI_API_KEY`.
-6. Add a new secret named `EJ_AGENT_WORKER_SECRET` with a long random value. Keep it private.
-7. Configure a Supabase scheduled invocation once per minute for `/functions/v1/ej-agent-worker`, sending `Authorization: Bearer YOUR_EJ_AGENT_WORKER_SECRET`, `Content-Type: application/json`, and body `{}`. Store the secret in Supabase Vault/Secrets, never in the website code.
+## Deployment and verification
+A GitHub commit updates the source repository and GitHub Pages, but does not deploy Edge Functions. Deploy a changed function separately through the Supabase Dashboard/CLI after reviewing its code and configuration. Keep the deployed source and repository mirror in sync.
 
-Do not put the service-role key, Gemini key or worker secret in `index.html`.
+Supabase's current changelog notes that unchanged Edge Function source may be skipped during deployment; compare source checksums/version metadata when verifying a deploy. Secrets become available to deployed functions without embedding them in source. See the official Supabase secrets guide and deployment guide:
+https://supabase.com/docs/guides/functions/secrets
+https://supabase.com/docs/guides/functions/deploy
 
-## Important
-- The API requires a Supabase Auth access token. The next frontend step will create a private anonymous EJ Nexus profile so ordinary users do not need to register or provide an API key.
-- Anonymous profiles are tied to the browser/device until an account-linking flow is added. Clearing browser data can make an anonymous profile unrecoverable.
-- The worker currently generates and saves task results only. Browser push delivery, scheduled phone calls, live two-way calling, and integrations are later stages.
-- The worker must be deployed and scheduled in Supabase; merely committing these files to GitHub does not deploy them to Supabase.
-- These files are backend groundwork only; they have not been deployed to your Supabase project or connected to the app yet.
+## Important limitations
+- Free AI and speech quotas are finite and may change. No unlimited free usage is promised.
+- Live Voice uses a separate Gemini Live provider connection and does not use Éist TTS.
+- Background notifications depend on VAPID setup, browser permission, operating-system behaviour and connectivity.
+- A successful deploy/build does not prove that a feature works on every phone.
