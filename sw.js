@@ -48,19 +48,25 @@ self.addEventListener("push", event => {
 });
 
 self.addEventListener("notificationclick", event => {
+  const reminderText = event.notification.data?.reminderText || "";
   event.notification.close();
-  const target = new URL(event.notification.data?.url || "./?voice=1", self.registration.scope).href;
+  const target = new URL("./?voice=1", self.registration.scope).href;
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const client of windows) {
       if ("focus" in client) {
         await client.focus();
-        try { client.postMessage({ type: "EJ_OPEN_VOICE" }); } catch (_) {}
-        if ("navigate" in client) await client.navigate(target);
+        try { client.postMessage({ type: "EJ_OPEN_VOICE", reminderText }); } catch (_) {}
         return;
       }
     }
-    if (self.clients.openWindow) await self.clients.openWindow(target);
+    if (self.clients.openWindow) {
+      const opened = await self.clients.openWindow(target);
+      if (opened) {
+        await new Promise(resolve => setTimeout(resolve, 700));
+        try { opened.postMessage({ type: "EJ_OPEN_VOICE", reminderText }); } catch (_) {}
+      }
+    }
   })());
 });
 
