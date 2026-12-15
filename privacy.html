@@ -20,27 +20,25 @@
 </head>
 <body>
   <h1>EJ Nexus Privacy &amp; Data</h1>
-  <p><strong>What this page covers:</strong> the EJ Nexus browser app currently published from this repository. EJ Nexus is a static web app. Most app data is stored in the browser; its Agent Core feature also uses a Supabase backend with a private device profile for queued background jobs. Ordinary AI chat is not routed through a general-purpose server-side AI-key proxy.</p>
+  <p><strong>What this page covers:</strong> EJ Nexus is a browser-based assistant and installable PWA. It uses a shared EJ Nexus AI gateway hosted on Supabase for normal AI requests, with provider credentials kept in server-side Function Secrets. Most personal notes, settings and study records remain in browser storage unless you choose an optional sync or backend feature.</p>
 
-  <div class="note">
-    <strong>Important:</strong> The current app asks users to enter their own Gemini API key. The key is stored in browser local storage and AI requests are sent directly from the browser to Google. Do not enter a sensitive or valuable key on a shared or untrusted device. This is not equivalent to secure server-side key storage.
-  </div>
+  <div class="note"><strong>AI key handling:</strong> ordinary users do not need to enter a Gemini or OpenRouter API key. AI requests are sent through the EJ Nexus Supabase gateway. Provider credentials are stored server-side and are not embedded in the public website. AI provider free quotas and availability can change; no unlimited or uninterrupted free service is promised.</div>
 
   <h2>1. Information stored on your device</h2>
   <p>EJ Nexus stores app information in your browser's local storage. Depending on which features you use, this can include:</p>
   <ul>
     <li>Notes, tasks, reminders, saved facts/memory, routines, money records and chat/conversation history.</li>
     <li>App preferences, appearance choices, feature settings and study data.</li>
-    <li>Your Gemini API key and selected Gemini model.</li>
+    <li>Selected AI model, voice and assistant preferences. The app removes the obsolete browser-stored Gemini key setting.</li>
     <li>Google sign-in token information and Google connection preferences when you connect Google services.</li>
     <li>Weather coordinates if you request location-based weather and allow the browser to provide your location.</li>
   </ul>
   <p>This information is stored by the browser on the device you use. Other people who can access that browser profile or the device may be able to access information stored there. Clearing browser/site data may remove locally stored information.</p>
 
-  <h2>2. Gemini AI requests</h2>
-  <p>When you use an AI-powered feature, EJ Nexus sends the relevant prompt and conversation context to the Google Gemini API from your browser. Files or images you choose to attach or scan for an AI request are also sent to Google for processing. The request uses the Gemini API key you entered.</p>
-  <p>Google processes those requests under its own terms and privacy policies. Review Google's current documentation before sending personal, confidential, school, work or other sensitive information. EJ Nexus does not control Google's retention or handling of submitted content.</p>
-  <p>Gemini API availability, model support, quotas, free-tier limits and billing conditions are controlled by Google and may change.</p>
+  <h2>2. AI requests and voice</h2>
+  <p>Normal EJ Nexus AI requests are sent to the EJ Nexus Supabase Edge Function gateway. The gateway uses the server-configured Gemini provider first and may use an OpenRouter free-model fallback for supported text requests when the primary provider is unavailable or rate-limited. Provider credentials are kept in Supabase Function Secrets and are not returned to the browser. The gateway applies shared usage limits; service availability depends on provider quotas, model availability and network conditions. Free access is not guaranteed to be unlimited or uninterrupted.</p>
+  <p>Éist (eist.app) is used for cloud text-to-speech as the default voice. Voice text is sent through the EJ Nexus server to the configured speech provider. Live two-way voice conversation uses a separate server-side Gemini Live connection. Uploaded files, images and study scans may be sent to the AI provider to fulfil your request. Avoid submitting sensitive information unless you understand the relevant providers' terms and privacy practices.</p>
+  <p>Google, OpenRouter and Éist process information under their own terms and privacy policies. EJ Nexus does not control their retention or handling of submitted content.</p>
 
   <h2>3. Google Drive and Calendar (optional)</h2>
   <p>Google Drive connection is optional. If you connect Drive, EJ Nexus uses the Google Drive file permission to create or update an app data file named <code>jarvis-data.json</code> in your Drive. This can include app records such as notes, tasks, reminders, saved facts, preferences and other data included in the app's sync payload.</p>
@@ -48,8 +46,8 @@
   <p>Google account tokens are handled by the browser-based app and stored in browser storage. You can revoke EJ Nexus access through your Google Account's third-party connections/security settings. Removing local EJ Nexus data does not automatically delete a Drive backup or revoke Google's permissions.</p>
 
   <h2>3. Agent Core background work</h2>
-  <p>When you use Agent Core to create a background task, research request or reminder, the task title, instructions, optional due date, status and generated result are sent to and stored in the EJ Nexus Supabase backend. The backend uses a private device profile so that one profile's jobs are not listed for another profile. The background worker may send the task instructions to Google's Gemini service to generate a result. Do not include passwords, payment details or other highly sensitive information in Agent Core instructions.</p>
-  <p>Agent Core processing requires an internet connection. Its backend storage is separate from the browser's local notes and settings. Clearing local browser data does not necessarily delete Agent Core records stored on the server. The current app does not provide a complete self-service server-data deletion workflow; contact the developer through the contact method shown on the Google consent screen for help with a data request.</p>
+  <p>When you use Agent Core to create a background task, research request or reminder, the task title, instructions, optional due date, status and generated result are sent to and stored in the EJ Nexus Supabase backend. The backend uses a private authenticated device profile so one profile's jobs are not listed for another profile. The background worker sends task instructions through the shared EJ Nexus AI gateway for processing. Agent Core may also schedule reminders and generate proactive in-app call invitations, subject to configured permissions and worker availability. Do not include passwords, payment details or other highly sensitive information in Agent Core instructions.</p>
+  <p>Agent Core processing requires an internet connection. Its backend storage is separate from the browser's local notes and settings. Clearing local browser data does not necessarily delete Agent Core records stored on the server. The app provides controls to delete individual background jobs. Server-side records and push subscriptions may be retained until deleted or expired according to the backend implementation. Clearing browser storage does not automatically erase backend records.</p>
 
   <h2>4. Weather and location</h2>
   <p>If you request location-based weather and approve the browser's location prompt, EJ Nexus stores the returned coordinates in browser storage and sends those coordinates to Open-Meteo to retrieve weather information. You can deny location permission; the weather feature may then be unavailable. Review Open-Meteo's own privacy information for its handling of requests.</p>
