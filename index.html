@@ -3321,7 +3321,108 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
  window.ejShowIncomingCall=show;
  window.addEventListener("pagehide",stopRingtone);
 })();
-</script></body>
+</script>
+<!-- EJ Nexus reliability, device access, greeting and session-resume improvements -->
+<style>
+#ejDeviceCheck .row{align-items:center}#ejDeviceCheck .mut{line-height:1.5}
+#ejGreetingStatus{min-height:18px}
+</style>
+<script id="ej-nexus-reliability-v1">
+(()=>{
+ "use strict";
+ const $=id=>document.getElementById(id);
+ const settings=$("settings");
+ if(settings&&!$("ejDeviceCheck")){
+  const panel=document.createElement("div");panel.id="ejDeviceCheck";panel.className="card glass";
+  panel.innerHTML='<b>Device readiness</b><div class="mut" style="margin:5px 0 10px">Check camera and microphone access, open chat attachments, and use your TV remote for on-screen navigation.</div><div class="row"><button class="btn" id="ejTestCamera" type="button">Test camera</button><button class="btn" id="ejTestMic" type="button">Test microphone</button><button class="btn" id="ejOpenFiles" type="button">Test file upload</button><button class="btn" id="ejTvMode" type="button">TV remote mode</button></div><div class="mut" id="ejDeviceStatus" aria-live="polite">No device test has been run yet.</div><div class="mut" style="margin-top:6px">TV remote note: EJ Nexus supports arrow-key navigation and OK/Enter activation. Direct power, volume and channel control of a Hisense VIDAA TV requires a TV-side remote protocol or companion device; a normal GitHub Pages browser tab cannot safely bypass local-network restrictions.</div></div>';
+  const heading=[...settings.querySelectorAll("h2")].find(x=>/privacy and device controls/i.test(x.textContent));
+  if(heading)heading.parentNode.insertBefore(panel,heading);else settings.appendChild(panel);
+ }
+ const deviceStatus=m=>{const e=$("ejDeviceStatus");if(e)e.textContent=m};
+ async function testMedia(kind){
+  if(!window.isSecureContext){deviceStatus("Open EJ Nexus through its HTTPS GitHub Pages address before granting "+kind+" access.");return}
+  if(!navigator.mediaDevices?.getUserMedia){deviceStatus("This browser does not expose "+kind+" access. Try the latest Chrome.");return}
+  let stream;
+  try{
+   stream=await navigator.mediaDevices.getUserMedia(kind==="camera"?{video:{facingMode:{ideal:"environment"}},audio:false}:{audio:{echoCancellation:true},video:false});
+   const tracks=stream.getTracks();tracks.forEach(t=>t.stop());
+   deviceStatus((kind==="camera"?"Camera":"Microphone")+" permission works. The test stream was closed safely.");
+  }catch(e){
+   const reason=e?.name==="NotAllowedError"?"Permission was denied. Open Android App info or Chrome site settings and allow "+kind+".":e?.name==="NotFoundError"?"No "+kind+" device was found.":e?.name==="NotReadableError"?"The "+kind+" is busy in another app. Close other camera/recording apps and retry.":String(e?.message||e);
+   deviceStatus((kind==="camera"?"Camera":"Microphone")+" test failed: "+reason);
+  }finally{stream?.getTracks().forEach(t=>t.stop())}
+ }
+ $("ejTestCamera")?.addEventListener("click",()=>testMedia("camera"));
+ $("ejTestMic")?.addEventListener("click",()=>testMedia("microphone"));
+ $("ejOpenFiles")?.addEventListener("click",()=>{
+  if(typeof go==="function")go("home");
+  setTimeout(()=>{$("chatAttach")?.click();deviceStatus("Choose a file in Chat. EJ Nexus supports images, PDFs, supported audio/video and text files up to 18 MB total.");},120);
+ });
+ $("ejTvMode")?.addEventListener("click",()=>{
+  const first=document.querySelector('section.on button:not([disabled]),section.on a[href],section.on input:not([disabled])');
+  first?.focus();first?.scrollIntoView({block:"center",behavior:"smooth"});
+  deviceStatus("TV navigation mode ready: use arrow keys to move focus and OK/Enter to activate. This does not pair or control TV hardware.");
+ });
+ // Restore the last working section, scroll location and safe unfinished drafts.
+ const resumeKey="ej_nexus_resume_v2";
+ const draftIds=["nText","tText","studyPrompt","researchTopic","rmText","plannerTask"];
+ const activeSection=()=>document.querySelector("section.on")?.id||"home";
+ function saveResume(){
+  try{
+   const drafts={};draftIds.forEach(id=>{const el=$(id);if(el&&typeof el.value==="string")drafts[id]=el.value});
+   const main=document.querySelector("main");
+   localStorage.setItem(resumeKey,JSON.stringify({section:activeSection(),scroll:main?.scrollTop||0,drafts,at:Date.now()}));
+  }catch(_){}
+ }
+ function restoreResume(){
+  try{
+   const state=JSON.parse(localStorage.getItem(resumeKey)||"null");
+   if(!state||Date.now()-state.at>7*86400000)return;
+   if(state.section&&$(state.section)&&typeof go==="function")go(state.section);
+   Object.entries(state.drafts||{}).forEach(([id,value])=>{const el=$(id);if(el&&typeof value==="string"&&!el.value)el.value=value});
+   const main=document.querySelector("main");if(main&&Number.isFinite(state.scroll))requestAnimationFrame(()=>{main.scrollTop=state.scroll});
+  }catch(_){}
+ }
+ addEventListener("pagehide",saveResume);
+ addEventListener("pageshow",restoreResume);
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)saveResume()});
+ // Greeting is always visible. Speak it once after the first user gesture so Android
+ // autoplay restrictions are respected; give a concise, context-aware initiative.
+ const name=(localStorage.getItem("ej_preferred_name")||"").trim();
+ let greetingDone=false;
+ function greetingText(){
+  const h=new Date().getHours(),hello=h<12?"Good morning":h<17?"Good afternoon":"Good evening";
+  const tasks=Array.isArray(window.data?.tasks)?window.data.tasks.filter(t=>!t.done):[];
+  const due=Array.isArray(window.data?.reminders)?window.data.reminders.filter(r=>!r.done&&!r.fired&&r.due>Date.now()&&r.due<Date.now()+86400000):[];
+  const first=tasks.sort((a,b)=>({high:0,medium:1,low:2}[a.priority]??1)-({high:0,medium:1,low:2}[b.priority]??1))[0];
+  let context=first?" Your next priority is "+String(first.text).slice(0,90)+".":tasks.length?" You have "+tasks.length+" open tasks.":" Your workspace is ready.";
+  if(due.length)context+=" You also have "+due.length+" reminder"+(due.length===1?"":"s")+" coming up.";
+  return hello+(name?", "+name:"")+". I'm here and ready."+context;
+ }
+ function deliverGreeting(){
+  if(greetingDone||sessionStorage.getItem("ej_nexus_greeted_v1")==="1")return;
+  greetingDone=true;sessionStorage.setItem("ej_nexus_greeted_v1","1");
+  const message=greetingText();
+  const el=$("ejGreetingStatus");if(el)el.textContent=message;
+  if(typeof window.speak==="function"&&!document.body.classList.contains("chat-fullscreen"))window.speak(message);
+ }
+ const greetEl=$("greet");
+ if(greetEl&&!$("ejGreetingStatus")){
+  const status=document.createElement("div");status.id="ejGreetingStatus";status.className="mut";status.style.marginTop="4px";greetEl.insertAdjacentElement("afterend",status);
+ }
+ ["pointerdown","keydown","touchstart"].forEach(type=>addEventListener(type,deliverGreeting,{once:true,passive:true}));
+ // When the user explicitly saves Agent Core settings, use their stated high-independence
+ // and "whenever useful" preference rather than the older important-only default.
+ const callSelect=$("ejAgentCalling");
+ if(callSelect&&(!localStorage.getItem("ej_agent_call_pref_set_v1"))){callSelect.value="anytime"}
+ const saveAgent=$("ejAgentSavePrefs");
+ if(saveAgent&&!saveAgent.dataset.ejPrefHooked){
+  saveAgent.dataset.ejPrefHooked="1";
+  saveAgent.addEventListener("click",()=>{if(callSelect?.value==="anytime")localStorage.setItem("ej_agent_call_pref_set_v1","1")});
+ }
+})();
+</script>
+</body>
 </html>
 
 <style id="ej-history-polish">
