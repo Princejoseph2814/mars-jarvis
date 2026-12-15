@@ -658,9 +658,7 @@ body.tpl-midnight .w-core .hud:after{inset:24%;border:0;background:radial-gradie
 <h2>Welcome to EJ Nexus ✨</h2>
 <div class="mut" style="margin-bottom:10px">How may I be of assistance to you today? I'm Jarvis, your personal assistant.</div><div class="mut" id="welWarn" style="color:var(--amb);margin-bottom:6px"></div>
 <div class="wstep" id="wNameStep"><b>First, what should I call you?</b><div class="mut">Choose the name you would like Jarvis to use. You can change it anytime in Settings.</div><div class="row" style="margin-top:8px"><input id="wPreferredName" maxlength="40" autocomplete="given-name" placeholder="Your preferred name" style="flex:1"><button class="btn on" id="wNameSave">Save name</button></div><div class="mut" id="wNameStatus" aria-live="polite"></div></div>
-<div class="wstep" id="wk"><b>1. Connect your Gemini API key</b><div class="mut">This powers Jarvis's AI replies. Create a key in Google AI Studio, paste it below, then test it.</div>
-<a class="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="display:inline-block;text-decoration:none;margin:6px 0">Get a free Gemini API key</a>
-<div class="row"><input id="wKey" type="password" placeholder="Paste your API key" style="flex:1"><button class="btn" id="wKeySave">Save</button><button class="btn" id="wKeyTest">Test</button></div><div class="mut" id="wKeyStatus"></div></div>
+<div class="wstep ok" id="wk"><b>1. AI service</b><div class="mut">EJ Nexus connects to its secure AI service automatically. You do not need to create, paste or manage an API key.</div></div>
 <div class="wstep" id="wd"><b>2. Connect Google Drive (optional)</b><div class="mut">Connect your Google Drive to keep your notes, tasks and memory in your own Drive.</div><button class="btn" id="wDrive" style="margin-top:6px">Connect Google Drive</button></div>
 <div class="wstep" id="wm"><b>3. Choose how to talk to Jarvis</b><div class="mut">Use Chat to type messages, or Voice to speak. Voice works best in Chrome when microphone permission is allowed.</div><div class="row"><button class="btn" id="wChat">Try chat</button><button class="btn" id="wMic">Try voice</button></div></div>
 <div class="wstep"><b>4. Your updated EJ Nexus guide</b>
@@ -1532,7 +1530,7 @@ async function nightRoutine(){
 
 /* ---------- welcome guide ---------- */
 function refreshWelcome(){
-  $("#wk").classList.toggle("ok",!!localStorage.getItem("mj_key"));
+  $("#wk").classList.add("ok");
   $("#wd").classList.toggle("ok",!!token);
   $("#wm").classList.toggle("ok",!!localStorage.getItem("mj_chat_used")||listening);
 }
@@ -1541,8 +1539,8 @@ function savePreferredName(value){const name=String(value||"").trim().replace(/\
 $("#wNameSave").onclick=()=>savePreferredName($("#wPreferredName").value);
 $("#wPreferredName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();savePreferredName(e.target.value)}});
 function hideWelcome(){$("#welcome").style.display="none";document.body.classList.remove("welcome-open");localStorage.setItem("mj_welcomed","1");window.dispatchEvent(new Event("ej-overlay-closed"))}
-$("#wKeySave").onclick=()=>{const k=$("#wKey").value.trim();if(k){localStorage.setItem("mj_key",k);$("#sKey").value=k;$("#wKey").value="";$("#wKeyStatus").textContent="Key saved on this device. Test it to confirm it works.";refreshWelcome()}};
-$("#wKeyTest").onclick=async()=>{const k=$("#wKey").value.trim()||localStorage.getItem("mj_key")||"";if(k){localStorage.setItem("mj_key",k);$("#sKey").value=k;await testGeminiKey(k,"#wKeyStatus");refreshWelcome()}else $("#wKeyStatus").textContent="Paste your API key first."};
+
+
 $("#wDrive").onclick=()=>signIn();
 $("#wMic").onclick=()=>{hideWelcome();go("home");$("#homeVoice").click();startListen();refreshWelcome()};
 $("#wChat").onclick=()=>{hideWelcome();go("home");$("#homeChat").click();$("#homeChatInput").focus();localStorage.setItem("mj_chat_used","1")};
