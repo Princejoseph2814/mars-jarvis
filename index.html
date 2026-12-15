@@ -796,16 +796,21 @@ function renderTasks(){
 $("#tAdd").onclick=()=>{const t=$("#tText").value.trim();if(!t)return;addMemory("tasks",{text:t,priority:$("#tPri").value,done:false});$("#tText").value=""};
 $("#tText").onkeydown=e=>{if(e.key==="Enter")$("#tAdd").click()};
 
-async function testGeminiKey(statusEl){
-  const out=$(statusEl);if(out)out.textContent="Testing EJ Nexus AI connection…";
+async function testGeminiKey(key, statusEl){
+  const out=$(statusEl);if(!key){if(out)out.textContent="Paste your Gemini API key first.";return false}
+  if(out)out.textContent="Testing connection…";
   try{
-    const r=await ejAiRequest({contents:[{role:"user",parts:[{text:"Reply with OK only."}]}],generationConfig:{maxOutputTokens:8}},"generate");
+    const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
+    const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({contents:[{role:"user",parts:[{text:"Reply with OK only."}]}],generationConfig:{maxOutputTokens:8}})
+    });
     const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
-    if(out)out.textContent="Connected successfully. EJ Nexus AI is responding.";
+    if(out)out.textContent="Connected successfully. Jarvis can use this Gemini key.";
     return true;
   }catch(e){if(out)out.textContent="Connection failed: "+e.message;return false}
 }
-if($("#sKeyTest"))$("#sKeyTest").onclick=()=>testGeminiKey("#keyStatus");
+if($("#sKeyTest"))$("#sKeyTest").onclick=()=>testGeminiKey($("#sKey").value.trim(),"#keyStatus");
 
 /* ---------- memory view, settings, home ---------- */
 function render(){
@@ -815,11 +820,11 @@ function render(){
   const c=$("#mClear");c.innerHTML="";
   ["notes","tasks","research","reminders","facts","routines","money","conversations"].forEach(k=>{const b=document.createElement("button");b.className="btn danger";b.textContent="Clear "+k+" ("+data[k].length+")";b.onclick=()=>{if(confirm("Delete all "+k+"?")){data[k]=[];render();queueSave()}};c.appendChild(b)});
   ensureChatState();renderHist();renderHomeChat();renderChatSessions();if($("#privacySummary"))updatePrivacy();
-  $("#sPersonality").value=localStorage.getItem("mj_personality")||"balanced";$("#sDetail").value=localStorage.getItem("mj_detail")||"normal";$("#sPreferredName").value=localStorage.getItem("ej_preferred_name")||"";$("#sWake").value=data.settings.wake;$("#sRate").value=data.settings.rate;$("#sCid").value=cid();if($("#sKey"))$("#sKey").value="";if(document.activeElement!==$("#sModel"))$("#sModel").value=localStorage.getItem("mj_model")||"gemini-2.5-flash";
+  $("#sPersonality").value=localStorage.getItem("mj_personality")||"balanced";$("#sDetail").value=localStorage.getItem("mj_detail")||"normal";$("#sPreferredName").value=localStorage.getItem("ej_preferred_name")||"";$("#sWake").value=data.settings.wake;$("#sRate").value=data.settings.rate;$("#sCid").value=cid();if(document.activeElement!==$("#sKey"))$("#sKey").value=localStorage.getItem("mj_key")||"";if(document.activeElement!==$("#sModel"))$("#sModel").value=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
   $("#vMute").textContent=data.settings.muted?"Unmute voice":"Mute voice";$("#vWake").textContent="Wake word: "+(data.settings.noWake?"off":"on");
 }
 $("#mLoad").onclick=loadMemory;$("#mSave").onclick=saveMemory;$("#signin").onclick=signIn;
-$("#sSave").onclick=()=>{const preferredName=$("#sPreferredName").value.trim().slice(0,40);if(preferredName)localStorage.setItem("ej_preferred_name",preferredName);else localStorage.removeItem("ej_preferred_name");localStorage.setItem("mj_cid",$("#sCid").value.trim());tc=null;localStorage.removeItem("mj_key");localStorage.setItem("mj_model",$("#sModel").value.trim()||"gemini-2.5-flash");data.settings.wake=($("#sWake").value.trim()||"jarvis").toLowerCase();data.settings.rate=+$("#sRate").value;localStorage.setItem("mj_personality",$("#sPersonality").value);localStorage.setItem("mj_detail",$("#sDetail").value);updateGreeting();queueSave();status("Settings saved.")};
+$("#sSave").onclick=()=>{const preferredName=$("#sPreferredName").value.trim().slice(0,40);if(preferredName)localStorage.setItem("ej_preferred_name",preferredName);else localStorage.removeItem("ej_preferred_name");localStorage.setItem("mj_cid",$("#sCid").value.trim());tc=null;localStorage.setItem("mj_key",$("#sKey").value.trim());localStorage.setItem("mj_model",$("#sModel").value.trim()||"gemini-3.5-flash-lite");data.settings.wake=($("#sWake").value.trim()||"jarvis").toLowerCase();data.settings.rate=+$("#sRate").value;localStorage.setItem("mj_personality",$("#sPersonality").value);localStorage.setItem("mj_detail",$("#sDetail").value);updateGreeting();queueSave();status("Settings saved.")};
 
 /* ---------- voice ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -933,28 +938,10 @@ $("#chatNew").onclick=()=>{ensureChatState();activeChatId=uid();data.chatSession
 $("#chatHistoryToggle").onclick=()=>{$("#chatHistoryPanel").hidden=!$("#chatHistoryPanel").hidden;renderChatSessions()};
 $("#chatHistoryClose").onclick=()=>$("#chatHistoryPanel").hidden=true;
 $("#chatHistorySearch").oninput=renderChatSessions;
-/* ---------- phase 2: brain (EJ Nexus secure AI gateway) ---------- */
-const EJ_SUPABASE_URL="https://fuyhihdqzjydqdpzntkp.supabase.co";
-const EJ_SUPABASE_PUBLISHABLE_KEY="sb_publishable_tMujSlPno6v5MRvHScWBMw_YyvI_HjX";
-try{
-  localStorage.removeItem("mj_key");
-  const savedAccounts=JSON.parse(localStorage.getItem("mj_accts")||"[]");
-  if(Array.isArray(savedAccounts)){
-    let changed=false;
-    savedAccounts.forEach(account=>{if(account&&Object.prototype.hasOwnProperty.call(account,"key")){delete account.key;changed=true}});
-    if(changed)localStorage.setItem("mj_accts",JSON.stringify(savedAccounts));
-  }
-}catch(_){}
-const ejModel=()=>{const saved=localStorage.getItem("mj_model");return !saved||saved==="gemini-3.5-flash-lite"?"gemini-2.5-flash":saved};
-async function ejAiRequest(payload,action="generate"){
-  return fetch(EJ_SUPABASE_URL+"/functions/v1/ej-ai",{
-    method:"POST",
-    headers:{"Content-Type":"application/json","apikey":EJ_SUPABASE_PUBLISHABLE_KEY},
-    body:JSON.stringify({...payload,action,model:payload.model||ejModel()})
-  });
-}
+/* ---------- phase 2: brain (Gemini) ---------- */
 async function ask(q){
-  const model=ejModel();
+  // The Gemini key is kept on the Netlify server; visitors never enter or store it.
+  const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
   hud("speak","Thinking");cue();
   const voiceOutput=!isChatMode()&&!data.settings.muted;
   const notes=data.notes.slice(-10).map(n=>"- "+n.text).join("\n")||"none";
@@ -984,10 +971,10 @@ async function ask(q){
     }catch(err){status("Could not prepare attachments: "+err.message);return}
   }
   try{
-    const url=EJ_SUPABASE_URL+"/functions/v1/ej-ai";
+    const url="https://mars-jarvis-7hbk.netlify.app/.netlify/functions/chat";
     const web=forceWebSearch||/\b(latest|news|today|tonight|currently|price of|score|who won|right now|this week|recent|update on|exchange rate|trending|breaking)\b/i.test(q);
     const lowData=!!window.EJNDataSaver?.isLowData?.();
-    const go=async(low,w)=>{const opts={method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({action:"stream",model,systemInstruction:{parts:[{text:sys+(lowData?"\\nData-saving preference: answer directly and concisely; avoid unnecessary detail.":"")}]},contents,...(w&&!lowData?{tools:[{google_search:{}}]}:{}),...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"},...(lowData?{maxOutputTokens:600}:{})}}:{})})};for(let attempt=0;attempt<2;attempt++){try{const response=await fetch(url,opts);if(attempt===0&&[500,502,503,504].includes(response.status)){status("AI service is temporarily busy. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900));continue}return response}catch(err){if(attempt===1)throw err;status("Connection interrupted. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900))}}};
+    const go=async(low,w)=>{const opts={method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys+(lowData?"\\nData-saving preference: answer directly and concisely; avoid unnecessary detail.":"")}]},contents,...(w&&!lowData?{tools:[{google_search:{}}]}:{}),...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"},...(lowData?{maxOutputTokens:600}:{})}}:{})})};for(let attempt=0;attempt<2;attempt++){try{const response=await fetch(url,opts);if(attempt===0&&[500,502,503,504].includes(response.status)){status("AI service is temporarily busy. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900));continue}return response}catch(err){if(attempt===1)throw err;status("Connection interrupted. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900))}}};
     let r=await go(true,web);if(r.status===400)r=await go(false,web);if(r.status===400&&web)r=await go(false,false);
     if(r.status===429){await new Promise(x=>setTimeout(x,3500));r=await go(false,false)}
     if(!r.ok){const j=await r.json().catch(()=>({})),m=(j.error&&j.error.message)||("HTTP "+r.status);status("AI error: "+m);
@@ -1023,9 +1010,13 @@ function renderResearch(){
     const b2=document.createElement("button");b2.className="btn danger";b2.textContent="Delete";b2.onclick=()=>deleteMemory("research",x.id);
     d.append(t,b1,b2);box.appendChild(d)})}
 async function research(topic){
+  const key=localStorage.getItem("mj_key");
+  if(!key){go("settings");return speak("I need a Gemini API key. Add it in Settings.")}
+  const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
   hud("speak","Researching");speak("Researching "+topic+".");
+  const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
   const body={systemInstruction:{parts:[{text:"You are a careful research assistant. Write a clear research brief with key facts, context and uncertainty. Prefer primary and reputable sources, compare sources where useful, and never invent a citation. Use Google Search grounding and cite supporting sources in the response when available. Distinguish verified facts from estimates or disputed claims. Say clearly when information may be out of date. No markdown, lists or emojis."}]},contents:[{role:"user",parts:[{text:"Research topic: "+topic}]}]};
-  const call=async web=>{const b={...body};if(web)b.tools=[{google_search:{}}];const r=await ejAiRequest(b,"generate");return{r,j:await r.json()}};
+  const call=async web=>{const b={...body};if(web)b.tools=[{google_search:{}}];const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(b)});return{r,j:await r.json()}};
   try{
     let {r,j}=await call(true),grounded=r.ok;
     if(!r.ok&&r.status!==429){({r,j}=await call(false));grounded=false}
@@ -1089,7 +1080,7 @@ async function briefing(){
   const rm=data.reminders.filter(r=>!r.done&&!r.fired&&new Date(r.due).toDateString()===new Date().toDateString());
   const sum="Open tasks: "+(o.length?o.map(x=>x.text+" ("+x.priority+")").join(", "):"none")+". Reminders today: "+(rm.length?rm.map(r=>r.text+" at "+new Date(r.due).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})).join(", "):"none")+".";
   const el=$("#dailyBriefSummary");if(el)el.textContent=(o.length?o.length+" open task"+(o.length===1?"":"s") : "No open tasks")+" · "+(rm.length?rm.length+" reminder"+(rm.length===1?"":"s")+" today":"No reminders due today")+". Tap the button for your full briefing.";
-  askFallback="Here is your briefing. "+sum;return ask("Give me my daily briefing in a warm, clear tone. Mention the most important open tasks and today's reminders, then recommend one task to start with. "+sum);
+  askFallback="Here is your briefing. "+sum;if(localStorage.getItem("mj_key"))return ask("Give me my daily briefing in a warm, clear tone. Mention the most important open tasks and today's reminders, then recommend one task to start with. "+sum);
   speak((new Date().getHours()<12?"Good morning":new Date().getHours()<17?"Good afternoon":"Good evening")+(localStorage.getItem("ej_preferred_name")?", "+localStorage.getItem("ej_preferred_name"):"")+". "+sum)}
 function updateDailyBrief(){const el=$("#dailyBriefSummary");if(!el)return;const o=data.tasks.filter(x=>!x.done);const rm=data.reminders.filter(r=>!r.done&&!r.fired&&new Date(r.due).toDateString()===new Date().toDateString());el.textContent=(o.length?o.length+" open task"+(o.length===1?"":"s"):"No open tasks")+" · "+(rm.length?rm.length+" reminder"+(rm.length===1?"":"s")+" today":"No reminders due today")+". Your day, at a glance."}
 const APPS={
@@ -1165,7 +1156,7 @@ if(window.speechSynthesis){speechSynthesis.onvoiceschanged=loadVoices;loadVoices
   $("#sTest").onclick=testVoice}
 
 /* ---------- phase 6: natural voice + calendar ---------- */
-const useGem=t=>{const e=localStorage.getItem("mj_engine");return(e==="gemini-all"||(e==="gemini"&&(!t||t.length<=160)))&&Date.now()>gemOff};
+const useGem=t=>{const e=localStorage.getItem("mj_engine");return(e==="gemini-all"||(e==="gemini"&&(!t||t.length<=160)))&&!!localStorage.getItem("mj_key")&&Date.now()>gemOff};
 function endSpeak(){if(followNext&&modeTap()&&localStorage.getItem("mj_follow")!=="0"){followNext=false;setTimeout(listenOnce,350)}speaking=false;lastSpokeEnd=Date.now();awakeUntil=Date.now()+10000;hud(listening?"listen":"off",listening?"Listening for \""+data.settings.wake+"\"":"Voice idle")}
 let sq=[],sqRun=0,sqGen=0,sqEnded=true;
 let interruptRec=null,interruptArmed=false;
@@ -1184,7 +1175,7 @@ function gemAudio(t){
   const v=localStorage.getItem("mj_gvoice")||"Orus",k=v+"|"+t;if(ttsCache.has(k))return ttsCache.get(k);
   const p=(async()=>{
     const model=localStorage.getItem("mj_ttsmodel")||"gemini-3.1-flash-tts-preview";
-    const r=await ejAiRequest({contents:[{parts:[{text:"Say in a calm, confident, slightly dry British voice, like a polished AI butler: "+t}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:v}}}},model},"audio");
+    const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":localStorage.getItem("mj_key")},body:JSON.stringify({contents:[{parts:[{text:"Say in a calm, confident, slightly dry British voice, like a polished AI butler: "+t}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:v}}}}})});
     const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||"HTTP "+r.status);
     const c=(j.candidates||[])[0],part=c&&c.content&&c.content.parts&&c.content.parts.find(x=>x.inlineData);if(!part)throw new Error("no audio returned");
     const bin=atob(part.inlineData.data),n=bin.length>>1,f=new Float32Array(n);
@@ -1310,6 +1301,8 @@ function recordStudyResult(){
 async function createStudy(kind,exam=false){
   const subject=$("#studySubject").value.trim(),topic=$("#studyTopic").value.trim()||"All Topics",count=Math.min(100,Math.max(5,Number($("#studyCount").value)||10)),level=$("#studyLevel").value,examBoard=$("#studyExamBoard")?.value||"JAMB";
   if(!subject){studyStatus("Please choose a subject.");return}
+  const key=localStorage.getItem("mj_key");
+  if(!key){studyStatus("Add your Gemini API key in Settings before creating study activities.");return}
   const labels={quiz:"multiple-choice quiz",flashcards:"flashcards",notes:"clear organised study notes",practice:"short-answer practice questions"};
   const schema=kind==="quiz"?
     'Return ONLY valid JSON: {"title":"...","items":[{"question":"...","options":["A. ...","B. ...","C. ...","D. ..."],"answer":0,"explanation":"..."}]}. answer is zero-based option index.':
@@ -1326,7 +1319,9 @@ async function createStudy(kind,exam=false){
     : "";
   const prompt="Create exactly "+count+" "+labels[kind]+" for "+subject+(topic==="All Topics"?", covering the subject broadly across its topics":", topic: "+topic)+". Difficulty: "+level+". Exam style: "+examBoard+". Follow the selected Nigerian examination style and syllabus level. Use accurate curriculum-aligned content. Do not include filler. For quiz questions, provide four distinct plausible options and one correct answer. "+coverage+" "+schema;
   try{
-    const response=await ejAiRequest({generationConfig:{responseMimeType:"application/json"},contents:[{role:"user",parts:[{text:prompt}]}]},"generate");
+    const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
+    const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
+    const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({generationConfig:{responseMimeType:"application/json"},contents:[{role:"user",parts:[{text:prompt}]}]})});
     const payload=await response.json();
     if(!response.ok)throw new Error(payload?.error?.message||"AI request failed ("+response.status+")");
     const raw=(payload.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("").trim().replace(/^```(?:json)?\s*/i,"").replace(/```$/,"");
@@ -1367,11 +1362,13 @@ function finishStudyExam(){
   if(box)box.innerHTML='<div class="study-card"><h3>Time is up</h3><div style="font-size:26px;font-weight:800">'+score+' / '+items.length+'</div><p>Your exam has ended.</p></div>';
 }
 async function explainStudyMistake(index){
-  const item=studyData.items[index],choice=studyAnswered[index]?.choice;
+  const item=studyData.items[index],choice=studyAnswered[index]?.choice,key=localStorage.getItem("mj_key");
+  if(!key)return;
   const host=$("#studyExplain_"+index);if(host)host.textContent="Jarvis is explaining the mistake…";
   try{
     const prompt="A student answered this multiple-choice question incorrectly. Explain the misconception simply, show why their selected option is wrong, and why the correct option is right. Question: "+item.question+" Options: "+(item.options||[]).join(" | ")+" Student selected: "+(item.options?.[choice]||"No answer")+" Correct answer: "+(item.options?.[Number(item.answer)]||"")+" Existing explanation: "+(item.explanation||"");
-    const r=await ejAiRequest({contents:[{role:"user",parts:[{text:prompt}]}]},"generate");
+    const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
+    const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}]})});
     const j=await r.json();if(!r.ok)throw new Error(j?.error?.message||"Request failed");
     const answer=(j.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("\n").trim();
     if(host)host.textContent=answer||"No explanation was returned.";
@@ -1380,11 +1377,13 @@ async function explainStudyMistake(index){
 
 async function markStudyResponse(index){
   const responseText=$("#studyResponse")?.value.trim();if(!responseText){studyStatus("Type your answer first.");return}
+  const key=localStorage.getItem("mj_key");if(!key){studyStatus("Add your Gemini API key in Settings to mark written answers.");return}
   const item=studyData?.items?.[index];if(!item)return;
   const btn=$("#studyCheckAnswer");if(btn){btn.disabled=true;btn.textContent="Marking…"}
   try{
+    const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite",url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
     const prompt=`Mark this student's answer fairly for a Nigerian secondary-school exam. Accept equivalent wording and correct methods. Do not require exact wording. Return ONLY JSON: {"correct":true,"score":1,"feedback":"...","modelAnswer":"..."}. score must be between 0 and 1. Question: '+item.question+'\nExpected answer: '+(item.answer||"")+'\nMarking guidance: '+(item.explanation||"")+'\nStudent answer: '+responseText`;
-    const res=await ejAiRequest({generationConfig:{responseMimeType:"application/json"},contents:[{role:"user",parts:[{text:prompt}]}]},"generate");
+    const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({generationConfig:{responseMimeType:"application/json"},contents:[{role:"user",parts:[{text:prompt}]}]})});
     const data=await res.json();if(!res.ok)throw new Error(data?.error?.message||"Marking failed");
     const raw=(data.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("").trim().replace(/^```(?:json)?\s*/i,"").replace(/```$/,"");
     const marked=JSON.parse(raw);if(typeof marked.correct!=="boolean"||!marked.feedback)throw new Error("The marker returned an incomplete result.");
@@ -1475,7 +1474,7 @@ $("#studyCamera").onchange=async e=>{
 };
 renderStudyDashboard();
 checkStudyReminders();
-function updatePrivacy(){const keys=["notes","tasks","research","reminders","facts","routines","money","conversations"];const total=keys.reduce((n,k)=>n+(data[k]||[]).length,0);$("#privacySummary").textContent=total+" saved records on this device (available offline after the app has loaded). Google Drive sync: "+(token?"connected":"not connected")+". AI: shared secure EJ Nexus server (no personal API key stored).";$("#offlineStatus").textContent="Network: "+(navigator.onLine?"online":"offline")+". App shell cache: "+("serviceWorker" in navigator?"supported; add sw.js beside index.html":"not supported by this browser")+"."}
+function updatePrivacy(){const keys=["notes","tasks","research","reminders","facts","routines","money","conversations"];const total=keys.reduce((n,k)=>n+(data[k]||[]).length,0);$("#privacySummary").textContent=total+" saved records on this device (available offline after the app has loaded). Google Drive sync: "+(token?"connected":"not connected")+". API key: "+(localStorage.getItem("mj_key")?"saved on this device":"not saved")+".";$("#offlineStatus").textContent="Network: "+(navigator.onLine?"online":"offline")+". App shell cache: "+("serviceWorker" in navigator?"supported; add sw.js beside index.html":"not supported by this browser")+"."}
 $("#privacyExport").onclick=()=>{const payload={exportedAt:new Date().toISOString(),data,studyStore,settings:{personality:localStorage.getItem("mj_personality")||"balanced",detail:localStorage.getItem("mj_detail")||"normal"}};const a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));a.href=u;a.download="ej-nexus-data-backup.json";a.click();URL.revokeObjectURL(u)};
 $("#privacyClear").onclick=()=>{if(!confirm("This deletes EJ Nexus records stored in this browser. Continue?"))return;if(!confirm("Last check: have you downloaded a backup or synced anything you need to Google Drive?"))return;data=blank();studyStore={decks:[],progress:{},reminders:[],history:[]};activeChatId="";localStorage.removeItem("ej_local_data");localStorage.removeItem(STUDY_STORE_KEY);renderStudyDashboard();render();updatePrivacy();status("Local EJ Nexus records cleared. Your Google Drive backup was not changed; reload or reconnect Drive to restore it.")};
 addEventListener("online",updatePrivacy);addEventListener("offline",updatePrivacy);
@@ -1599,14 +1598,14 @@ const setAccts=a=>localStorage.setItem("mj_accts",JSON.stringify(a));
 const activeEmail=()=>localStorage.getItem("mj_active")||"";
 function acctLabel(){const a=getAccts().find(x=>x.email===activeEmail());return a?(a.name||a.email):"Drive connected"}
 async function whoami(t){const r=await fetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)",{headers:{Authorization:"Bearer "+t}});if(!r.ok)return null;const j=await r.json();return j.user?{email:j.user.emailAddress,name:j.user.displayName}:null}
-function stashPrefs(){const a=getAccts(),x=a.find(y=>y.email===activeEmail());if(x){delete x.key;x.cal=localStorage.getItem("mj_cal")||"";setAccts(a)}}
-function applyPrefs(email){const x=getAccts().find(y=>y.email===email),set=(k,v)=>v?localStorage.setItem(k,v):localStorage.removeItem(k);localStorage.removeItem("mj_key");set("mj_cal",x&&x.cal)}
-function upsertAcct(u,tok){const a=getAccts();let x=a.find(y=>y.email===u.email);if(!x){x={email:u.email};a.push(x)}delete x.key;Object.assign(x,{name:u.name||"",tok,cal:localStorage.getItem("mj_cal")||x.cal||""});setAccts(a);localStorage.setItem("mj_active",u.email);if(token)$("#who").textContent=acctLabel();renderAccts()}
+function stashPrefs(){const a=getAccts(),x=a.find(y=>y.email===activeEmail());if(x){x.key=localStorage.getItem("mj_key")||"";x.cal=localStorage.getItem("mj_cal")||"";setAccts(a)}}
+function applyPrefs(email){const x=getAccts().find(y=>y.email===email),set=(k,v)=>v?localStorage.setItem(k,v):localStorage.removeItem(k);set("mj_key",x&&x.key);set("mj_cal",x&&x.cal)}
+function upsertAcct(u,tok){const a=getAccts();let x=a.find(y=>y.email===u.email);if(!x){x={email:u.email};a.push(x)}Object.assign(x,{name:u.name||"",tok,key:localStorage.getItem("mj_key")||x.key||"",cal:localStorage.getItem("mj_cal")||x.cal||""});setAccts(a);localStorage.setItem("mj_active",u.email);if(token)$("#who").textContent=acctLabel();renderAccts()}
 async function identify(){try{const u=await whoami(token);if(u&&(!activeEmail()||activeEmail()===u.email))upsertAcct(u,JSON.parse(localStorage.getItem("mj_tok")))}catch(e){}}
 async function flushSave(){clearTimeout(saveT);if(token&&fileId){try{await saveMemory()}catch(e){}}}
 async function signOutLocal(){
   await flushSave();clearTimeout(rt);
-  const a=getAccts(),x=a.find(y=>y.email===activeEmail());if(x){x.tok=null;delete x.key;x.cal=localStorage.getItem("mj_cal")||"";setAccts(a)}
+  const a=getAccts(),x=a.find(y=>y.email===activeEmail());if(x){x.tok=null;x.key=localStorage.getItem("mj_key")||"";x.cal=localStorage.getItem("mj_cal")||"";setAccts(a)}
   ["mj_tok","mj_active","mj_key","mj_cal"].forEach(k=>localStorage.removeItem(k));
   token=null;fileId=null;data=blank();setOffline();render();showLogin()}
 async function switchTo(a){
@@ -1673,6 +1672,7 @@ function recall(topic){
   const pool=[...data.notes.map(n=>["note",n.text]),...data.research.map(r=>["research on "+r.topic,r.summary]),...data.facts.map(f=>["fact",f.text]),...data.tasks.map(t=>["task",t.text])];
   const hits=pool.filter(([k,x])=>words.some(w=>(k+" "+x).toLowerCase().includes(w))).slice(0,8);
   if(!hits.length)return speak("I could not find anything about "+topic+" in your notes, research or facts.");
+  if(!localStorage.getItem("mj_key"))return speak("I found "+hits.length+" item"+(hits.length>1?"s":"")+". "+hits.slice(0,3).map(([k,x])=>x.slice(0,120)).join(". "));
   return ask("Using only these saved items, tell me briefly what I saved about "+topic+":\n"+hits.map(([k,x])=>"- ("+k+") "+x.slice(0,300)).join("\n"))}
 const cur=()=>localStorage.getItem("mj_cur")||"\u20A6",CW={"\u20A6":"naira","$":"dollars","\u00A3":"pounds","\u20AC":"euros"};
 const fmtN=n=>Number(n).toLocaleString("en-US",{maximumFractionDigits:2}),money=n=>cur()+fmtN(n),sayMoney=n=>fmtN(n)+" "+(CW[cur()]||cur());
@@ -1699,11 +1699,12 @@ $("#bkUp").onchange=e=>{const f=e.target.files[0];if(f)f.text().then(restoreBack
 let pendingQ="";
 function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL("image/jpeg",.8).split(",")[1])};img.onerror=()=>rej(new Error("bad image"));img.src=URL.createObjectURL(file)})}
 async function askImage(file){
+  const key=localStorage.getItem("mj_key");if(!key){go("settings");return speak("I need a Gemini API key. Add it in Settings.")}
   if(!file||!file.type?.startsWith("image/")){status("Please choose a supported image from your camera.");return}
   if(file.size>18*1024*1024){status("That photo is too large. Choose an image under 18 MB.");return}
   hud("speak","Looking");beep();const q=pendingQ||"What is this?";pendingQ="";
-  try{const b64=await shrink(file);
-    const r=await ejAiRequest({systemInstruction:{parts:[{text:"You are Jarvis, the AI assistant inside EJ Nexus. Answer in one or two short plain sentences. No markdown."}]},contents:[{role:"user",parts:[{inlineData:{mimeType:"image/jpeg",data:b64}},{text:q}]}]},"generate");
+  try{const b64=await shrink(file),model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
+    const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:"You are Jarvis, the AI assistant inside EJ Nexus. Answer in one or two short plain sentences. No markdown."}]},contents:[{role:"user",parts:[{inlineData:{mimeType:"image/jpeg",data:b64}},{text:q}]}]})});
     const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||"HTTP "+r.status);
     const c=j.candidates&&j.candidates[0],txt=((c&&c.content&&c.content.parts)||[]).map(p=>p.text||"").join(" ").replace(/[*#`_>]/g,"").trim();
     speak(txt||"I could not tell what that is.")
@@ -1773,6 +1774,7 @@ function weeklyReview(){
   const wk=Date.now()-7*864e5,notes=data.notes.filter(n=>n.created>=wk),open=data.tasks.filter(t=>!t.done),done=data.tasks.filter(t=>t.done).length;
   let info="Notes added this week ("+notes.length+"): "+notes.slice(-6).map(n=>n.text.slice(0,80)).join("; ")+".\nOpen tasks ("+open.length+"): "+open.slice(0,8).map(t=>t.text+" ["+t.priority+"]").join("; ")+".\nCompleted tasks: "+done+".";
   if(feat("money")){const x=totals("week");info+="\nMoney this week: earned "+sayMoney(x.i)+", spent "+sayMoney(x.o)+"."}
+  if(!localStorage.getItem("mj_key"))return speak("This week you added "+notes.length+" notes and have "+open.length+" open tasks.");
   return ask("Elaborate: give me a short, honest weekly review in at most four sentences and name one thing to focus on next week. "+info)}
 
 /* ---------- look & feel templates, device actions, battery ---------- */
@@ -1973,7 +1975,7 @@ function plannerRead(){try{return JSON.parse(localStorage.getItem(plannerKey)||"
 function plannerWrite(v){localStorage.setItem(plannerKey,JSON.stringify(v))}
 function plannerRender(){const dateEl=$("#plannerDate"),list=$("#plannerList");if(!dateEl||!list)return;const day=dateEl.value||new Date().toISOString().slice(0,10),all=plannerRead(),items=all[day]||[];list.innerHTML="";if(!items.length){list.innerHTML='<div class="mut" style="padding:10px 0">Nothing planned yet. Add your first item above.</div>';return}items.forEach((it,i)=>{const row=document.createElement("div");row.className="item glass";const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!it.done;cb.style.width="auto";cb.onchange=()=>{const a=plannerRead();a[day][i].done=cb.checked;plannerWrite(a);plannerRender()};const label=document.createElement("div");label.className="t";label.textContent=it.text; if(it.done)label.style.textDecoration="line-through";const del=document.createElement("button");del.className="btn danger";del.textContent="Delete";del.onclick=()=>{const a=plannerRead();a[day].splice(i,1);plannerWrite(a);plannerRender()};row.append(cb,label,del);list.append(row)})}
 const pd=$("#plannerDate");if(pd){pd.value=new Date().toISOString().slice(0,10);pd.onchange=plannerRender;$("#plannerAdd").onclick=()=>{const v=$("#plannerTask").value.trim();if(!v)return;const d=pd.value||new Date().toISOString().slice(0,10),a=plannerRead();a[d]=a[d]||[];a[d].push({text:v,done:false,created:Date.now()});plannerWrite(a);$("#plannerTask").value="";plannerRender()};$("#plannerTask").onkeydown=e=>{if(e.key==="Enter")$("#plannerAdd").click()};$("#plannerClearDone").onclick=()=>{const a=plannerRead(),d=pd.value;a[d]=(a[d]||[]).filter(x=>!x.done);plannerWrite(a);plannerRender()};$("#plannerFromTasks").onclick=()=>{const d=new Date().toISOString().slice(0,10),a=plannerRead();a[d]=a[d]||[];const existing=new Set(a[d].map(x=>x.text));data.tasks.filter(t=>!t.done).forEach(t=>{if(!existing.has(t.text))a[d].push({text:t.text,done:false,created:Date.now()})});plannerWrite(a);pd.value=d;plannerRender();showAct("Open tasks added to today's plan.")};plannerRender()}
-function refreshCommandCentre(){const set=(id,value)=>{const e=$(id);if(e)e.textContent=value};set("#ccAi","EJ Nexus secure AI gateway");set("#ccVoice",("SpeechRecognition"in window||"webkitSpeechRecognition"in window)?"Browser speech recognition available; microphone permission may be needed":"Voice recognition is not supported in this browser");set("#ccCloud",token?"Google Drive connected":"Not connected · optional");set("#ccOffline",navigator.onLine?"Online · saved local data remains available":"Offline · saved local data is available; AI needs internet");set("#ccNotif",("Notification"in window)?"Browser notifications: "+Notification.permission:"Notifications unavailable")}
+function refreshCommandCentre(){const set=(id,value)=>{const e=$(id);if(e)e.textContent=value};set("#ccAi",localStorage.getItem("mj_key")?"Gemini key saved on this device":"Add your Gemini key in Settings");set("#ccVoice",("SpeechRecognition"in window||"webkitSpeechRecognition"in window)?"Browser speech recognition available; microphone permission may be needed":"Voice recognition is not supported in this browser");set("#ccCloud",token?"Google Drive connected":"Not connected · optional");set("#ccOffline",navigator.onLine?"Online · saved local data remains available":"Offline · saved local data is available; AI needs internet");set("#ccNotif",("Notification"in window)?"Browser notifications: "+Notification.permission:"Notifications unavailable")}
 const stopJarvisSpeaking=()=>{stopAudio();hud("off","Voice output stopped");showAct("Jarvis stopped speaking.")};
 $("#chatStopSpeaking")?.addEventListener("click",stopJarvisSpeaking);
 $("#homeVoiceStop")?.addEventListener("click",stopJarvisSpeaking);
