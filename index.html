@@ -2241,7 +2241,7 @@ render();hud("off","Voice idle");function updateGreeting(){const h=new Date().ge
 function tick(){const d=new Date();$("#clk").textContent=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});$("#dte").textContent=d.toLocaleDateString([],{weekday:"long",day:"numeric",month:"long"});updateGreeting()}
 tick();setInterval(tick,30000);
 document.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>{const c=b.dataset.cmd;log("you",c);ejDispatchCommand(c)});
-if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(()=>{});
 let instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;$("#installBtn").hidden=false});
 $("#installBtn").onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice;instEv=null;$("#installBtn").hidden=true};
 addEventListener("appinstalled",()=>{$("#installBtn").hidden=true});
@@ -3018,11 +3018,13 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
  function handleMessage(raw){let msg;try{msg=JSON.parse(raw)}catch(_){return}
    if(msg.ejError){setStatus(msg.ejError);return}
    if(msg.setupComplete){setStatus("Connected · Listening");return}
-   if(msg.inputTranscription?.text)addText("You: "+msg.inputTranscription.text);
-   if(msg.outputTranscription?.text)addText("Jarvis: "+msg.outputTranscription.text);
    const sc=msg.serverContent||{};
+   const inputText=msg.inputTranscription?.text||sc.inputTranscription?.text;
+   const outputText=msg.outputTranscription?.text||sc.outputTranscription?.text;
+   if(inputText)addText("You: "+inputText);
+   if(outputText)addText("Jarvis: "+outputText);
    if(sc.interrupted){stopAudio();setStatus("Jarvis listening…")}
-   for(const part of sc.modelTurn?.parts||[]){if(part.inlineData?.data)playPcm(part.inlineData.data,24000);if(part.text)addText("Jarvis: "+part.text)}
+   for(const part of sc.modelTurn?.parts||[]){if(part.inlineData?.data){const rate=Number((part.inlineData.mimeType||"").match(/rate=(\\d+)/)?.[1])||24000;playPcm(part.inlineData.data,rate)}if(part.text)addText("Jarvis: "+part.text)}
    if(sc.turnComplete)setStatus("Connected · Listening");
  }
  async function start(){
