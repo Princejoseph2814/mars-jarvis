@@ -1,6 +1,6 @@
 /* EJ Nexus offline app-shell cache.
    Bump the version whenever the app shell or cached assets change. */
-const CACHE_NAME = "ej-nexus-shell-v13";
+const CACHE_NAME = "ej-nexus-shell-v14";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -28,6 +28,40 @@ self.addEventListener("activate", event => {
       ))
       .then(() => self.clients.claim())
   );
+});
+
+
+self.addEventListener("push", event => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch (_) {}
+  const title = payload.title || "EJ Nexus · Jarvis";
+  const options = {
+    body: payload.body || "You have an important reminder.",
+    icon: "./icon-192.png",
+    badge: "./icon-192.png",
+    tag: payload.tag || "ej-nexus-push",
+    renotify: true,
+    requireInteraction: true,
+    data: { url: payload.url || "./?voice=1" }
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "./?voice=1", self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if ("focus" in client) {
+        await client.focus();
+        try { client.postMessage({ type: "EJ_OPEN_VOICE" }); } catch (_) {}
+        if ("navigate" in client) await client.navigate(target);
+        return;
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(target);
+  })());
 });
 
 self.addEventListener("fetch", event => {
