@@ -605,7 +605,7 @@ body.tpl-midnight .w-core .hud:after{inset:24%;border:0;background:radial-gradie
 </section>
 <section id="research">
 <h2>Research</h2>
-<div class="card glass"><div class="row"><input id="rText" placeholder="Topic to research" style="flex:1"><button class="btn" id="rGo">Research</button></div></div>
+<div class="card glass"><div class="row"><input id="rText" placeholder="Topic to research" style="flex:1"><button class="btn" id="rGo" type="button">Research</button></div><div class="mut" id="researchStatus" role="status" aria-live="polite" style="margin-top:8px">Enter a topic and tap Research to begin.</div></div>
 <div class="row"><input id="rSearch" placeholder="Search saved research"></div>
 <div id="rList"></div>
 </section>
@@ -1036,28 +1036,60 @@ function renderResearch(){
     const b1=document.createElement("button");b1.className="btn";b1.textContent="Save as note";b1.onclick=()=>addMemory("notes",{text:x.topic+": "+x.summary});
     const b2=document.createElement("button");b2.className="btn danger";b2.textContent="Delete";b2.onclick=()=>deleteMemory("research",x.id);
     d.append(t,b1,b2);box.appendChild(d)})}
+let researchBusy=false;
 async function research(topic){
   const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
-  hud("speak","Researching");speak("Researching "+topic+".");
-  const body={systemInstruction:{parts:[{text:"You are a careful research assistant. Write a clear research brief with key facts, context and uncertainty. Prefer primary and reputable sources, compare sources where useful, and never invent a citation. Use Google Search grounding and cite supporting sources in the response when available. Distinguish verified facts from estimates or disputed claims. Say clearly when information may be out of date. No markdown, lists or emojis."}]},contents:[{role:"user",parts:[{text:"Research topic: "+topic}]}]};
-  const call=async web=>{const b={...body};if(web)b.tools=[{google_search:{}}];const r=await ejAIRequest(b,"generate",model);return{r,j:await r.json()}};
+  const researchStatus=$("#researchStatus"),researchButton=$("#rGo");
+  if(researchBusy)return;
+  researchBusy=true;
+  if(researchButton){researchButton.disabled=true;researchButton.textContent="Researching…"}
+  if(researchStatus)researchStatus.textContent="Connecting to EJ Nexus AI and preparing your research…";
+  const body={systemInstruction:{parts:[{text:"You are a careful research assistant. Write a clear research brief with key facts, context and uncertainty. Prefer primary and reputable sources, compare sources where useful, and never invent a citation. Use Google Search grounding and cite supporting sources in the response when available. Distinguish verified facts from estimates or disputed claims. Say clearly when information may be out of date. Use clear headings and concise paragraphs."}]},contents:[{role:"user",parts:[{text:"Research topic: "+topic}]}]};
+  const call=async web=>{
+    const b={...body};if(web)b.tools=[{google_search:{}}];
+    const r=await ejAIRequest(b,"generate",model);let j={};
+    try{j=await r.json()}catch(_){j={error:{message:"The AI service returned an unreadable response."}}}
+    return{r,j};
+  };
   try{
-    let {r,j}=await call(true),grounded=r.ok;
-    if(!r.ok&&r.status!==429){({r,j}=await call(false));grounded=false}
-    if(!r.ok){const m=(j.error&&j.error.message)||("HTTP "+r.status);status("AI error: "+m);
-      return speak(r.status===429?"I am rate limited. Try again in a minute.":r.status===404?"That model name is not available. Check Settings.":"The research failed. Check the status on Home.")}
+    let result;
+    try{result=await call(true)}catch(_){result={r:{ok:false,status:0},j:{error:{message:"The web-search request could not connect."}}}}
+    let {r,j}=result,grounded=r.ok;
+    if(!r.ok&&r.status!==429){
+      if(researchStatus)researchStatus.textContent="Live web search was unavailable. Retrying with the standard AI research service…";
+      ({r,j}=await call(false));grounded=false;
+    }
+    if(!r.ok){
+      const m=(j.error&&j.error.message)||("HTTP "+(r.status||"network error"));
+      if(researchStatus)researchStatus.textContent="Research failed: "+m;
+      status("Research failed: "+m);return;
+    }
     const c=j.candidates&&j.candidates[0];
-    const text=((c&&c.content&&c.content.parts)||[]).map(p=>p.text||"").join(" ").replace(/[*#`_>]/g,"").trim();
-    if(!text)return speak("I found nothing on that topic.");
+    const answer=((c&&c.content&&c.content.parts)||[]).map(p=>p.text||"").join("\n\n").replace(/[*#`_>]/g,"").trim();
+    if(!answer){if(researchStatus)researchStatus.textContent="The AI service replied, but returned no research text. Please try a more specific topic.";return}
     const gm=(c&&c.groundingMetadata)||{};
-    const sources=(gm.groundingChunks||[]).map(x=>x.web).filter(Boolean).slice(0,4).map(w=>({title:w.title||w.uri,uri:w.uri}));
+    const sources=(gm.groundingChunks||[]).map(x=>x.web).filter(Boolean).slice(0,6).map(w=>({title:w.title||w.uri,uri:w.uri}));
     if(!sources.length)grounded=false;
-    addMemory("research",{topic,summary:text,sources,grounded});lastAns={q:topic,text};go("research");
-    speak((text.match(/[^.!?]+[.!?]+/g)||[text]).slice(0,3).join(" ")+" The full brief is saved in Research."+(grounded?"":" Note that this was not checked against live web results."))
-  }catch(e){status("AI error: "+e.message);speak("I could not connect. Check your internet.")}
+    addMemory("research",{topic,summary:answer,sources,grounded});
+    lastAns={q:topic,text:answer};
+    if(researchStatus)researchStatus.textContent="Research completed and saved below."+(grounded?" Sources were checked with Google Search.":" Live web sources were not available for this response.");
+    go("research");
+  }catch(e){
+    const message=e&&e.message?e.message:"Unknown connection error";
+    if(researchStatus)researchStatus.textContent="Could not complete research: "+message;
+    status("Research error: "+message);
+  }finally{
+    researchBusy=false;
+    if(researchButton){researchButton.disabled=false;researchButton.textContent="Research"}
+  }
 }
-$("#rGo").onclick=()=>{const t=$("#rText").value.trim();if(!t)return;$("#rText").value="";log("you","research "+t);research(t)};
-$("#rText").onkeydown=e=>{if(e.key==="Enter")$("#rGo").click()};
+$("#rGo").addEventListener("click",e=>{
+  e.preventDefault();e.stopPropagation();
+  const field=$("#rText"),t=field.value.trim();
+  if(!t){$("#researchStatus").textContent="Type a topic or question first.";field.focus();return}
+  field.value="";log("you","research "+t);research(t);
+},true);
+$("#rText").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("#rGo").click()}};
 $("#rSearch").oninput=renderResearch;
 
 /* ---------- phase 4: reminders, briefing, phone actions ---------- */
