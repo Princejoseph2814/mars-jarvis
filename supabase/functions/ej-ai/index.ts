@@ -313,6 +313,14 @@ Deno.serve(async (req: Request) => {
   if (!geminiKey) return await callOpenRouter(payload, action, cors);
 
   const upstreamBody = { ...payload };
+  if (action !== "audio") {
+    const existingSystem = (upstreamBody.systemInstruction || {}) as Record<string, unknown>;
+    const existingParts = Array.isArray(existingSystem.parts) ? existingSystem.parts : [];
+    upstreamBody.systemInstruction = {
+      ...existingSystem,
+      parts: [...existingParts, { text: "MANDATORY LANGUAGE RULE: Respond in English only. All generated text and spoken responses must be clear, natural English. Never switch languages or produce non-English output, even if the user writes or speaks another language. Understand other languages when possible, but always answer in English." }],
+    };
+  }
   delete upstreamBody.action;
   delete upstreamBody.model;
   if (!Array.isArray(upstreamBody.contents) && action !== "audio") return jsonError("A valid contents array is required.", 400, cors);
