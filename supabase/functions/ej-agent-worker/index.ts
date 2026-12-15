@@ -6,8 +6,20 @@ Deno.serve(async (req: Request) => {
   const secret = Deno.env.get("EJ_AGENT_WORKER_SECRET");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const url = Deno.env.get("SUPABASE_URL");
-  const gemini = Deno.env.get("GEMINI_API_KEY");
-  if (!secret || !service || !url || !gemini) return reply({ error: "Agent worker is not configured." }, 503);
+  if (!secret || !service || !url) return reply({ error: "Agent worker is not configured." }, 503);
+
+  // Route background reasoning through the shared EJ Nexus gateway for free-model failover.
+  const callAI = async (prompt: string, generationConfig: Record<string, unknown> = {}) => {
+    const response = await fetch(url + "/functions/v1/ej-ai", {
+      method: "POST",
+      headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "generate", model: "gemini-2.5-flash", contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig }),
+      signal: AbortSignal.timeout(45000),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload?.error?.message || ("EJ Nexus AI gateway returned " + response.status));
+    return payload;
+  };
   if (req.headers.get("authorization") !== "Bearer " + secret) return reply({ error: "Unauthorized." }, 401);
   if (req.method !== "POST") return reply({ error: "Method not allowed." }, 405);
 
@@ -31,13 +43,7 @@ Deno.serve(async (req: Request) => {
         "Task title: " + job.title,
         "User instructions: " + job.instructions,
       ].join("\n\n");
-      const ai = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": gemini },
-        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.4, maxOutputTokens: 1800 } }),
-      });
-      const payload = await ai.json();
-      if (!ai.ok) throw new Error(payload?.error?.message || ("AI provider returned " + ai.status));
+      const payload = await callAI(prompt, { temperature: 0.4, maxOutputTokens: 1800 });
       const result = (payload?.candidates?.[0]?.content?.parts || []).map((p: {text?:string}) => p.text || "").join("").trim();
       if (!result) throw new Error("The AI provider returned an empty result.");
       const saved = await fetch(url + "/rest/v1/ej_agent_jobs?id=eq." + encodeURIComponent(job.id), {
@@ -47,6 +53,26 @@ Deno.serve(async (req: Request) => {
       });
       if (!saved.ok) throw new Error("Could not save the completed task.");
       completed++;
+      // Send a quiet push update for completed reminder tasks when proactive work is enabled and the user allows useful/important alerts. This is a notification, not a live voice call.
+      if (job.job_type === "reminder" && job.owner_id) {
+        try {
+          const prefResponse = await fetch(url + "/rest/v1/ej_agent_preferences?select=independence,calling_preference,autonomous_enabled&owner_id=eq." + encodeURIComponent(job.owner_id) + "&limit=1", {
+            headers: { apikey: service, Authorization: "Bearer " + service },
+          });
+          const prefRows = prefResponse.ok ? await prefResponse.json() : [];
+          const pref = prefRows?.[0];
+          if (pref?.autonomous_enabled !== false && ["important","anytime"].includes(pref?.calling_preference)) {
+            const notify = await fetch(url + "/functions/v1/ej-push", {
+              method: "POST",
+              headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "agent_notify", user_id: job.owner_id, title: "EJ Nexus · Jarvis has an update", body: "Your reminder task is ready: " + String(job.title || "Scheduled reminder").slice(0, 180), tag: "ej-agent-job-" + job.id }),
+            });
+            if (!notify.ok) console.error("[ej-agent-worker] Could not send reminder completion notification", (await notify.text()).slice(0, 500));
+          }
+        } catch (notifyError) {
+          console.error("[ej-agent-worker] Reminder completion notification failed", String(notifyError).slice(0, 500));
+        }
+      }
     } catch (error) {
       await fetch(url + "/rest/v1/ej_agent_jobs?id=eq." + encodeURIComponent(job.id), {
         method: "PATCH",
@@ -56,5 +82,154 @@ Deno.serve(async (req: Request) => {
       failed++;
     }
   }
+  // Deliver due EJ Nexus reminders through Web Push. Failure is isolated from Agent Core jobs.
+  try {
+    const pushResponse = await fetch(url + "/functions/v1/ej-push", {
+      method: "POST",
+      headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "process_due" }),
+    });
+    const pushBody = await pushResponse.text();
+    if (!pushResponse.ok) console.error("[ej-agent-worker] Reminder processor returned an error", pushResponse.status, pushBody.slice(0, 1000));
+    else console.info("[ej-agent-worker] Reminder processor result", pushBody.slice(0, 1000));
+  } catch (error) {
+    console.error("[ej-agent-worker] Could not reach reminder processor; next scheduled run will retry", String(error).slice(0, 1000));
+  }
+
+
+  // Event-driven proactive call decisions: evaluate newly delivered reminders and only invite a live call when two-way conversation adds real value.
+  let callInvites = 0, callDecisions = 0;
+  try {
+    const cutoff = encodeURIComponent(new Date(Date.now() - 5 * 60 * 1000).toISOString());
+    const dueResponse = await fetch(url + "/rest/v1/ej_scheduled_reminders?select=id,user_id,reminder_id,title,due_at,sent_at&status=eq.sent&sent_at=gte." + cutoff + "&call_decision_at=is.null&order=sent_at.asc&limit=25", {
+      headers: { apikey: service, Authorization: "Bearer " + service }
+    });
+    if (!dueResponse.ok) throw new Error("Could not load recently delivered reminders for proactive review.");
+    const recentReminders = await dueResponse.json();
+    for (const reminder of recentReminders || []) {
+      const decidedAt = new Date().toISOString();
+      const claimResponse = await fetch(url + "/rest/v1/ej_scheduled_reminders?id=eq." + encodeURIComponent(reminder.id) + "&call_decision_at=is.null", {
+        method: "PATCH",
+        headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json", Prefer: "return=representation" },
+        body: JSON.stringify({ call_decision_at: decidedAt })
+      });
+      const claimedRows = claimResponse.ok ? await claimResponse.json().catch(() => []) : [];
+      if (!claimResponse.ok || !claimedRows.length) continue;
+
+      callDecisions++;
+      let decision = "notify_only";
+      let reason = "A normal reminder notification is enough; a live conversation is not necessary.";
+      let callId: string | null = null;
+
+      try {
+        const prefResponse = await fetch(url + "/rest/v1/ej_agent_preferences?select=independence,calling_preference,autonomous_enabled&owner_id=eq." + encodeURIComponent(reminder.user_id) + "&limit=1", {
+          headers: { apikey: service, Authorization: "Bearer " + service }
+        });
+        const prefRows = prefResponse.ok ? await prefResponse.json() : [];
+        const pref = prefRows?.[0];
+        if (!pref || pref.autonomous_enabled === false || !["anytime", "important"].includes(pref.calling_preference)) {
+          decision = "blocked";
+          reason = "The user's Agent Core or calling permissions do not currently allow proactive call invitations.";
+        } else {
+          const recentCallCutoff = encodeURIComponent(new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString());
+          const recentCallResponse = await fetch(url + "/rest/v1/ej_agent_call_events?select=id&owner_id=eq." + encodeURIComponent(reminder.user_id) + "&delivery_status=in.(pending,delivered)&created_at=gte." + recentCallCutoff + "&limit=1", {
+            headers: { apikey: service, Authorization: "Bearer " + service }
+          });
+          const recentCalls = recentCallResponse.ok ? await recentCallResponse.json() : [];
+          if (!recentCallResponse.ok) throw new Error("Could not verify the proactive-call cooldown.");
+          if (recentCalls.length) {
+            decision = "blocked";
+            reason = "A recent proactive call invitation was already sent; respecting the four-hour call cooldown.";
+          } else {
+            const decisionPrompt = [
+              "You are the cautious call-or-not decision layer for EJ Nexus, a personal AI assistant.",
+              "Decide whether an incoming live voice call invitation would be genuinely more useful than the reminder notification that has already been delivered.",
+              "A call invitation is disruptive. Choose call ONLY when a short, immediate two-way conversation is clearly useful, such as an explicitly requested call-back or a time-critical matter where the user likely needs to respond or make a decision now.",
+              "Choose notify_only for ordinary reminders, routine study prompts, generic tasks, FYIs, vague reminders, or anything that can be handled by reading a notification.",
+              "Never invent urgency, never call for greetings or engagement, and do not treat the user's general 'Whenever useful' preference as permission to call for trivial matters.",
+              "User calling preference: " + pref.calling_preference,
+              "Reminder title: " + String(reminder.title || "").slice(0, 500),
+              "Reminder due time: " + String(reminder.due_at || ""),
+              "Reminder delivered time: " + String(reminder.sent_at || ""),
+              "Return only JSON: {\"decision\":\"call\" or \"notify_only\",\"reason\":\"one concise sentence\"}."
+            ].join("\\n");
+            const aiPayload = await callAI(decisionPrompt, { temperature: 0.1, maxOutputTokens: 160, responseMimeType: "application/json" });
+            const rawDecision = (aiPayload?.candidates?.[0]?.content?.parts || []).map((part: {text?:string}) => part.text || "").join("").trim();
+            const parsed = JSON.parse(rawDecision.replace(/^```json\s*/i, "").replace(/\s*```$/, ""));
+            decision = parsed?.decision === "call" ? "call" : "notify_only";
+            reason = String(parsed?.reason || reason).slice(0, 400);
+          }
+        }
+      } catch (decisionError) {
+        // Fail closed: if the decision service or permission check fails, do not place a call.
+        decision = "notify_only";
+        reason = "Proactive call review could not complete safely; the reminder notification remains the only alert. " + String(decisionError).slice(0, 180);
+        console.error("[ej-agent-worker] Proactive call decision failed closed", String(decisionError).slice(0, 500));
+      }
+
+      const eventResponse = await fetch(url + "/rest/v1/ej_agent_call_events", {
+        method: "POST",
+        headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json", Prefer: "return=representation" },
+        body: JSON.stringify({
+          owner_id: reminder.user_id, source_kind: "scheduled_reminder", source_id: String(reminder.reminder_id),
+          decision, reason, delivery_status: decision === "call" ? "pending" : "skipped"
+        })
+      });
+      const eventRows = eventResponse.ok ? await eventResponse.json().catch(() => []) : [];
+      if (!eventResponse.ok || !eventRows.length) {
+        console.warn("[ej-agent-worker] Could not record proactive call decision; no call will be sent", (await eventResponse.text().catch(() => "")).slice(0, 300));
+        await fetch(url + "/rest/v1/ej_scheduled_reminders?id=eq." + encodeURIComponent(reminder.id), {
+          method: "PATCH", headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
+          body: JSON.stringify({ call_reason: "Decision recorded as notification-only because the decision log could not be safely saved." })
+        });
+        continue;
+      }
+
+      if (decision === "call") {
+        try {
+          const notifyResponse = await fetch(url + "/functions/v1/ej-push", {
+            method: "POST",
+            headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "agent_notify", user_id: reminder.user_id, call: true,
+              title: "Incoming call from Jarvis",
+              body: "Jarvis would like to talk about: " + String(reminder.title || "your reminder").slice(0, 180)
+            })
+          });
+          const notifyPayload = await notifyResponse.json().catch(() => ({}));
+          if (!notifyResponse.ok || !(notifyPayload?.acceptedByPushService > 0)) throw new Error(notifyPayload?.error || "No registered device accepted the incoming-call invitation.");
+          callId = notifyPayload.callId || null;
+          await fetch(url + "/rest/v1/ej_agent_call_events?id=eq." + encodeURIComponent(eventRows[0].id), {
+            method: "PATCH",
+            headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
+            body: JSON.stringify({ delivery_status: "delivered", call_id: callId, delivered_at: new Date().toISOString() })
+          });
+          await fetch(url + "/rest/v1/ej_scheduled_reminders?id=eq." + encodeURIComponent(reminder.id), {
+            method: "PATCH",
+            headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
+            body: JSON.stringify({ call_sent_at: new Date().toISOString(), call_reason: reason })
+          });
+          callInvites++;
+          console.info("[ej-agent-worker] Proactive incoming-call invitation accepted by push service", { reminderId: reminder.reminder_id, callId });
+        } catch (callError) {
+          await fetch(url + "/rest/v1/ej_agent_call_events?id=eq." + encodeURIComponent(eventRows[0].id), {
+            method: "PATCH",
+            headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
+            body: JSON.stringify({ delivery_status: "failed", reason: (reason + " Delivery failed: " + String(callError)).slice(0, 500) })
+          });
+          console.error("[ej-agent-worker] Proactive call invitation failed", String(callError).slice(0, 500));
+        }
+      } else {
+        await fetch(url + "/rest/v1/ej_scheduled_reminders?id=eq." + encodeURIComponent(reminder.id), {
+          method: "PATCH",
+          headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
+          body: JSON.stringify({ call_reason: reason })
+        });
+      }
+    }
+  } catch (proactiveError) {
+    console.error("[ej-agent-worker] Proactive call review cycle failed", String(proactiveError).slice(0, 800));
+  }
+
   return reply({ ok: true, claimed: jobs.length, completed, failed });
 });
