@@ -18,7 +18,7 @@ footer{border-top:1px solid var(--line);margin-top:36px;padding-top:18px;color:v
 <header>
 <p class="muted">EJ NEXUS</p>
 <h1>Terms of Service</h1>
-<p class="muted">Effective date: 14 December 2026</p>
+<p class="muted">Effective date: 15 December 2026</p>
 </header>
 
 <p>These Terms of Service (“Terms”) explain the conditions for accessing and using EJ Nexus, including its website and progressive web app. By accessing or using EJ Nexus, you agree to these Terms. If you do not agree, do not use the service.</p>
@@ -54,9 +54,9 @@ footer{border-top:1px solid var(--line);margin-top:36px;padding-top:18px;color:v
 
 <h2>7. Third-party services</h2>
 <p>EJ Nexus may connect to or rely on third-party services, including AI providers, Google services such as Drive or Calendar when enabled, weather services, and browser or operating-system features. Those services are provided under their own terms and privacy policies. Their availability, pricing, security, and operation are outside EJ Nexus's control.</p>
-<p>At the time of publication, AI requests may be sent directly from your browser to the configured AI provider. Any API key entered into the app may be stored in your browser's local storage. Do not treat a browser-stored key as a secure server-side secret. Do not share your key with other people or use a key you are not authorised to use.</p>
+<p>Ordinary users do not need to enter a provider API key. Normal AI requests are sent through the EJ Nexus Supabase gateway, which uses server-configured provider credentials. The gateway may use Gemini and an OpenRouter free-model fallback for supported text requests. Éist provides cloud text-to-speech, while Live Voice uses a separate Gemini Live connection. Provider free quotas, model availability and service rules can change. No unlimited or uninterrupted free AI service is promised.</p>
 
-<p><strong>Agent Core:</strong> If you use Agent Core, the task title, instructions, optional due date, status and generated result may be processed and stored by the EJ Nexus backend. Background jobs may be sent to Google Gemini for processing. Do not submit information you are not authorised to share. Agent Core depends on network access and third-party service availability; it is not a guaranteed emergency alert, alarm, always-on monitor or autonomous human-level assistant. Review the <a href="privacy.html">Privacy Policy</a> for more detail about this processing.</p>
+<p><strong>Agent Core:</strong> If you use Agent Core, the task title, instructions, optional due date, status and generated result may be processed and stored by the EJ Nexus backend. Background jobs are processed through the shared AI gateway. Agent Core may schedule reminders and proactive in-app call invitations, but it is not a guaranteed emergency alert, cellular phone service, alarm, always-on monitor or autonomous human-level assistant. Do not submit information you are not authorised to share. Review the <a href="privacy.html">Privacy Policy</a> for more detail about this processing.</p>
 
 <h2>8. Privacy</h2>
 <p>Our <a href="privacy.html">Privacy Policy</a> explains the app's current data practices, including browser storage, connected services, and permissions. By using EJ Nexus, you acknowledge that you have had an opportunity to read that policy. Please review it before connecting accounts or submitting personal information.</p>
@@ -65,7 +65,7 @@ footer{border-top:1px solid var(--line);margin-top:36px;padding-top:18px;color:v
 <p>EJ Nexus may be updated, suspended, restricted, or discontinued, in whole or in part, at any time. We may add, change, or remove features. We do not guarantee uninterrupted access, compatibility with every device, error-free operation, or permanent storage of User Content.</p>
 
 <h2>10. Costs and third-party charges</h2>
-<p>There is currently no promise that every feature will be free or unlimited. The app itself may be made available without a usage fee, but third-party providers, mobile networks, cloud services, or connected platforms may impose their own charges, limits, or usage restrictions. You are responsible for charges incurred through services or accounts you choose to use.</p>
+<p>EJ Nexus is being operated with a free-tier-first approach. Its AI and speech features are subject to the limits of the providers' free tiers, which may change or be exhausted. EJ Nexus does not promise unlimited usage or uninterrupted availability. The app does not silently activate paid billing or upgrade a provider account. If a feature requires a paid service, it may be unavailable rather than automatically switching to a paid option. Your mobile network or any optional third-party account you independently connect may still have its own charges.</p>
 
 <h2>11. Intellectual property</h2>
 <p>The EJ Nexus name, app design, software, and original materials are owned by or used with permission by the project operator, except for third-party materials and services, which remain the property of their respective owners. These Terms give you a limited, personal, non-exclusive, non-transferable right to use the app for lawful purposes. You may not copy, resell, or redistribute the app or its materials except as permitted by law or with permission.</p>
