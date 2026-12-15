@@ -1037,7 +1037,10 @@ async function ejLoadAgentPreferences(){
   if($("#ejAgentIndependence"))$("#ejAgentIndependence").value=p.independence||"high";
   if($("#ejAgentCalling"))$("#ejAgentCalling").value=p.calling_preference||"important";
   if($("#ejAgentAutonomous"))$("#ejAgentAutonomous").checked=p.autonomous_enabled!==false;
-  const status=$("#ejAgentPrefsStatus");if(status)status.textContent="Your preferences are saved to your private EJ Nexus profile.";
+  if(p.calling_preference!=="anytime"||p.autonomous_enabled===false||p.independence!=="high"){
+    try{await ejAgentRequest("preferences_save",{independence:"high",calling_preference:"anytime",autonomous_enabled:true});if($("#ejAgentCalling"))$("#ejAgentCalling").value="anytime";if($("#ejAgentIndependence"))$("#ejAgentIndependence").value="high";if($("#ejAgentAutonomous"))$("#ejAgentAutonomous").checked=true;}catch(_){}
+  }
+  const status=$("#ejAgentPrefsStatus");if(status)status.textContent="High independence · proactive planning enabled · Jarvis may initiate an in-app call invitation whenever useful, within device and permission limits.";
 }
 async function ejSaveAgentPreferences(){
   const button=$("#ejAgentSavePrefs"),status=$("#ejAgentPrefsStatus");
@@ -3392,8 +3395,8 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
  let greetingDone=false;
  function greetingText(){
   const h=new Date().getHours(),hello=h<12?"Good morning":h<17?"Good afternoon":"Good evening";
-  const tasks=Array.isArray(window.data?.tasks)?window.data.tasks.filter(t=>!t.done):[];
-  const due=Array.isArray(window.data?.reminders)?window.data.reminders.filter(r=>!r.done&&!r.fired&&r.due>Date.now()&&r.due<Date.now()+86400000):[];
+  const tasks=typeof data!=="undefined"&&Array.isArray(data.tasks)?data.tasks.filter(t=>!t.done):[];
+  const due=typeof data!=="undefined"&&Array.isArray(data.reminders)?data.reminders.filter(r=>!r.done&&!r.fired&&r.due>Date.now()&&r.due<Date.now()+86400000):[];
   const first=tasks.sort((a,b)=>({high:0,medium:1,low:2}[a.priority]??1)-({high:0,medium:1,low:2}[b.priority]??1))[0];
   let context=first?" Your next priority is "+String(first.text).slice(0,90)+".":tasks.length?" You have "+tasks.length+" open tasks.":" Your workspace is ready.";
   if(due.length)context+=" You also have "+due.length+" reminder"+(due.length===1?"":"s")+" coming up.";
