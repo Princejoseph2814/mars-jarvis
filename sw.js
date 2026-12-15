@@ -1,6 +1,6 @@
 /* EJ Nexus offline app-shell cache.
    Bump the version whenever the app shell or cached assets change. */
-const CACHE_NAME = "ej-nexus-shell-v48";
+const CACHE_NAME = "ej-nexus-shell-v49";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -49,6 +49,10 @@ self.addEventListener("push", event => {
     icon: "./icon-192.png",
     badge: "./icon-192.png",
     tag: payload.tag || (incomingCall ? "ej-incoming-call" : "ej-nexus-push"),
+    silent: false,
+    timestamp: Date.now(),
+    dir: "ltr",
+    lang: "en-US",
     renotify: incomingCall,
     requireInteraction: incomingCall,
     vibrate: incomingCall ? [500, 250, 500, 250, 800] : [180, 90, 180],
