@@ -1,82 +1,56 @@
 EJ NEXUS
 ========
 
-EJ Nexus is a browser-based personal assistant and installable Progressive Web App (PWA). It is hosted as a static website. This repository contains the app source and its supporting files.
+Live PWA: https://princejoseph2814.github.io/mars-jarvis/
+Repository: https://github.com/Princejoseph2814/mars-jarvis
+Default branch: main
 
-LIVE SITE
----------
-https://princejoseph2814.github.io/mars-jarvis/
+EJ Nexus is a browser-based personal assistant and installable Progressive Web App. The website is hosted on GitHub Pages. The Android companion project is in /android and is separate from the PWA.
 
-REPOSITORY FILES
+CURRENT FRONTEND
 ----------------
-- index.html — main EJ Nexus application.
-- manifest.webmanifest — PWA name, display settings and icon references.
-- sw.js — service worker for caching the app shell and providing limited offline access.
-- privacy.html — privacy and data-handling information.
-- icon-192.png, icon-512.png, icon-maskable-512.png — app icons.
-- Google verification HTML file — domain/site verification file; keep it if the connected Google service still requires it.
+- Chat, voice input, cloud text-to-speech, and a separate Live Voice conversation screen.
+- Shared AI requests go through the Supabase Edge Function ej-ai. Normal users do not need to supply a provider API key.
+- Éist is the default cloud text-to-speech voice. Gemini TTS remains an optional alternative. If cloud speech is unavailable, the app reports the failure; it does not silently switch to the phone's default voice.
+- Agent Core supports private background jobs, generated results, reminders and proactive review cycles through deployed Supabase functions.
+- Agent Core background items have delete controls; pending jobs can also be cancelled.
+- Notes, tasks, reminders, routines, saved facts, chat history and study data are stored locally by default.
+- Study Hub supports quizzes, interactive flashcards, notes, practice, timed exams, a study dashboard, and image/PDF scan requests. Subject selection now populates a topic list with All Topics at the top. The topic list is a syllabus guide, not a guarantee of exhaustive coverage for every exam board.
+- Research, daily briefing, personal dashboard, quick launch, Data Saver, optional Google Drive sync and optional Calendar access.
+- Background Web Push and scheduled reminders use the deployed ej-push function and the Supabase worker. Delivery depends on VAPID configuration, permission, browser support, and device/network behaviour.
+- PWA resume logic restores the last section, scroll position and selected drafts when the browser permits it.
+- Battery percentage/charging status is displayed only on browsers that expose the Battery Status API.
+- An Android remote companion project exists under /android. The current companion has Roku discovery and Roku ECP controls only. Other TV adapters are not yet implemented.
 
-FEATURES PRESENT IN THE CURRENT FRONTEND
-----------------------------------------
-The current index.html includes:
-- Chat and voice interaction, subject to browser support and permissions.
-- Agent Core: a central workspace for Notes, Tasks, Reminders, Schedule, Research and queued Background Work. Agent Core jobs and generated results are stored in the connected EJ Nexus backend under a private device profile.
-- Local saved facts/memory, routines and chat history.
-- Study Hub activities, including quizzes, flashcards, study notes, practice and study-page scanning.
-- Research requests using Gemini and Google Search grounding when enabled/supported.
-- Agent Core background task processing through the deployed Supabase Edge Functions and scheduled worker. Clear long-running requests sent through Chat or Voice (for example, “prepare a report on renewable energy in the background”) are routed to the Agent Core queue. This currently handles queued tasks/research/reminders; it is not a general-purpose always-on autonomous agent.
-- Personal dashboard, appearance settings and quick-launch links.
-- Data Saver controls intended to reduce optional media and background data use.
-- Optional Google Drive data sync and optional Google Calendar access.
-- Browser notifications and selected Android app/MacroDroid actions, where supported.
-- Background Web Push notifications and server-scheduled reminders using the Supabase `ej-push` Edge Function, VAPID keys and the existing minute worker. Users must grant browser notification permission; the private VAPID key must be configured as the `EJ_VAPID_KEYS` Edge Function secret before remote push delivery can work.
-- Voice Conversation Mode: turn-based hands-free conversation that listens again after Jarvis finishes speaking, subject to microphone and browser speech-recognition support.
-- A four-page in-app guide and keyboard/remote navigation support.
+SERVER FUNCTIONS
+----------------
+The deployed Supabase project contains these Edge Functions:
+- ej-ai (active version 11): shared text AI gateway, Gemini primary, OpenRouter free-model fallback for supported requests, and Éist speech endpoint.
+- ej-agent (active version 8): authenticated Agent Core API, including job deletion.
+- ej-agent-worker (active version 11): scheduled background processing and proactive review.
+- ej-live-call (active version 9): authenticated WebSocket bridge to Gemini Live.
+- ej-push (active version 12): push subscription and scheduled reminder handling.
 
-A feature appearing in the interface does not mean it works on every device. Browser permissions, device capabilities, Google account setup, model support, API quota and network availability can affect results. Test important features on the devices you intend to support.
+The current deployed function source is mirrored in supabase/functions so repository history can track the live backend. A GitHub commit does not itself deploy Supabase Edge Functions. Deployments must be made separately through Supabase.
 
-AI SETUP — IMPORTANT
+AI AND FREE-TIER LIMITS
+-----------------------
+Provider keys are stored in Supabase Function Secrets, not in index.html or browser local storage. The shared gateway has usage guards and free-model fallback. Free provider quotas, models and service availability can change. There is no promise of unlimited free AI, and no paid billing or automatic upgrade should be enabled without the owner's explicit approval.
+
+GOOGLE CONNECTIONS
+------------------
+Google Drive and Calendar are optional. Drive sync stores an app data file in the connected user's Drive. Google tokens are handled by the browser app. Review the consent screen and Google's privacy information before connecting. The app's Google OAuth configuration and verification status are separate from the AI gateway.
+
+PRIVACY AND SECURITY
 --------------------
-The current published frontend calls the Google Gemini API directly from the user's browser. The user must provide a Gemini API key in EJ Nexus Settings before AI-powered answers and related AI features can work.
+Read privacy.html and terms.html before public release. Local data is stored in the browser unless synced or sent to a backend feature. Prompts, study scans and attachments are sent to the AI service used for that request. Agent Core jobs and push subscription data are stored on the Supabase backend. Never put service-role keys, provider keys, VAPID private keys or worker secrets in public frontend files.
 
-The key is stored in browser local storage on that device. This is convenient for private testing, but it is NOT a secure way to operate a public multi-user AI service. A browser-stored key can be inspected or copied by someone with access to that browser.
+DEVICE LIMITATIONS
+------------------
+Microphone, camera/torch, notifications, battery data, speech recognition, background push, app launching and remote control depend on browser/device support and permissions. PWA shell caching does not make AI, Google services, research or push delivery work offline. The current TV companion does not yet control all TV brands.
 
-Do not put a private owner API key into the public HTML, JavaScript, repository, or browser. The deployed Supabase backend currently powers Agent Core job creation, private job listing and background processing. It is NOT a general-purpose Gemini proxy for ordinary chat: normal Gemini chat/research requests from the frontend are still sent directly from the browser. Do not describe the app as using a protected server key for all AI features.
+BUILD AND RELEASE
+-----------------
+GitHub Pages deploys from main at the repository root. The Android companion APK is built by .github/workflows/build-android-remote.yml. Download its artifact from GitHub Actions; the debug APK is not a signed production release. Users must install it themselves and approve Android's install prompt.
 
-Google AI Studio/API availability, free quotas, billing rules and model availability can change. Do not promise unlimited or permanently free AI use.
-
-GOOGLE ACCOUNT CONNECTIONS
---------------------------
-Google Drive is optional. When connected, EJ Nexus uses the Google Drive file permission to create or update its app data file (named jarvis-data.json) in the connected user's Drive.
-
-Google Calendar access is optional and requests the calendar.events scope when the Calendar option is enabled. Users should review the Google consent screen and can revoke access from their Google Account settings.
-
-The current frontend stores Google sign-in token information in browser storage. This is another reason not to use a shared or untrusted device.
-
-DATA AND PRIVACY
-----------------
-Read privacy.html before using the app. In brief:
-- Most app records and settings are stored in the browser on the device. Agent Core job instructions, due dates, statuses and generated results are stored in the Supabase backend and associated with the private profile.
-- Ordinary Gemini prompts and AI attachments are sent directly to Google when those frontend AI features are used. Agent Core background-job instructions are sent to the EJ Nexus Supabase backend and processed by its worker using the configured Gemini service.
-- Optional Drive sync stores the app data file in the user's Google Drive.
-- Optional Calendar features communicate with Google Calendar.
-- The weather feature can send the device coordinates to Open-Meteo after the user requests location-based weather.
-- Browser permissions and optional integrations are controlled by the user and the relevant browser/provider.
-
-The app includes data export and local-data clearing controls. Clearing browser data does not automatically delete a separate copy already synced to Google Drive, revoke Google permissions, or remove information already sent to third-party services.
-
-OFFLINE AND DEVICE LIMITATIONS
-------------------------------
-The service worker caches the app shell. This does not make Gemini AI, Google Drive, Google Calendar, weather, external app links or all other online services work offline.
-
-Local reminders can speak and display notifications while EJ Nexus is running. Background reminder delivery is now wired through Web Push and the scheduled Supabase worker, but it remains inactive until the owner configures the private `EJ_VAPID_KEYS` Edge Function secret and each user enables push permission. Delivery is still subject to browser, device, network and operating-system behaviour.
-
-Microphone, camera/torch, battery information, speech recognition, notifications, app launching and TV remote controls depend on the device and browser. Some features may be unavailable or require HTTPS, permission, or additional Android configuration.
-
-DEPLOYMENT NOTES
-----------------
-For GitHub Pages, publish from the main branch and repository root. Keep index.html, manifest.webmanifest, sw.js, privacy.html and the icon files together in the published root unless the paths in the app are changed too.
-
-After changing the app shell, review the service-worker cache version in sw.js so returning users can receive the new files. Test a normal browser visit, an installed PWA, offline loading, mobile layout, landscape layout and any target TV browser.
-
-This README describes the frontend and the currently deployed Agent Core backend integration. It is not a statement that every feature has passed device testing, and it is not a substitute for a security review before public launch.
+Before a public release, test normal browser and installed-PWA use, mobile and landscape layouts, microphone/camera permissions, voice provider failure, AI quota failover, push delivery with the app closed, account/data isolation, export/deletion, and Android device compatibility. A green GitHub build verifies compilation/deployment, not every real-device feature.
