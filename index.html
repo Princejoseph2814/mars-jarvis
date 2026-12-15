@@ -476,6 +476,38 @@ body.tpl-midnight .w-core .hud:before{inset:7%;border:2px solid rgba(var(--acc),
 body.tpl-midnight .w-core .hud:after{inset:24%;border:0;background:radial-gradient(circle at 65% 35%,transparent 0 35%,rgba(var(--acc),.42) 36% 39%,transparent 40%);transform:rotate(-35deg)}
 @media(prefers-reduced-motion:reduce){.w-core .hud:before,.w-core .hud:after,.w-core .hud i,.w-core .hud b{animation:none!important}}
 </style>
+
+<style id="ej-agent-core-compact">
+/* Compact, refined controls without shrinking touch targets excessively. */
+:root{--ej-compact-gap:8px}
+button,.btn,.chip{font-size:12px}
+.btn{padding:6px 10px;border-radius:8px;min-height:32px}
+.chip{padding:6px 10px}
+.card{padding:12px}
+.item{padding:8px 10px;margin:6px 0;gap:8px}
+input,textarea,select{font-size:13px;padding:8px 10px;border-radius:8px}
+h2{margin:5px 0 10px}
+.agent-core-shell{display:flex;flex-direction:column;gap:10px}
+.agent-core-tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 5px;scrollbar-width:none}
+.agent-core-tab{flex:0 0 auto;border:1px solid var(--line);border-radius:8px;background:rgba(var(--acc),.06);color:var(--mut);padding:7px 10px;font-size:11px;min-height:32px}
+.agent-core-tab[aria-selected="true"]{color:var(--cy);background:rgba(var(--acc),.16);border-color:var(--cy)}
+.agent-core-panel{display:none;min-width:0}
+.agent-core-panel.active{display:block}
+.agent-core-panel>h2:first-child{margin-top:0}
+#ejAgentPanel{padding:12px}
+#ejAgentPanel textarea{min-height:76px}
+#ejAgentJobs .item{padding:9px 10px}
+#ejAgentJobs .item strong{font-size:13px}
+#ejAgentJobs .item .mut{font-size:11px}
+#appMenu button[data-s="tasks"]{color:var(--cy)}
+@media(max-width:720px){
+ .agent-core-shell{gap:8px}
+ .agent-core-tabs{margin:0 -2px}
+ .agent-core-tab{padding:7px 9px}
+ .card{padding:10px}
+ .btn{padding:6px 9px;min-height:32px}
+}
+</style>
 </head>
 <body>
 <div id="menuShade" aria-hidden="true"></div><button id="menuToggle" class="menu-toggle" aria-label="Open Jarvis menu" aria-expanded="false"><span>☰</span><small>MENU</small></button>
@@ -2796,6 +2828,79 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
 })();
 </script>
 
+
+<script id="ej-agent-core-unified">
+(function(){
+ const tasks=document.getElementById("tasks"),notes=document.getElementById("notes"),research=document.getElementById("research");
+ const nav=document.getElementById("appMenu");
+ if(!tasks||tasks.dataset.unifiedCore==="1")return;
+ tasks.dataset.unifiedCore="1";
+ const shell=document.createElement("div");shell.className="agent-core-shell";
+ const tabs=document.createElement("div");tabs.className="agent-core-tabs";tabs.setAttribute("role","tablist");tabs.setAttribute("aria-label","Agent Core workspace");
+ const panels={};
+ const makePanel=(key,label)=>{const p=document.createElement("div");p.className="agent-core-panel";p.dataset.corePanel=key;panels[key]=p;shell.appendChild(p);const b=document.createElement("button");b.type="button";b.className="agent-core-tab";b.textContent=label;b.setAttribute("role","tab");b.setAttribute("aria-controls","");b.addEventListener("click",()=>activate(key));tabs.appendChild(b);b.dataset.coreTab=key;};
+ makePanel("tasks","Tasks");
+ makePanel("notes","Notes");
+ makePanel("reminders","Reminders");
+ makePanel("background","Background work");
+ makePanel("research","Research");
+ function activate(key){
+   if(!panels[key])key="tasks";
+   Object.entries(panels).forEach(([k,p])=>p.classList.toggle("active",k===key));
+   tabs.querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.coreTab===key)));
+   tasks.dataset.coreActive=key;
+ }
+ // Move the existing task, background-job and reminder controls intact so their event handlers remain connected.
+ const children=[...tasks.children];let current="tasks";
+ children.forEach(node=>{
+   if(node.tagName==="H2"){
+     const heading=node.textContent.trim().toLowerCase();
+     if(heading==="tasks")current="tasks";
+     else if(heading.includes("agent core"))current="background";
+     else if(heading==="reminders")current="reminders";
+     if(current==="background"&&heading.includes("agent core"))node.textContent="Background work";
+     if(current==="tasks"&&heading==="tasks")node.textContent="Tasks";
+     if(current==="reminders"&&heading==="reminders")node.textContent="Reminders";
+   }
+   if(node!==tabs&&node!==shell)panels[current].appendChild(node);
+ });
+ // Bring Notes and Research into this same workspace; IDs and existing listeners are preserved.
+ [notes,research].forEach((section)=>{
+   if(!section)return;
+   const key=section.id;
+   [...section.childNodes].forEach(node=>{
+     if(node.nodeType===1&&node.tagName==="H2")return;
+     panels[key].appendChild(node);
+   });
+   section.style.display="none";
+ });
+ // Replace the original task section contents with the unified workspace.
+ tasks.replaceChildren();
+ tasks.appendChild(document.createElement("h2"));
+ tasks.querySelector("h2").textContent="Agent Core";
+ tasks.appendChild(tabs);tasks.appendChild(shell);
+ activate("tasks");
+ // Retain the familiar Tasks navigation entry, but make it the single Agent Core destination.
+ const taskNav=nav?.querySelector('button[data-s="tasks"]');
+ if(taskNav){taskNav.innerHTML='<span class="ic">⌘</span>Agent Core';taskNav.setAttribute("aria-label","Agent Core");}
+ ["notes","research"].forEach(key=>{const b=nav?.querySelector('button[data-s="'+key+'"]');if(b)b.hidden=true;});
+ // Existing voice/chat commands and internal navigation now open the matching Agent Core tab.
+ const originalGo=window.go;
+ if(typeof originalGo==="function"){
+   window.go=function(section){
+     const map={notes:"notes",tasks:"tasks",research:"research"};
+     if(map[section]){
+       originalGo("tasks");
+       activate(map[section]);
+       return;
+     }
+     originalGo(section);
+   };
+ }
+ // Keep tab buttons accessible and allow direct links to open the relevant workspace.
+ window.ejOpenAgentCoreTab=activate;
+})();
+</script>
 </body>
 </html>
 
