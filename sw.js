@@ -29,7 +29,7 @@ self.addEventListener("activate", event => {
       .then(() => self.clients.claim())
       .then(() => self.registration.getNotifications())
       .then(notifications => notifications
-        .filter(notification => notification.tag === "ej-reminder-undefined")
+        .filter(notification => (notification.tag || "").startsWith("ej-reminder-"))
         .forEach(notification => notification.close()))
   );
 });
