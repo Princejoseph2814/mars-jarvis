@@ -20,7 +20,7 @@
 </head>
 <body>
   <h1>EJ Nexus Privacy &amp; Data</h1>
-  <p><strong>What this page covers:</strong> the EJ Nexus browser app currently published from this repository. EJ Nexus is a static web app; it does not currently provide a private server account or a server-side AI-key service.</p>
+  <p><strong>What this page covers:</strong> the EJ Nexus browser app currently published from this repository. EJ Nexus is a static web app. Most app data is stored in the browser; its Agent Core feature also uses a Supabase backend with a private device profile for queued background jobs. Ordinary AI chat is not routed through a general-purpose server-side AI-key proxy.</p>
 
   <div class="note">
     <strong>Important:</strong> The current app asks users to enter their own Gemini API key. The key is stored in browser local storage and AI requests are sent directly from the browser to Google. Do not enter a sensitive or valuable key on a shared or untrusted device. This is not equivalent to secure server-side key storage.
@@ -47,6 +47,10 @@
   <p>Google Calendar access is optional. If you enable the Calendar feature and grant permission, EJ Nexus requests the Google Calendar events permission to work with calendar events.</p>
   <p>Google account tokens are handled by the browser-based app and stored in browser storage. You can revoke EJ Nexus access through your Google Account's third-party connections/security settings. Removing local EJ Nexus data does not automatically delete a Drive backup or revoke Google's permissions.</p>
 
+  <h2>3. Agent Core background work</h2>
+  <p>When you use Agent Core to create a background task, research request or reminder, the task title, instructions, optional due date, status and generated result are sent to and stored in the EJ Nexus Supabase backend. The backend uses a private device profile so that one profile's jobs are not listed for another profile. The background worker may send the task instructions to Google's Gemini service to generate a result. Do not include passwords, payment details or other highly sensitive information in Agent Core instructions.</p>
+  <p>Agent Core processing requires an internet connection. Its backend storage is separate from the browser's local notes and settings. Clearing local browser data does not necessarily delete Agent Core records stored on the server. The current app does not provide a complete self-service server-data deletion workflow; contact the developer through the contact method shown on the Google consent screen for help with a data request.</p>
+
   <h2>4. Weather and location</h2>
   <p>If you request location-based weather and approve the browser's location prompt, EJ Nexus stores the returned coordinates in browser storage and sends those coordinates to Open-Meteo to retrieve weather information. You can deny location permission; the weather feature may then be unavailable. Review Open-Meteo's own privacy information for its handling of requests.</p>
 
@@ -66,7 +70,7 @@
   <p>To remove synced files or revoke third-party access, use the relevant Google account controls and service settings.</p>
 
   <h2>7. Security and public use</h2>
-  <p>The current GitHub Pages version is a browser-only frontend. It does not include a secure server-side Gemini proxy, user authentication system, server-side rate limiting or server-managed per-user quotas. A key entered into the browser must be treated as exposed to anyone with access to that browser profile.</p>
+  <p>The GitHub Pages frontend is static. Agent Core uses a Supabase backend for private device profiles and queued background jobs, but this is not a general-purpose secure Gemini proxy for ordinary chat. Ordinary frontend AI requests still use the Gemini key configured in the browser. A key entered into the browser must be treated as exposed to anyone with access to that browser profile. Agent Core backend processing is not a guarantee of unlimited usage or continuous monitoring.</p>
   <p>Do not use this build to handle highly sensitive information or to distribute an owner API key to the public. A public multi-user launch should wait until a properly secured backend, abuse controls, privacy review and security testing are in place.</p>
 
   <h2>8. Changes to this page</h2>
