@@ -231,5 +231,34 @@ Deno.serve(async (req: Request) => {
     console.error("[ej-agent-worker] Proactive call review cycle failed", String(proactiveError).slice(0, 800));
   }
 
-  return reply({ ok: true, claimed: jobs.length, completed, failed });
+
+  let scheduledTriggerInvites = 0;
+  try {
+    const dueResponse = await fetch(url + "/rest/v1/ej_call_triggers?select=id,owner_id,trigger_type,title,condition_text,trigger_at,attempts&enabled=eq.true&trigger_at=lte." + encodeURIComponent(new Date().toISOString()) + "&order=trigger_at.asc&limit=25", { headers: { apikey: service, Authorization: "Bearer " + service } });
+    if (!dueResponse.ok) throw new Error("Could not load due call triggers.");
+    for (const trigger of await dueResponse.json()) {
+      const claim = await fetch(url + "/rest/v1/ej_call_triggers?id=eq." + encodeURIComponent(trigger.id) + "&enabled=eq.true", { method: "PATCH", headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json", Prefer: "return=representation" }, body: JSON.stringify({ enabled: false, updated_at: new Date().toISOString() }) });
+      if (!claim.ok || !(await claim.json().catch(() => [])).length) continue;
+      try {
+        const prefResponse = await fetch(url + "/rest/v1/ej_agent_preferences?select=calling_preference,autonomous_enabled&owner_id=eq." + encodeURIComponent(trigger.owner_id) + "&limit=1", { headers: { apikey: service, Authorization: "Bearer " + service } });
+        const pref = (prefResponse.ok ? await prefResponse.json() : [])[0];
+        const allowed = pref?.autonomous_enabled !== false && (pref?.calling_preference === "anytime" || (pref?.calling_preference === "scheduled" && trigger.trigger_type === "scheduled_checkin") || (pref?.calling_preference === "important" && ["urgent_alert","follow_up"].includes(trigger.trigger_type)));
+        if (!allowed) { await fetch(url + "/rest/v1/ej_agent_call_events", { method:"POST", headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"}, body:JSON.stringify({owner_id:trigger.owner_id,source_kind:"user_call_trigger",source_id:trigger.id,decision:"blocked",reason:"Saved calling preference does not permit this trigger.",delivery_status:"skipped"}) }); continue; }
+        const cutoff=encodeURIComponent(new Date(Date.now()-4*60*60*1000).toISOString());
+        const recent=await fetch(url+"/rest/v1/ej_agent_call_events?select=id&owner_id=eq."+encodeURIComponent(trigger.owner_id)+"&delivery_status=in.(pending,delivered)&created_at=gte."+cutoff+"&limit=1",{headers:{apikey:service,Authorization:"Bearer "+service}});
+        if(!recent.ok)throw new Error("Could not verify call cooldown.");
+        if((await recent.json()).length){await fetch(url+"/rest/v1/ej_agent_call_events",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({owner_id:trigger.owner_id,source_kind:"user_call_trigger",source_id:trigger.id,decision:"blocked",reason:"Four-hour call cooldown is active.",delivery_status:"skipped"})});continue;}
+        const push=await fetch(url+"/functions/v1/ej-push",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({action:"agent_notify",user_id:trigger.owner_id,call:true,title:"Incoming call from Jarvis",body:"Jarvis is calling about: "+String(trigger.title||"your check-in").slice(0,180)})});
+        const payload=await push.json().catch(()=>({}));if(!push.ok||!(payload?.acceptedByPushService>0))throw new Error(payload?.error||"No registered device accepted the call invitation.");
+        await fetch(url+"/rest/v1/ej_agent_call_events",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({owner_id:trigger.owner_id,source_kind:"user_call_trigger",source_id:trigger.id,decision:"call",reason:String(trigger.condition_text||"User-created scheduled call trigger.").slice(0,400),delivery_status:"delivered",call_id:payload.callId,delivered_at:new Date().toISOString()})});
+        await fetch(url+"/rest/v1/ej_call_triggers?id=eq."+encodeURIComponent(trigger.id),{method:"PATCH",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({last_fired_at:new Date().toISOString(),attempts:Number(trigger.attempts||0)+1,updated_at:new Date().toISOString()})});
+        scheduledTriggerInvites++;
+      } catch(e) {
+        const attempts=Number(trigger.attempts||0)+1;
+        await fetch(url+"/rest/v1/ej_call_triggers?id=eq."+encodeURIComponent(trigger.id),{method:"PATCH",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({enabled:attempts<3,attempts,trigger_at:new Date(Date.now()+15*60*1000).toISOString(),updated_at:new Date().toISOString()})});
+        console.error("[ej-agent-worker] Scheduled call trigger delivery failed",String(e).slice(0,400));
+      }
+    }
+  } catch(e) { console.error("[ej-agent-worker] Call trigger processing failed",String(e).slice(0,700)); }
+\n  return reply({ ok: true, claimed: jobs.length, completed, failed, scheduledTriggerInvites });
 });
