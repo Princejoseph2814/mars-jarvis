@@ -573,6 +573,7 @@ body.tpl-midnight .w-core .hud:after{inset:24%;border:0;background:radial-gradie
 <h2>Agent Core · Background tasks</h2>
 <div class="card glass" id="ejAgentPanel">
   <div class="mut" id="ejAgentStatus">Private background tasks. EJ Nexus will create a private device profile automatically.</div>
+  <div id="ejAgentCaptchaWrap" hidden style="margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px"><div class="mut" style="margin-bottom:8px">Please complete this quick security check to create your private device profile.</div><div id="ejAgentCaptcha"></div></div>
   <div class="row"><input id="ejAgentTitle" placeholder="Task title" style="flex:1;min-width:130px"><select id="ejAgentType" style="width:auto"><option value="task">Task</option><option value="research">Research</option><option value="reminder">Reminder</option></select></div>
   <textarea id="ejAgentInstructions" rows="3" placeholder="Tell EJ Nexus what to work on in the background…"></textarea>
   <div class="row"><label class="mut" style="flex:1">Run at <input id="ejAgentDue" type="datetime-local"></label><button class="btn on" id="ejAgentCreate" type="button">Schedule task</button></div>
@@ -845,14 +846,49 @@ async function ejLoadSupabaseSDK(){
   });
   return window.ejSupabaseSdkPromise;
 }
+let ejHCaptchaWidget=null,ejHCaptchaResolve=null,ejHCaptchaReject=null,ejHCaptchaScriptPromise=null;
+const EJ_HCAPTCHA_SITEKEY="e76c52fa-ed10-486e-a5e2-148a03206214";
+function ejLoadHCaptcha(){
+  if(window.hcaptcha)return Promise.resolve(window.hcaptcha);
+  if(ejHCaptchaScriptPromise)return ejHCaptchaScriptPromise;
+  ejHCaptchaScriptPromise=new Promise((resolve,reject)=>{
+    const script=document.createElement("script");
+    script.src="https://js.hcaptcha.com/1/api.js?render=explicit";
+    script.async=true;script.defer=true;
+    script.onload=()=>window.hcaptcha?resolve(window.hcaptcha):reject(new Error("hCaptcha could not be loaded. Check your internet connection."));
+    script.onerror=()=>reject(new Error("Could not load the hCaptcha security check. Check your internet connection."));
+    document.head.appendChild(script);
+  });
+  return ejHCaptchaScriptPromise;
+}
+async function ejGetAgentCaptchaToken(){
+  const wrap=$("#ejAgentCaptchaWrap"),host=$("#ejAgentCaptcha");
+  if(!wrap||!host)throw new Error("The security check could not be displayed. Refresh and try again.");
+  wrap.hidden=false;
+  ejAgentStatus("Complete the security check to continue.");
+  const captcha=await ejLoadHCaptcha();
+  return new Promise((resolve,reject)=>{
+    ejHCaptchaResolve=token=>{ejHCaptchaResolve=null;ejHCaptchaReject=null;wrap.hidden=true;resolve(token)};
+    ejHCaptchaReject=error=>{ejHCaptchaResolve=null;ejHCaptchaReject=null;reject(error)};
+    try{
+      if(ejHCaptchaWidget===null){
+        ejHCaptchaWidget=captcha.render(host,{sitekey:EJ_HCAPTCHA_SITEKEY,callback:token=>ejHCaptchaResolve?.(token),"expired-callback":()=>ejAgentStatus("Security check expired. Please complete it again."),"error-callback":()=>ejHCaptchaReject?.(new Error("hCaptcha could not verify this attempt. Please try again."))});
+      }else captcha.reset(ejHCaptchaWidget);
+    }catch(e){ejHCaptchaReject?.(e)}
+  });
+}
 async function ejEnsureAgentProfile(){
   const sdk=await ejLoadSupabaseSDK();
   if(!ejAgentClient)ejAgentClient=sdk.createClient(EJ_AGENT_URL,EJ_AGENT_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storage:window.localStorage,storageKey:"ej_nexus_agent_auth"}});
   let {data,error}=await ejAgentClient.auth.getSession();
   if(error)throw error;
   if(!data.session){
-    const signed=await ejAgentClient.auth.signInAnonymously({options:{data:{app:"EJ Nexus",profile_type:"device"}}});
-    if(signed.error)throw new Error(signed.error.message||"Could not create your private EJ Nexus profile.");
+    const captchaToken=await ejGetAgentCaptchaToken();
+    const signed=await ejAgentClient.auth.signInAnonymously({options:{captchaToken,data:{app:"EJ Nexus",profile_type:"device"}}});
+    if(signed.error){
+      if(window.hcaptcha&&ejHCaptchaWidget!==null)window.hcaptcha.reset(ejHCaptchaWidget);
+      throw new Error(signed.error.message||"Could not create your private EJ Nexus profile.");
+    }
     data={session:signed.data.session};
   }
   if(!data.session?.access_token)throw new Error("Your private profile could not be opened. Please refresh and try again.");
