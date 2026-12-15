@@ -508,7 +508,18 @@ h2{margin:5px 0 10px}
  .btn{padding:6px 9px;min-height:32px}
 }
 </style>
-</head>
+<style id="ej-live-call-style">
+#ejLiveCall{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(2,8,18,.88);backdrop-filter:blur(16px)}
+#ejLiveCall.open{display:flex}
+#ejLiveCall .ej-call-card{width:min(420px,100%);border:1px solid rgba(var(--acc),.38);border-radius:22px;background:linear-gradient(160deg,rgba(10,28,48,.98),rgba(3,10,22,.99));box-shadow:0 20px 70px #0009;padding:22px;text-align:center}
+#ejLiveCall .ej-call-orb{width:112px;height:112px;border-radius:50%;margin:10px auto 16px;border:1px solid rgba(var(--acc),.7);display:grid;place-items:center;font-size:42px;color:var(--cy);box-shadow:0 0 32px rgba(var(--acc),.24),inset 0 0 24px rgba(var(--acc),.16)}
+#ejLiveCall.active .ej-call-orb{animation:ejCallPulse 2s ease-in-out infinite}
+@keyframes ejCallPulse{50%{transform:scale(1.06);box-shadow:0 0 48px rgba(var(--acc),.45),inset 0 0 30px rgba(var(--acc),.24)}}
+#ejLiveCall .ej-call-status{min-height:24px;color:var(--cy);font-size:13px;margin:8px 0 14px}
+#ejLiveCall .ej-call-transcript{max-height:150px;overflow:auto;text-align:left;border-radius:12px;background:rgba(255,255,255,.045);padding:10px;font-size:12px;line-height:1.5;margin:12px 0}
+#ejLiveCall .ej-call-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+#ejLiveCall .ej-call-actions button{min-width:92px}
+</style></head>
 <body>
 <div id="menuShade" aria-hidden="true"></div><button id="menuToggle" class="menu-toggle" aria-label="Open Jarvis menu" aria-expanded="false"><span>☰</span><small>MENU</small></button>
 <nav class="glass" id="appMenu" aria-label="Main menu">
@@ -533,7 +544,7 @@ h2{margin:5px 0 10px}
 <div style="font-size:18px;font-weight:700;margin-bottom:4px">How would you like to use Jarvis?</div>
 <div class="mut" style="margin-bottom:8px">Choose voice or chat. You can switch anytime.</div>
 <div class="mode-choice"><button class="btn on" id="homeVoice">◉ Use voice</button><button class="btn" id="homeChat">▤ Use chat</button></div>
-<div id="homeVoicePanel"><div class="hud off" id="hud1" role="button" tabindex="0" aria-label="Tap to start or stop listening"><i></i><i></i><i></i><b></b></div><div id="hudtxt" class="mut">Voice idle</div><div class="ticker" id="ticker">Tap the reactor to start listening</div><div class="row" style="justify-content:center;margin-top:8px"><button class="btn" id="homeVoiceStop" type="button">■ Stop speaking</button></div></div>
+<div id="homeVoicePanel"><div class="hud off" id="hud1" role="button" tabindex="0" aria-label="Tap to start or stop listening"><i></i><i></i><i></i><b></b></div><div id="hudtxt" class="mut">Voice idle</div><div class="ticker" id="ticker">Tap the reactor to start listening</div><div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" id="homeVoiceStop" type="button">■ Stop speaking</button><button class="btn on" id="ejCallStartBtn" type="button">☎ Call Jarvis</button></div></div>
 <div id="homeChatPanel" hidden>
 <div class="chat-topbar"><div class="chat-brand"><div class="chat-orb">✦</div><div><div class="chat-title">JARVIS <span class="mut">/ CHAT</span></div><div class="chat-subtitle">EJ Nexus AI assistant</div></div></div><div class="chat-actions"><button class="btn chat-menu-trigger" id="chatMenuTrigger" type="button" aria-label="Open menu" title="Open menu">☰</button><button class="btn" id="chatVoiceMode" title="Switch to voice">◉ Voice</button><button class="btn" id="chatStopSpeaking" title="Stop Jarvis speaking">■ Stop</button><button class="btn" id="chatExit" title="Exit full-screen chat">✕</button></div></div>
 <div class="chat-suggestions"><button class="chip" data-chat-prompt="Explain something to me simply">Explain something</button><button class="chip" data-chat-prompt="Help me plan my day">Plan my day</button><button class="chip" data-chat-prompt="Give me ideas for a project">Brainstorm</button><button class="chip" data-chat-prompt="Research the latest developments in artificial intelligence">Research</button></div>
@@ -2993,7 +3004,71 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
  window.ejOpenAgentCoreTab=activate;
 })();
 </script>
-</body>
+<div id="ejLiveCall" aria-hidden="true"><div class="ej-call-card"><div style="display:flex;justify-content:space-between;align-items:center"><strong> EJ NEXUS · LIVE CALL</strong><button class="btn" id="ejCallClose" type="button" aria-label="Close call panel">✕</button></div><div class="ej-call-orb">✦</div><div style="font-size:19px;font-weight:700">Jarvis</div><div class="mut" style="font-size:12px">Private internet voice session</div><div class="ej-call-status" id="ejCallStatus">Ready to connect</div><div class="ej-call-transcript" id="ejCallTranscript">Your live conversation will appear here.</div><div class="ej-call-actions"><button class="btn" id="ejCallMute" type="button" disabled>Mute mic</button><button class="btn" id="ejCallEnd" type="button" disabled style="border-color:#ef5350;color:#ff8a80">End call</button></div><div class="mut" style="font-size:10px;margin-top:12px">Uses your internet connection and microphone. Audio is processed by Gemini Live.</div></div></div><script id="ej-live-call-script">
+(()=>{
+ const byId=id=>document.getElementById(id);
+ const panel=byId("ejLiveCall"),status=byId("ejCallStatus"),transcript=byId("ejCallTranscript");
+ let ws=null,stream=null,audioCtx=null,processor=null,source=null,silentGain=null,muted=false,active=false,nextPlayTime=0,playing=[];
+ const liveUrl=EJ_AGENT_URL.replace(/^https:/,"wss:")+"/functions/v1/ej-live-call";
+ function setStatus(t){if(status)status.textContent=t}
+ function addText(t){if(!t)return;const p=document.createElement("div");p.textContent=t;transcript.appendChild(p);transcript.scrollTop=transcript.scrollHeight}
+ function stopAudio(){playing.forEach(x=>{try{x.stop()}catch(_){}});playing=[];nextPlayTime=audioCtx?audioCtx.currentTime:0}
+ function decode64(s){const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+ function playPcm(b64,rate=24000){if(!audioCtx)return;const bytes=decode64(b64),view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),samples=new Float32Array(Math.floor(bytes.byteLength/2));for(let i=0;i<samples.length;i++)samples[i]=view.getInt16(i*2,true)/32768;const buffer=audioCtx.createBuffer(1,samples.length,rate);buffer.copyToChannel(samples,0);const node=audioCtx.createBufferSource();node.buffer=buffer;node.connect(audioCtx.destination);const start=Math.max(audioCtx.currentTime+.02,nextPlayTime);node.start(start);nextPlayTime=start+buffer.duration;playing.push(node);node.onended=()=>{playing=playing.filter(x=>x!==node)}}
+ function handleMessage(raw){let msg;try{msg=JSON.parse(raw)}catch(_){return}
+   if(msg.ejError){setStatus(msg.ejError);return}
+   if(msg.setupComplete){setStatus("Connected · Listening");return}
+   if(msg.inputTranscription?.text)addText("You: "+msg.inputTranscription.text);
+   if(msg.outputTranscription?.text)addText("Jarvis: "+msg.outputTranscription.text);
+   const sc=msg.serverContent||{};
+   if(sc.interrupted){stopAudio();setStatus("Jarvis listening…")}
+   for(const part of sc.modelTurn?.parts||[]){if(part.inlineData?.data)playPcm(part.inlineData.data,24000);if(part.text)addText("Jarvis: "+part.text)}
+   if(sc.turnComplete)setStatus("Connected · Listening");
+ }
+ async function start(){
+   if(active)return;
+   panel.classList.add("open");panel.setAttribute("aria-hidden","false");transcript.textContent="";setStatus("Checking microphone and secure connection…");
+   try{
+     if(!navigator.mediaDevices?.getUserMedia||!window.WebSocket)throw new Error("Live calls need a supported browser with microphone access.");
+     const session=await ejEnsureAgentProfile();
+     stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+     audioCtx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:16000});await audioCtx.resume();
+     ws=new WebSocket(liveUrl,["ej-nexus-live","jwt."+session.access_token]);
+     ws.onopen=()=>{
+       const setup={setup:{model:"models/gemini-2.5-flash-native-audio-latest",generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Aoede"}}}},systemInstruction:{parts:[{text:"You are Jarvis, the natural spoken assistant inside EJ Nexus. Speak warmly, clearly and concisely. Respond conversationally, listen carefully, allow the user to interrupt you, and do not claim to perform actions unless the connected app tools actually confirm them. The user prefers simple, direct explanations. You are speaking in a live voice call, not reading a formal essay."}]},inputAudioTranscription:{},outputAudioTranscription:{}}};
+       ws.send(JSON.stringify(setup));
+     };
+     ws.onmessage=e=>handleMessage(e.data);
+     ws.onerror=()=>setStatus("Connection error. Check your internet and try again.");
+     ws.onclose=e=>{if(active){setStatus(e.reason||"Call disconnected.");cleanup(false)}};
+     source=audioCtx.createMediaStreamSource(stream);
+     processor=audioCtx.createScriptProcessor(4096,1,1);
+     silentGain=audioCtx.createGain();silentGain.gain.value=0;
+     processor.onaudioprocess=e=>{
+       if(!active||muted||!ws||ws.readyState!==WebSocket.OPEN)return;
+       const input=e.inputBuffer.getChannelData(0),pcm=new Int16Array(input.length);
+       for(let i=0;i<input.length;i++){const v=Math.max(-1,Math.min(1,input[i]));pcm[i]=v<0?v*32768:v*32767}
+       let bin="";const bytes=new Uint8Array(pcm.buffer);for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
+       ws.send(JSON.stringify({realtimeInput:{audio:{mimeType:"audio/pcm;rate=16000",data:btoa(bin)}}}));
+     };
+     source.connect(processor);processor.connect(silentGain);silentGain.connect(audioCtx.destination);
+     active=true;byId("ejCallMute").disabled=false;byId("ejCallEnd").disabled=false;panel.classList.add("active");setStatus("Connecting to Jarvis…");
+   }catch(e){setStatus(e?.message||"Could not start the call.");cleanup(false)}
+ }
+ function cleanup(closeSocket=true){
+   active=false;panel.classList.remove("active");byId("ejCallMute").disabled=true;byId("ejCallEnd").disabled=true;byId("ejCallMute").textContent="Mute mic";
+   try{if(processor){processor.disconnect();processor.onaudioprocess=null}}catch(_){}try{source?.disconnect()}catch(_){}try{silentGain?.disconnect()}catch(_){}
+   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}if(audioCtx){audioCtx.close().catch(()=>{});audioCtx=null}
+   stopAudio();if(closeSocket&&ws&&ws.readyState<2)ws.close(1000,"Call ended");ws=null;processor=source=silentGain=null;muted=false;
+ }
+ function closePanel(){cleanup();panel.classList.remove("open");panel.setAttribute("aria-hidden","true");setStatus("Call ended")}
+ byId("ejCallStartBtn")?.addEventListener("click",start);
+ byId("ejCallEnd")?.addEventListener("click",()=>closePanel());
+ byId("ejCallClose")?.addEventListener("click",()=>closePanel());
+ byId("ejCallMute")?.addEventListener("click",()=>{muted=!muted;byId("ejCallMute").textContent=muted?"Unmute mic":"Mute mic";setStatus(muted?"Microphone muted":"Connected · Listening")});
+ window.addEventListener("beforeunload",()=>cleanup());
+})();
+</script></body>
 </html>
 
 <style id="ej-history-polish">
