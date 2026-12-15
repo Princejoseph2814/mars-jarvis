@@ -509,16 +509,40 @@ h2{margin:5px 0 10px}
 }
 </style>
 <style id="ej-live-call-style">
-#ejLiveCall{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(2,8,18,.88);backdrop-filter:blur(16px)}
+#ejLiveCall{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:18px;background:radial-gradient(ellipse at 50% 38%,rgba(13,76,111,.42),transparent 48%),rgba(1,6,17,.94);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 #ejLiveCall.open{display:flex}
-#ejLiveCall .ej-call-card{width:min(420px,100%);border:1px solid rgba(var(--acc),.38);border-radius:22px;background:linear-gradient(160deg,rgba(10,28,48,.98),rgba(3,10,22,.99));box-shadow:0 20px 70px #0009;padding:22px;text-align:center}
-#ejLiveCall .ej-call-orb{width:112px;height:112px;border-radius:50%;margin:10px auto 16px;border:1px solid rgba(var(--acc),.7);display:grid;place-items:center;font-size:42px;color:var(--cy);box-shadow:0 0 32px rgba(var(--acc),.24),inset 0 0 24px rgba(var(--acc),.16)}
-#ejLiveCall.active .ej-call-orb{animation:ejCallPulse 2s ease-in-out infinite}
-@keyframes ejCallPulse{50%{transform:scale(1.06);box-shadow:0 0 48px rgba(var(--acc),.45),inset 0 0 30px rgba(var(--acc),.24)}}
-#ejLiveCall .ej-call-status{min-height:24px;color:var(--cy);font-size:13px;margin:8px 0 14px}
-#ejLiveCall .ej-call-transcript{max-height:150px;overflow:auto;text-align:left;border-radius:12px;background:rgba(255,255,255,.045);padding:10px;font-size:12px;line-height:1.5;margin:12px 0}
-#ejLiveCall .ej-call-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
-#ejLiveCall .ej-call-actions button{min-width:92px}
+#ejLiveCall .ej-call-card{width:min(430px,100%);min-height:min(650px,92dvh);display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid rgba(var(--acc),.3);border-radius:30px;background:radial-gradient(ellipse at 50% 38%,rgba(13,57,83,.58),transparent 48%),linear-gradient(160deg,rgba(7,22,40,.98),rgba(2,8,20,.99));box-shadow:0 24px 90px #000b,0 0 45px rgba(var(--acc),.1) inset;padding:22px;text-align:center;overflow:hidden}
+#ejLiveCall .ej-call-top{width:100%;display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:2px;color:var(--cy)}
+#ejLiveCall .ej-call-top span{color:#91a9c8;font-weight:400}
+#ejLiveCall .ej-orb-stage{--orb-glow:rgba(61,206,255,.3);position:relative;width:250px;height:250px;margin:35px auto 22px;display:grid;place-items:center;isolation:isolate;transition:filter .3s}
+#ejLiveCall .ej-orb-halo,#ejLiveCall .ej-orb-ring,#ejLiveCall .ej-orb-core{position:absolute;border-radius:50%;pointer-events:none}
+#ejLiveCall .ej-orb-halo{inset:0;background:radial-gradient(circle,rgba(49,191,255,.2),rgba(30,106,190,.06) 48%,transparent 70%);filter:blur(8px);animation:ejOrbHalo 4s ease-in-out infinite}
+#ejLiveCall .ej-orb-ring{inset:20px;border:1px solid rgba(103,224,255,.35);box-shadow:0 0 30px rgba(40,184,255,.12),inset 0 0 28px rgba(40,184,255,.1);animation:ejOrbRotate 16s linear infinite}
+#ejLiveCall .ej-orb-ring:before,#ejLiveCall .ej-orb-ring:after{content:"";position:absolute;inset:10px;border:1px dashed rgba(116,227,255,.27);border-radius:50%;transform:rotateX(64deg)}
+#ejLiveCall .ej-orb-ring:after{transform:rotateY(64deg)}
+#ejLiveCall .ej-orb-core{width:142px;height:142px;overflow:hidden;background:radial-gradient(circle at 34% 27%,#e2fbff 0,rgba(107,229,255,.95) 7%,rgba(35,160,235,.88) 27%,rgba(16,68,139,.95) 56%,#071b43 78%);border:1px solid rgba(178,244,255,.8);box-shadow:0 0 22px #39c9ff99,0 0 65px #168de866,inset -15px -18px 34px #020c2b,inset 10px 10px 24px #b6f7ff55;animation:ejOrbFloat 4s ease-in-out infinite}
+#ejLiveCall .ej-orb-shine{position:absolute;inset:9px 20px 55px 17px;border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,255,255,.03) 65%,transparent);filter:blur(5px)}
+#ejLiveCall .ej-orb-wave{position:absolute;inset:30px 12px;border-radius:50%;border:2px solid rgba(169,245,255,.35);transform:scaleX(.72);filter:blur(1px);opacity:.45}
+#ejLiveCall .ej-call-name{font-size:13px;font-weight:700;letter-spacing:6px;color:#e9f8ff;text-shadow:0 0 18px rgba(var(--acc),.55)}
+#ejLiveCall .ej-call-tagline{font-size:11px;color:#7897b8;letter-spacing:1px;margin-top:5px}
+#ejLiveCall .ej-call-status{min-height:24px;color:var(--cy);font-size:13px;margin:17px 0 20px;letter-spacing:.4px}
+#ejLiveCall .ej-call-actions{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+#ejLiveCall .ej-call-actions button{min-width:112px;min-height:44px;border-radius:24px}
+#ejLiveCall .ej-call-actions .ej-call-end{border-color:rgba(255,91,112,.6);background:linear-gradient(180deg,#d94358,#8d1e36);color:#fff}
+#ejLiveCall .ej-call-foot{font-size:10px;color:#617c9c;margin-top:24px}
+#ejLiveCall #ejCallOrb[data-state="listening"] .ej-orb-core{animation:ejOrbListen 2.1s ease-in-out infinite}
+#ejLiveCall #ejCallOrb[data-state="speaking"] .ej-orb-core{animation:ejOrbSpeak .38s ease-in-out infinite alternate;box-shadow:0 0 35px #7cecff,0 0 95px #168de8cc,inset -15px -18px 34px #020c2b,inset 10px 10px 24px #b6f7ff77}
+#ejLiveCall #ejCallOrb[data-state="speaking"] .ej-orb-ring{animation-duration:2.2s;transform:scale(1.08)}
+#ejLiveCall #ejCallOrb[data-state="connecting"] .ej-orb-core{animation:ejOrbConnect 1s ease-in-out infinite alternate}
+#ejLiveCall #ejCallOrb[data-state="muted"] .ej-orb-core{filter:saturate(.45);opacity:.7}
+@keyframes ejOrbRotate{to{transform:rotate(360deg)}}
+@keyframes ejOrbFloat{50%{transform:translateY(-7px) scale(1.025)}}
+@keyframes ejOrbHalo{50%{transform:scale(1.12);opacity:.7}}
+@keyframes ejOrbListen{50%{transform:scale(1.07);filter:brightness(1.18)}}
+@keyframes ejOrbSpeak{from{transform:scale(1) rotate(-1deg)}to{transform:scale(1.13) rotate(1deg)}}
+@keyframes ejOrbConnect{to{transform:scale(1.1);filter:brightness(1.4)}}
+@media(max-width:480px){#ejLiveCall .ej-call-card{min-height:min(620px,92dvh);padding:18px}#ejLiveCall .ej-orb-stage{width:220px;height:220px;margin:28px auto 20px}#ejLiveCall .ej-orb-core{width:126px;height:126px}}
+@media(prefers-reduced-motion:reduce){#ejLiveCall .ej-orb-halo,#ejLiveCall .ej-orb-ring,#ejLiveCall .ej-orb-core{animation:none!important}}
 #ejIncomingCall{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;padding:18px;background:radial-gradient(circle at 50% 35%,rgba(18,75,112,.96),rgba(1,7,18,.99) 68%);color:#f3f8ff}
 #ejIncomingCall.open{display:flex}
 #ejIncomingCall .ej-incoming-card{width:min(430px,100%);min-height:min(680px,92dvh);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:34px 22px 28px;border:1px solid rgba(104,224,255,.35);border-radius:30px;background:linear-gradient(160deg,rgba(10,31,55,.94),rgba(2,9,23,.98));box-shadow:0 24px 90px #000b;text-align:center}
@@ -3137,33 +3161,31 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
 })();
 </script>
 <div id="ejIncomingCall" aria-hidden="true" role="dialog" aria-label="Incoming call from Jarvis"><div class="ej-incoming-card"><div><div class="ej-incoming-label">EJ NEXUS · SECURE VOICE</div><div class="mut" style="margin-top:18px;color:#b6cee5">Incoming call from</div><div class="ej-incoming-name">JARVIS</div><div class="ej-incoming-sub">EJ Nexus AI Assistant</div></div><div class="ej-incoming-orb">✦</div><div style="color:#a9c5df;font-size:13px" id="ejIncomingStatus">Calling you…</div><div class="ej-incoming-actions"><div style="display:grid;justify-items:center;gap:9px"><button class="ej-incoming-action decline" id="ejIncomingDecline" type="button" aria-label="Decline call">✕</button><span style="font-size:12px;color:#c6d7e8">Decline</span></div><div style="display:grid;justify-items:center;gap:9px"><button class="ej-incoming-action answer" id="ejIncomingAnswer" type="button" aria-label="Answer call">☎</button><span style="font-size:12px;color:#c6d7e8">Answer</span></div></div></div></div>
-<div id="ejLiveCall" aria-hidden="true"><div class="ej-call-card"><div style="display:flex;justify-content:space-between;align-items:center"><strong> EJ NEXUS · LIVE CALL</strong><button class="btn" id="ejCallClose" type="button" aria-label="Close call panel">✕</button></div><div class="ej-call-orb">✦</div><div style="font-size:19px;font-weight:700">Jarvis</div><div class="mut" style="font-size:12px">Private internet voice session</div><div class="ej-call-status" id="ejCallStatus">Ready to connect</div><div class="ej-call-transcript" id="ejCallTranscript">Your live conversation will appear here.</div><div class="ej-call-actions"><button class="btn" id="ejCallMute" type="button" disabled>Mute mic</button><button class="btn" id="ejCallEnd" type="button" disabled style="border-color:#ef5350;color:#ff8a80">End call</button></div><div class="mut" style="font-size:10px;margin-top:12px">Uses your internet connection and microphone. Audio is processed by Gemini Live.</div></div></div><script id="ej-live-call-script">
+<div id="ejLiveCall" aria-hidden="true"><div class="ej-call-card"><div class="ej-call-top"><strong>EJ NEXUS <span>· LIVE CALL</span></strong><button class="btn" id="ejCallClose" type="button" aria-label="Close call panel">✕</button></div><div class="ej-orb-stage" id="ejCallOrb" data-state="idle" role="img" aria-label="Jarvis voice visualizer"><div class="ej-orb-halo"></div><div class="ej-orb-ring"></div><div class="ej-orb-core"><div class="ej-orb-shine"></div><div class="ej-orb-wave"></div></div></div><div class="ej-call-name">JARVIS</div><div class="ej-call-tagline">Your personal AI · Live voice</div><div class="ej-call-status" id="ejCallStatus" aria-live="polite">Ready to connect</div><div class="ej-call-actions"><button class="btn" id="ejCallMute" type="button" disabled>Mute mic</button><button class="btn ej-call-end" id="ejCallEnd" type="button" disabled>End call</button></div><div class="ej-call-foot">Private internet voice session</div></div></div><script id="ej-live-call-script">
 (()=>{
  const byId=id=>document.getElementById(id);
- const panel=byId("ejLiveCall"),status=byId("ejCallStatus"),transcript=byId("ejCallTranscript");
- let ws=null,stream=null,audioCtx=null,processor=null,source=null,silentGain=null,muted=false,active=false,callReady=false,setupTimer=null,nextPlayTime=0,playing=[];
+ const panel=byId("ejLiveCall"),status=byId("ejCallStatus"),orb=byId("ejCallOrb");
+ let ws=null,stream=null,audioCtx=null,processor=null,source=null,silentGain=null,muted=false,active=false,callReady=false,setupTimer=null,nextPlayTime=0,playing=[],orbResetTimer=null;
  const liveUrl=EJ_AGENT_URL.replace(/^https:/,"wss:")+"/functions/v1/ej-live-call";
  function setStatus(t){if(status)status.textContent=t}
- function addText(t){if(!t)return;const p=document.createElement("div");p.textContent=t;transcript.appendChild(p);transcript.scrollTop=transcript.scrollHeight}
+ function setOrb(state){if(!orb)return;orb.dataset.state=state;orb.setAttribute("aria-label",state==="speaking"?"Jarvis is speaking":state==="listening"?"Jarvis is listening":state==="muted"?"Microphone muted":"Jarvis voice visualizer")}
+ function showListening(){setOrb(muted?"muted":"listening");setStatus(muted?"Microphone muted":"Connected · Listening")}
+ function scheduleOrbIdle(ms){if(orbResetTimer)clearTimeout(orbResetTimer);orbResetTimer=setTimeout(()=>{if(active)showListening()},Math.max(250,ms))}
  function stopAudio(){playing.forEach(x=>{try{x.stop()}catch(_){}});playing=[];nextPlayTime=audioCtx?audioCtx.currentTime:0}
  function decode64(s){const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
- function playPcm(b64,rate=24000){if(!audioCtx)return;const bytes=decode64(b64),view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),samples=new Float32Array(Math.floor(bytes.byteLength/2));for(let i=0;i<samples.length;i++)samples[i]=view.getInt16(i*2,true)/32768;const buffer=audioCtx.createBuffer(1,samples.length,rate);buffer.copyToChannel(samples,0);const node=audioCtx.createBufferSource();node.buffer=buffer;node.connect(audioCtx.destination);const start=Math.max(audioCtx.currentTime+.02,nextPlayTime);node.start(start);nextPlayTime=start+buffer.duration;playing.push(node);node.onended=()=>{playing=playing.filter(x=>x!==node)}}
+ function playPcm(b64,rate=24000){if(!audioCtx)return;const bytes=decode64(b64),view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),samples=new Float32Array(Math.floor(bytes.byteLength/2));for(let i=0;i<samples.length;i++)samples[i]=view.getInt16(i*2,true)/32768;const buffer=audioCtx.createBuffer(1,samples.length,rate);buffer.copyToChannel(samples,0);const node=audioCtx.createBufferSource();node.buffer=buffer;node.connect(audioCtx.destination);const start=Math.max(audioCtx.currentTime+.02,nextPlayTime);node.start(start);nextPlayTime=start+buffer.duration;playing.push(node);setOrb("speaking");setStatus("Jarvis is speaking…");scheduleOrbIdle((nextPlayTime-audioCtx.currentTime)*1000+120);node.onended=()=>{playing=playing.filter(x=>x!==node);if(!playing.length&&active)showListening()}}
  function handleMessage(raw){let msg;try{msg=JSON.parse(raw)}catch(_){return}
    if(msg.ejError){setStatus(msg.ejError);return}
    if(msg.error?.message){setStatus("Gemini: "+msg.error.message);return}
-   if(msg.setupComplete){callReady=true;if(setupTimer){clearTimeout(setupTimer);setupTimer=null}setStatus("Connected · Listening");return}
+   if(msg.setupComplete){callReady=true;if(setupTimer){clearTimeout(setupTimer);setupTimer=null}showListening();return}
    const sc=msg.serverContent||{};
-   const inputText=msg.inputTranscription?.text||sc.inputTranscription?.text;
-   const outputText=msg.outputTranscription?.text||sc.outputTranscription?.text;
-   if(inputText)addText("You: "+inputText);
-   if(outputText)addText("Jarvis: "+outputText);
-   if(sc.interrupted){stopAudio();setStatus("Jarvis listening…")}
-   for(const part of sc.modelTurn?.parts||[]){if(part.inlineData?.data){const rate=Number((part.inlineData.mimeType||"").match(/rate=(\\d+)/)?.[1])||24000;playPcm(part.inlineData.data,rate)}if(part.text)addText("Jarvis: "+part.text)}
-   if(sc.turnComplete)setStatus("Connected · Listening");
+   if(sc.interrupted){stopAudio();if(orbResetTimer)clearTimeout(orbResetTimer);showListening()}
+   for(const part of sc.modelTurn?.parts||[]){if(part.inlineData?.data){const rate=Number((part.inlineData.mimeType||"").match(/rate=(\\d+)/)?.[1])||24000;playPcm(part.inlineData.data,rate)}}
+   if(sc.turnComplete&&!playing.length)showListening();
  }
  async function start(){
    if(active)return;
-   panel.classList.add("open");panel.setAttribute("aria-hidden","false");transcript.textContent="";setStatus("Checking microphone and secure connection…");
+   panel.classList.add("open");panel.setAttribute("aria-hidden","false");setOrb("connecting");setStatus("Checking microphone and secure connection…");
    try{
      if(!navigator.mediaDevices?.getUserMedia||!window.WebSocket)throw new Error("Live calls need a supported browser with microphone access.");
      const session=await ejEnsureAgentProfile();
@@ -3190,12 +3212,12 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
        ws.send(JSON.stringify({realtimeInput:{audio:{mimeType:"audio/pcm;rate=16000",data:btoa(bin)}}}));
      };
      source.connect(processor);processor.connect(silentGain);silentGain.connect(audioCtx.destination);
-     active=true;byId("ejCallMute").disabled=false;byId("ejCallEnd").disabled=false;panel.classList.add("active");setStatus("Connecting to Jarvis…");
+     active=true;byId("ejCallMute").disabled=false;byId("ejCallEnd").disabled=false;panel.classList.add("active");setOrb("connecting");setStatus("Connecting to Jarvis…");
    }catch(e){setStatus(e?.message||"Could not start the call.");cleanup(false)}
  }
  window.ejStartLiveCall=start;
  function cleanup(closeSocket=true){
-   active=false;callReady=false;if(setupTimer){clearTimeout(setupTimer);setupTimer=null}panel.classList.remove("active");byId("ejCallMute").disabled=true;byId("ejCallEnd").disabled=true;byId("ejCallMute").textContent="Mute mic";
+   active=false;callReady=false;if(setupTimer){clearTimeout(setupTimer);setupTimer=null}if(orbResetTimer){clearTimeout(orbResetTimer);orbResetTimer=null}panel.classList.remove("active");setOrb("idle");byId("ejCallMute").disabled=true;byId("ejCallEnd").disabled=true;byId("ejCallMute").textContent="Mute mic";
    try{if(processor){processor.disconnect();processor.onaudioprocess=null}}catch(_){}try{source?.disconnect()}catch(_){}try{silentGain?.disconnect()}catch(_){}
    if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}if(audioCtx){audioCtx.close().catch(()=>{});audioCtx=null}
    stopAudio();if(closeSocket&&ws&&ws.readyState<2)ws.close(1000,"Call ended");ws=null;processor=source=silentGain=null;muted=false;
@@ -3205,7 +3227,7 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
  byId("ejCallStartBtn")?.addEventListener("click",start);
  byId("ejCallEnd")?.addEventListener("click",()=>closePanel());
  byId("ejCallClose")?.addEventListener("click",()=>closePanel());
- byId("ejCallMute")?.addEventListener("click",()=>{muted=!muted;byId("ejCallMute").textContent=muted?"Unmute mic":"Mute mic";setStatus(muted?"Microphone muted":"Connected · Listening")});
+ byId("ejCallMute")?.addEventListener("click",()=>{muted=!muted;byId("ejCallMute").textContent=muted?"Unmute mic":"Mute mic";showListening()});
  window.addEventListener("beforeunload",()=>cleanup());
 })();
 </script><script id="ej-incoming-call-script">
