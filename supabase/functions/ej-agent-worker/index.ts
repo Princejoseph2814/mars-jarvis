@@ -260,5 +260,6 @@ Deno.serve(async (req: Request) => {
       }
     }
   } catch(e) { console.error("[ej-agent-worker] Call trigger processing failed",String(e).slice(0,700)); }
-\n  return reply({ ok: true, claimed: jobs.length, completed, failed, scheduledTriggerInvites });
+
+  return reply({ ok: true, claimed: jobs.length, completed, failed, scheduledTriggerInvites });
 });
