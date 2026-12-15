@@ -812,6 +812,15 @@ const scope=()=>SCOPE+(localStorage.getItem("mj_cal")&&!addingAcct?" https://www
 let addingAcct=false,calAsk=false,gemOff=0,ac=null,curSrc=null,ttsSeq=0;const ttsCache=new Map();
 const blank=()=>({notes:[],tasks:[],events:[],research:[],settings:{wake:"jarvis",rate:1,muted:false},conversations:[],chatSessions:[],reminders:[],facts:[],routines:[],money:[],habits:[]});
 let data=(()=>{try{return {...blank(),...JSON.parse(localStorage.getItem("ej_local_data")||"{}")}}catch(e){return blank()}})(),token=null,fileId=null,tc=null,saveT=null,editId=null,activeChatId="";
+/* Permanently suppress the retired reminder that kept resurfacing from old Drive backups. */
+const EJ_RETIRED_REMINDER_TEXT="continue my work";
+function ejPurgeRetiredReminder(){
+  const before=(data.reminders||[]).length;
+  data.reminders=(data.reminders||[]).filter(r=>String(r.text||"").trim().toLowerCase()!==EJ_RETIRED_REMINDER_TEXT);
+  if(data.reminders.length!==before){try{localStorage.setItem("ej_local_data",JSON.stringify(data))}catch(_){}}
+  return data.reminders.length!==before;
+}
+ejPurgeRetiredReminder();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>{const d=document.createElement("div");d.textContent=s;return d.innerHTML};
 const DEFAULT_CID="488052892316-l6v01i0gjug5k3vg58um7r6hjqhr343h.apps.googleusercontent.com";
@@ -874,7 +883,10 @@ async function loadMemory(){
   try{fileId=await findFile();
     if(fileId){const j=await(await drive("https://www.googleapis.com/drive/v3/files/"+fileId+"?alt=media")).json();data={...blank(),...j};data.settings={...blank().settings,...data.settings}}
     else{fileId=await createFile();status("Created "+FILE+" in your Drive.")}
-    try{localStorage.setItem("ej_local_data",JSON.stringify(data))}catch(e){}render();status("Memory loaded.");checkReminders()}catch(e){status(e.message)}}
+    const retiredReminderRemoved=ejPurgeRetiredReminder();
+    try{localStorage.setItem("ej_local_data",JSON.stringify(data))}catch(e){}
+    if(retiredReminderRemoved)await saveMemory();
+    render();status("Memory loaded.");checkReminders()}catch(e){status(e.message)}}
 async function saveMemory(){
   if(!token)return status("Not saved: connect Drive first.");
   try{if(!fileId)fileId=await createFile();
@@ -1335,6 +1347,8 @@ function research(topic){
     return{r,j};
   };
   (async()=>{
+    /* Prepare the free reference fallback while Google Search is running, avoiding a serial wait. */
+    const refsPromise=ejFreeResearchSources(topic);
     let result;
     try{result=await call(true)}catch(_){result={r:{ok:false,status:0},j:{error:{message:"The web-search request could not connect."}}}}
     let {r,j}=result,grounded=false,fallbackSources=[];
@@ -1344,7 +1358,7 @@ function research(topic){
     }
     if(!r.ok||!grounded){
       if(researchStatus)researchStatus.textContent="Live Google Search is unavailable. Trying free reference sources…";
-      const refs=await ejFreeResearchSources(topic);
+      const refs=await refsPromise;
       fallbackSources=refs.sources;
       try{({r,j}=await call(false,refs.context))}catch(_){r={ok:false,status:0};j={error:{message:"The backup research request could not connect."}}}
       grounded=fallbackSources.length>0;
