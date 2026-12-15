@@ -1004,7 +1004,7 @@ async function ask(q){
     if(r.status===429){await new Promise(x=>setTimeout(x,3500));r=await go(false,false)}
     if(!r.ok){const j=await r.json().catch(()=>({})),m=(j.error&&j.error.message)||("HTTP "+r.status);status("AI error: "+m);
       {const fb=askFallback;askFallback="";if(r.status===429&&fb)return speak("Gemini is busy right now, so here is your briefing without AI. "+fb)}
-      return speak(r.status===429?"Gemini's free limit is busy right now. Please try again in a minute.":r.status===404?"The AI service endpoint is not available yet. Please try again shortly.":/API key/i.test(m)?"The EJ Nexus AI service needs its private key configured by the owner.":"I could not reach my brain. Check the status on Home.")}
+      return speak(r.status===429?"Gemini's free limit is busy right now. Please try again in a minute.":r.status===404?"The AI gateway or requested Gemini model returned 404: "+m+". Check that the ej-ai function is deployed and the model is available.":/API key/i.test(m)?"The EJ Nexus AI service needs its private key configured by the owner.":"I could not reach my brain. Check the status on Home.")}
     askFallback="";stopAudio();sqEnded=false;lastSpoken="";
     const rd=r.body.getReader(),dec=new TextDecoder();let buf="",full="",pend="";
     const feed=fin=>{const[o,rest]=takeSentences(pend,fin);pend=rest;o.forEach(x=>{lastSpoken+=" "+x;sqPush(x)})};
