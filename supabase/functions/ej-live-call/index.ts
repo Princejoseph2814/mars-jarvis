@@ -29,6 +29,18 @@ Deno.serve(async (req: Request) => {
   runtime?.waitUntil?.(closed);
 
   socket.onmessage = event => {
+    let outgoing = event.data;
+    if (typeof outgoing === "string") {
+      try {
+        const setupPacket = JSON.parse(outgoing);
+        if (setupPacket?.setup) {
+          const parts = Array.isArray(setupPacket.setup.systemInstruction?.parts) ? setupPacket.setup.systemInstruction.parts : [];
+          const prior = parts.map((part: any) => String(part?.text || "")).filter(Boolean).join("\n");
+          setupPacket.setup.systemInstruction = { parts: [{ text: prior + "\n\nMANDATORY LANGUAGE RULE: Speak English only at all times, regardless of the language the user speaks. Never switch languages or produce non-English spoken output. Understand other languages when possible, but always respond in clear natural English." }] };
+          outgoing = JSON.stringify(setupPacket);
+        }
+      } catch { /* Forward non-JSON frames unchanged. */ }
+    }
     if (typeof event.data === "string") {
       try {
         const packet = JSON.parse(event.data);
@@ -39,9 +51,9 @@ Deno.serve(async (req: Request) => {
       } catch { /* Forward the original frame unchanged. */ }
     }
     if (upstream.readyState === WebSocket.OPEN) {
-      try { upstream.send(event.data); if (setupSeen) console.info("ej-live-call: browser setup forwarded upstream"); }
+      try { upstream.send(outgoing); if (setupSeen) console.info("ej-live-call: browser setup forwarded upstream"); }
       catch (error) { console.error("ej-live-call: failed forwarding browser frame", String(error).slice(0, 400)); }
-    } else if (upstream.readyState === WebSocket.CONNECTING && queue.length < 80) queue.push(event.data);
+    } else if (upstream.readyState === WebSocket.CONNECTING && queue.length < 80) queue.push(outgoing);
   };
   upstream.onopen = () => {
     console.log("ej-live-call: Gemini websocket opened; flushing queued setup", JSON.stringify({ queuedMessages: queue.length, setupSeen }));
