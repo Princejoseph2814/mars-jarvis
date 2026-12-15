@@ -1,5 +1,6 @@
-// EJ Nexus shared AI gateway for Supabase Edge Functions.
-// The Gemini key stays in Supabase Function Secrets and is never sent to the browser.
+// EJ Nexus shared AI gateway.
+// Gemini remains the first provider. OpenRouter is a free-model fallback.
+// Secrets are read only from Supabase Function Secrets; never returned to clients.
 
 const ALLOWED_ORIGINS = new Set([
   "https://princejoseph2814.github.io",
@@ -10,7 +11,7 @@ const corsHeaders = (origin: string | null) => ({
   "Access-Control-Allow-Origin": origin && ALLOWED_ORIGINS.has(origin)
     ? origin
     : "https://princejoseph2814.github.io",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin",
@@ -20,28 +21,272 @@ const corsHeaders = (origin: string | null) => ({
 function jsonError(message: string, status: number, headers: HeadersInit) {
   return new Response(JSON.stringify({ error: { message } }), {
     status,
-    headers: { ...Object.fromEntries(new Headers(headers)), "Content-Type": "application/json" },
+    headers: { ...Object.fromEntries(new Headers(headers)), "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 }
 
+function geminiMessages(payload: Record<string, unknown>) {
+  const messages: Array<{role: string; content: string}> = [];
+  const system = payload.systemInstruction as { parts?: Array<{text?: string}> } | undefined;
+  const systemText = Array.isArray(system?.parts) ? system.parts.map(p => p?.text || "").join("\n") : "";
+  if (systemText) messages.push({ role: "system", content: systemText });
+  const contents = payload.contents as Array<{role?: string; parts?: Array<{text?: string}>}> | undefined;
+  for (const item of contents || []) {
+    const content = Array.isArray(item.parts) ? item.parts.map(p => p?.text || "").filter(Boolean).join("\n") : "";
+    if (!content) continue;
+    messages.push({ role: item.role === "model" ? "assistant" : "user", content });
+  }
+  return messages;
+}
+
+function geminiJson(openrouter: any) {
+  const choice = openrouter?.choices?.[0];
+  const content = choice?.message?.content;
+  const text = typeof content === "string" ? content : Array.isArray(content) ? content.map((p: any) => p?.text || "").join("") : "";
+  return {
+    candidates: [{
+      content: { role: "model", parts: [{ text }] },
+      finishReason: choice?.finish_reason === "length" ? "MAX_TOKENS" : "STOP",
+      index: 0,
+    }],
+    usageMetadata: {
+      promptTokenCount: openrouter?.usage?.prompt_tokens || 0,
+      candidatesTokenCount: openrouter?.usage?.completion_tokens || 0,
+      totalTokenCount: openrouter?.usage?.total_tokens || 0,
+    },
+  };
+}
+
+function geminiStream(upstream: Response, cors: HeadersInit) {
+  const reader = upstream.body!.getReader();
+  const decoder = new TextDecoder();
+  const encoder = new TextEncoder();
+  let buffer = "";
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) {
+            if (buffer.trim()) processLine(buffer, controller, encoder);
+            controller.close();
+            return;
+          }
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+          for (const line of lines) processLine(line, controller, encoder);
+          if (lines.length) return;
+        }
+      } catch {
+        controller.error(new Error("OpenRouter stream interrupted"));
+      }
+    },
+    async cancel() { await reader.cancel(); },
+  });
+  function processLine(line: string, controller: ReadableStreamDefaultController<Uint8Array>, encoder: TextEncoder) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("data:")) return;
+    const raw = trimmed.slice(5).trim();
+    if (!raw || raw === "[DONE]") return;
+    try {
+      const packet = JSON.parse(raw);
+      const choice = packet?.choices?.[0];
+      const delta = choice?.delta?.content;
+      const text = typeof delta === "string" ? delta : Array.isArray(delta) ? delta.map((p: any) => p?.text || "").join("") : "";
+      if (!text && !choice?.finish_reason) return;
+      const geminiPacket: any = { candidates: [{ index: 0, content: { role: "model", parts: text ? [{ text }] : [] } }] };
+      if (choice?.finish_reason) geminiPacket.candidates[0].finishReason = choice.finish_reason === "length" ? "MAX_TOKENS" : "STOP";
+      if (packet?.usage) geminiPacket.usageMetadata = {
+        promptTokenCount: packet.usage.prompt_tokens || 0,
+        candidatesTokenCount: packet.usage.completion_tokens || 0,
+        totalTokenCount: packet.usage.total_tokens || 0,
+      };
+      controller.enqueue(encoder.encode("data: " + JSON.stringify(geminiPacket) + "\n\n"));
+    } catch { /* Ignore provider metadata frames that are not JSON. */ }
+  }
+  const headers = new Headers(cors);
+  headers.set("Content-Type", "text/event-stream; charset=utf-8");
+  headers.set("Cache-Control", "no-cache, no-store");
+  headers.set("X-Accel-Buffering", "no");
+  headers.set("X-EJ-AI-Provider", "OpenRouter");
+  return new Response(body, { status: 200, headers });
+}
+
+async function callOpenRouter(payload: Record<string, unknown>, action: string, cors: HeadersInit) {
+  const key = Deno.env.get("OPENROUTER_API_KEY");
+  if (!key) return jsonError("The free AI backup is not configured yet. The owner must add OPENROUTER_API_KEY to Supabase Function Secrets.", 503, cors);
+  if (action === "audio") return jsonError("Audio generation is not supported by the free text backup. Gemini audio remains the audio provider.", 503, cors);
+  const messages = geminiMessages(payload);
+  if (!messages.length) return jsonError("A valid text conversation is required for the free AI backup.", 400, cors);
+  const generation = (payload.generationConfig || {}) as Record<string, unknown>;
+  // Every candidate below is verified as a $0 :free model in OpenRouter's live model catalogue.
+  // OpenRouter performs provider failover and then model-level failover inside this single request.
+  // Never add a paid model here: the EJ Nexus backup must remain strictly free.
+  const body: Record<string, unknown> = {
+    models: [
+      "google/gemma-4-26b-a4b-it:free",
+      "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "meta/muse-ember-1.1:free",
+    ],
+    messages,
+    stream: action === "stream",
+    provider: { allow_fallbacks: true },
+  };
+  if (typeof generation.temperature === "number") body.temperature = generation.temperature;
+  if (typeof generation.maxOutputTokens === "number") body.max_tokens = generation.maxOutputTokens;
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  if (!serviceKey || !supabaseUrl) return jsonError("The free AI usage guard is not configured.", 503, cors);
+  try {
+    const quota = await fetch(supabaseUrl + "/rest/v1/rpc/ej_consume_openrouter_quota", {
+      method: "POST",
+      headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey, "Content-Type": "application/json" },
+      body: "{}",
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!quota.ok) {
+      console.error("OpenRouter quota guard failed", quota.status, (await quota.text()).slice(0, 500));
+      return jsonError("The free AI usage guard is temporarily unavailable. Please try again shortly.", 503, cors);
+    }
+    const allowed = await quota.json();
+    if (allowed !== true) return jsonError("EJ Nexus has reached its shared free AI allowance for now. Please try again after the daily limit resets.", 429, cors);
+  } catch (error) {
+    console.error("OpenRouter quota guard unavailable", String(error).slice(0, 300));
+    return jsonError("The free AI usage guard is temporarily unavailable. Please try again shortly.", 503, cors);
+  }
+  const upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer " + key,
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://princejoseph2814.github.io/mars-jarvis/",
+      "X-Title": "EJ Nexus",
+    },
+    body: JSON.stringify(body),
+  });
+  if (!upstream.ok) {
+    const detail = await upstream.text();
+    console.error("OpenRouter fallback failed", upstream.status, detail.slice(0, 1200));
+    let errorData: any = {};
+    try { errorData = JSON.parse(detail); } catch { /* provider returned non-JSON error */ }
+    const limitSource = String(errorData?.error?.metadata?.limit_source || errorData?.error?.metadata?.limit || "").toLowerCase();
+    const message = upstream.status === 429
+      ? (limitSource.includes("upstream")
+        ? "All currently available free backup models are busy. Please try again shortly."
+        : "The shared free AI allowance is temporarily exhausted. Please try again after it resets.")
+      : "The free AI backup is temporarily unavailable. Please try again later.";
+    return new Response(JSON.stringify({ error: { message } }), {
+      status: upstream.status === 429 ? 429 : 502,
+      headers: { ...Object.fromEntries(new Headers(cors)), "Content-Type": "application/json", "Cache-Control": "no-store", "X-EJ-AI-Provider": "OpenRouter" },
+    });
+  }
+  if (action === "stream") return geminiStream(upstream, cors);
+  const result = await upstream.json();
+  return new Response(JSON.stringify(geminiJson(result)), {
+    status: 200,
+    headers: { ...Object.fromEntries(new Headers(cors)), "Content-Type": "application/json", "Cache-Control": "no-store", "X-EJ-AI-Provider": "OpenRouter" },
+  });
+}
+
+function splitEistInput(input: string): string[] {
+  const sentences = input.match(/[^.!?]+[.!?]+["'”’)]*|[^.!?]+$/g) || [input];
+  const chunks: string[] = []; let current = ""; let count = 0;
+  const push = () => { if (current.trim()) chunks.push(current.trim()); current = ""; count = 0; };
+  for (const sentence0 of sentences) {
+    let sentence = sentence0.trim(); if (!sentence) continue;
+    while (sentence.length > 4096) {
+      let cut = sentence.lastIndexOf(" ", 4096); if (cut < 1) cut = 4096;
+      const part = sentence.slice(0, cut);
+      if (current) push(); chunks.push(part); sentence = sentence.slice(cut).trim();
+    }
+    const n = Math.max(1, (sentence.match(/[.!?]+["'”’)]*(?=\s|$)/g) || []).length);
+    if (current && (current.length + sentence.length + 1 > 4096 || count + n > 240)) push();
+    current += (current ? " " : "") + sentence; count += n;
+  }
+  push(); return chunks;
+}
+function eistDetails(body: string) {
+  try { const e = JSON.parse(body)?.error || {}; return { code:String(e.code||""), message:String(e.message||"Éist request failed"), reset:Number(e.resets_at_ms||e.metadata?.resets_at_ms||0), fit:Number(e.fit_s||e.metadata?.fit_s||0) }; }
+  catch { return { code:"", message:body.slice(0,250)||"Éist request failed", reset:0, fit:0 }; }
+}
+function eistRetryMs(v: string | null) {
+  if (!v) return 0; const n=Number(v); if (Number.isFinite(n)&&n>=0) return n*1000;
+  const d=Date.parse(v); return Number.isFinite(d)?Math.max(0,d-Date.now()):0;
+}
+async function callEist(payload: Record<string, unknown>, cors: HeadersInit) {
+  const key=Deno.env.get("EIST_API_KEY");
+  if (!key) return jsonError("Éist is not configured yet. Add EIST_API_KEY to Supabase Edge Function Secrets.",503,cors);
+  const contents=payload.contents as Array<{parts?:Array<{text?:string}>}>|undefined;
+  const input=(contents||[]).flatMap(x=>Array.isArray(x.parts)?x.parts.map(p=>p?.text||""):[]).filter(Boolean).join("\n").trim();
+  if (!input) return jsonError("Text is required for voice generation.",400,cors);
+  const voice=typeof payload.voice==="string"&&/^[a-z]{2}_[a-z0-9_]+$/.test(payload.voice)?payload.voice:"af_heart";
+  const pieces=splitEistInput(input), done:Uint8Array[]=[], failures:string[]=[];
+  let daily:{reset:number;fit:number}|null=null;
+  for(let i=0;i<pieces.length;i++){
+    let bytes:Uint8Array|null=null, problem="Éist request failed";
+    for(let attempt=0;attempt<3&&!bytes;attempt++){
+      let res:Response;
+      try {
+        res=await fetch("https://speech.eist.app/v1/audio/speech",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model:"eist-1",voice,input:pieces[i],response_format:"mp3",speed:1}),signal:AbortSignal.timeout(600000)});
+      } catch(e) { problem="Éist connection failed: "+String(e).slice(0,150); break; }
+      if(res.ok){
+        try { const buf=new Uint8Array(await res.arrayBuffer()); const ct=(res.headers.get("content-type")||"").toLowerCase();
+          if(!buf.length||ct.includes("json")||ct.startsWith("text/")) problem=eistDetails(new TextDecoder().decode(buf)).message;
+          else bytes=buf;
+        } catch(e) { problem="Éist audio stream ended before this piece completed: "+String(e).slice(0,120); }
+      } else {
+        const detail=eistDetails(await res.text()); problem=detail.message+" ("+(detail.code||res.status)+")";
+        if(detail.code==="daily_limit_reached"){daily={reset:detail.reset,fit:detail.fit};break;}
+        if(res.status===429||res.status===503){
+          const wait=eistRetryMs(res.headers.get("Retry-After"));
+          if(attempt<2) await new Promise(resolve=>setTimeout(resolve,wait||1500*(attempt+1)));
+        } else break;
+      }
+    }
+    if(bytes) done.push(bytes);
+    else { failures.push("Piece "+(i+1)+": "+problem); if(daily) break; }
+  }
+  if(!done.length){
+    const extra=daily?" Daily allowance resets at "+(daily.reset?new Date(daily.reset).toISOString():"the next reset")+"; "+daily.fit+" seconds still fit.":"";
+    return jsonError((failures[0]||"Éist returned no audio.")+extra,daily?429:502,cors);
+  }
+  const size=done.reduce((n,x)=>n+x.length,0), audio=new Uint8Array(size); let offset=0;
+  for(const part of done){audio.set(part,offset);offset+=part.length;}
+  const h=new Headers(cors); h.set("Content-Type","audio/mpeg");h.set("Cache-Control","no-store");h.set("X-Content-Type-Options","nosniff");h.set("X-EJ-AI-Provider","Eist");h.set("X-EJ-Eist-Completed-Pieces",String(done.length));h.set("X-EJ-Eist-Total-Pieces",String(pieces.length));
+  if(failures.length)h.set("X-EJ-Eist-Partial",failures.join(" | ").slice(0,900));
+  if(daily){h.set("X-EJ-Eist-Reset-At",String(daily.reset||""));h.set("X-EJ-Eist-Fit-Seconds",String(daily.fit));}
+  return new Response(audio,{status:200,headers:h});
+}
+async function eistGet(path:"voices"|"usage"|"status",cors:HeadersInit){
+  const key=Deno.env.get("EIST_API_KEY");if(!key)return jsonError("Éist is not configured. Add EIST_API_KEY to Supabase Function Secrets.",503,cors);
+  try{const r=await fetch("https://speech.eist.app/v1/"+path,{headers:{"Authorization":"Bearer "+key},signal:AbortSignal.timeout(15000)});const body=await r.text();if(!r.ok)return jsonError(eistDetails(body).message,r.status,cors);
+    return new Response(body,{status:200,headers:{...Object.fromEntries(new Headers(cors)),"Content-Type":"application/json","Cache-Control":"no-store"}});
+  }catch{return jsonError("Could not reach Éist "+path+" endpoint.",502,cors);}
+}
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   const cors = corsHeaders(origin);
-
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
 
-  const apiKey = Deno.env.get("GEMINI_API_KEY");
-  // Safe health check: confirms that this exact function is deployed without exposing secrets.
+  const geminiKey = Deno.env.get("GEMINI_API_KEY");
+  const openrouterKey = Deno.env.get("OPENROUTER_API_KEY");
   if (req.method === "GET") {
-    return new Response(JSON.stringify({ ok: true, service: "ej-ai", configured: Boolean(apiKey) }), {
+    return new Response(JSON.stringify({
+      ok: true,
+      service: "ej-ai",
+      providers: { gemini: Boolean(geminiKey), openrouterFree: Boolean(openrouterKey), eistFreeVoice: Boolean(Deno.env.get("EIST_API_KEY")), grok: false },
+      routing: "Gemini primary; OpenRouter free-only multi-model fallback",
+      openrouterFallbackModels: ["google/gemma-4-26b-a4b-it:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "meta/muse-ember-1.1:free"],
+      openrouterDailyLimit: 45,
+      openrouterPerMinuteLimit: 18,
+      grok: false,
+    }), {
       status: 200,
       headers: { ...Object.fromEntries(new Headers(cors)), "Content-Type": "application/json", "Cache-Control": "no-store" },
     });
   }
   if (req.method !== "POST") return jsonError("Method not allowed.", 405, cors);
-  if (!apiKey) {
-    return jsonError("EJ Nexus AI is not configured yet. The owner must add GEMINI_API_KEY to Supabase Function Secrets.", 503, cors);
-  }
 
   let payload: Record<string, unknown>;
   try {
@@ -54,47 +299,43 @@ Deno.serve(async (req: Request) => {
   }
 
   const action = typeof payload.action === "string" ? payload.action : "stream";
-  if (!["stream", "generate", "audio"].includes(action)) {
-    return jsonError("Unsupported AI action.", 400, cors);
-  }
+  if (!["stream", "generate", "audio", "eist-audio", "eist-voices", "eist-usage", "eist-status"].includes(action)) return jsonError("Unsupported AI action.", 400, cors);
 
-  const model = typeof payload.model === "string" ? payload.model : (
-    action === "audio" ? "gemini-3.1-flash-tts-preview" : "gemini-3.5-flash-lite"
-  );
-  if (!/^[a-zA-Z0-9._-]{1,100}$/.test(model)) {
-    return jsonError("Invalid model name.", 400, cors);
-  }
+  const model = typeof payload.model === "string" ? payload.model : (action === "audio" ? "gemini-3.1-flash-tts-preview" : "gemini-2.5-flash");
+  if (!/^[a-zA-Z0-9._-]{1,100}$/.test(model)) return jsonError("Invalid model name.", 400, cors);
+
+  if (action === "eist-audio") return await callEist(payload, cors);
+  if (action === "eist-voices") return await eistGet("voices", cors);
+  if (action === "eist-usage") return await eistGet("usage", cors);
+  if (action === "eist-status") return await eistGet("status", cors);
+
+  if (!geminiKey) return await callOpenRouter(payload, action, cors);
 
   const upstreamBody = { ...payload };
   delete upstreamBody.action;
   delete upstreamBody.model;
-
-  if (!Array.isArray(upstreamBody.contents)) {
-    return jsonError("A valid contents array is required.", 400, cors);
-  }
+  if (!Array.isArray(upstreamBody.contents) && action !== "audio") return jsonError("A valid contents array is required.", 400, cors);
 
   const method = action === "stream" ? "streamGenerateContent?alt=sse" : "generateContent";
-  const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" +
-    encodeURIComponent(model) + ":" + method;
-
+  const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":" + method;
   try {
     const upstream = await fetch(endpoint, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
       body: JSON.stringify(upstreamBody),
     });
-
+    if ([403, 429, 500, 502, 503, 504].includes(upstream.status) && openrouterKey && action !== "audio") {
+      console.warn("Gemini unavailable; using OpenRouter free fallback", upstream.status);
+      return await callOpenRouter(payload, action, cors);
+    }
     const headers = new Headers(cors);
     headers.set("Content-Type", upstream.headers.get("content-type") || "application/json");
     headers.set("Cache-Control", "no-store");
     headers.set("X-Content-Type-Options", "nosniff");
-
-    // Pass the provider response through so the app can handle JSON, SSE, and provider errors.
+    headers.set("X-EJ-AI-Provider", "Gemini");
     return new Response(upstream.body, { status: upstream.status, headers });
-  } catch (_error) {
+  } catch {
+    if (openrouterKey && action !== "audio") return await callOpenRouter(payload, action, cors);
     return jsonError("Unable to contact the AI provider. Please try again.", 502, cors);
   }
 });
