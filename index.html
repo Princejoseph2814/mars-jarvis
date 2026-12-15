@@ -819,8 +819,9 @@ const cid=()=>localStorage.getItem("mj_cid")||DEFAULT_CID;
 function status(m){$("#status").textContent=m}
 
 /* navigation */
-function go(s){if(typeof closeAppMenu==="function")closeAppMenu();document.body.classList.remove("chat-fullscreen");const chatPanel=$("#homeChatPanel");if(chatPanel)chatPanel.hidden=true;if(s==="memory"){s="settings";const d=$("#memorySettings");if(d)d.open=true}document.querySelectorAll("section").forEach(e=>e.classList.toggle("on",e.id===s));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.s===s))}
+function go(s){if(typeof closeAppMenu==="function")closeAppMenu();document.body.classList.remove("chat-fullscreen");const chatPanel=$("#homeChatPanel");if(chatPanel)chatPanel.hidden=true;if(s==="memory"){s="settings";const d=$("#memorySettings");if(d)d.open=true}document.querySelectorAll("section").forEach(e=>e.classList.toggle("on",e.id===s));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));try{localStorage.setItem("ej_nexus_last_section_v1",s)}catch(_){}}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.s));
+window.addEventListener("load",()=>{try{const saved=localStorage.getItem("ej_nexus_last_section_v1");if(saved&&document.getElementById(saved))go(saved)}catch(_){}},{once:true});
 
 /* ---------- Google auth + Drive ---------- */
 function loadGIS(){return new Promise((ok,no)=>{if(window.google&&google.accounts)return ok();const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=ok;s.onerror=()=>no(new Error("Could not load Google sign-in"));document.head.appendChild(s)})}
