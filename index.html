@@ -1068,10 +1068,10 @@ function makeRec(){
   const handle=(t,res)=>{
     const w=data.settings.wake.toLowerCase(),re=new RegExp(w==="jarvis"?"jarvis|jarvas|jervis|harvis|travis":w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"g");
     const m=[...t.toLowerCase().matchAll(re)].pop();
-    if(ptt){log("you",t);command(t);return}
+    if(ptt){log("you",t);ejDispatchCommand(t);return}
     if(isEcho(t))return;
-    if(m){const c=t.slice(m.index+m[0].length).replace(/^[\s,.:!]+/,"");log("you",t);if(c){awakeUntil=0;command(c)}else{awakeUntil=Date.now()+12000;cue();hud("listen","Yes? Say your command")}}
-    else if((data.settings.noWake||Date.now()<awakeUntil)&&t.split(/\s+/).length>=2&&!(data.settings.noWake&&res&&res[0].confidence>0&&res[0].confidence<.4)){awakeUntil=0;log("you",t);command(t)}};
+    if(m){const c=t.slice(m.index+m[0].length).replace(/^[\s,.:!]+/,"");log("you",t);if(c){awakeUntil=0;ejDispatchCommand(c)}else{awakeUntil=Date.now()+12000;cue();hud("listen","Yes? Say your command")}}
+    else if((data.settings.noWake||Date.now()<awakeUntil)&&t.split(/\s+/).length>=2&&!(data.settings.noWake&&res&&res[0].confidence>0&&res[0].confidence<.4)){awakeUntil=0;log("you",t);ejDispatchCommand(t)}};
   let pendI="",pendT=0,lastHandled=0,started=0,fast=0;
   const flush=()=>{if(!pendI)return;const t=pendI;pendI="";lastHandled=Date.now();handle(t,null)};
   r.onresult=e=>{
@@ -1182,7 +1182,7 @@ async function ask(q){
     log("jarvis",full);lastAns={q:q,text:full};if(localStorage.getItem("mj_more")!=="0"&&voiceOutput){const f=["What else can I do for you?","Is there anything you would like me to do?"][Math.floor(Math.random()*2)];lastSpoken+=" "+f;sqPush(f)}followNext=true;sqFinish()
   }catch(e){status("AI error: "+e.message);speak("I could not connect. Check your internet.")}
 }
-$("#vSend").onclick=()=>{const t=$("#vIn").value.trim();if(!t)return;$("#vIn").value="";log("you",t);command(t.replace(new RegExp("^"+data.settings.wake+"[\\s,.:!]*","i"),""))};
+$("#vSend").onclick=()=>{const t=$("#vIn").value.trim();if(!t)return;$("#vIn").value="";log("you",t);ejDispatchCommand(t.replace(new RegExp("^"+data.settings.wake+"[\\s,.:!]*","i"),""))};
 $("#vIn").onkeydown=e=>{if(e.key==="Enter")$("#vSend").click()};
 
 /* ---------- phase 3: research ---------- */
@@ -1778,7 +1778,7 @@ $("#homeVoice").onclick=()=>{closeChatMode();$("#homeVoicePanel").hidden=false;$
 $("#homeChat").onclick=openChatMode;
 $("#chatExit").onclick=()=>{closeChatMode();go("home")};
 $("#chatVoiceMode").onclick=()=>{$("#homeVoice").click();go("home")};
-function sendHomeChat(){const input=$("#homeChatInput"),q0=input.value.trim();if(!q0&&!chatAttachments.length)return;input.value="";if(chatAttachments.length){const q=q0||"Please analyse the attached file(s) and explain what they contain.";log("you",q);ask(q);return}log("you",q0);command(q0)}
+function sendHomeChat(){const input=$("#homeChatInput"),q0=input.value.trim();if(!q0&&!chatAttachments.length)return;input.value="";if(chatAttachments.length){const q=q0||"Please analyse the attached file(s) and explain what they contain.";log("you",q);ask(q);return}log("you",q0);ejDispatchCommand(q0)}
 $("#homeChatSend").onclick=sendHomeChat;$("#homeChatSend").setAttribute("aria-label","Send message");$("#homeChatSend").title="Send message (Ctrl+Enter)";
 $("#homeChatInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();sendHomeChat()}});
 
@@ -1942,7 +1942,7 @@ function listenOnce(lang){
   const finish=t=>{if(done)return;done=true;listening=false;updateVoiceUI();t=(t||"").trim();
     if(!t){hud("off","I did not hear anything. Tap and try again");return}
     const cmd=t.replace(/^\W*(?:hey |ok |okay )?(?:jarvis|jarvas|jervis|harvis|travis)\b[\s,.:!]*/i,"");
-    log("you",t);if(!cmd){followNext=true;speak("Yes?");return}command(cmd)};
+    log("you",t);if(!cmd){followNext=true;speak("Yes?");return}ejDispatchCommand(cmd)};
   r.onstart=()=>{listening=true;updateVoiceUI();hud("listen","Listening... speak now")};
   r.onresult=e=>{let txt="";for(let i=0;i<e.results.length;i++)txt+=e.results[i][0].transcript+" ";last=txt.trim();const tk=$("#ticker");if(tk)tk.textContent="You: "+last;if(e.results[e.results.length-1].isFinal)finish(last)};
   r.onerror=e=>{
@@ -2176,7 +2176,7 @@ const briefBtn=$("#dailyBriefBtn");if(briefBtn)briefBtn.onclick=()=>briefing();u
 render();hud("off","Voice idle");function updateGreeting(){const h=new Date().getHours(),base=h<12?"Good morning":h<17?"Good afternoon":"Good evening",name=(localStorage.getItem("ej_preferred_name")||"").trim();$("#greet").textContent=base+(name?", "+name:"")+"."}
 function tick(){const d=new Date();$("#clk").textContent=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});$("#dte").textContent=d.toLocaleDateString([],{weekday:"long",day:"numeric",month:"long"});updateGreeting()}
 tick();setInterval(tick,30000);
-document.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>{const c=b.dataset.cmd;log("you",c);command(c)});
+document.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>{const c=b.dataset.cmd;log("you",c);ejDispatchCommand(c)});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 let instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;$("#installBtn").hidden=false});
 $("#installBtn").onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice;instEv=null;$("#installBtn").hidden=true};
@@ -2862,26 +2862,22 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
  if(typeof originalAddEvent==="function"){
    window.addEvent=async function(event){const result=await originalAddEvent(event);renderCoreSchedule();return result;};
  }
- // Route clearly long-running instructions from Chat or Voice into the server-side Agent Core queue.
- const originalCommand=window.command;
- if(typeof originalCommand==="function"){
-   window.command=function(raw){
-     const text=String(raw||"").trim();
-     const lower=text.toLowerCase();
-     if(/^(?:go to|open|show)(?: the)? (?:schedule|calendar|agenda)\b/.test(lower)){originalGo("tasks");activate("schedule");if(typeof window.speak==="function")window.speak("Opening your schedule.");return;}
-     if(/^(?:go to|open|show)(?: my| the)? reminders?\b/.test(lower)){originalGo("tasks");activate("reminders");if(typeof window.speak==="function")window.speak("Opening your reminders.");return;}
-     if(/^(?:go to|open|show)(?: the)? (?:agent core|background tasks)\b/.test(lower)){originalGo("tasks");activate("background");if(typeof window.speak==="function")window.speak("Opening Agent Core background work.");return;}
-     const isBackground=/\b(in the background|background task|prepare a report|write a report|compile a report|monitor (?:this|my|the)|keep track of)\b/.test(lower);
-     if(isBackground&&typeof window.ejAgentRequest==="function"){
-       const title=text.length>72?text.slice(0,69).trim()+"…":text;
-       const type=/\b(research|report|investigate|monitor)\b/.test(lower)?"research":"task";
-       window.ejAgentRequest("create",{title,instructions:text,job_type:type,due_at:new Date().toISOString()})
-         .then(()=>{if(typeof window.ejRefreshAgentJobs==="function")window.ejRefreshAgentJobs();if(typeof window.speak==="function")window.speak("I've sent that instruction to Agent Core for background work.");})
-         .catch(error=>{if(typeof window.speak==="function")window.speak("I couldn't send that to Agent Core: "+(error?.message||"Please try again."));});
-       return;
-     }
-     return originalCommand(raw);
-   };
+ // Route clear background-work requests from Chat and Voice into Agent Core.
+ function ejDispatchCommand(raw){
+   const text=String(raw||"").trim(),lower=text.toLowerCase();
+   if(/^(?:go to|open|show)(?: the)? (?:schedule|calendar|agenda)\\b/.test(lower)){go("tasks");activate("schedule");speak("Opening your schedule.");return true;}
+   if(/^(?:go to|open|show)(?: my| the)? reminders?\\b/.test(lower)){go("tasks");activate("reminders");speak("Opening your reminders.");return true;}
+   if(/^(?:go to|open|show)(?: the)? (?:agent core|background tasks)\\b/.test(lower)){go("tasks");activate("background");speak("Opening Agent Core background work.");return true;}
+   const isBackground=/\\b(in the background|background task|prepare a report|write a report|compile a report|research and report|investigate|monitor (?:this|my|the)|keep track of)\\b/.test(lower);
+   if(isBackground){
+     const title=text.length>72?text.slice(0,69).trim()+"…":text;
+     const type=/\\b(research|report|investigate|monitor)\\b/.test(lower)?"research":"task";
+     ejAgentRequest("create",{title,instructions:text,job_type:type,due_at:new Date().toISOString()})
+       .then(()=>{ejRefreshAgentJobs();speak("I've sent that instruction to Agent Core for background work.");})
+       .catch(error=>speak("I couldn't send that to Agent Core: "+(error?.message||"Please try again.")));
+     return true;
+   }
+   command(raw);return true;
  }
  function activate(key){
    if(!panels[key])key="tasks";
