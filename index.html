@@ -3155,6 +3155,7 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
    navigator.serviceWorker.addEventListener("message",event=>{
      const msg=event.data||{};
      if(msg.type==="EJ_INCOMING_CALL")show(msg);
+     if(msg.type==="EJ_INCOMING_CALL_ANSWER"){hide();if(typeof window.ejStartLiveCall==="function")window.ejStartLiveCall();else show({});}
      if(msg.type==="EJ_CALL_DECLINED")hide();
      if(msg.type==="EJ_OPEN_VOICE"&&msg.reminderText){window.dispatchEvent(new CustomEvent("ej:reminder-open",{detail:msg.reminderText}))}
    });
