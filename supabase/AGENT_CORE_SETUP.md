@@ -4,10 +4,15 @@ The live Supabase project is fuyhihdqzjydqdpzntkp. The deployed functions are ac
 
 ## Deployed functions
 - ej-ai — active version 11. Shared AI gateway. Gemini primary, OpenRouter free fallback for supported text actions, and Éist speech requests. Provider keys are read from server-side Function Secrets.
-- ej-agent — active version 8. Authenticated per-profile Agent Core API, including create/list/cancel/delete operations.
-- ej-agent-worker — active version 11. Scheduled job processor and proactive review worker. It calls the shared AI gateway.
+- ej-agent — active version 10. Authenticated per-profile Agent Core API, including private call-trigger creation, listing and deletion. Authenticated per-profile Agent Core API, including create/list/cancel/delete operations.
+- ej-agent-worker — active version 13. Scheduled job processor, reminder call decisions, four-hour call cooldown and one-time user-created call triggers. Scheduled job processor and proactive review worker. It calls the shared AI gateway.
 - ej-live-call — active version 9. WebSocket bridge for authenticated in-app Gemini Live sessions.
 - ej-push — active version 12. Push subscription management and scheduled reminder handling.
+
+## Call trigger engine
+- `ej_call_triggers` stores one-time scheduled check-ins, important alerts, follow-ups and user-defined triggers. Rows are scoped to the authenticated profile with RLS.
+- The worker processes due triggers once per minute, checks the saved calling preference, enforces a four-hour cooldown and sends an incoming-call push invitation. Failed delivery is retried at 15-minute intervals up to three attempts.
+- A push-service acceptance is not proof that the phone displayed the notification or that a voice session connected. The user must open and accept the call in EJ Nexus.
 
 ## Security rules
 - Keep GEMINI_API_KEY, OPENROUTER_API_KEY, EIST_API_KEY, EJ_VAPID_KEYS, and EJ_AGENT_WORKER_SECRET in Supabase Function Secrets only.
