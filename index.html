@@ -938,10 +938,19 @@ $("#chatNew").onclick=()=>{ensureChatState();activeChatId=uid();data.chatSession
 $("#chatHistoryToggle").onclick=()=>{$("#chatHistoryPanel").hidden=!$("#chatHistoryPanel").hidden;renderChatSessions()};
 $("#chatHistoryClose").onclick=()=>$("#chatHistoryPanel").hidden=true;
 $("#chatHistorySearch").oninput=renderChatSessions;
-/* ---------- phase 2: brain (Gemini) ---------- */
+/* ---------- phase 2: brain (EJ Nexus secure AI gateway) ---------- */
+const EJ_SUPABASE_URL="https://fuyhihdqzjydqdpzntkp.supabase.co";
+const EJ_SUPABASE_PUBLISHABLE_KEY="sb_publishable_tMujSlPno6v5MRvHScWBMw_YyvI_HjX";
+const ejModel=()=>localStorage.getItem("mj_model")||"gemini-2.5-flash";
+async function ejAiRequest(payload,action="generate"){
+  return fetch(EJ_SUPABASE_URL+"/functions/v1/ej-ai",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","apikey":EJ_SUPABASE_PUBLISHABLE_KEY},
+    body:JSON.stringify({...payload,action,model:payload.model||ejModel()})
+  });
+}
 async function ask(q){
-  // The Gemini key is kept on the Netlify server; visitors never enter or store it.
-  const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
+  const model=ejModel();
   hud("speak","Thinking");cue();
   const voiceOutput=!isChatMode()&&!data.settings.muted;
   const notes=data.notes.slice(-10).map(n=>"- "+n.text).join("\n")||"none";
@@ -971,10 +980,10 @@ async function ask(q){
     }catch(err){status("Could not prepare attachments: "+err.message);return}
   }
   try{
-    const url="https://mars-jarvis-7hbk.netlify.app/.netlify/functions/chat";
+    const url=EJ_SUPABASE_URL+"/functions/v1/ej-ai";
     const web=forceWebSearch||/\b(latest|news|today|tonight|currently|price of|score|who won|right now|this week|recent|update on|exchange rate|trending|breaking)\b/i.test(q);
     const lowData=!!window.EJNDataSaver?.isLowData?.();
-    const go=async(low,w)=>{const opts={method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys+(lowData?"\\nData-saving preference: answer directly and concisely; avoid unnecessary detail.":"")}]},contents,...(w&&!lowData?{tools:[{google_search:{}}]}:{}),...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"},...(lowData?{maxOutputTokens:600}:{})}}:{})})};for(let attempt=0;attempt<2;attempt++){try{const response=await fetch(url,opts);if(attempt===0&&[500,502,503,504].includes(response.status)){status("AI service is temporarily busy. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900));continue}return response}catch(err){if(attempt===1)throw err;status("Connection interrupted. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900))}}};
+    const go=async(low,w)=>{const opts={method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({action:"stream",model,systemInstruction:{parts:[{text:sys+(lowData?"\\nData-saving preference: answer directly and concisely; avoid unnecessary detail.":"")}]},contents,...(w&&!lowData?{tools:[{google_search:{}}]}:{}),...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"},...(lowData?{maxOutputTokens:600}:{})}}:{})})};for(let attempt=0;attempt<2;attempt++){try{const response=await fetch(url,opts);if(attempt===0&&[500,502,503,504].includes(response.status)){status("AI service is temporarily busy. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900));continue}return response}catch(err){if(attempt===1)throw err;status("Connection interrupted. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900))}}};
     let r=await go(true,web);if(r.status===400)r=await go(false,web);if(r.status===400&&web)r=await go(false,false);
     if(r.status===429){await new Promise(x=>setTimeout(x,3500));r=await go(false,false)}
     if(!r.ok){const j=await r.json().catch(()=>({})),m=(j.error&&j.error.message)||("HTTP "+r.status);status("AI error: "+m);
