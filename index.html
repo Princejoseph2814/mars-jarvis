@@ -2865,13 +2865,13 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
  // Route clear background-work requests from Chat and Voice into Agent Core.
  function ejDispatchCommand(raw){
    const text=String(raw||"").trim(),lower=text.toLowerCase();
-   if(/^(?:go to|open|show)(?: the)? (?:schedule|calendar|agenda)\\b/.test(lower)){go("tasks");activate("schedule");speak("Opening your schedule.");return true;}
-   if(/^(?:go to|open|show)(?: my| the)? reminders?\\b/.test(lower)){go("tasks");activate("reminders");speak("Opening your reminders.");return true;}
-   if(/^(?:go to|open|show)(?: the)? (?:agent core|background tasks)\\b/.test(lower)){go("tasks");activate("background");speak("Opening Agent Core background work.");return true;}
-   const isBackground=/\\b(in the background|background task|prepare a report|write a report|compile a report|research and report|investigate|monitor (?:this|my|the)|keep track of)\\b/.test(lower);
+   if(/^(?:go to|open|show)(?: the)? (?:schedule|calendar|agenda)\b/.test(lower)){go("tasks");activate("schedule");speak("Opening your schedule.");return true;}
+   if(/^(?:go to|open|show)(?: my| the)? reminders?\b/.test(lower)){go("tasks");activate("reminders");speak("Opening your reminders.");return true;}
+   if(/^(?:go to|open|show)(?: the)? (?:agent core|background tasks)\b/.test(lower)){go("tasks");activate("background");speak("Opening Agent Core background work.");return true;}
+   const isBackground=/\b(in the background|background task|prepare a report|write a report|compile a report|research and report|investigate|monitor (?:this|my|the)|keep track of)\b/.test(lower);
    if(isBackground){
      const title=text.length>72?text.slice(0,69).trim()+"…":text;
-     const type=/\\b(research|report|investigate|monitor)\\b/.test(lower)?"research":"task";
+     const type=/\b(research|report|investigate|monitor)\b/.test(lower)?"research":"task";
      ejAgentRequest("create",{title,instructions:text,job_type:type,due_at:new Date().toISOString()})
        .then(()=>{ejRefreshAgentJobs();speak("I've sent that instruction to Agent Core for background work.");})
        .catch(error=>speak("I couldn't send that to Agent Core: "+(error?.message||"Please try again.")));
