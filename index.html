@@ -825,10 +825,7 @@ async function testGeminiKey(key, statusEl){
   if(out)out.textContent="Testing connection…";
   try{
     const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
-    const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({contents:[{role:"user",parts:[{text:"Reply with OK only."}]}],generationConfig:{maxOutputTokens:8}})
-    });
+    const r=await ejAIRequest({contents:[{role:"user",parts:[{text:"Reply with OK only."}]}],generationConfig:{maxOutputTokens:8}},"generate",model);
     const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
     if(out)out.textContent="Connected successfully. Jarvis can use this Gemini key.";
     return true;
@@ -837,6 +834,11 @@ async function testGeminiKey(key, statusEl){
 if($("#sKeyTest"))$("#sKeyTest").onclick=()=>testGeminiKey($("#sKey").value.trim(),"#keyStatus");
 
 /* ---------- memory view, settings, home ---------- */
+async function ejAIRequest(body,action="generate",model){
+  const endpoint="https://fuyhihdqzjydqdpzntkp.supabase.co/functions/v1/ej-ai";
+  const chosen=model||localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
+  return fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_tMujSlPno6v5MRvHScWBMw_YyvI_HjX"},body:JSON.stringify({...body,action,model:chosen})});
+}
 function render(){
   renderNotes();renderTasks();renderResearch();renderReminders();renderWidgets();renderFacts();renderRoutines();renderAccts();renderMoney();updateDailyBrief();
   $("#cN").textContent=data.notes.length;$("#cT").textContent=data.tasks.filter(t=>!t.done).length;
@@ -1035,13 +1037,10 @@ function renderResearch(){
     const b2=document.createElement("button");b2.className="btn danger";b2.textContent="Delete";b2.onclick=()=>deleteMemory("research",x.id);
     d.append(t,b1,b2);box.appendChild(d)})}
 async function research(topic){
-  const key=localStorage.getItem("mj_key");
-  if(!key){go("settings");return speak("I need a Gemini API key. Add it in Settings.")}
   const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
   hud("speak","Researching");speak("Researching "+topic+".");
-  const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
   const body={systemInstruction:{parts:[{text:"You are a careful research assistant. Write a clear research brief with key facts, context and uncertainty. Prefer primary and reputable sources, compare sources where useful, and never invent a citation. Use Google Search grounding and cite supporting sources in the response when available. Distinguish verified facts from estimates or disputed claims. Say clearly when information may be out of date. No markdown, lists or emojis."}]},contents:[{role:"user",parts:[{text:"Research topic: "+topic}]}]};
-  const call=async web=>{const b={...body};if(web)b.tools=[{google_search:{}}];const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(b)});return{r,j:await r.json()}};
+  const call=async web=>{const b={...body};if(web)b.tools=[{google_search:{}}];const r=await ejAIRequest(b,"generate",model);return{r,j:await r.json()}};
   try{
     let {r,j}=await call(true),grounded=r.ok;
     if(!r.ok&&r.status!==429){({r,j}=await call(false));grounded=false}
@@ -1105,7 +1104,7 @@ async function briefing(){
   const rm=data.reminders.filter(r=>!r.done&&!r.fired&&new Date(r.due).toDateString()===new Date().toDateString());
   const sum="Open tasks: "+(o.length?o.map(x=>x.text+" ("+x.priority+")").join(", "):"none")+". Reminders today: "+(rm.length?rm.map(r=>r.text+" at "+new Date(r.due).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})).join(", "):"none")+".";
   const el=$("#dailyBriefSummary");if(el)el.textContent=(o.length?o.length+" open task"+(o.length===1?"":"s") : "No open tasks")+" · "+(rm.length?rm.length+" reminder"+(rm.length===1?"":"s")+" today":"No reminders due today")+". Tap the button for your full briefing.";
-  askFallback="Here is your briefing. "+sum;if(localStorage.getItem("mj_key"))return ask("Give me my daily briefing in a warm, clear tone. Mention the most important open tasks and today's reminders, then recommend one task to start with. "+sum);
+  askFallback="Here is your briefing. "+sum;return ask("Give me my daily briefing in a warm, clear tone. Mention the most important open tasks and today's reminders, then recommend one task to start with. "+sum);
   speak((new Date().getHours()<12?"Good morning":new Date().getHours()<17?"Good afternoon":"Good evening")+(localStorage.getItem("ej_preferred_name")?", "+localStorage.getItem("ej_preferred_name"):"")+". "+sum)}
 function updateDailyBrief(){const el=$("#dailyBriefSummary");if(!el)return;const o=data.tasks.filter(x=>!x.done);const rm=data.reminders.filter(r=>!r.done&&!r.fired&&new Date(r.due).toDateString()===new Date().toDateString());el.textContent=(o.length?o.length+" open task"+(o.length===1?"":"s"):"No open tasks")+" · "+(rm.length?rm.length+" reminder"+(rm.length===1?"":"s")+" today":"No reminders due today")+". Your day, at a glance."}
 const APPS={
@@ -1181,7 +1180,7 @@ if(window.speechSynthesis){speechSynthesis.onvoiceschanged=loadVoices;loadVoices
   $("#sTest").onclick=testVoice}
 
 /* ---------- phase 6: natural voice + calendar ---------- */
-const useGem=t=>{const e=localStorage.getItem("mj_engine");return(e==="gemini-all"||(e==="gemini"&&(!t||t.length<=160)))&&!!localStorage.getItem("mj_key")&&Date.now()>gemOff};
+const useGem=t=>{const e=localStorage.getItem("mj_engine");return(e==="gemini-all"||(e==="gemini"&&(!t||t.length<=160)))&&Date.now()>gemOff};
 function endSpeak(){if(followNext&&modeTap()&&localStorage.getItem("mj_follow")!=="0"){followNext=false;setTimeout(listenOnce,350)}speaking=false;lastSpokeEnd=Date.now();awakeUntil=Date.now()+10000;hud(listening?"listen":"off",listening?"Listening for \""+data.settings.wake+"\"":"Voice idle")}
 let sq=[],sqRun=0,sqGen=0,sqEnded=true;
 let interruptRec=null,interruptArmed=false;
@@ -1200,7 +1199,7 @@ function gemAudio(t){
   const v=localStorage.getItem("mj_gvoice")||"Orus",k=v+"|"+t;if(ttsCache.has(k))return ttsCache.get(k);
   const p=(async()=>{
     const model=localStorage.getItem("mj_ttsmodel")||"gemini-3.1-flash-tts-preview";
-    const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":localStorage.getItem("mj_key")},body:JSON.stringify({contents:[{parts:[{text:"Say in a calm, confident, slightly dry British voice, like a polished AI butler: "+t}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:v}}}}})});
+    const r=await ejAIRequest({contents:[{parts:[{text:"Say in a calm, confident, slightly dry British voice, like a polished AI butler: "+t}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:v}}}}},"audio",model);
     const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||"HTTP "+r.status);
     const c=(j.candidates||[])[0],part=c&&c.content&&c.content.parts&&c.content.parts.find(x=>x.inlineData);if(!part)throw new Error("no audio returned");
     const bin=atob(part.inlineData.data),n=bin.length>>1,f=new Float32Array(n);
@@ -1326,8 +1325,6 @@ function recordStudyResult(){
 async function createStudy(kind,exam=false){
   const subject=$("#studySubject").value.trim(),topic=$("#studyTopic").value.trim()||"All Topics",count=Math.min(100,Math.max(5,Number($("#studyCount").value)||10)),level=$("#studyLevel").value,examBoard=$("#studyExamBoard")?.value||"JAMB";
   if(!subject){studyStatus("Please choose a subject.");return}
-  const key=localStorage.getItem("mj_key");
-  if(!key){studyStatus("Add your Gemini API key in Settings before creating study activities.");return}
   const labels={quiz:"multiple-choice quiz",flashcards:"flashcards",notes:"clear organised study notes",practice:"short-answer practice questions"};
   const schema=kind==="quiz"?
     'Return ONLY valid JSON: {"title":"...","items":[{"question":"...","options":["A. ...","B. ...","C. ...","D. ..."],"answer":0,"explanation":"..."}]}. answer is zero-based option index.':
@@ -1345,8 +1342,7 @@ async function createStudy(kind,exam=false){
   const prompt="Create exactly "+count+" "+labels[kind]+" for "+subject+(topic==="All Topics"?", covering the subject broadly across its topics":", topic: "+topic)+". Difficulty: "+level+". Exam style: "+examBoard+". Follow the selected Nigerian examination style and syllabus level. Use accurate curriculum-aligned content. Do not include filler. For quiz questions, provide four distinct plausible options and one correct answer. "+coverage+" "+schema;
   try{
     const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
-    const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
-    const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({generationConfig:{responseMimeType:"application/json"},contents:[{role:"user",parts:[{text:prompt}]}]})});
+    const response=await ejAIRequest({generationConfig:{responseMimeType:"application/json"},contents:[{role:"user",parts:[{text:prompt}]}]},"generate",model);
     const payload=await response.json();
     if(!response.ok)throw new Error(payload?.error?.message||"AI request failed ("+response.status+")");
     const raw=(payload.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("").trim().replace(/^```(?:json)?\s*/i,"").replace(/```$/,"");
@@ -1387,13 +1383,12 @@ function finishStudyExam(){
   if(box)box.innerHTML='<div class="study-card"><h3>Time is up</h3><div style="font-size:26px;font-weight:800">'+score+' / '+items.length+'</div><p>Your exam has ended.</p></div>';
 }
 async function explainStudyMistake(index){
-  const item=studyData.items[index],choice=studyAnswered[index]?.choice,key=localStorage.getItem("mj_key");
-  if(!key)return;
+  const item=studyData.items[index],choice=studyAnswered[index]?.choice;
   const host=$("#studyExplain_"+index);if(host)host.textContent="Jarvis is explaining the mistake…";
   try{
     const prompt="A student answered this multiple-choice question incorrectly. Explain the misconception simply, show why their selected option is wrong, and why the correct option is right. Question: "+item.question+" Options: "+(item.options||[]).join(" | ")+" Student selected: "+(item.options?.[choice]||"No answer")+" Correct answer: "+(item.options?.[Number(item.answer)]||"")+" Existing explanation: "+(item.explanation||"");
     const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
-    const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}]})});
+    const r=await ejAIRequest({contents:[{role:"user",parts:[{text:prompt}]}]},"generate",model);
     const j=await r.json();if(!r.ok)throw new Error(j?.error?.message||"Request failed");
     const answer=(j.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("\n").trim();
     if(host)host.textContent=answer||"No explanation was returned.";
@@ -1402,13 +1397,12 @@ async function explainStudyMistake(index){
 
 async function markStudyResponse(index){
   const responseText=$("#studyResponse")?.value.trim();if(!responseText){studyStatus("Type your answer first.");return}
-  const key=localStorage.getItem("mj_key");if(!key){studyStatus("Add your Gemini API key in Settings to mark written answers.");return}
   const item=studyData?.items?.[index];if(!item)return;
   const btn=$("#studyCheckAnswer");if(btn){btn.disabled=true;btn.textContent="Marking…"}
   try{
-    const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite",url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
+    const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
     const prompt=`Mark this student's answer fairly for a Nigerian secondary-school exam. Accept equivalent wording and correct methods. Do not require exact wording. Return ONLY JSON: {"correct":true,"score":1,"feedback":"...","modelAnswer":"..."}. score must be between 0 and 1. Question: '+item.question+'\nExpected answer: '+(item.answer||"")+'\nMarking guidance: '+(item.explanation||"")+'\nStudent answer: '+responseText`;
-    const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({generationConfig:{responseMimeType:"application/json"},contents:[{role:"user",parts:[{text:prompt}]}]})});
+    const res=await ejAIRequest({generationConfig:{responseMimeType:"application/json"},contents:[{role:"user",parts:[{text:prompt}]}]},"generate",model);
     const data=await res.json();if(!res.ok)throw new Error(data?.error?.message||"Marking failed");
     const raw=(data.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("").trim().replace(/^```(?:json)?\s*/i,"").replace(/```$/,"");
     const marked=JSON.parse(raw);if(typeof marked.correct!=="boolean"||!marked.feedback)throw new Error("The marker returned an incomplete result.");
@@ -1697,7 +1691,7 @@ function recall(topic){
   const pool=[...data.notes.map(n=>["note",n.text]),...data.research.map(r=>["research on "+r.topic,r.summary]),...data.facts.map(f=>["fact",f.text]),...data.tasks.map(t=>["task",t.text])];
   const hits=pool.filter(([k,x])=>words.some(w=>(k+" "+x).toLowerCase().includes(w))).slice(0,8);
   if(!hits.length)return speak("I could not find anything about "+topic+" in your notes, research or facts.");
-  if(!localStorage.getItem("mj_key"))return speak("I found "+hits.length+" item"+(hits.length>1?"s":"")+". "+hits.slice(0,3).map(([k,x])=>x.slice(0,120)).join(". "));
+  
   return ask("Using only these saved items, tell me briefly what I saved about "+topic+":\n"+hits.map(([k,x])=>"- ("+k+") "+x.slice(0,300)).join("\n"))}
 const cur=()=>localStorage.getItem("mj_cur")||"\u20A6",CW={"\u20A6":"naira","$":"dollars","\u00A3":"pounds","\u20AC":"euros"};
 const fmtN=n=>Number(n).toLocaleString("en-US",{maximumFractionDigits:2}),money=n=>cur()+fmtN(n),sayMoney=n=>fmtN(n)+" "+(CW[cur()]||cur());
@@ -1724,12 +1718,11 @@ $("#bkUp").onchange=e=>{const f=e.target.files[0];if(f)f.text().then(restoreBack
 let pendingQ="";
 function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL("image/jpeg",.8).split(",")[1])};img.onerror=()=>rej(new Error("bad image"));img.src=URL.createObjectURL(file)})}
 async function askImage(file){
-  const key=localStorage.getItem("mj_key");if(!key){go("settings");return speak("I need a Gemini API key. Add it in Settings.")}
   if(!file||!file.type?.startsWith("image/")){status("Please choose a supported image from your camera.");return}
   if(file.size>18*1024*1024){status("That photo is too large. Choose an image under 18 MB.");return}
   hud("speak","Looking");beep();const q=pendingQ||"What is this?";pendingQ="";
   try{const b64=await shrink(file),model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
-    const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:"You are Jarvis, the AI assistant inside EJ Nexus. Answer in one or two short plain sentences. No markdown."}]},contents:[{role:"user",parts:[{inlineData:{mimeType:"image/jpeg",data:b64}},{text:q}]}]})});
+    const r=await ejAIRequest({systemInstruction:{parts:[{text:"You are Jarvis, the AI assistant inside EJ Nexus. Answer in one or two short plain sentences. No markdown."}]},contents:[{role:"user",parts:[{inlineData:{mimeType:"image/jpeg",data:b64}},{text:q}]}]},"generate",model);
     const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||"HTTP "+r.status);
     const c=j.candidates&&j.candidates[0],txt=((c&&c.content&&c.content.parts)||[]).map(p=>p.text||"").join(" ").replace(/[*#`_>]/g,"").trim();
     speak(txt||"I could not tell what that is.")
@@ -1799,7 +1792,7 @@ function weeklyReview(){
   const wk=Date.now()-7*864e5,notes=data.notes.filter(n=>n.created>=wk),open=data.tasks.filter(t=>!t.done),done=data.tasks.filter(t=>t.done).length;
   let info="Notes added this week ("+notes.length+"): "+notes.slice(-6).map(n=>n.text.slice(0,80)).join("; ")+".\nOpen tasks ("+open.length+"): "+open.slice(0,8).map(t=>t.text+" ["+t.priority+"]").join("; ")+".\nCompleted tasks: "+done+".";
   if(feat("money")){const x=totals("week");info+="\nMoney this week: earned "+sayMoney(x.i)+", spent "+sayMoney(x.o)+"."}
-  if(!localStorage.getItem("mj_key"))return speak("This week you added "+notes.length+" notes and have "+open.length+" open tasks.");
+  
   return ask("Elaborate: give me a short, honest weekly review in at most four sentences and name one thing to focus on next week. "+info)}
 
 /* ---------- look & feel templates, device actions, battery ---------- */
@@ -2000,7 +1993,7 @@ function plannerRead(){try{return JSON.parse(localStorage.getItem(plannerKey)||"
 function plannerWrite(v){localStorage.setItem(plannerKey,JSON.stringify(v))}
 function plannerRender(){const dateEl=$("#plannerDate"),list=$("#plannerList");if(!dateEl||!list)return;const day=dateEl.value||new Date().toISOString().slice(0,10),all=plannerRead(),items=all[day]||[];list.innerHTML="";if(!items.length){list.innerHTML='<div class="mut" style="padding:10px 0">Nothing planned yet. Add your first item above.</div>';return}items.forEach((it,i)=>{const row=document.createElement("div");row.className="item glass";const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!it.done;cb.style.width="auto";cb.onchange=()=>{const a=plannerRead();a[day][i].done=cb.checked;plannerWrite(a);plannerRender()};const label=document.createElement("div");label.className="t";label.textContent=it.text; if(it.done)label.style.textDecoration="line-through";const del=document.createElement("button");del.className="btn danger";del.textContent="Delete";del.onclick=()=>{const a=plannerRead();a[day].splice(i,1);plannerWrite(a);plannerRender()};row.append(cb,label,del);list.append(row)})}
 const pd=$("#plannerDate");if(pd){pd.value=new Date().toISOString().slice(0,10);pd.onchange=plannerRender;$("#plannerAdd").onclick=()=>{const v=$("#plannerTask").value.trim();if(!v)return;const d=pd.value||new Date().toISOString().slice(0,10),a=plannerRead();a[d]=a[d]||[];a[d].push({text:v,done:false,created:Date.now()});plannerWrite(a);$("#plannerTask").value="";plannerRender()};$("#plannerTask").onkeydown=e=>{if(e.key==="Enter")$("#plannerAdd").click()};$("#plannerClearDone").onclick=()=>{const a=plannerRead(),d=pd.value;a[d]=(a[d]||[]).filter(x=>!x.done);plannerWrite(a);plannerRender()};$("#plannerFromTasks").onclick=()=>{const d=new Date().toISOString().slice(0,10),a=plannerRead();a[d]=a[d]||[];const existing=new Set(a[d].map(x=>x.text));data.tasks.filter(t=>!t.done).forEach(t=>{if(!existing.has(t.text))a[d].push({text:t.text,done:false,created:Date.now()})});plannerWrite(a);pd.value=d;plannerRender();showAct("Open tasks added to today's plan.")};plannerRender()}
-function refreshCommandCentre(){const set=(id,value)=>{const e=$(id);if(e)e.textContent=value};set("#ccAi",localStorage.getItem("mj_key")?"Gemini key saved on this device":"Add your Gemini key in Settings");set("#ccVoice",("SpeechRecognition"in window||"webkitSpeechRecognition"in window)?"Browser speech recognition available; microphone permission may be needed":"Voice recognition is not supported in this browser");set("#ccCloud",token?"Google Drive connected":"Not connected · optional");set("#ccOffline",navigator.onLine?"Online · saved local data remains available":"Offline · saved local data is available; AI needs internet");set("#ccNotif",("Notification"in window)?"Browser notifications: "+Notification.permission:"Notifications unavailable")}
+function refreshCommandCentre(){const set=(id,value)=>{const e=$(id);if(e)e.textContent=value};set("#ccAi","Shared EJ Nexus AI service connected");set("#ccVoice",("SpeechRecognition"in window||"webkitSpeechRecognition"in window)?"Browser speech recognition available; microphone permission may be needed":"Voice recognition is not supported in this browser");set("#ccCloud",token?"Google Drive connected":"Not connected · optional");set("#ccOffline",navigator.onLine?"Online · saved local data remains available":"Offline · saved local data is available; AI needs internet");set("#ccNotif",("Notification"in window)?"Browser notifications: "+Notification.permission:"Notifications unavailable")}
 const stopJarvisSpeaking=()=>{stopAudio();hud("off","Voice output stopped");showAct("Jarvis stopped speaking.")};
 $("#chatStopSpeaking")?.addEventListener("click",stopJarvisSpeaking);
 $("#homeVoiceStop")?.addEventListener("click",stopJarvisSpeaking);
