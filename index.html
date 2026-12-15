@@ -2844,6 +2844,8 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
  makePanel("reminders","Reminders");
  makePanel("background","Background work");
  makePanel("research","Research");
+ const notesHeading=document.createElement("h2");notesHeading.textContent="Saved notes";panels.notes.appendChild(notesHeading);
+ const researchHeading=document.createElement("h2");researchHeading.textContent="Research workspace";panels.research.appendChild(researchHeading);
  function activate(key){
    if(!panels[key])key="tasks";
    Object.entries(panels).forEach(([k,p])=>p.classList.toggle("active",k===key));
