@@ -3009,7 +3009,7 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
   }
   const pitch=$("ejVoicePitch"),pitchValue=$("ejPitchValue"),auto=$("ejAutoListen");
   if(pitch){pitch.value=localStorage.getItem("ej_voice_pitch")||"1";pitchValue.textContent=Number(pitch.value).toFixed(1);pitch.oninput=()=>{localStorage.setItem("ej_voice_pitch",pitch.value);pitchValue.textContent=Number(pitch.value).toFixed(1)}}
-  if(auto){auto.checked=localStorage.getItem("ej_auto_listen")==="1";auto.onchange=()=>localStorage.setItem("ej_auto_listen",auto.checked?"1":"0")}
+  if(auto){auto.checked=localStorage.getItem("ej_auto_listen")==="1";auto.onchange=()=>{localStorage.setItem("ej_auto_listen",auto.checked?"1":"0");const studioAuto=document.getElementById("ejAutoListenStudio");if(studioAuto)studioAuto.checked=auto.checked}}
   window.addEventListener("load",()=>{if(localStorage.getItem("ej_auto_listen")==="1"){setTimeout(()=>{if(typeof startListen==="function"&&!document.hidden)try{startListen()}catch(e){status("Automatic listening could not start. Tap Start listening and allow microphone access.")}},1200)}});
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&typeof stopListen==="function")try{stopListen()}catch(_){}});
   
@@ -3079,12 +3079,12 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
  if(settingsGroup&&!document.getElementById("ejVoiceStudio")){
    const content=settingsGroup.querySelector(".ej-setting-content");
    const studio=document.createElement("div");studio.id="ejVoiceStudio";studio.className="voice-studio";
-   studio.innerHTML='<h3>VOICE STUDIO</h3><div class="mut">Tune how Jarvis sounds and listens. Your phone/browser determines which spoken voices are available.</div><div class="voice-controls" id="ejVoiceControls"></div><label class="mut" style="margin-top:12px"><input id="ejAutoListen" type="checkbox" style="width:auto"> Start listening automatically when EJ Nexus opens</label><div class="mut">Automatic listening is off by default. The browser may still require you to grant microphone access and start listening manually.</div>';
+   studio.innerHTML='<h3>VOICE STUDIO</h3><div class="mut">Tune how Jarvis sounds and listens. Your phone/browser determines which spoken voices are available.</div><div class="voice-controls" id="ejVoiceControls"></div><label class="mut" style="margin-top:12px"><input id="ejAutoListenStudio" type="checkbox" style="width:auto"> Start listening automatically when EJ Nexus opens</label><div class="mut">Automatic listening is off by default. The browser may still require you to grant microphone access and start listening manually.</div>';
    const controls=studio.querySelector("#ejVoiceControls");
    labels.forEach(el=>{if(el.isConnected)controls.appendChild(el)});
    content.appendChild(studio);
-   const auto=document.getElementById("ejAutoListen");
-   if(auto){auto.checked=localStorage.getItem("ej_auto_listen")==="1";auto.onchange=()=>localStorage.setItem("ej_auto_listen",auto.checked?"1":"0")}
+   const auto=document.getElementById("ejAutoListenStudio");
+   if(auto){auto.checked=localStorage.getItem("ej_auto_listen")==="1";auto.onchange=()=>{localStorage.setItem("ej_auto_listen",auto.checked?"1":"0");const primaryAuto=document.getElementById("ejAutoListen");if(primaryAuto)primaryAuto.checked=auto.checked}}
  }
  // Make each reactor template preview visually distinct instead of showing generic bars.
  document.querySelectorAll(".tpl-card").forEach(card=>{
