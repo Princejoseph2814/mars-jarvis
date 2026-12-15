@@ -664,7 +664,9 @@ h2{margin:5px 0 10px}
 <h2>Tasks</h2>
 <div class="card glass"><div class="row"><input id="tText" placeholder="New task" style="flex:1"><select id="tPri" style="width:auto"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select><button class="btn" id="tAdd">Add task</button></div></div>
 <div id="tList"></div>
-<h2>Agent Core · Background tasks</h2>
+<div class="ej-agent-workspace">
+<h2>Agent Core</h2>
+<p class="mut ej-agent-intro">Your tasks, proactive planning and scheduled call-ins — together in one place.</p>
 <div class="card glass" id="ejAgentPanel">
   <div class="mut" id="ejAgentStatus">Private background tasks. EJ Nexus will create a private device profile automatically.</div>
   <div class="card glass" style="margin:10px 0;padding:10px">
@@ -696,6 +698,7 @@ h2{margin:5px 0 10px}
 \n<h2>Reminders</h2>
 <div class="card glass"><div class="row"><input id="rmText" placeholder="Remind me to..." style="flex:1"><input id="rmWhen" type="datetime-local" style="width:auto"><button class="btn" id="rmAdd">Add reminder</button></div><div class="row"><button class="btn" id="rmNotif">Enable device notifications</button><button class="btn on" id="ejPushEnable" type="button">Enable background push</button><button class="btn" id="ejPushTest" type="button">Test push</button></div><div class="mut" id="ejPushStatus" aria-live="polite">Background push can deliver scheduled reminders when EJ Nexus is closed after you enable it.</div></div>
 <div id="rmList"></div>
+</div>
 </section>
 
 <section id="study">
@@ -3504,46 +3507,38 @@ refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventL
 </script>
 
 <style id="ej-agent-core-polish-v1">
-/* A calmer, unified Agent Core workspace */
-#ejAgentPanel{padding:clamp(12px,2.4vw,18px)!important;border-radius:18px!important;background:linear-gradient(145deg,rgba(var(--bg3),.38),rgba(var(--bg1),.42))!important}
-.agent-core-shell{gap:14px!important}
-.agent-core-tabs{position:sticky;top:0;z-index:4;gap:7px!important;padding:8px 2px 10px!important;margin:0 0 2px!important;background:linear-gradient(180deg,rgba(var(--bg1),.98),rgba(var(--bg1),.84))!important;backdrop-filter:blur(14px);border-bottom:1px solid rgba(var(--acc),.12)}
-.agent-core-tab{border-radius:999px!important;padding:8px 13px!important;min-height:36px!important;font-size:11px!important;letter-spacing:.25px;white-space:nowrap;transition:background .18s,border-color .18s,color .18s}
-.agent-core-tab[aria-selected="true"]{background:linear-gradient(120deg,rgba(var(--acc),.24),rgba(var(--acc),.09))!important;box-shadow:0 0 18px rgba(var(--acc),.1),inset 0 0 0 1px rgba(var(--acc),.12)}
-.agent-core-panel{min-width:0;animation:ejCoreIn .2s ease both}
-@keyframes ejCoreIn{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:none}}
-.agent-core-panel>h2:first-child{margin:2px 0 12px!important}
-.agent-core-panel .card{border-radius:15px}
-#ejAgentPanel .mut,#ejCallTriggerPanel .mut{line-height:1.5}
-#ejAgentPanel> .card{background:rgba(var(--bg1),.42)!important;border-color:rgba(var(--acc),.16)!important}
-#ejAgentPanel .row{gap:9px!important;margin:9px 0!important}
-#ejAgentPanel input,#ejAgentPanel select,#ejAgentPanel textarea{min-width:0}
-#ejAgentPanel textarea{min-height:68px;resize:vertical}
-#ejAgentJobs .item,#ejCallTriggerList .item{position:relative;border:1px solid rgba(var(--acc),.16)!important;border-left:3px solid var(--cy)!important;border-radius:13px!important;background:linear-gradient(145deg,rgba(var(--bg3),.28),rgba(var(--bg1),.45))!important;box-shadow:0 6px 18px rgba(0,0,0,.14)!important}
+/* Unified Agent Core and background-work workspace */
+.ej-agent-workspace{display:grid;gap:12px;padding:clamp(11px,2.4vw,17px);border:1px solid rgba(var(--acc),.18);border-radius:20px;background:linear-gradient(145deg,rgba(var(--bg3),.3),rgba(var(--bg1),.38));box-shadow:0 12px 32px rgba(0,0,0,.12)}
+.ej-agent-workspace>h2{margin:0!important;font-size:17px;letter-spacing:.2px}
+.ej-agent-intro{margin:-7px 0 1px!important;font-size:12px;line-height:1.5}
+#ejAgentPanel{padding:13px!important;border-radius:15px!important;background:rgba(var(--bg1),.46)!important;border-color:rgba(var(--acc),.15)!important}
+#ejAgentPanel>.card{margin:8px 0 12px!important;padding:12px!important;border-radius:13px!important;background:linear-gradient(145deg,rgba(var(--bg3),.28),rgba(var(--bg1),.48))!important;border-color:rgba(var(--acc),.14)!important}
+#ejAgentPanel .row,#ejCallTriggerPanel .row{gap:8px!important;margin:8px 0!important}
+#ejAgentPanel input,#ejAgentPanel select,#ejAgentPanel textarea,#ejCallTriggerPanel input,#ejCallTriggerPanel select,#ejCallTriggerPanel textarea{min-width:0;max-width:100%}
+#ejAgentPanel textarea,#ejCallTriggerPanel textarea{min-height:62px;resize:vertical}
+#ejAgentJobs{display:grid;gap:7px;margin-top:8px}
+#ejAgentJobs .item,#ejCallTriggerList .item{margin:0!important;padding:11px!important;border:1px solid rgba(var(--acc),.16)!important;border-left:3px solid var(--cy)!important;border-radius:12px!important;background:linear-gradient(145deg,rgba(var(--bg3),.24),rgba(var(--bg1),.5))!important;box-shadow:0 5px 16px rgba(0,0,0,.12)!important}
 #ejAgentJobs .item .row{margin:8px 0 0!important}
 #ejAgentJobs .item .btn,#ejCallTriggerList .item .btn{min-height:29px!important;padding:5px 9px!important}
-#ejCallTriggerPanel{margin-top:14px!important;padding:14px!important;border-color:rgba(var(--acc),.22)!important;background:linear-gradient(145deg,rgba(var(--bg3),.38),rgba(var(--bg1),.52))!important}
-#ejCallTriggerPanel>strong{display:flex;align-items:center;gap:8px;font-size:13px!important;letter-spacing:.35px}
+#ejCallTriggerPanel{margin:0!important;padding:13px!important;border-radius:15px!important;border-color:rgba(var(--acc),.2)!important;background:linear-gradient(145deg,rgba(var(--bg3),.32),rgba(var(--bg1),.5))!important}
+#ejCallTriggerPanel>strong{display:flex;align-items:center;gap:8px;font-size:13px!important;letter-spacing:.3px}
 #ejCallTriggerPanel>strong:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--cy);box-shadow:0 0 12px var(--cy)}
 #ejCallTriggerPanel #ejCallTriggerWhen{margin:2px 0 8px}
-#ejCallTriggerPanel textarea{min-height:58px}
 #ejCallTriggerStatus{display:block;min-height:18px;margin:5px 0}
-#ejCallTriggerList{display:grid;gap:7px}
-#ejCallTriggerList .item{margin:0!important;padding:11px!important}
-#ejCallTriggerList .item>div:first-child{align-items:flex-start!important}
+#ejCallTriggerList{display:grid;gap:7px;margin-top:8px}
 #ejCallTriggerList .item strong{font-size:13px;overflow-wrap:anywhere}
-#ejCallTriggerList .item .mut{font-size:11px}
+#ejCallTriggerList .item .mut{font-size:11px;line-height:1.45}
+.ej-reminders-title{margin:16px 0 8px!important;font-size:15px}
+.ej-agent-workspace+#rmList{margin-top:7px}
 @media(max-width:720px){
- .agent-core-tabs{margin:0 -3px!important;padding:7px 3px 9px!important}
- .agent-core-tab{padding:8px 11px!important}
- #ejAgentPanel{padding:11px!important}
- #ejAgentPanel .row{align-items:stretch}
- #ejCallTriggerPanel .row{align-items:stretch}
- #ejCallTriggerPanel .row>*{min-width:0}
- #ejCallTriggerType{max-width:46%}
+ .ej-agent-workspace{gap:10px;padding:10px;border-radius:16px}
+ #ejAgentPanel{padding:10px!important}
+ #ejAgentPanel .row,#ejCallTriggerPanel .row{align-items:stretch}
+ #ejAgentPanel .row>* ,#ejCallTriggerPanel .row>*{min-width:0}
+ #ejCallTriggerType{max-width:48%}
  #ejCallTriggerAdd{flex:1}
 }
-@media(prefers-reduced-motion:reduce){.agent-core-panel{animation:none}}
+@media(prefers-reduced-motion:reduce){.ej-agent-workspace *{scroll-behavior:auto!important}}
 </style>
 </body>
 </html>
