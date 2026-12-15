@@ -1047,7 +1047,7 @@ async function ejSaveAgentPreferences(){
   button.disabled=true;button.textContent="Saving…";
   try{
     await ejAgentRequest("preferences_save",{independence:$("#ejAgentIndependence").value,calling_preference:$("#ejAgentCalling").value,autonomous_enabled:$("#ejAgentAutonomous").checked});
-    if(status)status.textContent="Saved · High independence · Important calls only.";
+    if(status)status.textContent="Saved · "+$("#ejAgentIndependence").value+" independence · calls "+($("#ejAgentCalling").value==="anytime"?"whenever useful":"when important")+". "+($("#ejAgentAutonomous").checked?"Autonomous planning enabled.":"Autonomous planning paused.");
   }catch(e){if(status)status.textContent=e.message;ejAgentStatus(e.message,true)}
   finally{button.disabled=false;button.textContent="Save"}
 }
