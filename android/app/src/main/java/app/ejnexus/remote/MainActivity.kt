@@ -2,6 +2,7 @@ package app.ejnexus.remote
 
 import android.app.Activity
 import android.os.Bundle
+import android.net.wifi.WifiManager
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.*
@@ -21,6 +22,7 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var ip: EditText
     private lateinit var brand: Spinner
+    private var multicastLock: WifiManager.MulticastLock? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,6 +39,8 @@ class MainActivity : Activity() {
         }
         root.addView(text("EJ NEXUS  /  UNIVERSAL REMOTE", 20f))
         root.addView(text("Connect your TV over the same Wi-Fi network. Support depends on the TV operating system and model."))
+        val wifi = applicationContext.getSystemService(WIFI_SERVICE) as WifiManager
+        multicastLock = wifi.createMulticastLock("ejnexus-remote-discovery").apply { setReferenceCounted(false) }
         brand = Spinner(this)
         brand.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
             listOf("Roku TV (ECP available)", "Samsung Tizen (adapter pending)", "LG webOS (adapter pending)", "Android / Google TV (adapter pending)", "Amazon Fire TV (adapter pending)", "Hisense VIDAA (adapter pending)", "Other TV (manual protocol needed)"))
@@ -88,7 +92,7 @@ class MainActivity : Activity() {
             val result = runCatching {
                 http.newCall(Request.Builder().url("http://$address:8060/keypress/$key").post(FormBody.Builder().build()).build()).execute().use { it.code }
             }
-            withContext(Dispatchers.Main) { setStatus(if (result.getOrNull() in 200..299) "sent $key" else "command failed; this control needs a compatible Roku TV") }
+            withContext(Dispatchers.Main) { setStatus(if (result.getOrNull()?.let { it in 200..299 } == true) "sent $key" else "command failed; this control needs a compatible Roku TV") }
         }
     }
     private fun discoverRoku() {
@@ -112,5 +116,5 @@ class MainActivity : Activity() {
             }
         }
     }
-    override fun onDestroy() { scope.cancel(); super.onDestroy() }
+    override fun onDestroy() { if (multicastLock?.isHeld == true) multicastLock?.release(); scope.cancel(); super.onDestroy() }
 }
