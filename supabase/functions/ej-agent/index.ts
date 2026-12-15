@@ -89,5 +89,26 @@ Deno.serve(async (req: Request) => {
     const data = await response.json().catch(() => []);
     return response.ok ? json({ deleted: Array.isArray(data) && data.length > 0 }) : json({ error: "Could not delete this background task." }, 502);
   }
+
+  if (action === "call_triggers_list") {
+    const response = await db("ej_call_triggers?select=id,trigger_type,title,condition_text,trigger_at,enabled,last_fired_at,created_at&owner_id=eq." + encodeURIComponent(user.id) + "&order=trigger_at.asc&limit=50");
+    const data = await response.json().catch(() => []);
+    return response.ok ? json({ triggers: data }) : json({ error: "Could not load your call triggers." }, 502);
+  }
+  if (action === "call_trigger_create") {
+    const title = String(body.title || "").trim().slice(0, 160), triggerType = String(body.trigger_type || ""), conditionText = String(body.condition_text || "").trim().slice(0, 1000), triggerAt = new Date(String(body.trigger_at || ""));
+    if (!title || !["scheduled_checkin","urgent_alert","follow_up","custom"].includes(triggerType) || !Number.isFinite(triggerAt.getTime())) return json({ error: "Add a title, trigger type and valid date/time." }, 400);
+    if (triggerAt.getTime() < Date.now() - 60000 || triggerAt.getTime() > Date.now() + 366 * 86400000) return json({ error: "Choose a time between now and the next 12 months." }, 400);
+    const response = await db("ej_call_triggers", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ owner_id: user.id, trigger_type: triggerType, title, condition_text: conditionText, trigger_at: triggerAt.toISOString() }) });
+    const data = await response.json().catch(() => []);
+    return response.ok ? json({ trigger: Array.isArray(data) ? data[0] : data }) : json({ error: "Could not save this call trigger." }, 502);
+  }
+  if (action === "call_trigger_delete") {
+    const id = String(body.id || "");
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: "Invalid trigger ID." }, 400);
+    const response = await db("ej_call_triggers?id=eq." + encodeURIComponent(id) + "&owner_id=eq." + encodeURIComponent(user.id), { method: "DELETE", headers: { Prefer: "return=representation" } });
+    const data = await response.json().catch(() => []);
+    return response.ok ? json({ deleted: Array.isArray(data) && data.length > 0 }) : json({ error: "Could not delete this call trigger." }, 502);
+  }
   return json({ error: "Unknown Agent Core action." }, 400);
 });
