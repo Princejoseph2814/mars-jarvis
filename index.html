@@ -687,6 +687,20 @@ h2{margin:5px 0 10px}
 <p class="mut ej-agent-intro">Your tasks, proactive planning and scheduled call-ins — together in one place.</p>
 <div class="card glass" id="ejAgentPanel">
   <div class="mut" id="ejAgentStatus">Private background tasks. EJ Nexus will create a private device profile automatically.</div>
+  <div class="ej-intel-console">
+    <div class="ej-intel-head"><span class="ej-intel-pulse"></span><div><strong>JARVIS INTELLIGENCE</strong><small>Reasoning · Planning · Context</small></div><span class="ej-intel-live">CORE READY</span></div>
+    <div class="mut" style="margin:7px 0 9px">Give Jarvis a goal, question or problem. It will use your saved memories and preferences to give a focused answer or action plan.</div>
+    <textarea id="ejAgentThink" rows="3" placeholder="What should I think through or help you accomplish?"></textarea>
+    <div class="row" style="justify-content:flex-end"><button class="btn on" id="ejAgentThinkRun" type="button">✦ Think with Jarvis</button></div>
+    <div id="ejAgentThinkStatus" class="mut" aria-live="polite">Ready when you are.</div>
+    <div id="ejAgentThinkResult" class="ej-intel-result" hidden></div>
+  </div>
+  <div class="ej-memory-core">
+    <div class="ej-memory-head"><strong>Long-term memory</strong><button class="btn" id="ejAgentMemoryRefresh" type="button">Refresh</button></div>
+    <div class="mut">Save important facts, preferences, goals and project context. These are private to your EJ Nexus profile and can be deleted here.</div>
+    <div class="row"><select id="ejAgentMemoryType" style="width:auto;min-width:110px"><option value="fact">Fact</option><option value="preference">Preference</option><option value="goal">Goal</option><option value="project">Project</option><option value="context">Context</option></select><input id="ejAgentMemoryText" placeholder="What should Jarvis remember?" style="flex:1;min-width:150px"><button class="btn on" id="ejAgentMemorySave" type="button">Save</button></div>
+    <div id="ejAgentMemoryList"><div class="mut">Loading saved memory…</div></div>
+  </div>
   <div class="card glass" style="margin:10px 0;padding:10px">
     <strong style="font-size:13px;color:var(--cy)">Autonomy preferences</strong>
     <div class="mut" style="margin:4px 0 8px">Jarvis can plan and follow up on your EJ Nexus tasks. It must stay within the permissions you grant.</div>
@@ -1139,6 +1153,50 @@ function ejRenderAgentJobs(jobs){
     host.appendChild(card);
   });
 }
+
+async function ejRefreshAgentMemories(){
+  const host=$("#ejAgentMemoryList");if(!host)return;
+  try{
+    const result=await ejAgentRequest("memory_list"),items=result.memories||[];host.replaceChildren();
+    if(!items.length){const empty=document.createElement("div");empty.className="mut";empty.textContent="No saved memories yet. Add a preference, goal or useful fact above.";host.appendChild(empty);return}
+    items.forEach(item=>{
+      const row=document.createElement("div");row.className="ej-memory-item";
+      const body=document.createElement("div");body.className="ej-memory-copy";
+      const type=document.createElement("small");type.textContent=String(item.memory_type||"fact").toUpperCase()+" · IMPORTANCE "+item.importance;
+      const content=document.createElement("div");content.textContent=item.content;
+      body.append(type,content);
+      const del=document.createElement("button");del.className="btn danger";del.type="button";del.textContent="Delete";
+      del.addEventListener("click",async()=>{del.disabled=true;try{await ejAgentRequest("memory_delete",{id:item.id});await ejRefreshAgentMemories()}catch(e){del.disabled=false;ejAgentStatus(e.message,true)}});
+      row.append(body,del);host.appendChild(row);
+    });
+  }catch(e){host.textContent=e.message}
+}
+async function ejSaveAgentMemory(){
+  const field=$("#ejAgentMemoryText"),button=$("#ejAgentMemorySave"),content=field?.value.trim();
+  if(!content){ejAgentStatus("Write something useful for Jarvis to remember.",true);return}
+  button.disabled=true;button.textContent="Saving…";
+  try{await ejAgentRequest("memory_save",{content,memory_type:$("#ejAgentMemoryType").value});field.value="";await ejRefreshAgentMemories();ejAgentStatus("Memory saved to your private Jarvis profile.")}
+  catch(e){ejAgentStatus(e.message,true)}
+  finally{button.disabled=false;button.textContent="Save"}
+}
+async function ejRunAgentThink(){
+  const field=$("#ejAgentThink"),button=$("#ejAgentThinkRun"),status=$("#ejAgentThinkStatus"),result=$("#ejAgentThinkResult"),question=field?.value.trim();
+  if(!question){if(status)status.textContent="Enter a question or goal first.";return}
+  button.disabled=true;button.textContent="Thinking…";if(status)status.textContent="Jarvis is checking your saved context and working through this…";
+  if(result){result.hidden=true;result.textContent=""}
+  try{
+    const tasks=(typeof data!=="undefined"&&Array.isArray(data.tasks)?data.tasks:[]).filter(x=>!x.done).slice(0,15).map(x=>({task:x.text,priority:x.priority}));
+    const reminders=(typeof data!=="undefined"&&Array.isArray(data.reminders)?data.reminders:[]).filter(x=>!x.done&&!x.fired).slice(0,10).map(x=>({reminder:x.text,due:x.due}));
+    const response=await ejAgentRequest("think",{question,context:JSON.stringify({openTasks:tasks,upcomingReminders:reminders})});
+    if(result){result.textContent=response.answer||"Jarvis returned no answer.";result.hidden=false}
+    if(status)status.textContent="Reasoning complete · used "+(response.memory_used||0)+" saved memories.";
+  }catch(e){if(status)status.textContent=e.message}
+  finally{button.disabled=false;button.textContent="✦ Think with Jarvis"}
+}
+$("#ejAgentThinkRun")?.addEventListener("click",ejRunAgentThink);
+$("#ejAgentMemorySave")?.addEventListener("click",ejSaveAgentMemory);
+$("#ejAgentMemoryRefresh")?.addEventListener("click",ejRefreshAgentMemories);
+
 async function ejRefreshAgentJobs(){
   if(ejAgentBusy)return;
   ejAgentBusy=true;
@@ -1166,6 +1224,7 @@ if($("#ejAgentPanel")){
   // Restore the same private anonymous profile on later visits; do not sign users out.
   ejRefreshAgentJobs();
   ejRefreshCallTriggers();
+  ejRefreshAgentMemories();
   ejLoadAgentPreferences().catch(e=>{const status=$("#ejAgentPrefsStatus");if(status)status.textContent=e.message});
   ejAgentPoll=setInterval(()=>{if(!document.hidden&&$("#tasks")?.classList.contains("on"))ejRefreshAgentJobs()},45000);
 }
@@ -3578,6 +3637,23 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
  #ejCallTriggerAdd{flex:1}
 }
 @media(prefers-reduced-motion:reduce){.ej-agent-workspace *{scroll-behavior:auto!important}}
+</style>
+<style id="ej-agent-intelligence-polish">
+.ej-intel-console,.ej-memory-core{position:relative;margin:10px 0 13px;padding:13px;border:1px solid rgba(var(--acc),.23);border-radius:15px;background:radial-gradient(ellipse at 100% 0,rgba(var(--acc),.12),transparent 52%),linear-gradient(145deg,rgba(var(--bg3),.35),rgba(var(--bg1),.62));box-shadow:0 8px 24px rgba(0,0,0,.2),inset 0 0 22px rgba(var(--acc),.025)}
+.ej-intel-head,.ej-memory-head{display:flex;align-items:center;gap:9px;justify-content:space-between}
+.ej-intel-head>div{display:flex;flex-direction:column;flex:1}.ej-intel-head strong{font-size:12px;letter-spacing:2px;color:var(--cy)}.ej-intel-head small{font-size:10px;color:var(--mut);letter-spacing:.6px}
+.ej-intel-pulse{width:9px;height:9px;border-radius:50%;background:var(--grn);box-shadow:0 0 12px var(--grn);animation:ejCorePulse 2s ease-in-out infinite}
+.ej-intel-live{font-size:9px;letter-spacing:1px;color:var(--grn);border:1px solid rgba(77,255,180,.25);padding:4px 7px;border-radius:20px}
+.ej-intel-console textarea{min-height:78px;background:rgba(0,5,16,.48);border-color:rgba(var(--acc),.28);line-height:1.5}
+.ej-intel-console #ejAgentThinkRun{min-height:38px;padding:8px 15px;border-radius:10px}
+.ej-intel-result{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:13px;padding:12px;margin-top:9px;border-radius:11px;border:1px solid rgba(var(--acc),.2);background:rgba(0,4,14,.48);max-height:420px;overflow:auto}
+.ej-memory-head{margin-bottom:5px}.ej-memory-head strong{font-size:13px;color:var(--cy)}
+.ej-memory-item{display:flex;align-items:flex-start;gap:9px;padding:9px 0;border-bottom:1px solid rgba(var(--acc),.12)}
+.ej-memory-copy{flex:1;min-width:0;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}.ej-memory-copy small{display:block;color:var(--cy);font-size:9px;letter-spacing:1px;margin-bottom:3px}
+.ej-memory-item .btn{flex:none;font-size:10px}
+@keyframes ejCorePulse{50%{opacity:.5;box-shadow:0 0 4px var(--grn)}}
+@media(prefers-reduced-motion:reduce){.ej-intel-pulse{animation:none}}
+@media(max-width:480px){.ej-intel-console,.ej-memory-core{padding:10px}.ej-intel-live{font-size:8px}}
 </style>
 </body>
 </html>
