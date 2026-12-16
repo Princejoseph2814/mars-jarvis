@@ -3297,8 +3297,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
  function decode64(s){const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
  function playPcm(b64,rate=24000){if(!audioCtx)return;const bytes=decode64(b64),view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),samples=new Float32Array(Math.floor(bytes.byteLength/2));for(let i=0;i<samples.length;i++)samples[i]=view.getInt16(i*2,true)/32768;const buffer=audioCtx.createBuffer(1,samples.length,rate);buffer.copyToChannel(samples,0);const node=audioCtx.createBufferSource();node.buffer=buffer;node.connect(audioCtx.destination);const start=Math.max(audioCtx.currentTime+.02,nextPlayTime);node.start(start);nextPlayTime=start+buffer.duration;playing.push(node);setOrb("speaking");setStatus("Jarvis is speaking…");scheduleOrbIdle((nextPlayTime-audioCtx.currentTime)*1000+120);node.onended=()=>{playing=playing.filter(x=>x!==node);if(!playing.length&&active)showListening()}}
  function handleMessage(raw){let msg;try{msg=JSON.parse(raw)}catch(_){return}
-   if(msg.ejError){setStatus(msg.ejError);return}
-   if(msg.error?.message){setStatus("Gemini: "+msg.error.message);return}
+   if(msg.ejError){setStatus(msg.ejError);cleanup();return}
+   if(msg.error?.message){setStatus("Gemini: "+msg.error.message);cleanup();return}
    if(msg.setupComplete){callReady=true;if(setupTimer){clearTimeout(setupTimer);setupTimer=null}showListening();return}
    const sc=msg.serverContent||{};
    if(sc.interrupted){stopAudio();if(orbResetTimer)clearTimeout(orbResetTimer);showListening()}
@@ -3314,14 +3314,14 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
      stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
      audioCtx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:16000});await audioCtx.resume();
      ws=new WebSocket(liveUrl,["ej-nexus-live","jwt."+session.access_token]);
+     setupTimer=setTimeout(()=>{if(active&&!callReady){setStatus("Jarvis did not finish connecting. The live voice provider may be unavailable or over quota. Please try again shortly.");cleanup()}},25000);
      ws.onopen=()=>{
        setStatus("Server reached · starting voice session…");
-       setupTimer=setTimeout(()=>{if(active&&!callReady){setStatus("Jarvis did not finish connecting. The live voice provider may be unavailable or over quota. Please try again shortly.");cleanup()}},20000);
-       const setup={setup:{model:"models/gemini-3.8-live",generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Aoede"}}}},systemInstruction:{parts:[{text:"You are Jarvis, the natural spoken assistant inside EJ Nexus. Speak warmly, clearly and concisely. Respond conversationally, listen carefully, allow the user to interrupt you, and do not claim to perform actions unless the connected app tools actually confirm them. The user prefers simple, direct explanations. Speak English only at all times, regardless of the language the user speaks. Never switch to another language. You are speaking in a live voice call, not reading a formal essay."}]},inputAudioTranscription:{},outputAudioTranscription:{}}};
+       const setup={setup:{model:"models/gemini-3.8-live",generationConfig:{responseModalities:["AUDIO"],speechConfig:{languageCode:"en-US",voiceConfig:{prebuiltVoiceConfig:{voiceName:"Aoede"}}}},systemInstruction:{parts:[{text:"You are Jarvis, the natural spoken assistant inside EJ Nexus. Speak warmly, clearly and concisely. Respond conversationally, listen carefully, allow the user to interrupt you, and do not claim to perform actions unless the connected app tools actually confirm them. The user prefers simple, direct explanations. Speak English only at all times, regardless of the language the user speaks. Never switch to another language. You are speaking in a live voice call, not reading a formal essay."}]},inputAudioTranscription:{},outputAudioTranscription:{}}};
        ws.send(JSON.stringify(setup));
      };
      ws.onmessage=e=>handleMessage(e.data);
-     ws.onerror=()=>{setStatus("The secure call connection failed. Check your internet and sign-in, then try again.");};
+     ws.onerror=()=>{setStatus("The secure call connection failed. Check your internet and sign-in, then try again.");cleanup();};
      ws.onclose=e=>{if(active){setStatus(e.reason||"Call disconnected.");cleanup(false)}};
      source=audioCtx.createMediaStreamSource(stream);
      processor=audioCtx.createScriptProcessor(4096,1,1);
