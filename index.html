@@ -1751,7 +1751,7 @@ $("#ejPushTest")?.addEventListener("click",async()=>{
 if("serviceWorker"in navigator){
  navigator.serviceWorker.ready.then(async registration=>{try{const notices=await registration.getNotifications();notices.forEach(n=>{const body=String(n.body||"").normalize("NFKC").trim().toLowerCase();if(body.replace(/[.!?]+$/,"")==="continue my work"||(n.tag||"").startsWith("ej-local-continue-my-work"))n.close()})}catch(_){}}).catch(()=>{});
  navigator.serviceWorker.addEventListener("message",event=>{if(event.data?.type==="EJ_OPEN_VOICE"){go("home");$("#homeVoice")?.click();if(event.data.reminderText)speak("Reminder: "+event.data.reminderText);else showAct("Your reminder is ready. Tap the reactor to start talking to Jarvis.")}});
- const ejLaunchParams=new URLSearchParams(location.search);if(ejLaunchParams.get("voice")==="1"){history.replaceState({}, "", location.pathname);go("home");$("#homeVoice")?.click();setTimeout(()=>showAct("Your reminder is ready. Tap the reactor to start talking to Jarvis."),650)}
+ const ejLaunchParams=new URLSearchParams(location.search);if(ejLaunchParams.get("voice")==="1"){ejLaunchParams.delete("voice");const ejCleanQuery=ejLaunchParams.toString();history.replaceState({}, "", location.pathname+(ejCleanQuery?"?"+ejCleanQuery:"")+location.hash);go("home");$("#homeVoice")?.click();setTimeout(()=>{if(!new URLSearchParams(location.search).has("incomingCall"))showAct("Your reminder is ready. Tap the reactor to start talking to Jarvis.")},650)}
  navigator.serviceWorker.ready.then(async registration=>{if("Notification"in window&&Notification.permission==="granted"&&await registration.pushManager?.getSubscription())ejSyncReminders()}).catch(()=>{});
 }
 localStorage.removeItem("ej_conversation_mode");
