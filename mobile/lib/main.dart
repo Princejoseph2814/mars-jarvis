@@ -259,7 +259,7 @@ class _NexusChatState extends State<NexusChat> {
       if (answer.isEmpty) throw Exception('Jarvis returned an empty response. Please try again.');
       if (mounted) setState(() => _messages.add(_ChatMessage(answer, false)));
     } catch (e) {
-      if (mounted) setState(() => _messages.add(_ChatMessage('I could not connect just now. ${e.toString().replaceFirst('Exception: ', '')}', false)));
+      if (mounted) setState(() => _messages.add(_ChatMessage("I could not connect just now. ${e.toString().replaceFirst('Exception: ', '')}", false)));
     } finally {
       if (mounted) { setState(() => _busy = false); _jumpToBottom(); }
     }
