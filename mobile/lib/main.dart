@@ -345,6 +345,7 @@ class AgentCorePage extends StatelessWidget {
     const _InfoCard(icon: Icons.lock_outline, title: 'Private profile migration', detail: 'Your existing device profile and saved memories will be connected after the native sign-in flow is integrated. No browser storage will be copied without your permission.'),
     const _InfoCard(icon: Icons.auto_awesome, title: 'Next intelligence milestone', detail: 'Connect native chat to Agent Core reasoning, then add planning, memory and approved native actions.'),
   ]);
+}
 
 class _FeatureLine extends StatelessWidget {
   final String text;
@@ -363,6 +364,7 @@ class StudyPage extends StatelessWidget {
     _InfoCard(icon: Icons.style_outlined, title: 'Flashcards', detail: 'Native swipeable flashcards with reveal and review controls.'),
     _InfoCard(icon: Icons.document_scanner_outlined, title: 'Scan questions', detail: 'Camera and document scanning will use Android permissions and native capture.'),
   ]);
+}
 
 class _PageHeader extends StatelessWidget {
   final String title, subtitle;
