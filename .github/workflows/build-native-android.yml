@@ -16,6 +16,9 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Generate Android platform project
+        working-directory: mobile
+        run: flutter create --platforms=android --org app.ejnexus --project-name ej_nexus .
       - name: Install Flutter dependencies
         working-directory: mobile
         run: flutter pub get
