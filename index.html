@@ -556,6 +556,24 @@ h2{margin:5px 0 10px}
 #ejIncomingCall .ej-incoming-name{font-size:34px;font-weight:700;letter-spacing:1px}
 #ejIncomingCall .ej-incoming-sub{font-size:13px;color:#9db8d3}
 @media(max-height:600px){#ejIncomingCall .ej-incoming-card{min-height:94dvh;padding:16px}.ej-incoming-orb{width:86px!important;height:86px!important}}
+#ejIncomingCall{padding:max(18px,env(safe-area-inset-top)) 18px max(22px,env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at 50% 18%,rgba(28,112,158,.34),transparent 48%),radial-gradient(circle at 50% 50%,rgba(15,53,83,.96),rgba(1,6,17,.99) 72%)}
+#ejIncomingCall:before,#ejIncomingCall:after{content:"";position:absolute;left:50%;top:42%;width:min(78vw,390px);aspect-ratio:1;border:1px solid rgba(101,221,255,.12);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;animation:ejCallRadar 5s ease-out infinite}
+#ejIncomingCall:after{animation-delay:2.5s}
+#ejIncomingCall .ej-incoming-card{position:relative;isolation:isolate;overflow:hidden;min-height:min(690px,88dvh);border:1px solid rgba(116,224,255,.32);background:linear-gradient(155deg,rgba(13,42,69,.97),rgba(3,12,29,.985) 68%);box-shadow:0 24px 90px #000b,0 0 48px rgba(34,174,230,.12),inset 0 1px rgba(255,255,255,.08);backdrop-filter:blur(18px)}
+#ejIncomingCall .ej-incoming-card:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,#72eaff,transparent);opacity:.85}
+#ejIncomingCall .ej-incoming-orb{position:relative;width:136px;height:136px;background:radial-gradient(circle,rgba(66,201,255,.18),rgba(4,24,47,.5) 65%);box-shadow:0 0 0 10px rgba(65,194,245,.035),0 0 42px #38c9ff55,inset 0 0 32px #38c9ff33}
+#ejIncomingCall .ej-incoming-orb:after{content:"";position:absolute;inset:-12px;border:1px solid rgba(117,232,255,.22);border-radius:50%;animation:ejIncomingPulse 1.8s ease-in-out infinite reverse}
+#ejIncomingCall .ej-incoming-label{font-size:10px;font-weight:700;letter-spacing:3.5px;color:#8bdfff}
+#ejIncomingCall .ej-incoming-name{margin-top:7px;font-size:clamp(30px,8vw,38px);letter-spacing:3px;text-shadow:0 0 24px #55cfff55}
+#ejIncomingCall .ej-incoming-sub{margin-top:5px;letter-spacing:.5px}
+#ejIncomingCall .ej-incoming-actions{justify-content:center;gap:clamp(55px,18vw,100px);margin-top:30px}
+#ejIncomingCall .ej-incoming-action{width:76px;height:76px;font-size:29px;transition:transform .18s ease,filter .18s ease;box-shadow:0 9px 28px #0008,inset 0 1px rgba(255,255,255,.25)}
+#ejIncomingCall .ej-incoming-action:active{transform:scale(.93)}
+#ejIncomingCall .ej-incoming-action.answer{background:linear-gradient(145deg,#25c982,#087c4e);box-shadow:0 0 28px rgba(26,194,120,.24)}
+#ejIncomingCall .ej-incoming-action.decline{background:linear-gradient(145deg,#f05b70,#a91f3b);box-shadow:0 0 28px rgba(226,57,82,.2)}
+#ejIncomingCall button:focus-visible{outline:3px solid #a9edff;outline-offset:5px}
+@keyframes ejCallRadar{0%{opacity:.5;transform:translate(-50%,-50%) scale(.72)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.35)}}
+@media(prefers-reduced-motion:reduce){#ejIncomingCall *,#ejIncomingCall:before,#ejIncomingCall:after{animation:none!important;transition:none!important}}
 /* Smaller workspace tabs and settings controls */
 .agent-core-tabs{gap:5px;padding:1px 0 4px}
 .agent-core-tab{padding:5px 8px;font-size:10px;min-height:28px;border-radius:7px}
@@ -3386,7 +3404,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
   }catch(_){status.textContent="Incoming call · Tap Answer to connect"}
  }
  function hide(){screen.classList.remove("open");screen.setAttribute("aria-hidden","true");stopRingtone();callData=null}
- function show(data={}){callData=data;status.textContent="Calling you…";screen.classList.add("open");screen.setAttribute("aria-hidden","false");ring()}
+ function show(data={}){callData=data;status.textContent=data.test?"Test call · Your ringtone is playing":"Jarvis is calling you…";screen.classList.add("open");screen.setAttribute("aria-hidden","false");ring();requestAnimationFrame(()=>byId("ejIncomingAnswer")?.focus({preventScroll:true}))}
  const select=byId("ejRingtoneSelect");
  if(select){select.value=selected();select.addEventListener("change",()=>{try{localStorage.setItem(STORAGE_KEY,select.value)}catch(_){}byId("ejRingtoneStatus").textContent=presets[select.value].label+" selected and saved."})}
  byId("ejRingtonePreview")?.addEventListener("click",preview);
@@ -3422,6 +3440,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
   }
  }catch(_){}
  window.addEventListener("pagehide",stopRingtone);
+ window.addEventListener("pageshow",()=>{if(screen.classList.contains("open"))ring()});
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&screen.classList.contains("open"))ring()});
 })();
 </script>
 <!-- EJ Nexus reliability, device access, greeting and session-resume improvements -->
