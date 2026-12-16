@@ -1298,8 +1298,8 @@ $("#chatHistoryToggle").onclick=()=>{$("#chatHistoryPanel").hidden=!$("#chatHist
 $("#chatHistoryClose").onclick=()=>$("#chatHistoryPanel").hidden=true;
 $("#chatHistorySearch").oninput=renderChatSessions;
 /* ---------- phase 2: brain (Gemini) ---------- */
-function showChatTyping(){const feed=$("#homeChatFeed");if(!feed||!feed.getClientRects().length)return;feed.querySelector(".ej-chat-typing")?.remove();const d=document.createElement("div");d.className="ej-chat-typing";d.setAttribute("role","status");d.setAttribute("aria-label","Jarvis is typing");d.innerHTML="<span></span><span></span><span></span>";feed.appendChild(d);feed.scrollTop=feed.scrollHeight}
-function hideChatTyping(){document.querySelectorAll(".ej-chat-typing").forEach(x=>x.remove())}
+function showChatTyping(){}
+function hideChatTyping(){}
 async function ask(q){
   showChatTyping();
   // Shared AI gateway: the Gemini secret stays in Supabase Function Secrets.
