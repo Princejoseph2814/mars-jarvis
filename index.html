@@ -2501,7 +2501,25 @@ $("#chatStopSpeaking")?.addEventListener("click",stopJarvisSpeaking);
 $("#homeVoiceStop")?.addEventListener("click",stopJarvisSpeaking);
 $("#vStopSpeaking")?.addEventListener("click",stopJarvisSpeaking);
 $("#ccSettings")?.addEventListener("click",()=>go("settings"));$("#ccRoutines")?.addEventListener("click",()=>{go("settings");setTimeout(()=>{const x=$("#rtName");if(x)x.scrollIntoView({behavior:"smooth",block:"center"})},80)});$("#ccPrivacy")?.addEventListener("click",()=>{go("settings");setTimeout(()=>$("#privacySummary")?.scrollIntoView({behavior:"smooth",block:"center"}),80)});
-refreshCommandCentre();addEventListener("online",refreshCommandCentre);addEventListener("offline",refreshCommandCentre);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshCommandCentre()});
+refreshCommandCentre();
+let ejBackgroundRefreshAt=0,ejBackgroundRefreshBusy=false;
+async function ejRefreshBackgroundState(force=false){
+ if(document.hidden||!navigator.onLine||ejBackgroundRefreshBusy)return;
+ if(!force&&Date.now()-ejBackgroundRefreshAt<15000)return;
+ ejBackgroundRefreshBusy=true;ejBackgroundRefreshAt=Date.now();
+ try{
+  const pending=[];
+  if($("#ejAgentPanel"))pending.push(ejRefreshAgentJobs());
+  if($("#ejCallTriggerList"))pending.push(ejRefreshCallTriggers());
+  pending.push(ejSyncReminders());
+  await Promise.allSettled(pending);
+ }finally{ejBackgroundRefreshBusy=false}
+}
+addEventListener("online",()=>{refreshCommandCentre();ejRefreshBackgroundState(true)});
+addEventListener("offline",refreshCommandCentre);
+addEventListener("pageshow",()=>ejRefreshBackgroundState(true));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCommandCentre();ejRefreshBackgroundState(true)}});
+
 
 /* ===== EJ Nexus update layer: Data Saver, Study Hub, quick tour, voice capture, resume and remote keys ===== */
 (()=>{
