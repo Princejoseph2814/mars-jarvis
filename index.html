@@ -3557,12 +3557,15 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
   const launchUrl=new URL(window.location.href);
   const incomingCallId=launchUrl.searchParams.get("incomingCall");
   const answerImmediately=launchUrl.searchParams.get("answer")==="1";
+  const declineImmediately=launchUrl.searchParams.get("decline")==="1";
   if(incomingCallId){
    launchUrl.searchParams.delete("incomingCall");
    launchUrl.searchParams.delete("answer");
+   launchUrl.searchParams.delete("decline");
    history.replaceState(null,"",launchUrl.pathname+launchUrl.search+launchUrl.hash);
    show({callId:incomingCallId,source:"notification"});
    if(answerImmediately)setTimeout(()=>byId("ejIncomingAnswer")?.click(),900);
+   else if(declineImmediately)setTimeout(()=>byId("ejIncomingDecline")?.click(),500);
   }
  }catch(_){}
  window.addEventListener("pagehide",stopRingtone);
