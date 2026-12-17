@@ -979,7 +979,7 @@ async function ejLinkPoll(){
     for(const cmd of out.commands||[]){
       let status="completed",result="Done";
       try{
-        if(cmd.command_type==="open_url"){const w=window.open(cmd.payload.url,"_blank","noopener");if(!w)throw new Error("The browser blocked the new tab.")}
+        if(cmd.command_type==="open_url"){const w=window.open(cmd.payload.url,"_blank");if(!w)throw new Error("The browser blocked the new tab.")}
         else if(cmd.command_type==="show_notification"){
           if(!("Notification" in window))throw new Error("Notifications are not supported in this browser.");
           if(Notification.permission==="granted")new Notification(cmd.payload.title||"EJ Nexus",{body:cmd.payload.message||""});
@@ -1003,9 +1003,10 @@ $("#ejLinkRefresh").onclick=ejLinkLoadDevices;
 $("#ejLinkOpen").onclick=()=>ejLinkSend($("#ejLinkTarget").value,"open_url",{url:$("#ejLinkUrl").value.trim()});
 $("#ejLinkPing").onclick=()=>ejLinkSend($("#ejLinkTarget").value,"ping",{});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)ejLinkPoll()});
+ejLinkStartPolling();
 
 /* navigation */
-function go(s){if(typeof closeAppMenu==="function")closeAppMenu();document.body.classList.remove("chat-fullscreen");const chatPanel=$("#homeChatPanel");if(chatPanel)chatPanel.hidden=true;if(s==="memory"){s="settings";const d=$("#memorySettings");if(d)d.open=true}document.querySelectorAll("section").forEach(e=>e.classList.toggle("on",e.id===s));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));try{localStorage.setItem("ej_nexus_last_section_v1",s)}catch(_){}}
+function go(s){if(typeof closeAppMenu==="function")closeAppMenu();document.body.classList.remove("chat-fullscreen");const chatPanel=$("#homeChatPanel");if(chatPanel)chatPanel.hidden=true;if(s==="memory"){s="settings";const d=$("#memorySettings");if(d)d.open=true}document.querySelectorAll("section").forEach(e=>e.classList.toggle("on",e.id===s));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));try{localStorage.setItem("ej_nexus_last_section_v1",s)}catch(_){}if(s==="devices")ejLinkLoadDevices()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.s));
 window.addEventListener("load",()=>{try{const saved=localStorage.getItem("ej_nexus_last_section_v1");if(saved&&document.getElementById(saved))go(saved)}catch(_){}},{once:true});
 
