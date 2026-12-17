@@ -212,6 +212,19 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
   Future<void> _configureAndroidFilePicker() async {
     if (WebViewPlatform.instance is! AndroidWebViewPlatform) return;
     final androidController = _controller.platform as AndroidWebViewController;
+    await androidController.setGeolocationPermissionsPromptCallbacks(
+      onShowPrompt: (request) async {
+        final origin = Uri.tryParse(request.origin);
+        if (origin?.host != 'princejoseph2814.github.io') {
+          return const GeolocationPermissionsResponse(allow: false, retain: false);
+        }
+        final permission = await Permission.locationWhenInUse.request();
+        return GeolocationPermissionsResponse(
+          allow: permission.isGranted,
+          retain: permission.isGranted,
+        );
+      },
+    );
     await androidController.setOnShowFileSelector((params) async {
       final current = Uri.tryParse(await _controller.currentUrl() ?? '');
       if (current?.host != 'princejoseph2814.github.io') return <String>[];
