@@ -158,12 +158,27 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
       return;
     }
     try {
+      var localeId = language.replaceAll('-', '_');
+      final availableLocales = await _speech.locales();
+      final preferredLocale = availableLocales.where(
+        (locale) => locale.localeId.toLowerCase() == localeId.toLowerCase(),
+      );
+      if (preferredLocale.isEmpty) {
+        final englishLocales = availableLocales.where(
+          (locale) => locale.localeId.toLowerCase().startsWith('en_'),
+        );
+        if (englishLocales.isEmpty) {
+          await _sendSpeechEvent('error', 'No English speech language is installed on this phone. Install an English speech pack in Android settings.');
+          return;
+        }
+        localeId = englishLocales.first.localeId;
+      }
       await _speech.listen(
         onResult: (result) {
           unawaited(_sendSpeechResult(result.recognizedWords, result.finalResult));
         },
         listenOptions: SpeechListenOptions(
-          localeId: language.replaceAll('-', '_'),
+          localeId: localeId,
           listenFor: const Duration(seconds: 25),
           pauseFor: const Duration(seconds: 3),
           partialResults: true,
