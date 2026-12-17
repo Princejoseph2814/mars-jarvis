@@ -1268,7 +1268,7 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let lastSpoken="",lastSpokeEnd=0,acked=false,awakeUntil=0,rec=null,listening=false,ptt=false,speaking=false;
 function hud(state,txt){["#hud1","#hud2"].forEach(i=>$(i).className="hud "+state);$("#hudtxt").textContent=$("#vTxt").textContent=txt}
 function isChatMode(){return document.body.classList.contains("chat-fullscreen")}
-function speak(t){log("jarvis",t);lastSpoken=t;awakeUntil=Date.now()+10000;if(data.settings.muted||isChatMode())return;say(t)}
+function speak(t){log("jarvis",t);lastSpoken=t;awakeUntil=Date.now()+10000;if(data.settings.muted)return;say(t)}
 function ensureChatState(){
   if(!Array.isArray(data.chatSessions))data.chatSessions=[];
   if(!activeChatId){
