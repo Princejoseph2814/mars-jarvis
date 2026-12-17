@@ -1687,6 +1687,8 @@ function loadVoices(){
   vs.forEach(v=>addVoiceOption(dg,"device:"+v.name,v.name+" ("+v.lang+")"));if(vs.length)sel.appendChild(dg);
   if(![...sel.options].some(o=>o.value===chosen))addVoiceOption(eg,"eist:af_heart","Heart · English");
   sel.value=chosen;
+  // Restore the selected provider state on every Voice Studio load, not only after a user changes the picker.
+  applyVoiceChoice(chosen,false);
 }
 async function loadEistVoiceOptions(){
   const cachedAt=Number(localStorage.getItem("ej_eist_voice_catalogue_at")||0);
