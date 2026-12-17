@@ -32,10 +32,42 @@ Future<void> _firebaseBackgroundHandler(RemoteMessage message) async {
     final android = _localNotifications.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     await android?.createNotificationChannel(_callChannel);
     await _localNotifications.initialize(const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
-    if (message.data['type'] == 'incoming_call') await _showCallNotification(message);
+    if (message.data['type'] == 'incoming_call') {
+      await _showCallNotification(message);
+    } else {
+      await _showAppNotification(message);
+    }
   } catch (error) {
     debugPrint('EJ Nexus background push unavailable: $error');
   }
+}
+
+Future<void> _showAppNotification(RemoteMessage message) async {
+  const channelId = 'ej_nexus_updates';
+  const channelName = 'EJ Nexus notifications';
+  final android = _localNotifications.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+  await android?.createNotificationChannel(const AndroidNotificationChannel(
+    channelId, channelName,
+    description: 'Reminders and updates from EJ Nexus',
+    importance: Importance.high,
+  ));
+  final title = (message.data['title'] ?? message.notification?.title ?? 'EJ Nexus · Jarvis update').toString();
+  final body = (message.data['body'] ?? message.notification?.body ?? 'You have an update from Jarvis.').toString();
+  final tag = (message.data['tag'] ?? message.messageId ?? DateTime.now().millisecondsSinceEpoch.toString()).toString();
+  await _localNotifications.show(
+    tag.hashCode,
+    title,
+    body,
+    const NotificationDetails(android: AndroidNotificationDetails(
+      channelId, channelName,
+      channelDescription: 'Reminders and updates from EJ Nexus',
+      importance: Importance.high,
+      priority: Priority.high,
+      category: AndroidNotificationCategory.message,
+      autoCancel: true,
+    )),
+    payload: 'general',
+  );
 }
 
 Future<void> _showCallNotification(RemoteMessage message) async {
@@ -212,13 +244,20 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
     if (!_firebaseReady) return;
     final android = _localNotifications.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     await android?.createNotificationChannel(_callChannel);
+    await android?.requestNotificationsPermission();
     await FirebaseMessaging.instance.requestPermission(alert: true, badge: true, sound: true);
     _foregroundPush = FirebaseMessaging.onMessage.listen((message) {
-      if (message.data['type'] == 'incoming_call') unawaited(_showCallNotification(message));
+      if (message.data['type'] == 'incoming_call') {
+        unawaited(_showCallNotification(message));
+      } else {
+        unawaited(_showAppNotification(message));
+      }
     });
     _openedPush = FirebaseMessaging.onMessageOpenedApp.listen((message) {
       if (message.data['type'] == 'incoming_call') {
         unawaited(_openCallInWebView((message.data['callId'] ?? '').toString(), 'answer'));
+      } else {
+        unawaited(_controller.loadRequest(Uri.parse(_siteUrl)));
       }
     });
     final initial = await FirebaseMessaging.instance.getInitialMessage();
