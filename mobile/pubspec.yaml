@@ -25,9 +25,17 @@ dependencies:
   flutter_local_notifications: ^19.4.2
 
 dev_dependencies:
+  flutter_launcher_icons: ^0.14.4
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
 
 flutter:
   uses-material-design: true
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: ../icon-512.png
+  adaptive_icon_background: "#020817"
+  adaptive_icon_foreground: ../icon-maskable-512.png
