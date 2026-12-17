@@ -2321,7 +2321,7 @@ function listenOnce(lang){
   if(window.EJNative&&typeof window.EJNative.postMessage==="function"){
     stopAudio();try{rec1&&rec1.abort()}catch(e){}
     let last="",done=false;
-    const finish=t=>{if(done)return;done=true;nativeSpeechActive=false;listening=false;updateVoiceUI();t=(t||"").trim();if(!t){hud("off","I did not hear anything. Tap and try again");return}const cmd=t.replace(/^\\W*(?:hey |ok |okay )?(?:jarvis|jarvas|jervis|harvis|travis)\\b[\\s,.:!]*/i,"");log("you",t);if(!cmd){followNext=true;speak("Yes?");return}ejDispatchCommand(cmd)};
+    const finish=t=>{if(done)return;done=true;nativeSpeechActive=false;listening=false;updateVoiceUI();t=(t||"").trim();if(!t){hud("off","I did not hear anything. Tap and try again");return}const cmd=t.replace(/^\W*(?:hey |ok |okay )?(?:jarvis|jarvas|jervis|harvis|travis)\b[\s,.:!]*/i,"");log("you",t);if(!cmd){followNext=true;speak("Yes?");return}ejDispatchCommand(cmd)};
     window.EJNativeSpeech={onResult:(text,isFinal)=>{last=String(text||"");const tk=$("#ticker");if(tk)tk.textContent="You: "+last;if(isFinal)finish(last)},onEvent:(type,detail)=>{if(type==="end")finish(last);else if(type==="error"){nativeSpeechActive=false;done=true;listening=false;updateVoiceUI();if(/permission|not allowed|denied/i.test(String(detail)))showAct("Microphone access was blocked. Allow microphone permission in Android settings.");hud("off",String(detail||"Voice input failed."))}}};
     nativeSpeechActive=true;listening=true;updateVoiceUI();hud("listen","Listening... speak now");
     window.EJNative.postMessage(JSON.stringify({action:"startSpeech",lang:lang||localStorage.getItem("mj_lang")||"en-NG"}));
