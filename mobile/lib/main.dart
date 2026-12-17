@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:file_picker/file_picker.dart';
@@ -12,14 +15,71 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:android_intent_plus/android_intent.dart';
 
 const _siteUrl = 'https://princejoseph2814.github.io/mars-jarvis/';
+const _callChannel = AndroidNotificationChannel(
+  'ej_nexus_calls',
+  'EJ Nexus calls',
+  description: 'Incoming calls from Jarvis',
+  importance: Importance.max,
+  playSound: true,
+);
+final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
+bool _firebaseReady = false;
+
+@pragma('vm:entry-point')
+Future<void> _firebaseBackgroundHandler(RemoteMessage message) async {
+  try {
+    await Firebase.initializeApp();
+    final android = _localNotifications.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    await android?.createNotificationChannel(_callChannel);
+    await _localNotifications.initialize(const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+    if (message.data['type'] == 'incoming_call') await _showCallNotification(message);
+  } catch (error) {
+    debugPrint('EJ Nexus background push unavailable: $error');
+  }
+}
+
+Future<void> _showCallNotification(RemoteMessage message) async {
+  final callId = (message.data['callId'] ?? '').toString();
+  await _localNotifications.show(
+    callId.hashCode,
+    'Incoming call from Jarvis',
+    'Jarvis is calling. Tap to answer.',
+    NotificationDetails(android: AndroidNotificationDetails(
+      _callChannel.id, _callChannel.name,
+      channelDescription: _callChannel.description,
+      importance: Importance.max, priority: Priority.max,
+      category: AndroidNotificationCategory.call,
+      fullScreenIntent: true, ongoing: true, autoCancel: false,
+      actions: const <AndroidNotificationAction>[
+        AndroidNotificationAction('ANSWER', 'Answer', showsUserInterface: true),
+        AndroidNotificationAction('DECLINE', 'Decline', cancelNotification: true),
+      ],
+    )),
+    payload: callId,
+  );
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await Firebase.initializeApp();
+    _firebaseReady = true;
+    FirebaseMessaging.onBackgroundMessage(_firebaseBackgroundHandler);
+  } catch (error) {
+    debugPrint('EJ Nexus Firebase not configured: $error');
+  }
   runApp(const EjNexusApp());
 }
 
 class EjNexusApp extends StatelessWidget {
   const EjNexusApp({super.key});
+
+  @override
+  void dispose() {
+    _foregroundPush?.cancel();
+    _openedPush?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +105,8 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
   int _progress = 0;
   bool _hasError = false;
   bool _canGoBack = false;
+  StreamSubscription<RemoteMessage>? _foregroundPush;
+  StreamSubscription<RemoteMessage>? _openedPush;
 
   @override
   void initState() {
@@ -131,6 +193,66 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
       )
       ..loadRequest(Uri.parse(_siteUrl));
     unawaited(_configureAndroidFilePicker());
+    unawaited(_configureNativePush());
+  }
+
+  Future<void> _configureNativePush() async {
+    await _localNotifications.initialize(
+      const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+      onDidReceiveNotificationResponse: (response) {
+        unawaited(_handleCallNotificationAction(response.actionId ?? 'OPEN', response.payload ?? ''));
+      },
+    );
+    if (!_firebaseReady) return;
+    final android = _localNotifications.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    await android?.createNotificationChannel(_callChannel);
+    await FirebaseMessaging.instance.requestPermission(alert: true, badge: true, sound: true);
+    _foregroundPush = FirebaseMessaging.onMessage.listen((message) {
+      if (message.data['type'] == 'incoming_call') unawaited(_showCallNotification(message));
+    });
+    _openedPush = FirebaseMessaging.onMessageOpenedApp.listen((message) {
+      if (message.data['type'] == 'incoming_call') {
+        unawaited(_openCallInWebView((message.data['callId'] ?? '').toString(), 'answer'));
+      }
+    });
+    final initial = await FirebaseMessaging.instance.getInitialMessage();
+    if (initial != null && initial.data['type'] == 'incoming_call') {
+      unawaited(_openCallInWebView((initial.data['callId'] ?? '').toString(), 'answer'));
+    }
+    try {
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token != null) await _sendPushTokenToWeb(token);
+      FirebaseMessaging.instance.onTokenRefresh.listen(_sendPushTokenToWeb);
+    } catch (error) {
+      debugPrint('EJ Nexus FCM token unavailable: $error');
+    }
+  }
+
+  Future<void> _sendPushTokenToWeb(String token) async {
+    final encoded = jsonEncode(token);
+    try {
+      await _controller.runJavaScript("window.dispatchEvent(new CustomEvent('ej-native-push-token', {detail: {token: $encoded}}));");
+    } catch (_) {}
+  }
+
+  Future<void> _handleCallNotificationAction(String action, String callId) async {
+    if (action == 'DECLINE') {
+      try { await _localNotifications.cancel(callId.hashCode); } catch (_) {}
+      try {
+        await _controller.runJavaScript("window.dispatchEvent(new CustomEvent('ej-native-call-action', {detail: {action: 'decline', callId: ${jsonEncode(callId)}}}));");
+      } catch (_) {}
+      return;
+    }
+    await _openCallInWebView(callId, 'answer');
+  }
+
+  Future<void> _openCallInWebView(String callId, String action) async {
+    final uri = Uri.parse(_siteUrl).replace(queryParameters: {
+      'voice': '1',
+      if (callId.isNotEmpty) 'callId': callId,
+      'callAction': action,
+    });
+    try { await _controller.loadRequest(uri); } catch (_) {}
   }
 
   Future<void> _handleNativeMessage(String raw) async {
