@@ -3496,12 +3496,24 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
  }
  async function start(){
    if(active)return;
-   panel.classList.add("open");panel.setAttribute("aria-hidden","false");setOrb("connecting");setStatus("Checking microphone and secure connection…");
+   panel.classList.add("open");panel.setAttribute("aria-hidden","false");setOrb("connecting");setStatus("Preparing microphone…");
+   let phase="microphone";
    try{
      if(!navigator.mediaDevices?.getUserMedia||!window.WebSocket)throw new Error("Live calls need a supported browser with microphone access.");
+     // Stop Jarvis's normal speech recognizer first; Android may otherwise hold
+     // the microphone and WebAudio reports "Could not start audio source".
+     try{if(typeof stopListen==="function")stopListen();else if(typeof stopOnce==="function")stopOnce()}catch(_){}
+     await new Promise(resolve=>setTimeout(resolve,350));
+     stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+     const micTrack=stream.getAudioTracks()[0];
+     if(!micTrack||micTrack.readyState!=="live")throw new Error("The microphone opened but its audio track is not active. Close other apps using the microphone and retry.");
+     phase="audio engine";
+     const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+     if(!AudioContextClass)throw new Error("This browser does not support live audio processing.");
+     try{audioCtx=new AudioContextClass({sampleRate:16000})}catch(_){audioCtx=new AudioContextClass()}
+     await audioCtx.resume();
+     phase="sign-in";
      const session=await ejEnsureAgentProfile();
-     stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
-     audioCtx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:16000});await audioCtx.resume();
      ws=new WebSocket(liveUrl,["ej-nexus-live","jwt."+session.access_token]);
      setupTimer=setTimeout(()=>{if(active&&!callReady){setStatus("Jarvis did not finish connecting. The live voice provider may be unavailable or over quota. Please try again shortly.");cleanup()}},25000);
      ws.onopen=()=>{
@@ -3518,14 +3530,19 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
      silentGain=audioCtx.createGain();silentGain.gain.value=0;
      processor.onaudioprocess=e=>{
        if(!active||!callReady||muted||!ws||ws.readyState!==WebSocket.OPEN)return;
-       const input=e.inputBuffer.getChannelData(0),pcm=new Int16Array(input.length);
-       for(let i=0;i<input.length;i++){const v=Math.max(-1,Math.min(1,input[i]));pcm[i]=v<0?v*32768:v*32767}
+       const input=e.inputBuffer.getChannelData(0);
+       // Gemini Live expects 16 kHz PCM. Downsample when Android WebView
+       // cannot create an AudioContext at exactly 16 kHz.
+       const ratio=audioCtx.sampleRate/16000;
+       const outLength=Math.max(1,Math.floor(input.length/ratio));
+       const pcm=new Int16Array(outLength);
+       for(let i=0;i<outLength;i++){const v=Math.max(-1,Math.min(1,input[Math.min(input.length-1,Math.floor(i*ratio))]));pcm[i]=v<0?v*32768:v*32767}
        let bin="";const bytes=new Uint8Array(pcm.buffer);for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
        ws.send(JSON.stringify({realtimeInput:{audio:{mimeType:"audio/pcm;rate=16000",data:btoa(bin)}}}));
      };
      source.connect(processor);processor.connect(silentGain);silentGain.connect(audioCtx.destination);
      active=true;byId("ejCallMute").disabled=false;byId("ejCallEnd").disabled=false;panel.classList.add("active");setOrb("connecting");setStatus("Connecting to Jarvis…");
-   }catch(e){setStatus(e?.message||"Could not start the call.");cleanup(false)}
+   }catch(e){const detail=e?.name?e.name+": ":"";setStatus("Could not start "+phase+": "+detail+(e?.message||"Unknown error")+". Check microphone permission and close other apps using the mic.");cleanup(false)}
  }
  window.ejStartLiveCall=start;
  function cleanup(closeSocket=true){
