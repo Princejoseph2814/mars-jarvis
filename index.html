@@ -592,6 +592,7 @@ h2{margin:5px 0 10px}
 <button data-i="▤" data-s="study"><span class="ic">▤</span>Study mode</button>
 <button data-i="⌕" data-s="research"><span class="ic">⌕</span>Research</button>
 <button data-i="⌘" data-s="commands"><span class="ic">⌘</span>Command Centre</button>
+<button data-i="⇄" data-s="devices"><span class="ic">⇄</span>Device Link</button>
 <button data-i="⚙" data-s="settings"><span class="ic">⚙︎</span>Settings</button>
 <div class="sp"></div>
 <div id="who" class="mut">Not connected</div>
@@ -782,6 +783,29 @@ h2{margin:5px 0 10px}
 <div class="card glass hist" id="vHist"></div>
 </section>
 
+<section id="devices">
+<h2>Device Link</h2>
+<div class="card glass" style="border-color:var(--line)">
+  <div class="row" style="justify-content:space-between;align-items:center"><div><strong style="color:var(--cy);letter-spacing:1px">✦ EJ NEXUS DEVICE LINK</strong><div class="mut">Connect your devices using the same Google account.</div></div><span class="badge" id="ejLinkStatus">Not connected</span></div>
+  <div class="mut" id="ejLinkAccount" style="margin:10px 0">Sign in to Google Drive on this device to get started.</div>
+  <div class="row"><button class="btn" id="ejLinkRegister" type="button">Link this device</button><button class="btn" id="ejLinkRefresh" type="button">Refresh devices</button></div>
+  <div class="mut" id="ejLinkMessage" aria-live="polite" style="margin-top:8px">Your linked devices will appear below.</div>
+</div>
+<h2>My connected devices</h2>
+<div class="card glass" id="ejLinkDevices"><div class="mut">No devices loaded yet.</div></div>
+<h2>Send a command</h2>
+<div class="card glass">
+  <label class="mut" for="ejLinkTarget">Target device</label>
+  <select id="ejLinkTarget"><option value="">Select a linked device</option></select>
+  <label class="mut" for="ejLinkUrl">Website to open on the selected device</label>
+  <input id="ejLinkUrl" type="url" placeholder="https://example.com">
+  <div class="row"><button class="btn" id="ejLinkOpen" type="button">Open website remotely</button><button class="btn" id="ejLinkPing" type="button">Test connection</button></div>
+  <div class="mut">Remote actions are limited to supported, permissioned browser actions. A desktop companion is needed for deeper computer control.</div>
+</div>
+<h2>Platform support</h2>
+<div class="card glass"><div class="mut">Android, iPhone, Windows, macOS, Linux and Chromebook are included in the cross-platform plan. Some system-level actions depend on each platform's permissions and companion software. Devices must be online and EJ Nexus must be active to receive browser commands.</div></div>
+</section>
+
 <section id="settings">
 <h2>Accounts</h2>
 <div class="card glass"><div id="acctList"></div><div class="row"><button class="btn" id="acctAdd">Add another account</button><a class="btn" href="https://accounts.google.com/signup" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Create a Google account</a></div><div class="mut">Each account keeps its own private notes and tasks in its own Google Drive. Signing out clears them from this device.</div></div>
@@ -891,6 +915,94 @@ const esc=s=>{const d=document.createElement("div");d.textContent=s;return d.inn
 const DEFAULT_CID="488052892316-l6v01i0gjug5k3vg58um7r6hjqhr343h.apps.googleusercontent.com";
 const cid=()=>localStorage.getItem("mj_cid")||DEFAULT_CID;
 function status(m){$("#status").textContent=m}
+
+/* ---------- EJ Nexus cross-device link ---------- */
+let ejLinkPollTimer=null,ejLinkDevicesCache=[];
+function ejLinkPlatform(){
+  const ua=navigator.userAgent||"";
+  if(/Android/i.test(ua))return "android";
+  if(/iPhone|iPad|iPod/i.test(ua))return "ios";
+  if(/Windows/i.test(ua))return "windows";
+  if(/Macintosh|Mac OS/i.test(ua))return "macos";
+  if(/Linux/i.test(ua))return "linux";
+  if(/CrOS/i.test(ua))return "chromeos";
+  return "web";
+}
+function ejLinkDeviceName(){
+  const p=ejLinkPlatform();
+  const names={android:"Android phone/tablet",ios:"iPhone/iPad",windows:"Windows PC",macos:"Mac",linux:"Linux computer",chromeos:"Chromebook",web:"Web browser"};
+  return names[p]||"Other device";
+}
+function ejLinkStatus(message,isError=false){
+  const el=$("#ejLinkMessage");if(el)el.textContent=message;
+  const badge=$("#ejLinkStatus");if(badge){badge.textContent=isError?"Needs attention":"Ready";badge.style.color=isError?"#ff9a9a":"var(--cy)"}
+}
+async function ejLinkRequest(action,extra={}){
+  const saved=(()=>{try{return JSON.parse(localStorage.getItem("mj_tok")||"{}")}catch(_){return {}}})();
+  const googleToken=token||saved.t;
+  if(!googleToken)throw new Error("Connect Google Drive with the same account on this device first.");
+  const r=await fetch(EJ_AGENT_URL+"/functions/v1/ej-device-link",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY},body:JSON.stringify({action,googleToken,...extra})});
+  const out=await r.json().catch(()=>({error:"Device Link returned an unreadable response."}));
+  if(!r.ok)throw new Error(out.error||("Device Link error "+r.status));
+  return out;
+}
+async function ejLinkLoadDevices(){
+  try{
+    const out=await ejLinkRequest("list");ejLinkDevicesCache=out.devices||[];
+    $("#ejLinkAccount").textContent="Connected account: "+out.email;
+    const box=$("#ejLinkDevices"),sel=$("#ejLinkTarget");box.innerHTML="";sel.innerHTML='<option value="">Select a linked device</option>';
+    if(!ejLinkDevicesCache.length)box.innerHTML='<div class="mut">No devices linked yet. Choose “Link this device” on each device.</div>';
+    ejLinkDevicesCache.forEach(d=>{
+      const row=document.createElement("div");row.className="item glass";row.style.cssText="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap";
+      const info=document.createElement("div");info.style.flex="1";const title=document.createElement("strong");title.textContent=d.device_name;
+      const sub=document.createElement("div");sub.className="mut";sub.textContent=d.platform+" · "+(d.last_seen_at?"Last seen "+new Date(d.last_seen_at).toLocaleString():"Waiting for connection");
+      info.append(title,sub);
+      const actions=document.createElement("div");actions.className="row";
+      const ping=document.createElement("button");ping.className="btn";ping.textContent="Ping";ping.onclick=()=>ejLinkSend(d.id,"ping",{});
+      const revoke=document.createElement("button");revoke.className="btn danger";revoke.textContent="Unlink";revoke.onclick=async()=>{if(!confirm("Unlink "+d.device_name+"?"))return;try{await ejLinkRequest("revoke",{deviceId:d.id});await ejLinkLoadDevices();ejLinkStatus("Device unlinked.")}catch(e){ejLinkStatus(e.message,true)}};
+      actions.append(ping,revoke);row.append(info,actions);box.append(row);
+      const opt=document.createElement("option");opt.value=d.id;opt.textContent=d.device_name+" ("+d.platform+")";sel.append(opt);
+    });
+    ejLinkStatus("Device list updated.");
+  }catch(e){ejLinkStatus(e.message,true)}
+}
+async function ejLinkSend(deviceId,commandType,payload){
+  try{if(!deviceId)throw new Error("Choose a target device first.");const out=await ejLinkRequest("send",{deviceId,commandType,payload});ejLinkStatus("Command queued. The target device must be online with EJ Nexus open.");return out}
+  catch(e){ejLinkStatus(e.message,true)}
+}
+async function ejLinkPoll(){
+  const deviceId=localStorage.getItem("ej_link_device_id"),secret=localStorage.getItem("ej_link_device_secret");
+  if(!deviceId||!secret||document.hidden)return;
+  try{
+    const r=await fetch(EJ_AGENT_URL+"/functions/v1/ej-device-link",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY},body:JSON.stringify({action:"poll",deviceId,deviceSecret:secret})});
+    const out=await r.json();if(!r.ok)throw new Error(out.error||"Device connection expired.");
+    for(const cmd of out.commands||[]){
+      let status="completed",result="Done";
+      try{
+        if(cmd.command_type==="open_url"){const w=window.open(cmd.payload.url,"_blank","noopener");if(!w)throw new Error("The browser blocked the new tab.")}
+        else if(cmd.command_type==="show_notification"){
+          if(!("Notification" in window))throw new Error("Notifications are not supported in this browser.");
+          if(Notification.permission==="granted")new Notification(cmd.payload.title||"EJ Nexus",{body:cmd.payload.message||""});
+          else throw new Error("Notification permission has not been granted.");
+        }else if(cmd.command_type==="ping"){result="Device is online."}
+      }catch(e){status="failed";result=e.message}
+      await fetch(EJ_AGENT_URL+"/functions/v1/ej-device-link",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY},body:JSON.stringify({action:"ack",deviceId,deviceSecret:secret,commandId:cmd.id,status,result})});
+    }
+  }catch(e){const m=$("#ejLinkMessage");if(m)m.textContent=e.message}
+}
+function ejLinkStartPolling(){if(ejLinkPollTimer)clearInterval(ejLinkPollTimer);ejLinkPollTimer=setInterval(ejLinkPoll,4000);ejLinkPoll()}
+$("#ejLinkRegister").onclick=async()=>{
+  try{
+    const key=localStorage.getItem("ej_link_device_key")||("ej-"+crypto.randomUUID()+"-"+crypto.randomUUID().slice(0,8));localStorage.setItem("ej_link_device_key",key);
+    const out=await ejLinkRequest("register",{deviceKey:key,deviceName:ejLinkDeviceName(),platform:ejLinkPlatform()});
+    localStorage.setItem("ej_link_device_id",out.deviceId);localStorage.setItem("ej_link_device_secret",out.deviceSecret);
+    ejLinkStatus("This device is linked to "+out.email+". Keep EJ Nexus open to receive browser commands.");ejLinkStartPolling();await ejLinkLoadDevices();
+  }catch(e){ejLinkStatus(e.message,true)}
+};
+$("#ejLinkRefresh").onclick=ejLinkLoadDevices;
+$("#ejLinkOpen").onclick=()=>ejLinkSend($("#ejLinkTarget").value,"open_url",{url:$("#ejLinkUrl").value.trim()});
+$("#ejLinkPing").onclick=()=>ejLinkSend($("#ejLinkTarget").value,"ping",{});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)ejLinkPoll()});
 
 /* navigation */
 function go(s){if(typeof closeAppMenu==="function")closeAppMenu();document.body.classList.remove("chat-fullscreen");const chatPanel=$("#homeChatPanel");if(chatPanel)chatPanel.hidden=true;if(s==="memory"){s="settings";const d=$("#memorySettings");if(d)d.open=true}document.querySelectorAll("section").forEach(e=>e.classList.toggle("on",e.id===s));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));try{localStorage.setItem("ej_nexus_last_section_v1",s)}catch(_){}}
