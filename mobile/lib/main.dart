@@ -572,6 +572,97 @@ class _NexusChatState extends State<NexusChat> {
     const _ChatMessage('EJ Nexus native interface is online. How can I help?', false),
   ];
   bool _busy = false;
+  List<Map<String, dynamic>> _history = [];
+  String _sessionId = DateTime.now().microsecondsSinceEpoch.toString();
+
+  @override
+  void initState() { super.initState(); _loadHistory(); }
+
+  Future<void> _loadHistory() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('ej_nexus_chat_history_v1');
+    if (raw == null) return;
+    try {
+      final parsed = jsonDecode(raw) as List;
+      if (mounted) setState(() => _history = parsed.map((x) => Map<String, dynamic>.from(x as Map)).toList());
+    } catch (_) {}
+  }
+
+  Future<void> _saveCurrentSession() async {
+    if (_messages.length < 2) return;
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('ej_nexus_chat_history_v1');
+    List<Map<String, dynamic>> sessions = [];
+    if (raw != null) {
+      try { sessions = (jsonDecode(raw) as List).map((x) => Map<String, dynamic>.from(x as Map)).toList(); } catch (_) {}
+    }
+    final entry = {
+      'id': _sessionId,
+      'updated': DateTime.now().millisecondsSinceEpoch,
+      'preview': _messages.last.text,
+      'messages': _messages.map((m) => {'text': m.text, 'fromUser': m.fromUser}).toList(),
+    };
+    final existing = sessions.indexWhere((x) => x['id'] == _sessionId);
+    if (existing >= 0) { sessions[existing] = entry; } else { sessions.insert(0, entry); }
+    sessions.sort((a, b) => (b['updated'] as num).compareTo(a['updated'] as num));
+    if (sessions.length > 40) sessions = sessions.take(40).toList();
+    await prefs.setString('ej_nexus_chat_history_v1', jsonEncode(sessions));
+    if (mounted) setState(() => _history = sessions);
+  }
+
+  void _newChat() {
+    if (_busy) return;
+    _saveCurrentSession();
+    setState(() {
+      _sessionId = DateTime.now().microsecondsSinceEpoch.toString();
+      _messages
+        ..clear()
+        ..add(const _ChatMessage('EJ Nexus is ready. How can I help?', false));
+      _input.clear();
+    });
+  }
+
+  Future<void> _openHistory() async {
+    await _loadHistory();
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF07152B),
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (sheetContext) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.of(sheetContext).size.height * .72,
+          child: Column(children: [
+            Padding(padding: const EdgeInsets.all(17), child: Row(children: [
+              const Expanded(child: Text('Conversation history', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+              IconButton(onPressed: () => Navigator.pop(sheetContext), icon: const Icon(Icons.close)),
+            ])),
+            Expanded(child: _history.isEmpty
+              ? const Center(child: Text('Your saved conversations will appear here.', style: TextStyle(color: Colors.white60)))
+              : ListView.builder(
+                  itemCount: _history.length,
+                  itemBuilder: (_, i) {
+                    final session = _history[i];
+                    final preview = session['preview']?.toString() ?? 'Conversation';
+                    return ListTile(
+                      leading: const Icon(Icons.forum_outlined, color: _accent),
+                      title: Text(preview, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      subtitle: Text(DateTime.fromMillisecondsSinceEpoch((session['updated'] as num).toInt()).toLocal().toString().substring(0, 16), style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                      onTap: () {
+                        final list = (session['messages'] as List? ?? []).map((x) => _ChatMessage((x['text'] ?? '').toString(), x['fromUser'] == true)).toList();
+                        setState(() { _sessionId = session['id'].toString(); _messages = list; });
+                        Navigator.pop(sheetContext);
+                        _jumpToBottom();
+                      },
+                    );
+                  },
+                )),
+          ]),
+        ),
+      ),
+    );
+  }
 
   Future<void> _send() async {
     final prompt = _input.text.trim();
@@ -579,6 +670,7 @@ class _NexusChatState extends State<NexusChat> {
     setState(() { _messages.add(_ChatMessage(prompt, true)); _busy = true; });
     _input.clear();
     _jumpToBottom();
+    await _saveCurrentSession();
     try {
       final response = await http.post(
         Uri.parse('$_supabaseUrl/functions/v1/ej-ai'),
@@ -604,7 +696,7 @@ class _NexusChatState extends State<NexusChat> {
     } catch (e) {
       if (mounted) setState(() => _messages.add(_ChatMessage("I could not connect just now. ${e.toString().replaceFirst('Exception: ', '')}", false)));
     } finally {
-      if (mounted) { setState(() => _busy = false); _jumpToBottom(); }
+      if (mounted) { setState(() => _busy = false); await _saveCurrentSession(); _jumpToBottom(); }
     }
   }
 
@@ -619,7 +711,19 @@ class _NexusChatState extends State<NexusChat> {
 
   @override
   Widget build(BuildContext context) => Column(children: [
-    const _PageHeader(title: 'Jarvis Chat', subtitle: 'Native AI conversation'),
+    Padding(
+      padding: const EdgeInsets.fromLTRB(16, 17, 12, 8),
+      child: Row(children: [
+        Container(width: 34, height: 34, decoration: BoxDecoration(shape: BoxShape.circle, color: _accent.withOpacity(.15), border: Border.all(color: _accent.withOpacity(.35))), child: const Icon(Icons.auto_awesome, color: _accent, size: 19)),
+        const SizedBox(width: 10),
+        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('JARVIS  /  CHAT', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+          Text('EJ Nexus AI assistant', style: TextStyle(color: Colors.white54, fontSize: 10)),
+        ])),
+        IconButton(tooltip: 'History', onPressed: _openHistory, icon: const Icon(Icons.history, color: _accent)),
+        IconButton(tooltip: 'New chat', onPressed: _newChat, icon: const Icon(Icons.add_comment_outlined, color: _accent)),
+      ]),
+    ),
     Expanded(child: ListView.builder(
       controller: _scroll,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
