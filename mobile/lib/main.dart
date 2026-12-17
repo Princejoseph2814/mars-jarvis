@@ -5,9 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const _supabaseUrl = 'https://fuyhihdqzjydqdpzntkp.supabase.co';
 const _publishableKey = 'sb_publishable_tMujSlPno6v5MRvHScWBMw_YyvI_HjX';
-const _accent = Color(0xFF55D9FF);
-const _bg = Color(0xFF050B16);
-const _panel = Color(0xFF0B1728);
+const _accent = Color(0xFF5AB4FF);
+const _bg = Color(0xFF020817);
+const _panel = Color(0xFF0E224E);
 
 void main() => runApp(const EjNexusApp());
 
