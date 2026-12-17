@@ -116,7 +116,7 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
             if (uri?.scheme == 'intent') {
               // Preserve Android package targets embedded in intent:// links
               // so tiles open the installed app directly when available.
-              unawaited(AndroidIntent.parseAndLaunch(request.url));
+              unawaited(AndroidIntent.parseAndLaunch(request.url).catchError((_) {}));
               return NavigationDecision.prevent;
             }
             if (uri != null &&
