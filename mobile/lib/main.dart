@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 const _siteUrl = 'https://princejoseph2814.github.io/mars-jarvis/';
 
@@ -37,7 +38,33 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
   @override
   void initState() {
     super.initState();
-    _controller = WebViewController()
+    _controller = WebViewController(
+      onPermissionRequest: (request) async {
+        // Only the EJ Nexus origin may request native camera or microphone access.
+        final current = Uri.tryParse(await _controller.currentUrl() ?? '');
+        if (current?.host != 'princejoseph2814.github.io') {
+          await request.deny();
+          return;
+        }
+        final permissions = <Permission>[];
+        if (request.types.contains(WebViewPermissionResourceType.camera)) {
+          permissions.add(Permission.camera);
+        }
+        if (request.types.contains(WebViewPermissionResourceType.microphone)) {
+          permissions.add(Permission.microphone);
+        }
+        if (permissions.isEmpty) {
+          await request.deny();
+          return;
+        }
+        final statuses = await permissions.request();
+        if (statuses.values.every((status) => status.isGranted)) {
+          await request.grant();
+        } else {
+          await request.deny();
+        }
+      },
+    )
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0xFF020817))
       ..setNavigationDelegate(
