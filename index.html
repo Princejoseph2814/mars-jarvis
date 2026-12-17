@@ -1669,7 +1669,7 @@ $("#wxBtn").onclick=()=>{if(!navigator.geolocation)return;navigator.geolocation.
 function applyVoice(u){const n=localStorage.getItem("mj_voice"),v=n&&speechSynthesis.getVoices().find(x=>x.name===n);if(v){u.voice=v;u.lang=v.lang}u.pitch=+(localStorage.getItem("mj_pitch")||1)}
 const EJ_GEMINI_VOICES=["Aoede","Orus","Charon","Fenrir","Algenib","Alnilam","Schedar","Puck","Kore","Zephyr","Leda","Sulafat"];
 const EJ_EIST_FALLBACK=[{id:"af_heart",name:"Heart",language:"English"},{id:"am_michael",name:"Michael",language:"English"},{id:"bf_emma",name:"Emma",language:"English"},{id:"alloy",name:"Alloy",language:"English"}];
-let ejEistVoices=EJ_EIST_FALLBACK.slice();
+let ejEistVoices=(()=>{try{const cached=JSON.parse(localStorage.getItem("ej_eist_voice_catalogue")||"null");if(Array.isArray(cached)&&cached.length)return cached;}catch(_){}return EJ_EIST_FALLBACK.slice()})();
 function currentVoiceChoice(){
   let choice=localStorage.getItem("ej_voice_choice");if(choice)return choice;
   const old=localStorage.getItem("mj_engine");
@@ -1689,12 +1689,14 @@ function loadVoices(){
   sel.value=chosen;
 }
 async function loadEistVoiceOptions(){
+  const cachedAt=Number(localStorage.getItem("ej_eist_voice_catalogue_at")||0);
+  if(ejEistVoices.length>4&&cachedAt&&Date.now()-cachedAt<7*24*60*60*1000)return;
   try{
     const r=await ejAIRequest({},"eist-voices","eist-1");if(!r.ok)throw new Error("Voice list unavailable");
     const j=await r.json(),list=Array.isArray(j)?j:(j.voices||j.data?.voices||j.data||[]);
     if(!Array.isArray(list)||!list.length)return;
     const parsed=list.map(v=>({id:String(v.id||v.voice_id||v.voice||v.name||""),name:String(v.name||v.label||v.id||v.voice_id||""),language:String(v.accent||v.language||v.lang||v.locale||"English"),gender:String(v.gender||""),languageCode:String(v.language||v.lang||v.locale||"en")})).filter(v=>/^[a-z0-9_:-]{2,80}$/i.test(v.id)&&/^en(?:-|$)/i.test(v.languageCode));
-    if(parsed.length){ejEistVoices=parsed;loadVoices();}
+    if(parsed.length){ejEistVoices=parsed;try{localStorage.setItem("ej_eist_voice_catalogue",JSON.stringify(parsed));localStorage.setItem("ej_eist_voice_catalogue_at",String(Date.now()));}catch(_){}loadVoices();}
   }catch(e){const d=$("#vDiag");if(d)d.textContent="Using the available voice list; live voice catalogue could not be loaded.";}
 }
 function applyVoiceChoice(choice,preview=true){
