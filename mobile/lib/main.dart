@@ -53,56 +53,133 @@ class EjNexusApp extends StatelessWidget {
 
 class NexusShell extends StatefulWidget {
   const NexusShell({super.key});
-
   @override
   State<NexusShell> createState() => _NexusShellState();
 }
 
 class _NexusShellState extends State<NexusShell> {
-  int _tab = 0;
+  String _section = 'home';
+  bool _menuOpen = false;
   String _preferredName = 'Commander';
-  final _tabs = const ['Home', 'Chat', 'Agent Core', 'Study', 'Settings'];
+
+  static const _items = <(String, String, IconData)>[
+    ('home', 'Home', Icons.home_outlined),
+    ('notes', 'Notes', Icons.edit_note),
+    ('tasks', 'Tasks', Icons.task_alt),
+    ('study', 'Study mode', Icons.menu_book_outlined),
+    ('research', 'Research', Icons.search),
+    ('commands', 'Command Centre', Icons.hub_outlined),
+    ('settings', 'Settings', Icons.settings_outlined),
+  ];
 
   @override
-  void initState() {
-    super.initState();
-    _loadName();
-  }
+  void initState() { super.initState(); _loadName(); }
 
   Future<void> _loadName() async {
     final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    setState(() => _preferredName = prefs.getString('preferred_name') ?? 'Commander');
+    if (mounted) setState(() => _preferredName = prefs.getString('preferred_name') ?? 'Commander');
+  }
+
+  void _open(String section) => setState(() { _section = section; _menuOpen = false; });
+
+  Widget _page() {
+    switch (_section) {
+      case 'chat': return const NexusChat();
+      case 'agent':
+      case 'commands': return const AgentCorePage();
+      case 'study': return const StudyPage();
+      case 'settings': return SettingsPage(name: _preferredName, onNameChanged: (v) => setState(() => _preferredName = v));
+      case 'notes': return const OriginalSectionPage(title: 'Notes', subtitle: 'Your notes and saved ideas', icon: Icons.edit_note);
+      case 'tasks': return const OriginalSectionPage(title: 'Tasks', subtitle: 'Your tasks and reminders', icon: Icons.task_alt);
+      case 'research': return const OriginalSectionPage(title: 'Research', subtitle: 'Explore topics and organise findings', icon: Icons.search);
+      default: return NexusHome(name: _preferredName, onOpen: (i) => _open(i == 1 ? 'chat' : 'agent'));
+    }
   }
 
   @override
-  Widget build(BuildContext context) {
-    final pages = [
-      NexusHome(name: _preferredName, onOpen: (i) => setState(() => _tab = i)),
-      const NexusChat(),
-      const AgentCorePage(),
-      const StudyPage(),
-      SettingsPage(name: _preferredName, onNameChanged: (v) {
-        setState(() => _preferredName = v);
-      }),
-    ];
-    return Scaffold(
-      body: SafeArea(child: IndexedStack(index: _tab, children: pages)),
-      bottomNavigationBar: NavigationBar(
-        backgroundColor: const Color(0xFF07111F),
-        indicatorColor: _accent.withOpacity(.15),
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.radar_outlined), selectedIcon: Icon(Icons.radar), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.forum_outlined), selectedIcon: Icon(Icons.forum), label: 'Chat'),
-          NavigationDestination(icon: Icon(Icons.hub_outlined), selectedIcon: Icon(Icons.hub), label: 'Agent'),
-          NavigationDestination(icon: Icon(Icons.school_outlined), selectedIcon: Icon(Icons.school), label: 'Study'),
-          NavigationDestination(icon: Icon(Icons.tune), label: 'Settings'),
-        ],
+  Widget build(BuildContext context) => Scaffold(
+    body: Stack(children: [
+      Positioned.fill(child: SafeArea(child: _page())),
+      if (_menuOpen) Positioned.fill(child: GestureDetector(
+        onTap: () => setState(() => _menuOpen = false),
+        child: Container(color: Colors.black.withOpacity(.62)),
+      )),
+      if (_menuOpen) Positioned(
+        right: 14, bottom: 82, width: 236,
+        child: Material(
+          color: const Color(0xFF07152B),
+          elevation: 22,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFF07152B),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: _accent.withOpacity(.5)),
+              boxShadow: [BoxShadow(color: _accent.withOpacity(.12), blurRadius: 22)],
+            ),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(9, 8, 9, 12),
+                child: Align(alignment: Alignment.centerLeft, child: Text('EJ NEXUS', style: TextStyle(color: _accent, letterSpacing: 3, fontWeight: FontWeight.w800))),
+              ),
+              for (final item in _items) InkWell(
+                borderRadius: BorderRadius.circular(9),
+                onTap: () => _open(item.$1),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                  decoration: BoxDecoration(color: _section == item.$1 ? _accent.withOpacity(.14) : Colors.transparent, borderRadius: BorderRadius.circular(9)),
+                  child: Row(children: [
+                    Icon(item.$3, color: _section == item.$1 ? _accent : Colors.white70, size: 19),
+                    const SizedBox(width: 12),
+                    Text(item.$2, style: TextStyle(color: _section == item.$1 ? _accent : Colors.white, fontWeight: _section == item.$1 ? FontWeight.w700 : FontWeight.w500)),
+                  ]),
+                ),
+              ),
+              const Divider(color: Color(0x444F9BD8)),
+              InkWell(onTap: () => _open('chat'), child: const Padding(
+                padding: EdgeInsets.all(10),
+                child: Row(children: [Icon(Icons.forum_outlined, color: _accent), SizedBox(width: 12), Text('Talk to Jarvis', style: TextStyle(color: _accent, fontWeight: FontWeight.w700))]),
+              )),
+            ]),
+          ),
+        ),
       ),
-    );
-  }
+      Positioned(right: 18, bottom: 18, child: SafeArea(
+        top: false, left: false,
+        child: FloatingActionButton(
+          heroTag: 'nexusMenu', mini: true,
+          backgroundColor: const Color(0xFF07152B), foregroundColor: _accent,
+          elevation: 12,
+          onPressed: () => setState(() => _menuOpen = !_menuOpen),
+          child: Icon(_menuOpen ? Icons.close : Icons.menu),
+        ),
+      )),
+    ]),
+  );
+}
+
+class OriginalSectionPage extends StatelessWidget {
+  final String title, subtitle;
+  final IconData icon;
+  const OriginalSectionPage({super.key, required this.title, required this.subtitle, required this.icon});
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.fromLTRB(18, 24, 18, 100), children: [
+    Text('EJ NEXUS  /  ${title.toUpperCase()}', style: const TextStyle(color: _accent, fontSize: 10, letterSpacing: 2, fontWeight: FontWeight.bold)),
+    const SizedBox(height: 16),
+    Container(
+      padding: const EdgeInsets.all(17),
+      decoration: BoxDecoration(color: const Color(0xCC0A1A35), borderRadius: BorderRadius.circular(16), border: Border.all(color: _accent.withOpacity(.25))),
+      child: Row(children: [Icon(icon, color: _accent, size: 27), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 4), Text(subtitle, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+      ]))]),
+    ),
+    const SizedBox(height: 12),
+    Container(padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: const Color(0xCC0A1A35), borderRadius: BorderRadius.circular(14), border: Border.all(color: _accent.withOpacity(.16))),
+      child: const Text('This section is being connected to its original EJ Nexus feature and data services. The live website remains unchanged during the native rebuild.', style: TextStyle(color: Colors.white70, height: 1.5))),
+  ]);
 }
 
 class NexusHome extends StatelessWidget {
