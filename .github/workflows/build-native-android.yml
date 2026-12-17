@@ -5,6 +5,9 @@ on:
     paths:
       - 'mobile/**'
       - '.github/workflows/build-native-android.yml'
+concurrency:
+  group: ej-nexus-native-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
