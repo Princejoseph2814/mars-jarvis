@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -210,6 +209,13 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
         unawaited(_handleCallNotificationAction(response.actionId ?? 'OPEN', response.payload ?? ''));
       },
     );
+    final launchDetails = await _localNotifications.getNotificationAppLaunchDetails();
+    if (launchDetails?.didNotificationLaunchApp == true) {
+      final response = launchDetails?.notificationResponse;
+      if (response != null) {
+        unawaited(_handleCallNotificationAction(response.actionId ?? 'OPEN', response.payload ?? ''));
+      }
+    }
     if (!_firebaseReady) return;
     final android = _localNotifications.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     await android?.createNotificationChannel(_callChannel);
@@ -245,9 +251,7 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
   Future<void> _handleCallNotificationAction(String action, String callId) async {
     if (action == 'DECLINE') {
       try { await _localNotifications.cancel(callId.hashCode); } catch (_) {}
-      try {
-        await _controller.runJavaScript("window.dispatchEvent(new CustomEvent('ej:call-declined', {detail: {callId: ${jsonEncode(callId)}, source: 'native'}}));");
-      } catch (_) {}
+      await _openCallInWebView(callId, 'decline');
       return;
     }
     await _openCallInWebView(callId, 'answer');
@@ -257,6 +261,7 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
     final uri = Uri.parse(_siteUrl).replace(queryParameters: {
       if (callId.isNotEmpty) 'incomingCall': callId,
       if (action == 'answer') 'answer': '1',
+      if (action == 'decline') 'decline': '1',
     });
     try { await _controller.loadRequest(uri); } catch (_) {}
   }
