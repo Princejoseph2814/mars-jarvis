@@ -89,8 +89,8 @@ class _NexusShellState extends State<NexusShell> {
       case 'commands': return const AgentCorePage();
       case 'study': return const StudyPage();
       case 'settings': return SettingsPage(name: _preferredName, onNameChanged: (v) => setState(() => _preferredName = v));
-      case 'notes': return const OriginalSectionPage(title: 'Notes', subtitle: 'Your notes and saved ideas', icon: Icons.edit_note);
-      case 'tasks': return const OriginalSectionPage(title: 'Tasks', subtitle: 'Your tasks and reminders', icon: Icons.task_alt);
+      case 'notes': return const LocalCollectionPage(kind: 'notes');
+      case 'tasks': return const LocalCollectionPage(kind: 'tasks');
       case 'research': return const OriginalSectionPage(title: 'Research', subtitle: 'Explore topics and organise findings', icon: Icons.search);
       default: return NexusHome(name: _preferredName, onOpen: (i) {
         switch (i) {
@@ -187,6 +187,124 @@ class OriginalSectionPage extends StatelessWidget {
     Container(padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: const Color(0xCC0A1A35), borderRadius: BorderRadius.circular(14), border: Border.all(color: _accent.withOpacity(.16))),
       child: const Text('This section is being connected to its original EJ Nexus feature and data services. The live website remains unchanged during the native rebuild.', style: TextStyle(color: Colors.white70, height: 1.5))),
   ]);
+}
+
+
+class LocalCollectionPage extends StatefulWidget {
+  final String kind;
+  const LocalCollectionPage({super.key, required this.kind});
+  @override
+  State<LocalCollectionPage> createState() => _LocalCollectionPageState();
+}
+
+class _LocalCollectionPageState extends State<LocalCollectionPage> {
+  List<Map<String, dynamic>> _items = [];
+  bool _loading = true;
+  bool get _isTasks => widget.kind == 'tasks';
+  String get _storageKey => 'ej_nexus_' + widget.kind + '_v1';
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_storageKey);
+    if (raw != null) {
+      try {
+        final decoded = jsonDecode(raw) as List;
+        _items = decoded.map((item) => Map<String, dynamic>.from(item as Map)).toList();
+      } catch (_) { _items = []; }
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _persist() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_storageKey, jsonEncode(_items));
+  }
+
+  Future<void> _addItem() async {
+    final controller = TextEditingController();
+    final value = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF07152B),
+        title: Text(_isTasks ? 'Add a task' : 'New note'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          minLines: 1,
+          maxLines: 5,
+          textInputAction: TextInputAction.newline,
+          decoration: InputDecoration(hintText: _isTasks ? 'What needs to be done?' : 'Write your note…', filled: true, fillColor: _panel),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text.trim()), child: const Text('Save')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (value == null || value.trim().isEmpty) return;
+    setState(() => _items.insert(0, {'id': DateTime.now().microsecondsSinceEpoch.toString(), 'text': value.trim(), 'done': false}));
+    await _persist();
+  }
+
+  Future<void> _toggleItem(int index, bool checked) async {
+    setState(() => _items[index]['done'] = checked);
+    await _persist();
+  }
+
+  Future<void> _deleteItem(int index) async {
+    setState(() => _items.removeAt(index));
+    await _persist();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Colors.transparent,
+    body: SafeArea(
+      child: Column(children: [
+        _PageHeader(title: _isTasks ? 'Tasks' : 'Notes', subtitle: _isTasks ? 'Your saved tasks on this device' : 'Your private notes on this device'),
+        Expanded(
+          child: _loading
+            ? const Center(child: CircularProgressIndicator(color: _accent))
+            : _items.isEmpty
+              ? Center(child: Padding(
+                  padding: const EdgeInsets.all(28),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(_isTasks ? Icons.task_alt : Icons.edit_note, color: _accent, size: 42),
+                    const SizedBox(height: 12),
+                    Text(_isTasks ? 'No tasks yet' : 'No notes yet', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
+                    const SizedBox(height: 6),
+                    Text(_isTasks ? 'Add a task to start organising your day.' : 'Save an idea or something you want to remember.', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60)),
+                  ]),
+                ))
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 90),
+                  itemCount: _items.length,
+                  itemBuilder: (context, index) {
+                    final item = _items[index];
+                    final done = item['done'] == true;
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(15), border: Border.all(color: _accent.withOpacity(.17))),
+                      child: Row(children: [
+                        if (_isTasks) Checkbox(value: done, activeColor: _accent, onChanged: (v) => _toggleItem(index, v ?? false)),
+                        Expanded(child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: _isTasks ? 2 : 15, vertical: 14),
+                          child: Text(item['text']?.toString() ?? '', style: TextStyle(color: done ? Colors.white38 : Colors.white, decoration: done ? TextDecoration.lineThrough : null, height: 1.4)),
+                        )),
+                        IconButton(tooltip: 'Delete', onPressed: () => _deleteItem(index), icon: const Icon(Icons.delete_outline, color: Colors.white54)),
+                      ]),
+                    );
+                  },
+                ),
+        ),
+      ]),
+    ),
+    floatingActionButton: FloatingActionButton(onPressed: _addItem, backgroundColor: _accent, foregroundColor: _bg, child: const Icon(Icons.add)),
+  );
 }
 
 class NexusHome extends StatelessWidget {
