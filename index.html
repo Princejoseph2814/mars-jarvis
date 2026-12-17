@@ -1268,6 +1268,8 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let lastSpoken="",lastSpokeEnd=0,acked=false,awakeUntil=0,rec=null,listening=false,ptt=false,speaking=false;
 function hud(state,txt){["#hud1","#hud2"].forEach(i=>$(i).className="hud "+state);$("#hudtxt").textContent=$("#vTxt").textContent=txt}
 function isChatMode(){return document.body.classList.contains("chat-fullscreen")}
+function ejUnlockVoiceAudio(){try{const C=window.AudioContext||window.webkitAudioContext;if(C&&!ac)ac=new C();if(ac&&ac.state==="suspended")ac.resume().catch(()=>{})}catch(_){}}
+["pointerdown","touchend","keydown"].forEach(type=>document.addEventListener(type,ejUnlockVoiceAudio,{capture:true,passive:true}));
 function speak(t){log("jarvis",t);lastSpoken=t;awakeUntil=Date.now()+10000;if(data.settings.muted)return;say(t)}
 function ensureChatState(){
   if(!Array.isArray(data.chatSessions))data.chatSessions=[];
@@ -1837,16 +1839,25 @@ async function ejPushRequest(action,payload={}){
  if(!response.ok)throw new Error(ejReadableError(result.error||result.message,"Push service error "+response.status));
  return result;
 }
-window.addEventListener("ej-native-push-token",async event=>{
+window.addEventListener("ej-native-push-token",event=>{
  const token=String(event.detail?.token||"");
  if(!token)return;
- try{const result=await ejPushRequest("register_fcm",{token});ejPushStatus(result.message||"Native Android notifications connected.");}
- catch(error){ejPushStatus("Native notification registration will retry: "+ejReadableError(error),true);}
+ window.EJNativePushToken=token;
+ ejPushStatus("Android notification service detected. Tap Enable background push once to finish linking this device.");
 });
 async function ejEnableBackgroundPush(){
  const button=$("#ejPushEnable");if(button){button.disabled=true;button.textContent="Connecting…"}
  try{
-  if(!("serviceWorker"in navigator)||!("PushManager"in window)||!("Notification"in window))throw new Error("This browser does not support background web push. Install EJ Nexus in an updated Chrome browser and try again.");
+  if(window.EJNativePushToken){
+   const session=await ejEnsureAgentProfile();
+   const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-push",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({action:"register_fcm",token:window.EJNativePushToken})});
+   const result=await response.json().catch(()=>({error:"The Android push service returned an unreadable response."}));
+   if(!response.ok)throw new Error(ejReadableError(result.error||result.message,"Android push registration failed."));
+   ejPushStatus(result.message||"Native Android notifications connected.");
+   if(button)button.textContent="Android notifications enabled";
+   return;
+  }
+  if(!("serviceWorker"in navigator)||!("PushManager"in window)||!("Notification"in window))throw new Error("No Android push token was detected yet. Reopen EJ Nexus and try again. If this persists, the Android Firebase configuration needs checking.");
   if(!window.isSecureContext)throw new Error("Background notifications require the secure EJ Nexus HTTPS address.");
   const permission=await Notification.requestPermission();
   if(permission!=="granted")throw new Error("Notification permission was not granted. Allow notifications for EJ Nexus in your browser settings.");
