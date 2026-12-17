@@ -1837,6 +1837,12 @@ async function ejPushRequest(action,payload={}){
  if(!response.ok)throw new Error(ejReadableError(result.error||result.message,"Push service error "+response.status));
  return result;
 }
+window.addEventListener("ej-native-push-token",async event=>{
+ const token=String(event.detail?.token||"");
+ if(!token)return;
+ try{const result=await ejPushRequest("register_fcm",{token});ejPushStatus(result.message||"Native Android notifications connected.");}
+ catch(error){ejPushStatus("Native notification registration will retry: "+ejReadableError(error),true);}
+});
 async function ejEnableBackgroundPush(){
  const button=$("#ejPushEnable");if(button){button.disabled=true;button.textContent="Connecting…"}
  try{
@@ -3550,11 +3556,13 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
  try{
   const launchUrl=new URL(window.location.href);
   const incomingCallId=launchUrl.searchParams.get("incomingCall");
+  const answerImmediately=launchUrl.searchParams.get("answer")==="1";
   if(incomingCallId){
    launchUrl.searchParams.delete("incomingCall");
    launchUrl.searchParams.delete("answer");
    history.replaceState(null,"",launchUrl.pathname+launchUrl.search+launchUrl.hash);
    show({callId:incomingCallId,source:"notification"});
+   if(answerImmediately)setTimeout(()=>byId("ejIncomingAnswer")?.click(),900);
   }
  }catch(_){}
  window.addEventListener("pagehide",stopRingtone);
