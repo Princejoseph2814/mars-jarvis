@@ -1705,7 +1705,7 @@ function applyVoiceChoice(choice,preview=true){
   localStorage.setItem("ej_voice_choice",choice||"eist:af_heart");gemOff=0;
   const engine=$("#sEngine");if(engine)engine.value=localStorage.getItem("mj_engine");
   const device=provider==="device";["sPitch","sRate"].forEach(id=>{const c=$("#"+id);if(c)c.disabled=!device;});
-  const help=$("#ejVoiceHelp");if(help)help.textContent=device?"Device voice selected. Pitch and speed controls apply to this voice.":"Cloud AI voice selected. Pitch and speed are set by the voice provider; choose a device voice to adjust them.";
+  const help=$("#ejVoiceHelp");if(help)help.textContent=device?"Device voice selected for spoken replies. Pitch and speed controls apply to this voice; live calls use Gemini real-time voice.":provider==="gemini"?"Gemini voice selected for spoken replies and live calls.":"Éist voice selected for spoken replies. Live calls use Gemini real-time voice; choose a Gemini voice to set the call voice.";
   if(preview)testVoice();
 }
 function testVoice(){stopAudio();say("Hello, I am Jarvis, your assistant from EJ Nexus. This is a preview of my selected voice.");}
