@@ -22,6 +22,39 @@ jobs:
       - name: Generate Android platform project
         working-directory: mobile
         run: flutter create --platforms=android --org app.ejnexus --project-name ej_nexus .
+      - name: Configure Android device permissions
+        working-directory: mobile
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          content = path.read_text()
+          permissions = [
+              "android.permission.CAMERA",
+              "android.permission.RECORD_AUDIO",
+              "android.permission.POST_NOTIFICATIONS",
+              "android.permission.VIBRATE",
+              "android.permission.WAKE_LOCK",
+          ]
+          marker = '    <application'
+          additions = "".join(
+              f'    <uses-permission android:name="{name}" />\\n'
+              for name in permissions
+              if f'android:name="{name}"' not in content
+          )
+          if additions:
+              content = content.replace(marker, additions + marker, 1)
+          features = [
+              '    <uses-feature android:name="android.hardware.camera" android:required="false" />\\n',
+              '    <uses-feature android:name="android.hardware.microphone" android:required="false" />\\n',
+          ]
+          for feature in features:
+              if feature.strip() not in content:
+                  content = content.replace(marker, feature + marker, 1)
+          content = content.replace('android:label="ej_nexus"', 'android:label="EJ Nexus"')
+          path.write_text(content)
+          PY
       - name: Install Flutter dependencies (retry transient registry failures)
         working-directory: mobile
         shell: bash
