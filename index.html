@@ -1846,11 +1846,32 @@ async function ejPushRequest(action,payload={}){
  if(!response.ok)throw new Error(ejReadableError(result.error||result.message,"Push service error "+response.status));
  return result;
 }
+async function ejRegisterNativePushToken(token){
+ window.EJNativePushToken=String(token||"");
+ if(!window.EJNativePushToken)return;
+ const button=$("#ejPushEnable");if(button){button.disabled=true;button.textContent="Linking Android…"}
+ ejPushStatus("Android notification service detected. Linking this phone to your EJ Nexus profile…");
+ try{
+  const session=await ejEnsureAgentProfile();
+  const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-push",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({action:"register_fcm",token:window.EJNativePushToken})});
+  const result=await response.json().catch(()=>({error:"The Android push service returned an unreadable response."}));
+  if(!response.ok)throw new Error(ejReadableError(result.error||result.message,"Android push registration failed."));
+  window.EJNativePushRegistered=true;
+  ejPushStatus(result.message||"Native Android notifications are registered. Background reminders can now reach this phone.");
+  if(button)button.textContent="Android notifications enabled";
+ }catch(error){
+  ejPushStatus("Android notification linking failed: "+ejReadableError(error),true);
+  if(button)button.textContent="Retry background push";
+ }finally{if(button)button.disabled=false}
+}
 window.addEventListener("ej-native-push-token",event=>{
  const token=String(event.detail?.token||"");
- if(!token)return;
- window.EJNativePushToken=token;
- ejPushStatus("Android notification service detected. Tap Enable background push once to finish linking this device.");
+ if(token)void ejRegisterNativePushToken(token);
+});
+window.addEventListener("ej-native-push-unavailable",event=>{
+ const reason=String(event.detail?.reason||"Firebase Messaging did not provide a device token.");
+ window.EJNativePushUnavailable=reason;
+ if(!window.EJNativePushToken)ejPushStatus("Android background notifications are not active: "+reason,true);
 });
 async function ejEnableBackgroundPush(){
  const button=$("#ejPushEnable");if(button){button.disabled=true;button.textContent="Connecting…"}
@@ -1864,7 +1885,8 @@ async function ejEnableBackgroundPush(){
    if(button)button.textContent="Android notifications enabled";
    return;
   }
-  if(!("serviceWorker"in navigator)||!("PushManager"in window)||!("Notification"in window))throw new Error("No Android push token was detected yet. Reopen EJ Nexus and try again. If this persists, the Android Firebase configuration needs checking.");
+  if(window.EJNative&&typeof window.EJNative.postMessage==="function")throw new Error("The EJ Nexus Android app is open, but its native notification service has not connected. "+(window.EJNativePushUnavailable||"This APK may need its Firebase Android configuration (google-services.json) added before rebuilding."));
+  if(!("serviceWorker"in navigator)||!("PushManager"in window)||!("Notification"in window))throw new Error("This browser does not provide Web Push. Open EJ Nexus in Chrome, or use the native Android app with Firebase notifications configured.");
   if(!window.isSecureContext)throw new Error("Background notifications require the secure EJ Nexus HTTPS address.");
   const permission=await Notification.requestPermission();
   if(permission!=="granted")throw new Error("Notification permission was not granted. Allow notifications for EJ Nexus in your browser settings.");
