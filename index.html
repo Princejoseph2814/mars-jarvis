@@ -1680,7 +1680,7 @@ function currentVoiceChoice(){
 function addVoiceOption(group,value,label){const o=document.createElement("option");o.value=value;o.textContent=label;group.appendChild(o)}
 function loadVoices(){
   const sel=$("#sVoice");if(!sel)return;const chosen=currentVoiceChoice();sel.replaceChildren();
-  const eg=document.createElement("optgroup");eg.label="Éist AI voices";ejEistVoices.forEach(v=>addVoiceOption(eg,"eist:"+v.id,v.name+" · "+(v.language||"English")));sel.appendChild(eg);
+  const eg=document.createElement("optgroup");eg.label="Éist AI voices";ejEistVoices.forEach(v=>addVoiceOption(eg,"eist:"+v.id,v.name+" · "+(v.language||"English")+(v.gender?" · "+v.gender:"")));sel.appendChild(eg);
   const gg=document.createElement("optgroup");gg.label="Gemini AI voices";EJ_GEMINI_VOICES.forEach(v=>addVoiceOption(gg,"gemini:"+v,v));sel.appendChild(gg);
   const dg=document.createElement("optgroup");dg.label="Voices installed on this device";
   const vs=window.speechSynthesis?speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>a.lang.localeCompare(b.lang)||a.name.localeCompare(b.name)):[];
@@ -1693,7 +1693,7 @@ async function loadEistVoiceOptions(){
     const r=await ejAIRequest({},"eist-voices","eist-1");if(!r.ok)throw new Error("Voice list unavailable");
     const j=await r.json(),list=Array.isArray(j)?j:(j.voices||j.data?.voices||j.data||[]);
     if(!Array.isArray(list)||!list.length)return;
-    const parsed=list.map(v=>({id:String(v.id||v.voice_id||v.voice||v.name||""),name:String(v.name||v.label||v.id||v.voice_id||""),language:String(v.accent||v.language||v.lang||v.locale||"English"),languageCode:String(v.language||v.lang||v.locale||"en")})).filter(v=>/^[a-z0-9_:-]{2,80}$/i.test(v.id)&&/^en(?:-|$)/i.test(v.languageCode));
+    const parsed=list.map(v=>({id:String(v.id||v.voice_id||v.voice||v.name||""),name:String(v.name||v.label||v.id||v.voice_id||""),language:String(v.accent||v.language||v.lang||v.locale||"English"),gender:String(v.gender||""),languageCode:String(v.language||v.lang||v.locale||"en")})).filter(v=>/^[a-z0-9_:-]{2,80}$/i.test(v.id)&&/^en(?:-|$)/i.test(v.languageCode));
     if(parsed.length){ejEistVoices=parsed;loadVoices();}
   }catch(e){const d=$("#vDiag");if(d)d.textContent="Using the available voice list; live voice catalogue could not be loaded.";}
 }
