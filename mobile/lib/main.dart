@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
@@ -215,6 +216,17 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
       final current = Uri.tryParse(await _controller.currentUrl() ?? '');
       if (current?.host != 'princejoseph2814.github.io') return <String>[];
       try {
+        if (params.isCaptureEnabled &&
+            params.acceptTypes.any((type) => type.startsWith('image/'))) {
+          final cameraPermission = await Permission.camera.request();
+          if (!cameraPermission.isGranted) return <String>[];
+          final photo = await ImagePicker().pickImage(
+            source: ImageSource.camera,
+            preferredCameraDevice: CameraDevice.rear,
+            imageQuality: 88,
+          );
+          return photo == null ? <String>[] : <String>[Uri.file(photo.path).toString()];
+        }
         final result = await FilePicker.platform.pickFiles(
           allowMultiple: params.mode == FileSelectorMode.openMultiple,
           type: FileType.any,
