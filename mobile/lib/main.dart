@@ -122,7 +122,7 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
             if (uri != null &&
                 !const {'http', 'https', 'about', 'data', 'javascript', 'blob'}
                     .contains(uri.scheme)) {
-              unawaited(launchUrl(uri, mode: LaunchMode.externalApplication).then<void>((_) {}));
+              unawaited(launchUrl(uri, mode: LaunchMode.externalApplication).then<void>((_) {}).catchError((_) {}));
               return NavigationDecision.prevent;
             }
             return NavigationDecision.navigate;
