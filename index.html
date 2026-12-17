@@ -3450,7 +3450,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
 (()=>{
  const byId=id=>document.getElementById(id);
  const panel=byId("ejLiveCall"),status=byId("ejCallStatus"),orb=byId("ejCallOrb");
- let ws=null,stream=null,audioCtx=null,processor=null,source=null,silentGain=null,masterGain=null,muted=false,speakerMuted=false,active=false,callReady=false,setupTimer=null,nextPlayTime=0,playing=[],orbResetTimer=null;
+ let ws=null,stream=null,audioCtx=null,processor=null,source=null,silentGain=null,masterGain=null,muted=false,speakerMuted=false,active=false,callReady=false,setupTimer=null,nextPlayTime=0,playing=[],orbResetTimer=null,callAttempt=0;
  const liveUrl=EJ_AGENT_URL.replace(/^https:/,"wss:")+"/functions/v1/ej-live-call";
  function setStatus(t){if(status)status.textContent=t}
  function setOrb(state){if(!orb)return;orb.dataset.state=state;orb.setAttribute("aria-label",state==="speaking"?"Jarvis is speaking":state==="listening"?"Jarvis is listening":state==="muted"?"Microphone muted":"Jarvis voice visualizer")}
@@ -3495,7 +3495,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
    if(sc.outputTranscription?.text&&!receivedAudio)setStatus("Jarvis replied, but no audio was returned. Check the Live voice model and audio permissions.");
  }
  async function start(){
-   if(active)return;
+   if(active)return;const attempt=++callAttempt;
    panel.classList.add("open");panel.setAttribute("aria-hidden","false");byId("ejCallEnd").disabled=false;setOrb("connecting");setStatus("Preparing microphone…");
    let phase="microphone";
    try{
@@ -3504,7 +3504,9 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
      // the microphone and WebAudio reports "Could not start audio source".
      try{if(typeof stopListen==="function")stopListen();else if(typeof stopOnce==="function")stopOnce()}catch(_){}
      await new Promise(resolve=>setTimeout(resolve,350));
+     if(attempt!==callAttempt)return;
      stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+     if(attempt!==callAttempt){stream.getTracks().forEach(t=>t.stop());stream=null;return}
      const micTrack=stream.getAudioTracks()[0];
      if(!micTrack||micTrack.readyState!=="live")throw new Error("The microphone opened but its audio track is not active. Close other apps using the microphone and retry.");
      phase="audio engine";
@@ -3512,9 +3514,11 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
      if(!AudioContextClass)throw new Error("This browser does not support live audio processing.");
      try{audioCtx=new AudioContextClass({sampleRate:16000})}catch(_){audioCtx=new AudioContextClass()}
      await audioCtx.resume();
+     if(attempt!==callAttempt)return;
      masterGain=audioCtx.createGain();masterGain.gain.value=(Number(byId("ejCallVolume")?.value??85)/100);masterGain.connect(audioCtx.destination);
      phase="sign-in";
      const session=await ejEnsureAgentProfile();
+     if(attempt!==callAttempt)return;
      ws=new WebSocket(liveUrl,["ej-nexus-live","jwt."+session.access_token]);
      setupTimer=setTimeout(()=>{if(active&&!callReady){setStatus("Jarvis did not finish connecting. The live voice provider may be unavailable or over quota. Please try again shortly.");cleanup()}},25000);
      ws.onopen=()=>{
@@ -3552,7 +3556,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
    if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}try{masterGain?.disconnect()}catch(_){}masterGain=null;if(audioCtx){audioCtx.close().catch(()=>{});audioCtx=null}
    stopAudio();if(closeSocket&&ws&&ws.readyState<2)ws.close(1000,"Call ended");ws=null;processor=source=silentGain=null;muted=false;
  }
- function closePanel(){cleanup();panel.classList.remove("open");panel.setAttribute("aria-hidden","true");setStatus("Call ended")}
+ function closePanel(){callAttempt++;cleanup();panel.classList.remove("open");panel.setAttribute("aria-hidden","true");setStatus("Call ended")}
  window.ejCloseLiveCall=closePanel;
  byId("ejCallStartBtn")?.addEventListener("click",start);
  byId("ejCallEnd")?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();closePanel()});
