@@ -8,6 +8,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:speech_to_text/speech_to_text.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 const _siteUrl = 'https://princejoseph2814.github.io/mars-jarvis/';
 
@@ -110,8 +111,15 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
             }
           },
           onNavigationRequest: (request) {
-            // Keep EJ Nexus pages and its authentication redirects in the
-            // same WebView so the original website experience is preserved.
+            final uri = Uri.tryParse(request.url);
+            if (uri != null &&
+                !const {'http', 'https', 'about', 'data', 'javascript', 'blob'}
+                    .contains(uri.scheme)) {
+              // Open phone/app links through Android instead of displaying a
+              // failed deep-link page inside the WebView.
+              unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
+              return NavigationDecision.prevent;
+            }
             return NavigationDecision.navigate;
           },
         ),
