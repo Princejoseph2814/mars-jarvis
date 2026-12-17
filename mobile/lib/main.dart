@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 const _supabaseUrl = 'https://fuyhihdqzjydqdpzntkp.supabase.co';
 const _publishableKey = 'sb_publishable_tMujSlPno6v5MRvHScWBMw_YyvI_HjX';
@@ -9,7 +11,7 @@ const _accent = Color(0xFF5AB4FF);
 const _bg = Color(0xFF020817);
 const _panel = Color(0xFF0E224E);
 
-void main() => runApp(const EjNexusApp());
+Future<void> main() async { WidgetsFlutterBinding.ensureInitialized(); await Supabase.initialize(url: _supabaseUrl, anonKey: _publishableKey); runApp(const EjNexusApp()); }
 
 class EjNexusApp extends StatelessWidget {
   const EjNexusApp({super.key});
