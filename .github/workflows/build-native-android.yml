@@ -134,6 +134,9 @@ jobs:
             sleep $((attempt * 15))
           done
           exit 1
+      - name: Generate EJ Nexus Android launcher icons
+        working-directory: mobile
+        run: dart run flutter_launcher_icons
       - name: Build debug APK (retry transient registry failures)
         working-directory: mobile
         shell: bash
