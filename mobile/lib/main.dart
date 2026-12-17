@@ -188,8 +188,16 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
             if (_firebaseReady) {
               try {
                 final token = await FirebaseMessaging.instance.getToken();
-                if (token != null) await _sendPushTokenToWeb(token);
-              } catch (_) {}
+                if (token != null && token.isNotEmpty) {
+                  await _sendPushTokenToWeb(token);
+                } else {
+                  await _sendPushStatusToWeb('Firebase Messaging did not return a device token. Check the Firebase Android app configuration and try again.');
+                }
+              } catch (error) {
+                await _sendPushStatusToWeb('Firebase Messaging could not start: $error');
+              }
+            } else {
+              await _sendPushStatusToWeb('Firebase Android configuration is missing from this APK. Add the Android google-services.json configuration to the build, then rebuild the app.');
             }
             final back = await _controller.canGoBack();
             if (!mounted) return;
@@ -277,6 +285,13 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
     final encoded = jsonEncode(token);
     try {
       await _controller.runJavaScript("window.dispatchEvent(new CustomEvent('ej-native-push-token', {detail: {token: $encoded}}));");
+    } catch (_) {}
+  }
+
+  Future<void> _sendPushStatusToWeb(String reason) async {
+    final encoded = jsonEncode(reason);
+    try {
+      await _controller.runJavaScript("window.dispatchEvent(new CustomEvent('ej-native-push-unavailable', {detail: {reason: $encoded}}));");
     } catch (_) {}
   }
 
