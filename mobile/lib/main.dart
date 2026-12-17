@@ -97,6 +97,9 @@ class _NexusShellState extends State<NexusShell> {
           case 1: _open('chat'); break;
           case 2: _open('agent'); break;
           case 3: _open('study'); break;
+          case 4: _open('notes'); break;
+          case 5: _open('tasks'); break;
+          case 6: _open('research'); break;
           default: _open('agent');
         }
       });
@@ -307,61 +310,199 @@ class _LocalCollectionPageState extends State<LocalCollectionPage> {
   );
 }
 
+
 class NexusHome extends StatelessWidget {
   final String name;
   final ValueChanged<int> onOpen;
   const NexusHome({super.key, required this.name, required this.onOpen});
 
+  Widget _panel({required Widget child, EdgeInsets padding = const EdgeInsets.all(15)}) =>
+    Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xB8204696), Color(0xC8081638)],
+        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _accent.withOpacity(.28)),
+        boxShadow: [BoxShadow(color: _accent.withOpacity(.07), blurRadius: 20, spreadRadius: 1)],
+      ),
+      child: child,
+    );
+
+  Widget _sectionLabel(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 9),
+    child: Text(text.toUpperCase(), style: const TextStyle(color: _accent, letterSpacing: 2.2, fontSize: 10, fontWeight: FontWeight.w800)),
+  );
+
+  Widget _chip(String label, IconData icon, VoidCallback action) => InkWell(
+    onTap: action,
+    borderRadius: BorderRadius.circular(30),
+    child: Container(
+      margin: const EdgeInsets.only(right: 7, bottom: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+      decoration: BoxDecoration(
+        color: _accent.withOpacity(.09),
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: _accent.withOpacity(.25)),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 14, color: _accent),
+        const SizedBox(width: 6),
+        Text(label, style: const TextStyle(fontSize: 11, color: Colors.white)),
+      ]),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 26),
+      padding: const EdgeInsets.fromLTRB(14, 16, 14, 100),
       children: [
         Row(children: [
-          const Icon(Icons.blur_on, color: _accent, size: 30),
-          const SizedBox(width: 10),
-          const Text('EJ NEXUS', style: TextStyle(letterSpacing: 3, fontWeight: FontWeight.w800, fontSize: 18)),
+          const Icon(Icons.blur_on, color: _accent, size: 28),
+          const SizedBox(width: 9),
+          const Text('EJ NEXUS', style: TextStyle(letterSpacing: 3, fontWeight: FontWeight.w800, fontSize: 17)),
           const Spacer(),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(color: _accent.withOpacity(.09), borderRadius: BorderRadius.circular(20), border: Border.all(color: _accent.withOpacity(.3))),
-            child: const Text('ANDROID EDITION', style: TextStyle(color: _accent, fontSize: 9, letterSpacing: 1.2)),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+            decoration: BoxDecoration(color: _accent.withOpacity(.08), borderRadius: BorderRadius.circular(20), border: Border.all(color: _accent.withOpacity(.28))),
+            child: const Text('JARVIS ONLINE', style: TextStyle(color: _accent, fontSize: 8, letterSpacing: 1.1)),
           ),
         ]),
-        const SizedBox(height: 34),
-        Center(
-          child: Container(
-            width: 208, height: 208,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(colors: [_accent.withOpacity(.20), _accent.withOpacity(.035), Colors.transparent]),
-              border: Border.all(color: _accent.withOpacity(.32), width: 1.4),
-              boxShadow: [BoxShadow(color: _accent.withOpacity(.12), blurRadius: 38, spreadRadius: 4)],
-            ),
-            child: Center(
-              child: Container(
-                width: 142, height: 142,
-                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: _accent.withOpacity(.65), width: 1.2)),
-                child: const Icon(Icons.auto_awesome, color: _accent, size: 64),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 25),
-        Text('Welcome back, $name.', textAlign: TextAlign.center, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 7),
-        const Text('Your command centre is ready.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white60)),
-        const SizedBox(height: 28),
-        const _StatusCard(),
-        const SizedBox(height: 20),
-        const Text('COMMAND CENTRE', style: TextStyle(color: _accent, letterSpacing: 2, fontSize: 11, fontWeight: FontWeight.bold)),
         const SizedBox(height: 12),
+        _panel(child: Row(children: [
+          const _HudReactor(size: 54),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('JARVIS', style: TextStyle(color: _accent, letterSpacing: 1.8, fontWeight: FontWeight.w800, fontSize: 13)),
+            const SizedBox(height: 2),
+            const Text('Your personal AI assistant · EJ Nexus', style: TextStyle(color: Colors.white70, fontSize: 11)),
+            const SizedBox(height: 5),
+            Text('Welcome back, $name.', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+          ])),
+        ])),
+        const SizedBox(height: 11),
+        _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Expanded(child: Text('YOUR DAILY BRIEFING', style: TextStyle(color: _accent, letterSpacing: 1.4, fontSize: 10, fontWeight: FontWeight.w800))),
+            TextButton(onPressed: () => onOpen(1), child: const Text('Ask Jarvis', style: TextStyle(fontSize: 11))),
+          ]),
+          const Text('Your day, organised.', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          const Text('Ask Jarvis to review your priorities, tasks and plans for today.', style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.45)),
+        ])),
+        const SizedBox(height: 11),
+        _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Expanded(child: Text('ACTION MODE', style: TextStyle(color: _accent, letterSpacing: 1.5, fontSize: 10, fontWeight: FontWeight.w800))),
+            const Text('Tell Jarvis what to do', style: TextStyle(color: Colors.white60, fontSize: 10)),
+          ]),
+          const SizedBox(height: 5),
+          const Text('Organise your day with simple actions.', style: TextStyle(color: Colors.white70, fontSize: 11)),
+          const SizedBox(height: 10),
+          Wrap(children: [
+            _chip('Add a task', Icons.add_task, () => onOpen(5)),
+            _chip('Save a note', Icons.edit_note, () => onOpen(4)),
+            _chip('View tasks', Icons.checklist, () => onOpen(5)),
+            _chip('Research', Icons.search, () => onOpen(6)),
+          ]),
+        ])),
+        const SizedBox(height: 13),
+        _sectionLabel('How would you like to use Jarvis?'),
+        _panel(child: Column(children: [
+          const _HudReactor(size: 132),
+          const SizedBox(height: 8),
+          const Text('Choose chat to start a conversation', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+          const SizedBox(height: 4),
+          const Text('Voice controls are being migrated to native Android.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 11)),
+          const SizedBox(height: 12),
+          SizedBox(width: double.infinity, child: FilledButton.icon(
+            onPressed: () => onOpen(1),
+            icon: const Icon(Icons.forum_outlined),
+            label: const Text('Use chat'),
+            style: FilledButton.styleFrom(backgroundColor: _accent, foregroundColor: _bg, padding: const EdgeInsets.symmetric(vertical: 13)),
+          )),
+        ])),
+        const SizedBox(height: 15),
+        _sectionLabel('Command centre'),
         _ActionTile(icon: Icons.forum_outlined, title: 'Talk to Jarvis', subtitle: 'Chat with your AI assistant', onTap: () => onOpen(1)),
         _ActionTile(icon: Icons.hub_outlined, title: 'Agent Core', subtitle: 'Intelligence, planning and memory', onTap: () => onOpen(2)),
         _ActionTile(icon: Icons.school_outlined, title: 'Study Hub', subtitle: 'Learn, practise and revise', onTap: () => onOpen(3)),
       ],
     );
   }
+}
+
+class _HudReactor extends StatefulWidget {
+  final double size;
+  const _HudReactor({required this.size});
+  @override
+  State<_HudReactor> createState() => _HudReactorState();
+}
+
+class _HudReactorState extends State<_HudReactor> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: const Duration(seconds: 14))..repeat();
+  }
+  @override
+  void dispose() { _controller.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: widget.size,
+    height: widget.size,
+    child: AnimatedBuilder(
+      animation: _controller,
+      builder: (_, __) => CustomPaint(
+        painter: _HudReactorPainter(_controller.value),
+        child: Center(child: Container(
+          width: widget.size * .23,
+          height: widget.size * .23,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: _accent.withOpacity(.45),
+            boxShadow: [BoxShadow(color: _accent.withOpacity(.7), blurRadius: widget.size * .16, spreadRadius: 2)],
+          ),
+          child: Icon(Icons.auto_awesome, color: Colors.white.withOpacity(.9), size: widget.size * .13),
+        )),
+      ),
+    ),
+  );
+}
+
+class _HudReactorPainter extends CustomPainter {
+  final double progress;
+  _HudReactorPainter(this.progress);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.shortestSide / 2;
+    final rings = <(double, double, double)>[(.92, .0, 1.8), (.70, 1.4, 1.2), (.48, .4, 1.0)];
+    for (var i = 0; i < rings.length; i++) {
+      final ring = rings[i];
+      final paint = Paint()
+        ..color = (i == 2 ? const Color(0xFFFFC857) : _accent).withOpacity(i == 0 ? .75 : .48)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = ring.$3;
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate(progress * 6.28318 * (i.isEven ? 1 : -1) + ring.$2);
+      final rect = Rect.fromCircle(center: Offset.zero, radius: radius * ring.$1);
+      canvas.drawArc(rect, 0, 4.9, false, paint);
+      final dotPaint = Paint()..color = paint.color..style = PaintingStyle.fill;
+      canvas.drawCircle(Offset(radius * ring.$1, 0), radius * .025, dotPaint);
+      canvas.restore();
+    }
+    final glow = Paint()..color = _accent.withOpacity(.06)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+    canvas.drawCircle(center, radius * .3, glow);
+  }
+  @override
+  bool shouldRepaint(covariant _HudReactorPainter oldDelegate) => oldDelegate.progress != progress;
 }
 
 class _StatusCard extends StatelessWidget {
