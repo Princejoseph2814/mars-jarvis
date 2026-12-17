@@ -872,7 +872,7 @@ h2{margin:5px 0 10px}
 "use strict";
 const $=s=>document.querySelector(s);
 const SCOPE="https://www.googleapis.com/auth/drive.file",FILE="jarvis-data.json";
-const scope=()=>SCOPE+(localStorage.getItem("mj_cal")&&!addingAcct?" https://www.googleapis.com/auth/calendar.events":"");
+const scope=()=>SCOPE+(calAsk&&!addingAcct?" https://www.googleapis.com/auth/calendar.events":"");
 let addingAcct=false,calAsk=false,gemOff=0,ac=null,curSrc=null,ttsSeq=0;const ttsCache=new Map();
 const blank=()=>({notes:[],tasks:[],events:[],research:[],settings:{wake:"jarvis",rate:1,muted:false},conversations:[],chatSessions:[],reminders:[],facts:[],routines:[],money:[],habits:[]});
 let data=(()=>{try{return {...blank(),...JSON.parse(localStorage.getItem("ej_local_data")||"{}")}}catch(e){return blank()}})(),token=null,fileId=null,tc=null,saveT=null,editId=null,activeChatId="";
@@ -908,7 +908,10 @@ async function initTC(){
     if(r.error){if(calAsk){localStorage.removeItem("mj_cal");calAsk=false;loadCal()}
       if(addingAcct){addingAcct=false;status("Sign-in cancelled.");return}
       status("Session expired. Tap Reconnect Drive.");setOffline();return}
-    const nt=r.access_token,exp=Date.now()+(r.expires_in-120)*1000,tokObj={t:nt,exp,sc:scope()};
+    const grantedScope=scope();
+    const nt=r.access_token,exp=Date.now()+(r.expires_in-120)*1000,tokObj={t:nt,exp,sc:grantedScope};
+    if(!grantedScope.includes("calendar.events"))localStorage.removeItem("mj_cal");
+    calAsk=false;
     let u=null;try{u=await whoami(nt)}catch(e){}
     const was=activeEmail();
     if(u&&was&&u.email!==was){await flushSave();stashPrefs();data=blank();fileId=null;applyPrefs(u.email);render()}
@@ -918,14 +921,18 @@ async function initTC(){
     if(!fileId){await loadMemory();speak("Drive connected. Memory loaded.")}}});
 }
 function scheduleRefresh(exp){clearTimeout(rt);rt=setTimeout(refreshToken,Math.max(exp-Date.now(),5000))}
-async function refreshToken(){try{await initTC();tc.requestAccessToken({prompt:"",hint:activeEmail()||undefined})}catch(e){status(e.message)}}
+async function refreshToken(){try{calAsk=!!localStorage.getItem("mj_cal");tc=null;await initTC();tc.requestAccessToken({prompt:"",hint:activeEmail()||undefined})}catch(e){status(e.message)}}
 async function signIn(){
   if(!cid()){go("settings");status("Add your Google client ID in Settings first.");return}
   try{await initTC();tc.requestAccessToken({prompt:token?"":"consent",hint:activeEmail()||undefined})}catch(e){status(e.message)}
 }
 async function restore(){
   let s=null;try{s=JSON.parse(localStorage.getItem("mj_tok"))}catch(e){}
-  if(s&&s.exp>Date.now()&&(s.sc||SCOPE)===scope()){token=s.t;setOnline();scheduleRefresh(s.exp);identify();await loadMemory()}
+  const grantedScopes=String(s?.sc||SCOPE).split(" ");
+  if(s&&s.exp>Date.now()&&grantedScopes.includes(SCOPE)){
+    if(!grantedScopes.includes("https://www.googleapis.com/auth/calendar.events"))localStorage.removeItem("mj_cal");
+    token=s.t;setOnline();scheduleRefresh(s.exp);identify();await loadMemory()
+  }
   else if(localStorage.getItem("mj_was")&&cid())status("Session expired. Tap Connect Google Drive.")
 }
 async function drive(url,opt={}){
