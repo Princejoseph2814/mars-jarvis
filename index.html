@@ -3499,7 +3499,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
    if(sc.outputTranscription?.text&&!receivedAudio)setStatus("Jarvis replied, but no audio was returned. Check the Live voice model and audio permissions.");
  }
  async function start(){
-   if(active)return;const attempt=++callAttempt;
+   if(active)return;const attempt=++callAttempt;active=true;
    panel.classList.add("open");panel.setAttribute("aria-hidden","false");byId("ejCallEnd").disabled=false;setOrb("connecting");setStatus("Preparing microphone…");
    let phase="microphone";
    try{
