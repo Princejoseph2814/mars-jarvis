@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 const _siteUrl = 'https://princejoseph2814.github.io/mars-jarvis/';
 
@@ -102,6 +106,29 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
         ),
       )
       ..loadRequest(Uri.parse(_siteUrl));
+    unawaited(_configureAndroidFilePicker());
+  }
+
+  Future<void> _configureAndroidFilePicker() async {
+    if (WebViewPlatform.instance is! AndroidWebViewPlatform) return;
+    final androidController = _controller.platform as AndroidWebViewController;
+    await androidController.setOnShowFileSelector((params) async {
+      final current = Uri.tryParse(await _controller.currentUrl() ?? '');
+      if (current?.host != 'princejoseph2814.github.io') return <String>[];
+      try {
+        final result = await FilePicker.platform.pickFiles(
+          allowMultiple: params.mode == FileSelectorMode.openMultiple,
+          type: FileType.any,
+        );
+        if (result == null) return <String>[];
+        return result.files
+            .where((file) => file.path != null && file.path!.isNotEmpty)
+            .map((file) => Uri.file(file.path!).toString())
+            .toList(growable: false);
+      } catch (_) {
+        return <String>[];
+      }
+    });
   }
 
   Future<bool> _handleBack() async {
