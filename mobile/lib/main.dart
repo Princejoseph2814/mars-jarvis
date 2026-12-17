@@ -75,13 +75,6 @@ class EjNexusApp extends StatelessWidget {
   const EjNexusApp({super.key});
 
   @override
-  void dispose() {
-    _foregroundPush?.cancel();
-    _openedPush?.cancel();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return const MaterialApp(
       title: 'EJ Nexus',
@@ -407,6 +400,13 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
       return false;
     }
     return true;
+  }
+
+  @override
+  void dispose() {
+    _foregroundPush?.cancel();
+    _openedPush?.cancel();
+    super.dispose();
   }
 
   @override
