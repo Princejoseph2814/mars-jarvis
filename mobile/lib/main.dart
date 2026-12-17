@@ -610,9 +610,10 @@ class _NexusChatState extends State<NexusChat> {
     if (mounted) setState(() => _history = sessions);
   }
 
-  void _newChat() {
+  Future<void> _newChat() async {
     if (_busy) return;
-    _saveCurrentSession();
+    await _saveCurrentSession();
+    if (!mounted) return;
     setState(() {
       _sessionId = DateTime.now().microsecondsSinceEpoch.toString();
       _messages
