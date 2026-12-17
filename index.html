@@ -1716,6 +1716,7 @@ loadVoices();loadEistVoiceOptions();
 $("#sVoice").onchange=e=>applyVoiceChoice(e.target.value);
 $("#sPitch").value=localStorage.getItem("mj_pitch")||1;
 $("#sPitch").onchange=()=>{localStorage.setItem("mj_pitch",$("#sPitch").value);testVoice()};
+$("#sRate").onchange=()=>{data.settings.rate=Number($("#sRate").value);queueSave();testVoice()};
 $("#sTest").onclick=testVoice;
 
 /* ---------- phase 6: natural voice + calendar ---------- */
