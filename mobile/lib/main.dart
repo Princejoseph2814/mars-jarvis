@@ -696,17 +696,140 @@ class _FeatureLine extends StatelessWidget {
   Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(top: 9), child: Row(children: [const Icon(Icons.check_circle_outline, color: _accent, size: 17), const SizedBox(width: 9), Expanded(child: Text(text, style: const TextStyle(color: Colors.white70)))]));
 }
 
-class StudyPage extends StatelessWidget {
-  const StudyPage({super.key});
-  @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: const [
-    _PageHeader(title: 'Study Hub', subtitle: 'Your learning command centre'),
-    SizedBox(height: 18),
-    _InfoCard(icon: Icons.quiz_outlined, title: 'CBT Practice', detail: 'Interactive quizzes and exam practice are planned for the native edition.'),
-    _InfoCard(icon: Icons.style_outlined, title: 'Flashcards', detail: 'Native swipeable flashcards with reveal and review controls.'),
-    _InfoCard(icon: Icons.document_scanner_outlined, title: 'Scan questions', detail: 'Camera and document scanning will use Android permissions and native capture.'),
-  ]);
+const Map<String, List<String>> _studyTopics = {
+'Mathematics':['Number bases','Fractions, decimals and percentages','Indices and logarithms','Sets','Algebraic expressions','Linear equations and inequalities','Simultaneous equations','Quadratic equations','Variation','Sequences and series','Geometry','Mensuration','Trigonometry','Coordinate geometry','Statistics','Probability','Vectors','Differentiation','Integration'],
+'English Language':['Lexis and structure','Synonyms and antonyms','Sentence interpretation','Idioms and figurative expressions','Concord','Tenses','Parts of speech','Clauses and phrases','Question tags','Punctuation','Oral English','Vowels and consonants','Stress and intonation','Comprehension','Summary writing','Essay writing','Formal and informal letters'],
+'Physics':['Measurements and units','Motion','Scalars and vectors','Force and equilibrium','Work, energy and power','Simple machines','Pressure','Heat and temperature','Waves','Sound','Light and optics','Electricity','Magnetism','Electromagnetic induction','Atomic physics','Radioactivity','Electronics'],
+'Chemistry':['Particulate nature of matter','Atomic structure','Periodic table','Chemical bonding','Chemical equations','Mole concept','Gas laws','Acids, bases and salts','Oxidation and reduction','Electrolysis','Rates of reaction','Chemical equilibrium','Organic chemistry','Hydrocarbons','Metals and their compounds','Fats and oils','Hydrogenation'],
+'Biology':['Cell structure and organisation','Nutrition','Transport systems','Respiration','Excretion','Coordination and control','Reproduction','Growth','Genetics and heredity','Evolution','Ecology','Food chains and webs','Microorganisms','Classification','Adaptation','Conservation'],
+'Economics':['Basic economic concepts','Demand and supply','Elasticity','Production','Factors of production','Division of labour','Market structures','National income','Money and banking','Inflation','Public finance','International trade','Balance of payments','Economic growth and development','Comparative advantage'],
+'Government':['Meaning and scope of government','Basic concepts of government','Constitution','Rule of law','Separation of powers','Arms of government','Citizenship','Political parties','Electoral systems','Public opinion','Public administration','Local government','Federalism','Nigerian political development','Foreign policy','International organisations'],
+'Commerce':['Meaning and scope of commerce','Trade','Home trade','Foreign trade','Aids to trade','Transportation','Communication','Warehousing','Insurance','Banking','Advertising','Business units','Consumer protection','Documents used in trade'],
+'Accounting':['Introduction to accounting','Accounting principles','Double-entry bookkeeping','Source documents','Books of original entry','Ledger accounts','Trial balance','Cash book','Bank reconciliation','Depreciation','Control accounts','Final accounts','Partnership accounts','Company accounts','Ratio analysis'],
+'Geography':['The earth and solar system','Latitude and longitude','Weather and climate','Rocks','Relief and landforms','Drainage','Vegetation','Soils','Population','Settlement','Agriculture','Mining','Manufacturing','Transportation','Map reading','Environmental resources'],
+'Literature in English':['Literary genres','Elements of prose','Elements of drama','Elements of poetry','Plot and setting','Characterisation','Themes and motifs','Figures of speech','Diction and tone','Literary appreciation','African literature','Non-African literature'],
+'Computer Studies':['Computer fundamentals','Computer hardware','Computer software','Data representation','Input and output devices','Storage devices','Operating systems','Word processing','Spreadsheets','Database systems','Computer networks','Internet and web','Programming concepts','Cybersecurity','ICT ethics'],
+'Basic Science':['Living and non-living things','The human body','Nutrition and health','Matter','Energy','Force and motion','Simple machines','Air and water','Environment','Soil','Plants and animals','Reproduction','Electricity and magnetism','Safety and first aid'],
+'Social Studies':['Family and socialisation','Culture','Social groups','Social values','Human rights','Drug abuse','Conflict and cooperation','National consciousness','National unity','National integration','Political apathy','Population','Social problems','Responsible citizenship'],
+'Civic Education':['Values','Citizenship','Duties and obligations','Human rights','Rule of law','Democracy','Constitution','National symbols','National consciousness','National unity','Public service','Corruption','Political participation','Peace and conflict resolution'],
+'Agricultural Science':['Meaning and importance of agriculture','Types of farming','Farm tools and machinery','Soil formation','Soil properties','Soil fertility','Crop production','Crop pests and diseases','Animal production','Livestock management','Agricultural economics','Farm records','Agricultural extension','Fisheries','Forestry']
+};
+
+
+class StudyPage extends StatefulWidget {
+ const StudyPage({super.key});
+ @override State<StudyPage> createState()=>_StudyPageState();
 }
+class _StudyPageState extends State<StudyPage> {
+ static const subjects=['Mathematics','English Language','Physics','Chemistry','Biology','Economics','Government','Commerce','Accounting','Geography','Literature in English','Computer Studies','Basic Science','Social Studies','Civic Education','Agricultural Science'];
+ String? subject; String topic='All Topics'; String mode='quiz'; String level='JAMB/WAEC standard'; String exam='JAMB';
+ int count=10,index=0; bool loading=false,revealed=false; String? error; String title='';
+ List<Map<String,dynamic>> items=[]; final Map<int,int> answers={};
+ List<String> get topics=>subject==null?const[]:(_studyTopics[subject]??const[]);
+
+ Future<void> create() async {
+  if(subject==null){setState(()=>error='Choose a subject first.');return;}
+  setState(()=>{loading=true,error=null,items=[],index=0,revealed=false,answers.clear()});
+  final kind=mode=='flashcards'?'flashcards':mode=='notes'?'study notes':mode=='practice'?'short-answer practice questions':'multiple-choice quiz';
+  final schema=mode=='flashcards'?'Return ONLY JSON: {"title":"...","items":[{"front":"term or question","back":"clear answer"}]}.':
+   mode=='notes'?'Return ONLY JSON: {"title":"...","sections":[{"heading":"...","body":"..."}]}.':
+   mode=='practice'?'Return ONLY JSON: {"title":"...","items":[{"question":"...","answer":"...","explanation":"..."}]}.':
+   'Return ONLY JSON: {"title":"...","items":[{"question":"...","options":["A. ...","B. ...","C. ...","D. ..."],"answer":0,"explanation":"..."}]}. answer is zero-based.';
+  final prompt='Create exactly $count $kind for $subject on "$topic". Difficulty: $level. Exam style: $exam. For All Topics cover the subject syllabus broadly. Use clear simple English, accurate exam-standard content, no duplicate questions. $schema';
+  try {
+   final response=await http.post(Uri.parse('$_supabaseUrl/functions/v1/ej-ai'),
+    headers:{'Content-Type':'application/json','apikey':_publishableKey},
+    body:jsonEncode({'action':'generate','model':'gemini-2.5-flash',
+     'systemInstruction':{'parts':[{'text':'You are an expert Nigerian secondary-school and JAMB/WAEC tutor. Use clear, simple English. Return valid JSON only.'}]},
+     'contents':[{'role':'user','parts':[{'text':prompt}]}],
+     'generationConfig':{'temperature':0.45,'maxOutputTokens':8192,'responseMimeType':'application/json'}})
+   ).timeout(const Duration(seconds:90));
+   final data=jsonDecode(response.body) as Map<String,dynamic>;
+   if(response.statusCode<200||response.statusCode>=300){final err=data['error'];throw Exception(err is Map?(err['message']??'Study service unavailable'):(err??'Study service unavailable'));}
+   final candidates=data['candidates'] as List? ?? [];
+   final parts=candidates.isNotEmpty?(candidates.first['content']?['parts'] as List? ?? []):[];
+   final raw=parts.map((p)=>p['text']??'').join().trim();
+   final parsed=jsonDecode(raw) as Map<String,dynamic>;
+   final list=(mode=='notes'?parsed['sections']:parsed['items']) as List? ?? [];
+   if(list.isEmpty)throw Exception('Jarvis returned an empty activity. Please try again.');
+   setState(()=>{title=parsed['title']?.toString()??'$subject · $topic',items:list.map((x)=>Map<String,dynamic>.from(x as Map)).toList()});
+  } catch(e){setState(()=>error=e.toString().replaceFirst('Exception: ',''));}
+  finally{if(mounted)setState(()=>loading=false);}
+ }
+
+ Future<void> saveDeck() async {
+  if(mode!='flashcards'||items.isEmpty)return;
+  final prefs=await SharedPreferences.getInstance();
+  final decks=jsonDecode(prefs.getString('ej_nexus_study_decks')??'[]') as List;
+  decks.insert(0,{'title':title,'subject':subject,'topic':topic,'items':items});
+  await prefs.setString('ej_nexus_study_decks',jsonEncode(decks.take(30).toList()));
+  if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Flashcard deck saved on this device.')));
+ }
+
+ Widget modeButton(String v,String label,IconData icon){
+  final active=mode==v;
+  return Expanded(child:Padding(padding:const EdgeInsets.only(right:5),child:OutlinedButton.icon(
+   onPressed:loading?null:()=>setState(()=>mode=v),icon:Icon(icon,size:14),label:Text(label,style:const TextStyle(fontSize:10)),
+   style:OutlinedButton.styleFrom(foregroundColor:active?_accent:Colors.white70,side:BorderSide(color:active?_accent:Colors.white24),backgroundColor:active?_accent.withOpacity(.1):Colors.transparent,padding:const EdgeInsets.symmetric(horizontal:2,vertical:10))
+  )));
+ }
+
+ Widget activity(){
+  if(items.isEmpty)return const SizedBox.shrink();
+  if(mode=='notes')return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   Text(title,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800)),const SizedBox(height:10),
+   for(final section in items)Container(width:double.infinity,margin:const EdgeInsets.only(bottom:9),padding:const EdgeInsets.all(14),
+    decoration:BoxDecoration(color:_panel,borderRadius:BorderRadius.circular(14),border:Border.all(color:_accent.withOpacity(.18))),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(section['heading']?.toString()??'',style:const TextStyle(color:_accent,fontWeight:FontWeight.w700)),const SizedBox(height:6),Text(section['body']?.toString()??'',style:const TextStyle(height:1.5,color:Colors.white70))]))
+  ]);
+  final item=items[index]; final flash=mode=='flashcards'; final practice=mode=='practice';
+  final opts=item['options'] is List?item['options'] as List:const[];
+  final answerIndex=item['answer'] is num?(item['answer'] as num).toInt():0;
+  final correct=answerIndex>=0&&answerIndex<opts.length?opts[answerIndex].toString():'';
+  return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   Row(children:[Expanded(child:Text(title,style:const TextStyle(fontSize:17,fontWeight:FontWeight.w800))),Text((index+1).toString()+'/'+items.length.toString(),style:const TextStyle(color:_accent,fontWeight:FontWeight.w700))]),
+   const SizedBox(height:12),
+   Container(width:double.infinity,padding:const EdgeInsets.all(16),
+    decoration:BoxDecoration(gradient:LinearGradient(colors:[_accent.withOpacity(.12),_panel]),borderRadius:BorderRadius.circular(16),border:Border.all(color:_accent.withOpacity(.25))),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Text(flash?'FLASHCARD':practice?'PRACTICE QUESTION':'QUESTION '+(index+1).toString(),style:const TextStyle(color:_accent,letterSpacing:1.3,fontSize:9,fontWeight:FontWeight.w800)),
+     const SizedBox(height:10),Text((flash?item['front']:item['question'])?.toString()??'',style:const TextStyle(fontSize:16,fontWeight:FontWeight.w600,height:1.45)),
+     if(!flash&&!practice) ...[const SizedBox(height:12),for(var i=0;i<opts.length;i++)Padding(padding:const EdgeInsets.only(bottom:6),child:SizedBox(width:double.infinity,child:OutlinedButton(
+      onPressed:()=>setState(()=>answers[index]=i),
+      style:OutlinedButton.styleFrom(alignment:Alignment.centerLeft,foregroundColor:answers[index]==i?_accent:Colors.white,side:BorderSide(color:answers[index]==i?_accent:Colors.white24),backgroundColor:answers[index]==i?_accent.withOpacity(.09):Colors.transparent,padding:const EdgeInsets.all(12)),
+      child:Text(opts[i].toString()))))],
+     if(revealed) ...[const Divider(color:Colors.white24,height:24),Text(flash?(item['back']?.toString()??''):practice?(item['answer']?.toString()??''):'Correct answer: $correct',style:const TextStyle(color:Color(0xFF7CE8BD),fontWeight:FontWeight.w600,height:1.45)),if(item['explanation']!=null)Padding(padding:const EdgeInsets.only(top:8),child:Text(item['explanation'].toString(),style:const TextStyle(color:Colors.white60,height:1.4)))],
+     if(!flash&&!practice&&!revealed&&answers.containsKey(index))Align(alignment:Alignment.centerRight,child:TextButton(onPressed:()=>setState(()=>revealed=true),child:const Text('Check answer')))
+    ])),
+   const SizedBox(height:10),
+   Row(children:[if(flash||practice)OutlinedButton(onPressed:()=>setState(()=>revealed=!revealed),child:Text(revealed?'Hide answer':flash?'Reveal answer':'Show answer')),const Spacer(),TextButton(onPressed:index>0?()=>setState(()=>{index--;revealed=false}):null,child:const Text('Previous')),FilledButton(onPressed:index<items.length-1?()=>setState(()=>{index++;revealed=false}):null,style:FilledButton.styleFrom(backgroundColor:_accent,foregroundColor:_bg),child:const Text('Next'))]),
+   if(flash)Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:saveDeck,icon:const Icon(Icons.bookmark_add_outlined),label:const Text('Save deck')))
+  ]);
+ }
+
+ @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.fromLTRB(16,20,16,100),children:[
+  const _PageHeader(title:'Study mode',subtitle:'Learn, practise and test yourself'),
+  const SizedBox(height:8),
+  Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:_panel,borderRadius:BorderRadius.circular(16),border:Border.all(color:_accent.withOpacity(.2))),
+   child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    const Text('SUBJECT',style:TextStyle(color:_accent,letterSpacing:1.4,fontSize:10,fontWeight:FontWeight.w800)),const SizedBox(height:6),
+    DropdownButtonFormField<String>(value:subject,isExpanded:true,decoration:const InputDecoration(hintText:'Choose a subject'),items:subjects.map((s)=>DropdownMenuItem(value:s,child:Text(s))).toList(),onChanged:loading?null:(v)=>setState(()=>{subject=v,topic='All Topics'})),
+    const SizedBox(height:12),const Text('TOPIC',style:TextStyle(color:_accent,letterSpacing:1.4,fontSize:10,fontWeight:FontWeight.w800)),const SizedBox(height:6),
+    DropdownButtonFormField<String>(value:subject==null?null:topic,isExpanded:true,decoration:const InputDecoration(hintText:'Choose a topic'),items:subject==null?const[]:['All Topics',...topics].map((t)=>DropdownMenuItem(value:t,child:Text(t))).toList(),onChanged:loading||subject==null?null:(v)=>setState(()=>topic=v??'All Topics')),
+    const SizedBox(height:10),Row(children:[
+     Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('QUESTIONS',style:TextStyle(color:_accent,fontSize:9,letterSpacing:1)),DropdownButton<int>(value:count,isExpanded:true,items:[5,10,15,20,25,30,40,50,60,75,100].map((n)=>DropdownMenuItem(value:n,child:Text('$n'))).toList(),onChanged:loading?null:(v)=>setState(()=>count=v??10))])),
+     const SizedBox(width:12),
+     Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('DIFFICULTY',style:TextStyle(color:_accent,fontSize:9,letterSpacing:1)),DropdownButton<String>(value:level,isExpanded:true,items:['JAMB/WAEC standard','Beginner','Intermediate','Advanced'].map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:loading?null:(v)=>setState(()=>level=v??level))]))
+    ]),
+    DropdownButtonFormField<String>(value:exam,decoration:const InputDecoration(labelText:'Exam style'),items:['JAMB','WAEC','NECO','General school practice'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:loading?null:(v)=>setState(()=>exam=v??exam)),
+    const SizedBox(height:12),Row(children:[modeButton('quiz','Quiz',Icons.quiz_outlined),modeButton('flashcards','Cards',Icons.style_outlined),modeButton('notes','Notes',Icons.menu_book_outlined),modeButton('practice','Practice',Icons.edit_note)]),
+    const SizedBox(height:10),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:loading?null:create,icon:loading?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2,color:_bg)):const Icon(Icons.auto_awesome),label:Text(loading?'Creating activity…':'Create activity'),style:FilledButton.styleFrom(backgroundColor:_accent,foregroundColor:_bg,padding:const EdgeInsets.symmetric(vertical:13)))),
+    if(error!=null)Padding(padding:const EdgeInsets.only(top:10),child:Text(error!,style:const TextStyle(color:Color(0xFFFF8196),fontSize:12)))
+   ])),
+  if(items.isNotEmpty) ...[const SizedBox(height:16),activity()]
+ ]);
+}
+
 
 class _PageHeader extends StatelessWidget {
   final String title, subtitle;
