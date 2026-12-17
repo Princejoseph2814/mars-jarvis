@@ -60,6 +60,34 @@ jobs:
               app.write_text(app_text + apply_line)
           PY
           fi
+      - name: Enable Android core library desugaring
+        working-directory: mobile
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle.kts")
+          content = path.read_text()
+          if "isCoreLibraryDesugaringEnabled = true" not in content:
+              if "compileOptions {" not in content:
+                  raise SystemExit("Android Gradle template has no compileOptions block.")
+              content = content.replace(
+                  "compileOptions {",
+                  "compileOptions {\n        isCoreLibraryDesugaringEnabled = true",
+                  1,
+              )
+          dependency = 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
+          if dependency not in content:
+              if "dependencies {" not in content:
+                  content += "\n\ndependencies {\n    " + dependency + "\n}\n"
+              else:
+                  content = content.replace(
+                      "dependencies {",
+                      "dependencies {\n    " + dependency,
+                      1,
+                  )
+          path.write_text(content)
+          PY
       - name: Configure Android device permissions
         working-directory: mobile
         shell: bash
