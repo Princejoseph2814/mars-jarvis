@@ -1777,6 +1777,7 @@ if(!localStorage.getItem("ej_voice_choice")){const old=localStorage.getItem("mj_
 $("#sEngine").value=localStorage.getItem("mj_engine")||"eist";$("#sGVoice").value=localStorage.getItem("mj_gvoice")||"Aoede";$("#sTTSModel").value=localStorage.getItem("mj_ttsmodel")||"";
 $("#sEngine").onchange=e=>{localStorage.setItem("mj_engine",e.target.value);gemOff=0;};
 $("#sGVoice").onchange=e=>{localStorage.setItem("mj_gvoice",e.target.value);};
+loadVoices();applyVoiceChoice(currentVoiceChoice(),false);
 $("#sTTSModel").onchange=e=>{localStorage.setItem("mj_ttsmodel",e.target.value.trim());gemOff=0};
 async function calApi(url,opt={}){
   const r=await fetch(url,{...opt,headers:{Authorization:"Bearer "+token,...(opt.headers||{})}});
