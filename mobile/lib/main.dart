@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 
 const _siteUrl = 'https://princejoseph2814.github.io/mars-jarvis/';
 
@@ -35,6 +37,8 @@ class EjNexusWebApp extends StatefulWidget {
 
 class _EjNexusWebAppState extends State<EjNexusWebApp> {
   late final WebViewController _controller;
+  final SpeechToText _speech = SpeechToText();
+  bool _speechInitialized = false;
   int _progress = 0;
   bool _hasError = false;
   bool _canGoBack = false;
@@ -70,6 +74,12 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
       },
     )
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..addJavaScriptChannel(
+        'EJNative',
+        onMessageReceived: (message) {
+          unawaited(_handleNativeMessage(message.message));
+        },
+      )
       ..setBackgroundColor(const Color(0xFF020817))
       ..setNavigationDelegate(
         NavigationDelegate(
@@ -107,6 +117,80 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
       )
       ..loadRequest(Uri.parse(_siteUrl));
     unawaited(_configureAndroidFilePicker());
+  }
+
+  Future<void> _handleNativeMessage(String raw) async {
+    try {
+      final message = jsonDecode(raw) as Map<String, dynamic>;
+      switch (message['action']) {
+        case 'startSpeech':
+          await _startNativeSpeech((message['lang'] ?? 'en-NG').toString());
+          break;
+        case 'stopSpeech':
+          await _speech.stop();
+          break;
+      }
+    } catch (_) {
+      await _sendSpeechEvent('error', 'The native voice request could not be processed.');
+    }
+  }
+
+  Future<void> _startNativeSpeech(String language) async {
+    final permission = await Permission.microphone.request();
+    if (!permission.isGranted) {
+      await _sendSpeechEvent('error', 'Microphone permission was not granted.');
+      return;
+    }
+    if (!_speechInitialized) {
+      _speechInitialized = await _speech.initialize(
+        onStatus: (status) {
+          if (status == 'done' || status == 'notListening') {
+            unawaited(_sendSpeechEvent('end'));
+          }
+        },
+        onError: (error) {
+          unawaited(_sendSpeechEvent('error', error.errorMsg));
+        },
+      );
+    }
+    if (!_speechInitialized) {
+      await _sendSpeechEvent('error', 'Speech recognition is unavailable on this device. Check that an Android speech service is installed.');
+      return;
+    }
+    try {
+      await _speech.listen(
+        onResult: (result) {
+          unawaited(_sendSpeechResult(result.recognizedWords, result.finalResult));
+        },
+        listenOptions: SpeechListenOptions(
+          localeId: language.replaceAll('-', '_'),
+          listenFor: const Duration(seconds: 25),
+          pauseFor: const Duration(seconds: 3),
+          partialResults: true,
+          cancelOnError: true,
+        ),
+      );
+    } catch (error) {
+      await _sendSpeechEvent('error', error.toString());
+    }
+  }
+
+  Future<void> _sendSpeechResult(String words, bool isFinal) async {
+    final encoded = jsonEncode(words);
+    try {
+      await _controller.runJavaScript(
+        'window.EJNativeSpeech && window.EJNativeSpeech.onResult && window.EJNativeSpeech.onResult($encoded, $isFinal);',
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _sendSpeechEvent(String type, [String detail = '']) async {
+    final encoded = jsonEncode(detail);
+    try {
+      await _controller.runJavaScript(
+        'window.EJNativeSpeech && window.EJNativeSpeech.onEvent && window.EJNativeSpeech.onEvent("$type", $encoded);',
+      );
+    } catch (_) {}
   }
 
   Future<void> _configureAndroidFilePicker() async {
