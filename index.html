@@ -3436,15 +3436,41 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
  function scheduleOrbIdle(ms){if(orbResetTimer)clearTimeout(orbResetTimer);orbResetTimer=setTimeout(()=>{if(active)showListening()},Math.max(250,ms))}
  function stopAudio(){playing.forEach(x=>{try{x.stop()}catch(_){}});playing=[];nextPlayTime=audioCtx?audioCtx.currentTime:0}
  function decode64(s){const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
- function playPcm(b64,rate=24000){if(!audioCtx)return;const bytes=decode64(b64),view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),samples=new Float32Array(Math.floor(bytes.byteLength/2));for(let i=0;i<samples.length;i++)samples[i]=view.getInt16(i*2,true)/32768;const buffer=audioCtx.createBuffer(1,samples.length,rate);buffer.copyToChannel(samples,0);const node=audioCtx.createBufferSource();node.buffer=buffer;node.connect(audioCtx.destination);const start=Math.max(audioCtx.currentTime+.02,nextPlayTime);node.start(start);nextPlayTime=start+buffer.duration;playing.push(node);setOrb("speaking");setStatus("Jarvis is speaking…");scheduleOrbIdle((nextPlayTime-audioCtx.currentTime)*1000+120);node.onended=()=>{playing=playing.filter(x=>x!==node);if(!playing.length&&active)showListening()}}
- function handleMessage(raw){let msg;try{msg=JSON.parse(raw)}catch(_){return}
+ async function playPcm(b64,rate=24000){
+   if(!audioCtx||!b64)return;
+   try{
+     if(audioCtx.state!=="running")await audioCtx.resume();
+     if(audioCtx.state!=="running")throw new Error("Audio output is suspended. Keep EJ Nexus open and tap the screen, then try again.");
+     const bytes=decode64(b64),view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+     const samples=new Float32Array(Math.floor(bytes.byteLength/2));
+     for(let i=0;i<samples.length;i++)samples[i]=view.getInt16(i*2,true)/32768;
+     if(!samples.length)return;
+     const buffer=audioCtx.createBuffer(1,samples.length,rate||24000);
+     buffer.copyToChannel(samples,0);
+     const node=audioCtx.createBufferSource();node.buffer=buffer;node.connect(audioCtx.destination);
+     const start=Math.max(audioCtx.currentTime+.03,nextPlayTime);
+     node.start(start);nextPlayTime=start+buffer.duration;playing.push(node);
+     setOrb("speaking");setStatus("Jarvis is speaking…");
+     scheduleOrbIdle((nextPlayTime-audioCtx.currentTime)*1000+150);
+     node.onended=()=>{playing=playing.filter(x=>x!==node);if(!playing.length&&active)showListening()};
+   }catch(error){console.error("EJ Nexus live audio playback failed",error);setStatus("Jarvis received a voice response, but this device could not play it. Tap the screen once and try again.");}
+ }
+ async function handleMessage(raw){
+   let payload=raw;
+   try{if(payload instanceof Blob)payload=await payload.text();else if(payload instanceof ArrayBuffer)payload=new TextDecoder().decode(payload); }catch(error){console.warn("Could not read live voice frame",error);return}
+   let msg;try{msg=typeof payload==="string"?JSON.parse(payload):payload}catch(_){return}
    if(msg.ejError){setStatus(msg.ejError);cleanup();return}
    if(msg.error?.message){setStatus("Gemini: "+msg.error.message);cleanup();return}
    if(msg.setupComplete){callReady=true;if(setupTimer){clearTimeout(setupTimer);setupTimer=null}showListening();return}
    const sc=msg.serverContent||{};
    if(sc.interrupted){stopAudio();if(orbResetTimer)clearTimeout(orbResetTimer);showListening()}
-   for(const part of sc.modelTurn?.parts||[]){if(part.inlineData?.data){const rate=Number((part.inlineData.mimeType||"").match(/rate=(\\d+)/)?.[1])||24000;playPcm(part.inlineData.data,rate)}}
+   let receivedAudio=false;
+   for(const part of sc.modelTurn?.parts||[]){
+     const audio=part.inlineData||part.inline_data;
+     if(audio?.data){const rate=Number((audio.mimeType||audio.mime_type||"").match(/rate=(\d+)/i)?.[1])||24000;receivedAudio=true;await playPcm(audio.data,rate)}
+   }
    if(sc.turnComplete&&!playing.length)showListening();
+   if(sc.outputTranscription?.text&&!receivedAudio)setStatus("Jarvis replied, but no audio was returned. Check the Live voice model and audio permissions.");
  }
  async function start(){
    if(active)return;
