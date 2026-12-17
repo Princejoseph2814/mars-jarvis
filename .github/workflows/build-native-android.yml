@@ -25,6 +25,41 @@ jobs:
       - name: Generate Android platform project
         working-directory: mobile
         run: flutter create --platforms=android --org app.ejnexus --project-name ej_nexus .
+      - name: Restore optional Firebase Android configuration
+        working-directory: mobile
+        env:
+          EJ_GOOGLE_SERVICES_JSON: ${{ secrets.EJ_GOOGLE_SERVICES_JSON }}
+        shell: bash
+        run: |
+          if [ -n "$EJ_GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$EJ_GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            python3 -m json.tool android/app/google-services.json >/dev/null
+            echo "Firebase Android configuration restored."
+          else
+            echo "Firebase configuration not supplied; native Firebase delivery remains disabled for this build."
+          fi
+      - name: Configure optional Google Services Gradle plugin
+        working-directory: mobile
+        shell: bash
+        run: |
+          if [ -f android/app/google-services.json ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+          root = Path("android/build.gradle.kts")
+          app = Path("android/app/build.gradle.kts")
+          if not root.exists() or not app.exists():
+              raise SystemExit("Unexpected Flutter Gradle layout; refusing to patch an unknown build.")
+          root_text = root.read_text()
+          classpath = 'classpath("com.google.gms:google-services:4.4.2")'
+          if classpath not in root_text:
+              block = 'buildscript {\\n    repositories { google(); mavenCentral() }\\n    dependencies { ' + classpath + ' }\\n}\\n\\n'
+              root.write_text(block + root_text)
+          app_text = app.read_text()
+          apply_line = '\\nif (file("google-services.json").exists()) {\\n    apply(plugin = "com.google.gms.google-services")\\n}\\n'
+          if "com.google.gms.google-services" not in app_text:
+              app.write_text(app_text + apply_line)
+          PY
+          fi
       - name: Configure Android device permissions
         working-directory: mobile
         shell: bash
