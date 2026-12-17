@@ -39,15 +39,15 @@ jobs:
           ]
           marker = '    <application'
           additions = "".join(
-              f'    <uses-permission android:name="{name}" />\\n'
+              f'    <uses-permission android:name="{name}" />\n'
               for name in permissions
               if f'android:name="{name}"' not in content
           )
           if additions:
               content = content.replace(marker, additions + marker, 1)
           features = [
-              '    <uses-feature android:name="android.hardware.camera" android:required="false" />\\n',
-              '    <uses-feature android:name="android.hardware.microphone" android:required="false" />\\n',
+              '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n',
+              '    <uses-feature android:name="android.hardware.microphone" android:required="false" />\n',
           ]
           for feature in features:
               if feature.strip() not in content:
