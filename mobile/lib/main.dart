@@ -568,7 +568,7 @@ class NexusChat extends StatefulWidget {
 class _NexusChatState extends State<NexusChat> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
-  final List<_ChatMessage> _messages = [
+  List<_ChatMessage> _messages = [
     const _ChatMessage('EJ Nexus native interface is online. How can I help?', false),
   ];
   bool _busy = false;
