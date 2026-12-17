@@ -770,30 +770,194 @@ class _NexusChatState extends State<NexusChat> {
   ]);
 }
 
-class AgentCorePage extends StatelessWidget {
+class AgentCorePage extends StatefulWidget {
   const AgentCorePage({super.key});
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: [
-    const _PageHeader(title: 'Agent Core', subtitle: 'Jarvis intelligence system'),
-    const SizedBox(height: 18),
-    Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(20), border: Border.all(color: _accent.withOpacity(.22))),
-      child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [Icon(Icons.psychology_alt, color: _accent), SizedBox(width: 10), Text('INTELLIGENCE CORE', style: TextStyle(letterSpacing: 1.6, fontWeight: FontWeight.bold))]),
-        SizedBox(height: 14),
-        Text('The native reasoning workspace is being connected to your existing Agent Core services.', style: TextStyle(height: 1.5, color: Colors.white70)),
-        SizedBox(height: 12),
-        _FeatureLine('Understand requests and context'),
-        _FeatureLine('Plan multi-step tasks'),
-        _FeatureLine('Use long-term memory securely'),
-        _FeatureLine('Track background work and outcomes'),
-      ]),
-    ),
-    const SizedBox(height: 14),
-    const _InfoCard(icon: Icons.lock_outline, title: 'Private profile migration', detail: 'Your existing device profile and saved memories will be connected after the native sign-in flow is integrated. No browser storage will be copied without your permission.'),
-    const _InfoCard(icon: Icons.auto_awesome, title: 'Next intelligence milestone', detail: 'Connect native chat to Agent Core reasoning, then add planning, memory and approved native actions.'),
-  ]);
+  State<AgentCorePage> createState() => _AgentCorePageState();
+}
+
+class _AgentCorePageState extends State<AgentCorePage> {
+  final _client = Supabase.instance.client;
+  final _memory = TextEditingController();
+  final _question = TextEditingController();
+  final _jobTitle = TextEditingController();
+  final _jobInstructions = TextEditingController();
+  String _memoryType = 'fact', _independence = 'high', _calling = 'important';
+  bool _autonomous = true, _loading = true, _busy = false;
+  String? _error, _answer;
+  List<Map<String,dynamic>> _memories = [], _jobs = [];
+  bool get _connected => _client.auth.currentSession != null;
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  Future<String> _captchaToken() async {
+    final done = Completer<String>();
+    final controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..addJavaScriptChannel('EJCaptcha', onMessageReceived: (m) {
+        if (!done.isCompleted) done.complete(m.message);
+      })
+      ..setNavigationDelegate(NavigationDelegate(onWebResourceError: (e) {
+        if (!done.isCompleted && e.isForMainFrame == true) done.completeError(Exception('Security check failed to load.'));
+      }));
+    const key = 'e76c52fa-ed10-486e-a5e2-148a03206214';
+    final html = '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><script src="https://js.hcaptcha.com/1/api.js?render=explicit" async defer></script><style>body{margin:0;background:#07152b;color:white;font:16px Arial;display:grid;place-items:center;min-height:100vh}#c{max-width:100%}</style></head><body><div><p>Complete this quick security check to protect EJ Nexus.</p><div id="c"></div></div><script>function ready(){if(window.hcaptcha){hcaptcha.render("c",{sitekey:"' + key + '",callback:function(t){EJCaptcha.postMessage(t)}})}else setTimeout(ready,300)}window.addEventListener("load",ready);</script></body></html>';
+    await controller.loadHtmlString(html, baseUrl: 'https://princejoseph2814.github.io');
+    return done.future.timeout(const Duration(minutes: 3), onTimeout: () => throw Exception('Security check timed out.'));
+  }
+
+  Future<void> _connect() async {
+    setState(() { _busy = true; _error = null; });
+    try {
+      final token = await _captchaToken();
+      await _client.auth.signInAnonymously(captchaToken: token, data: {'app':'EJ Nexus','profile_type':'native_device'});
+      await _loadData();
+    } catch(e) {
+      if(mounted)setState(()=>_error=e.toString().replaceFirst('Exception: ',''));
+    } finally { if(mounted)setState((){_busy=false;_loading=false;}); }
+  }
+
+  Future<Map<String,dynamic>> _request(String action,[Map<String,dynamic> payload=const{}]) async {
+    final session=_client.auth.currentSession;
+    if(session==null)throw Exception('Connect your private EJ Nexus profile first.');
+    final response=await http.post(Uri.parse('$_supabaseUrl/functions/v1/ej-agent'),
+      headers:{'Content-Type':'application/json','apikey':_publishableKey,'Authorization':'Bearer '+session.accessToken},
+      body:jsonEncode({'action':action,...payload})).timeout(const Duration(seconds:30));
+    final data=jsonDecode(response.body) as Map<String,dynamic>;
+    if(response.statusCode<200||response.statusCode>=300)throw Exception(data['error']?.toString()??'Agent Core request failed.');
+    return data;
+  }
+
+  Future<void> _load() async {
+    if(!_connected){if(mounted)setState(()=>_loading=false);return;}
+    await _loadData();
+  }
+
+  Future<void> _loadData() async {
+    try {
+      final values=await Future.wait([_request('preferences_get'),_request('memory_list'),_request('list')]);
+      final p=values[0]['preferences'] as Map<String,dynamic>? ?? {};
+      if(!mounted)return;
+      setState((){
+        _independence=p['independence']?.toString()??'high';
+        _calling=p['calling_preference']?.toString()??'important';
+        _autonomous=p['autonomous_enabled']!=false;
+        _memories=(values[1]['memories'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+        _jobs=(values[2]['jobs'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+        _error=null;
+      });
+    } catch(e){if(mounted)setState(()=>_error=e.toString().replaceFirst('Exception: ',''));}
+    finally{if(mounted)setState(()=>_loading=false);}
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(()=>_busy=true);
+    try{await action();if(mounted)setState(()=>_error=null);}
+    catch(e){if(mounted)setState(()=>_error=e.toString().replaceFirst('Exception: ',''));}
+    finally{if(mounted)setState(()=>_busy=false);}
+  }
+
+  Future<void> _savePreferences()=>_run(() async {
+    await _request('preferences_save',{'independence':_independence,'calling_preference':_calling,'autonomous_enabled':_autonomous});
+    if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Agent Core preferences saved.')));
+  });
+
+  Future<void> _saveMemory()=>_run(() async {
+    if(_memory.text.trim().isEmpty)return;
+    await _request('memory_save',{'content':_memory.text.trim(),'memory_type':_memoryType});
+    _memory.clear();final r=await _request('memory_list');
+    if(mounted)setState(()=>_memories=(r['memories'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList());
+  });
+
+  Future<void> _deleteMemory(String id)=>_run(() async {
+    await _request('memory_delete',{'id':id});final r=await _request('memory_list');
+    if(mounted)setState(()=>_memories=(r['memories'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList());
+  });
+
+  Future<void> _think()=>_run(() async {
+    if(_question.text.trim().isEmpty)return;
+    final r=await _request('think',{'question':_question.text.trim(),'context':'Native EJ Nexus app workspace.'});
+    if(mounted)setState(()=>_answer=r['answer']?.toString()??'Jarvis returned no answer.');
+  });
+
+  Future<void> _createJob()=>_run(() async {
+    if(_jobTitle.text.trim().isEmpty||_jobInstructions.text.trim().isEmpty)return;
+    await _request('create',{'title':_jobTitle.text.trim(),'instructions':_jobInstructions.text.trim(),'job_type':'task','due_at':DateTime.now().toUtc().toIso8601String()});
+    _jobTitle.clear();_jobInstructions.clear();final r=await _request('list');
+    if(mounted)setState(()=>_jobs=(r['jobs'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList());
+  });
+
+  Future<void> _deleteJob(String id)=>_run(() async {
+    await _request('delete',{'id':id});final r=await _request('list');
+    if(mounted)setState(()=>_jobs=(r['jobs'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList());
+  });
+
+  Widget _panel(String heading,Widget child)=>Container(
+    margin:const EdgeInsets.only(bottom:12),padding:const EdgeInsets.all(15),
+    decoration:BoxDecoration(color:const Color(0xCC0A1A35),borderRadius:BorderRadius.circular(15),border:Border.all(color:_accent.withOpacity(.2))),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(heading.toUpperCase(),style:const TextStyle(color:_accent,fontSize:10,letterSpacing:1.6,fontWeight:FontWeight.w800)),
+      const SizedBox(height:12),child
+    ]));
+
+  Widget _field(TextEditingController c,String hint,{int lines=1})=>TextField(controller:c,maxLines:lines,decoration:InputDecoration(hintText:hint));
+
+  Widget _select(String value,List<String> values,ValueChanged<String?> changed)=>DropdownButtonFormField<String>(
+    value:value,dropdownColor:const Color(0xFF07152B),
+    items:values.map((v)=>DropdownMenuItem(value:v,child:Text(v,style:const TextStyle(fontSize:13)))).toList(),onChanged:changed);
+
+  @override
+  void dispose(){_memory.dispose();_question.dispose();_jobTitle.dispose();_jobInstructions.dispose();super.dispose();}
+
+  @override
+  Widget build(BuildContext context){
+    if(_loading)return const Center(child:CircularProgressIndicator(color:_accent));
+    if(!_connected)return ListView(padding:const EdgeInsets.all(18),children:[
+      const _PageHeader(title:'Agent Core',subtitle:'Your private Jarvis intelligence profile'),
+      const SizedBox(height:18),
+      _panel('Private profile',const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Icon(Icons.shield_outlined,color:_accent,size:30),SizedBox(height:10),
+        Text('Connect a private device profile to activate saved memory, reasoning, preferences and background tasks.',style:TextStyle(color:Colors.white70,height:1.5)),
+        SizedBox(height:8),Text('No email, password or personal details are required. A quick security check protects profile creation.',style:TextStyle(color:Colors.white54,fontSize:12,height:1.45))
+      ])),
+      if(_error!=null)Text(_error!,style:const TextStyle(color:Colors.redAccent)),
+      FilledButton.icon(onPressed:_busy?null:_connect,icon:const Icon(Icons.lock_open),label:Text(_busy?'Connecting…':'Connect Jarvis profile'))
+    ]);
+    return ListView(padding:const EdgeInsets.fromLTRB(16,18,16,100),children:[
+      const _PageHeader(title:'Agent Core',subtitle:'Jarvis intelligence · memory · background work'),
+      const SizedBox(height:12),
+      Row(children:[const Icon(Icons.verified_user,color:_accent,size:17),const SizedBox(width:8),const Expanded(child:Text('Private device profile connected',style:TextStyle(color:_accent,fontSize:12))),TextButton(onPressed:()=>_run(() async{await _client.auth.signOut();if(mounted)setState(()=>_memories=[]);}),child:const Text('Sign out'))]),
+      if(_error!=null)Container(margin:const EdgeInsets.only(bottom:10),padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:Colors.red.withOpacity(.1),borderRadius:BorderRadius.circular(10)),child:Text(_error!,style:const TextStyle(color:Colors.redAccent,fontSize:12))),
+      _panel('Intelligence preferences',Column(children:[
+        _select(_independence,['limited','high','maximum'],(v)=>setState(()=>_independence=v??'high')),
+        const SizedBox(height:9),_select(_calling,['important','anytime','scheduled'],(v)=>setState(()=>_calling=v??'important')),
+        SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Proactive planning',style:TextStyle(fontSize:13)),subtitle:const Text('Allow Jarvis to plan around saved tasks',style:TextStyle(fontSize:11,color:Colors.white54)),value:_autonomous,onChanged:(v)=>setState(()=>_autonomous=v),activeColor:_accent),
+        SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:_busy?null:_savePreferences,icon:const Icon(Icons.save_outlined),label:const Text('Save preferences')))
+      ])),
+      _panel('Think with Jarvis',Column(children:[
+        _field(_question,'Ask Jarvis to reason through a goal or decision…',lines:3),
+        const SizedBox(height:8),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:_busy?null:_think,icon:const Icon(Icons.psychology_alt),label:const Text('Think with Jarvis'))),
+        if(_answer!=null)Container(width:double.infinity,margin:const EdgeInsets.only(top:12),padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:_panel,borderRadius:BorderRadius.circular(12)),child:Text(_answer!,style:const TextStyle(height:1.5,color:Colors.white70)))
+      ])),
+      _panel('Long-term memory',Column(children:[
+        _field(_memory,'What should Jarvis remember?',lines:2),
+        const SizedBox(height:8),_select(_memoryType,['fact','preference','goal','project','context'],(v)=>setState(()=>_memoryType=v??'fact')),
+        const SizedBox(height:8),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:_busy?null:_saveMemory,icon:const Icon(Icons.bookmark_add_outlined),label:const Text('Save memory'))),
+        const SizedBox(height:8),
+        if(_memories.isEmpty)const Text('No saved memories yet.',style:TextStyle(color:Colors.white54,fontSize:12)),
+        for(final m in _memories)ListTile(contentPadding:EdgeInsets.zero,title:Text(m['content']?.toString()??'',style:const TextStyle(fontSize:12)),subtitle:Text((m['memory_type']??'fact').toString()+' · importance '+(m['importance']??3).toString(),style:const TextStyle(color:Colors.white54,fontSize:10)),trailing:IconButton(icon:const Icon(Icons.delete_outline,color:Colors.redAccent),onPressed:_busy?null:()=>_deleteMemory(m['id'].toString())))
+      ])),
+      _panel('Background tasks',Column(children:[
+        _field(_jobTitle,'Task title'),const SizedBox(height:8),_field(_jobInstructions,'What should Jarvis do?',lines:2),
+        const SizedBox(height:8),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:_busy?null:_createJob,icon:const Icon(Icons.add_task),label:const Text('Add background task'))),
+        const SizedBox(height:8),
+        if(_jobs.isEmpty)const Text('No background tasks yet.',style:TextStyle(color:Colors.white54,fontSize:12)),
+        for(final j in _jobs)ListTile(contentPadding:EdgeInsets.zero,title:Text(j['title']?.toString()??'',style:const TextStyle(fontSize:12)),subtitle:Text((j['status']??'pending').toString()+' · '+(j['job_type']??'task').toString(),style:const TextStyle(color:Colors.white54,fontSize:10)),trailing:IconButton(icon:const Icon(Icons.delete_outline,color:Colors.redAccent),onPressed:_busy?null:()=>_deleteJob(j['id'].toString())))
+      ])),
+      const Text('Background execution depends on the server worker and Android network availability. Saving a task does not guarantee an immediate phone notification.',style:TextStyle(color:Colors.white38,fontSize:10,height:1.4))
+    ]);
+  }
 }
 
 class _FeatureLine extends StatelessWidget {
