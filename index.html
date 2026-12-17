@@ -419,7 +419,7 @@ body.chat-fullscreen #chatMenuTrigger{position:relative;z-index:10002}
 #settings .voice-studio{border:1px solid var(--line);border-radius:16px;padding:15px;background:linear-gradient(140deg,rgba(var(--acc),.12),rgba(var(--bg1),.4))}
 #settings .voice-studio h3{margin:0 0 6px;color:var(--cy);letter-spacing:1.4px}
 #settings .voice-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:12px}
-#settings .voice-controls>label{display:block;min-width:0}
+#settings .voice-controls>label,#settings .voice-controls>.voice-control{display:block;min-width:0}
 #settings .voice-controls input[type=range]{accent-color:var(--cy)}
 @media(max-width:650px){#settings .ej-setting-group>summary{padding:14px;font-size:12px}#settings .ej-setting-content{padding:2px 10px 12px}#settings .ej-setting-content>.card{padding:11px}#settings .tpl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Reactor identities: each dashboard template gets its own animated core */
@@ -3270,7 +3270,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
  if(settingsGroup&&!document.getElementById("ejVoiceStudio")){
    const content=settingsGroup.querySelector(".ej-setting-content");
    const studio=document.createElement("div");studio.id="ejVoiceStudio";studio.className="voice-studio";
-   studio.innerHTML='<h3>VOICE STUDIO</h3><div class="mut">Tune how Jarvis sounds and listens. Your phone/browser determines which spoken voices are available.</div><div class="voice-controls" id="ejVoiceControls"></div><label class="mut" style="margin-top:12px"><input id="ejAutoListenStudio" type="checkbox" style="width:auto"> Start listening automatically when EJ Nexus opens</label><div class="mut">Automatic listening is off by default. The browser may still require you to grant microphone access and start listening manually.</div>';
+   studio.innerHTML='<h3>VOICE STUDIO</h3><div class="mut">Choose a cloud AI voice or an English voice installed on this device. Preview your selection before using it.</div><div class="voice-controls" id="ejVoiceControls"></div><label class="mut" style="margin-top:12px"><input id="ejAutoListenStudio" type="checkbox" style="width:auto"> Start listening automatically when EJ Nexus opens</label><div class="mut">Automatic listening is off by default. The browser may still require you to grant microphone access and start listening manually.</div>';
    const controls=studio.querySelector("#ejVoiceControls");
    labels.forEach(el=>{if(el.isConnected)controls.appendChild(el)});
    ["sEngine","sGVoice","sTTSModel"].forEach(id=>{const el=document.getElementById(id);if(!el)return;const lab=el.previousElementSibling&&el.previousElementSibling.tagName==="LABEL"?el.previousElementSibling:null;if(lab)lab.hidden=true;el.hidden=true;});
