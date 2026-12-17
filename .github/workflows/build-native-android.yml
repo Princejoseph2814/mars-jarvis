@@ -25,7 +25,16 @@ jobs:
       - name: Build debug APK
         working-directory: mobile
         run: flutter build apk --debug
-      - name: Upload APK
+      - name: Build release APK
+        working-directory: mobile
+        run: flutter build apk --release --target-platform android-arm,android-arm64,android-x64
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: EJ-Nexus-Android-release
+          path: mobile/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: EJ-Nexus-Native-debug
