@@ -52,10 +52,10 @@ jobs:
           root_text = root.read_text()
           classpath = 'classpath("com.google.gms:google-services:4.4.2")'
           if classpath not in root_text:
-              block = 'buildscript {\\n    repositories { google(); mavenCentral() }\\n    dependencies { ' + classpath + ' }\\n}\\n\\n'
+              block = 'buildscript {\n    repositories { google(); mavenCentral() }\n    dependencies { ' + classpath + ' }\n}\n\n'
               root.write_text(block + root_text)
           app_text = app.read_text()
-          apply_line = '\\nif (file("google-services.json").exists()) {\\n    apply(plugin = "com.google.gms.google-services")\\n}\\n'
+          apply_line = '\nif (file("google-services.json").exists()) {\n    apply(plugin = "com.google.gms.google-services")\n}\n'
           if "com.google.gms.google-services" not in app_text:
               app.write_text(app_text + apply_line)
           PY
