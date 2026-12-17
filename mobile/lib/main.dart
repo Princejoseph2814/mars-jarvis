@@ -894,7 +894,7 @@ class _AgentCorePageState extends State<AgentCorePage> {
     if(mounted)setState(()=>_jobs=(r['jobs'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList());
   });
 
-  Widget _panel(String heading,Widget child)=>Container(
+  Widget _sectionCard(String heading,Widget child)=>Container(
     margin:const EdgeInsets.only(bottom:12),padding:const EdgeInsets.all(15),
     decoration:BoxDecoration(color:const Color(0xCC0A1A35),borderRadius:BorderRadius.circular(15),border:Border.all(color:_accent.withOpacity(.2))),
     child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -917,7 +917,7 @@ class _AgentCorePageState extends State<AgentCorePage> {
     if(!_connected)return ListView(padding:const EdgeInsets.all(18),children:[
       const _PageHeader(title:'Agent Core',subtitle:'Your private Jarvis intelligence profile'),
       const SizedBox(height:18),
-      _panel('Private profile',const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      _sectionCard('Private profile',const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Icon(Icons.shield_outlined,color:_accent,size:30),SizedBox(height:10),
         Text('Connect a private device profile to activate saved memory, reasoning, preferences and background tasks.',style:TextStyle(color:Colors.white70,height:1.5)),
         SizedBox(height:8),Text('No email, password or personal details are required. A quick security check protects profile creation.',style:TextStyle(color:Colors.white54,fontSize:12,height:1.45))
@@ -930,18 +930,18 @@ class _AgentCorePageState extends State<AgentCorePage> {
       const SizedBox(height:12),
       Row(children:[const Icon(Icons.verified_user,color:_accent,size:17),const SizedBox(width:8),const Expanded(child:Text('Private device profile connected',style:TextStyle(color:_accent,fontSize:12))),TextButton(onPressed:()=>_run(() async{await _client.auth.signOut();if(mounted)setState(()=>_memories=[]);}),child:const Text('Sign out'))]),
       if(_error!=null)Container(margin:const EdgeInsets.only(bottom:10),padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:Colors.red.withOpacity(.1),borderRadius:BorderRadius.circular(10)),child:Text(_error!,style:const TextStyle(color:Colors.redAccent,fontSize:12))),
-      _panel('Intelligence preferences',Column(children:[
+      _sectionCard('Intelligence preferences',Column(children:[
         _select(_independence,['limited','high','maximum'],(v)=>setState(()=>_independence=v??'high')),
         const SizedBox(height:9),_select(_calling,['important','anytime','scheduled'],(v)=>setState(()=>_calling=v??'important')),
         SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Proactive planning',style:TextStyle(fontSize:13)),subtitle:const Text('Allow Jarvis to plan around saved tasks',style:TextStyle(fontSize:11,color:Colors.white54)),value:_autonomous,onChanged:(v)=>setState(()=>_autonomous=v),activeColor:_accent),
         SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:_busy?null:_savePreferences,icon:const Icon(Icons.save_outlined),label:const Text('Save preferences')))
       ])),
-      _panel('Think with Jarvis',Column(children:[
+      _sectionCard('Think with Jarvis',Column(children:[
         _field(_question,'Ask Jarvis to reason through a goal or decision…',lines:3),
         const SizedBox(height:8),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:_busy?null:_think,icon:const Icon(Icons.psychology_alt),label:const Text('Think with Jarvis'))),
         if(_answer!=null)Container(width:double.infinity,margin:const EdgeInsets.only(top:12),padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:_panel,borderRadius:BorderRadius.circular(12)),child:Text(_answer!,style:const TextStyle(height:1.5,color:Colors.white70)))
       ])),
-      _panel('Long-term memory',Column(children:[
+      _sectionCard('Long-term memory',Column(children:[
         _field(_memory,'What should Jarvis remember?',lines:2),
         const SizedBox(height:8),_select(_memoryType,['fact','preference','goal','project','context'],(v)=>setState(()=>_memoryType=v??'fact')),
         const SizedBox(height:8),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:_busy?null:_saveMemory,icon:const Icon(Icons.bookmark_add_outlined),label:const Text('Save memory'))),
@@ -949,7 +949,7 @@ class _AgentCorePageState extends State<AgentCorePage> {
         if(_memories.isEmpty)const Text('No saved memories yet.',style:TextStyle(color:Colors.white54,fontSize:12)),
         for(final m in _memories)ListTile(contentPadding:EdgeInsets.zero,title:Text(m['content']?.toString()??'',style:const TextStyle(fontSize:12)),subtitle:Text((m['memory_type']??'fact').toString()+' · importance '+(m['importance']??3).toString(),style:const TextStyle(color:Colors.white54,fontSize:10)),trailing:IconButton(icon:const Icon(Icons.delete_outline,color:Colors.redAccent),onPressed:_busy?null:()=>_deleteMemory(m['id'].toString())))
       ])),
-      _panel('Background tasks',Column(children:[
+      _sectionCard('Background tasks',Column(children:[
         _field(_jobTitle,'Task title'),const SizedBox(height:8),_field(_jobInstructions,'What should Jarvis do?',lines:2),
         const SizedBox(height:8),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:_busy?null:_createJob,icon:const Icon(Icons.add_task),label:const Text('Add background task'))),
         const SizedBox(height:8),
