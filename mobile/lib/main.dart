@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -160,6 +161,12 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
             });
           },
           onPageFinished: (_) async {
+            if (_firebaseReady) {
+              try {
+                final token = await FirebaseMessaging.instance.getToken();
+                if (token != null) await _sendPushTokenToWeb(token);
+              } catch (_) {}
+            }
             final back = await _controller.canGoBack();
             if (!mounted) return;
             setState(() {
@@ -239,7 +246,7 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
     if (action == 'DECLINE') {
       try { await _localNotifications.cancel(callId.hashCode); } catch (_) {}
       try {
-        await _controller.runJavaScript("window.dispatchEvent(new CustomEvent('ej-native-call-action', {detail: {action: 'decline', callId: ${jsonEncode(callId)}}}));");
+        await _controller.runJavaScript("window.dispatchEvent(new CustomEvent('ej:call-declined', {detail: {callId: ${jsonEncode(callId)}, source: 'native'}}));");
       } catch (_) {}
       return;
     }
@@ -248,9 +255,8 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
 
   Future<void> _openCallInWebView(String callId, String action) async {
     final uri = Uri.parse(_siteUrl).replace(queryParameters: {
-      'voice': '1',
-      if (callId.isNotEmpty) 'callId': callId,
-      'callAction': action,
+      if (callId.isNotEmpty) 'incomingCall': callId,
+      if (action == 'answer') 'answer': '1',
     });
     try { await _controller.loadRequest(uri); } catch (_) {}
   }
