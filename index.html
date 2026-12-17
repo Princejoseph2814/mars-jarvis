@@ -527,7 +527,7 @@ h2{margin:5px 0 10px}
 #ejLiveCall .ej-call-tagline{font-size:11px;color:#7897b8;letter-spacing:1px;margin-top:5px}
 #ejLiveCall .ej-call-status{min-height:24px;color:var(--cy);font-size:13px;margin:17px 0 20px;letter-spacing:.4px}
 #ejLiveCall .ej-call-actions{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
-#ejLiveCall .ej-call-actions button{min-width:112px;min-height:44px;border-radius:24px}
+#ejLiveCall .ej-call-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;width:100%;margin-top:14px}#ejLiveCall .ej-call-actions button{min-width:112px;min-height:44px;border-radius:24px}#ejLiveCall .ej-call-volume{display:flex;align-items:center;gap:12px;width:min(290px,100%);margin-top:14px;color:#8faac8;font-size:11px}#ejLiveCall .ej-call-volume input{flex:1;min-width:0;accent-color:var(--cy)}
 #ejLiveCall .ej-call-actions .ej-call-end{border-color:rgba(255,91,112,.6);background:linear-gradient(180deg,#d94358,#8d1e36);color:#fff}
 #ejLiveCall .ej-call-foot{font-size:10px;color:#617c9c;margin-top:24px}
 #ejLiveCall #ejCallOrb[data-state="listening"] .ej-orb-core{animation:ejOrbListen 2.1s ease-in-out infinite}
@@ -3446,11 +3446,11 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
 })();
 </script>
 <div id="ejIncomingCall" aria-hidden="true" role="dialog" aria-label="Incoming call from Jarvis"><div class="ej-incoming-card"><div><div class="ej-incoming-label">EJ NEXUS · SECURE VOICE</div><div class="mut" style="margin-top:18px;color:#b6cee5">Incoming call from</div><div class="ej-incoming-name">JARVIS</div><div class="ej-incoming-sub">EJ Nexus AI Assistant</div></div><div class="ej-incoming-orb">✦</div><div style="color:#a9c5df;font-size:13px" id="ejIncomingStatus">Calling you…</div><div class="ej-incoming-actions"><div style="display:grid;justify-items:center;gap:9px"><button class="ej-incoming-action decline" id="ejIncomingDecline" type="button" aria-label="Decline call">✕</button><span style="font-size:12px;color:#c6d7e8">Decline</span></div><div style="display:grid;justify-items:center;gap:9px"><button class="ej-incoming-action answer" id="ejIncomingAnswer" type="button" aria-label="Answer call">☎</button><span style="font-size:12px;color:#c6d7e8">Answer</span></div></div></div></div>
-<div id="ejLiveCall" aria-hidden="true"><div class="ej-call-card"><div class="ej-call-top"><strong>EJ NEXUS <span>· LIVE CALL</span></strong><button class="btn" id="ejCallClose" type="button" aria-label="Close call panel">✕</button></div><div class="ej-orb-stage" id="ejCallOrb" data-state="idle" role="img" aria-label="Jarvis voice visualizer"><div class="ej-orb-halo"></div><div class="ej-orb-ring"></div><div class="ej-orb-core"><div class="ej-orb-shine"></div><div class="ej-orb-wave"></div></div></div><div class="ej-call-name">JARVIS</div><div class="ej-call-tagline">Your personal AI · Live voice</div><div class="ej-call-status" id="ejCallStatus" aria-live="polite">Ready to connect</div><div class="ej-call-actions"><button class="btn" id="ejCallMute" type="button" disabled>Mute mic</button><button class="btn ej-call-end" id="ejCallEnd" type="button" disabled>End call</button></div><div class="ej-call-foot">Private internet voice session</div></div></div><script id="ej-live-call-script">
+<div id="ejLiveCall" aria-hidden="true"><div class="ej-call-card"><div class="ej-call-top"><strong>EJ NEXUS <span>· LIVE CALL</span></strong><button class="btn" id="ejCallClose" type="button" aria-label="Close call panel">✕</button></div><div class="ej-orb-stage" id="ejCallOrb" data-state="idle" role="img" aria-label="Jarvis voice visualizer"><div class="ej-orb-halo"></div><div class="ej-orb-ring"></div><div class="ej-orb-core"><div class="ej-orb-shine"></div><div class="ej-orb-wave"></div></div></div><div class="ej-call-name">JARVIS</div><div class="ej-call-tagline">Your personal AI · Live voice</div><div class="ej-call-status" id="ejCallStatus" aria-live="polite">Ready to connect</div><div class="ej-call-actions"><button class="btn" id="ejCallMute" type="button" disabled>Mute mic</button><button class="btn" id="ejCallSpeaker" type="button" disabled>Mute speaker</button><button class="btn" id="ejCallInterrupt" type="button" disabled>Interrupt Jarvis</button><button class="btn ej-call-end" id="ejCallEnd" type="button">End call</button></div><div class="ej-call-volume"><label for="ejCallVolume">Speaker volume</label><input id="ejCallVolume" type="range" min="0" max="100" value="85" step="5" disabled></div><div class="ej-call-foot">Private internet voice session</div></div></div><script id="ej-live-call-script">
 (()=>{
  const byId=id=>document.getElementById(id);
  const panel=byId("ejLiveCall"),status=byId("ejCallStatus"),orb=byId("ejCallOrb");
- let ws=null,stream=null,audioCtx=null,processor=null,source=null,silentGain=null,muted=false,active=false,callReady=false,setupTimer=null,nextPlayTime=0,playing=[],orbResetTimer=null;
+ let ws=null,stream=null,audioCtx=null,processor=null,source=null,silentGain=null,masterGain=null,muted=false,speakerMuted=false,active=false,callReady=false,setupTimer=null,nextPlayTime=0,playing=[],orbResetTimer=null;
  const liveUrl=EJ_AGENT_URL.replace(/^https:/,"wss:")+"/functions/v1/ej-live-call";
  function setStatus(t){if(status)status.textContent=t}
  function setOrb(state){if(!orb)return;orb.dataset.state=state;orb.setAttribute("aria-label",state==="speaking"?"Jarvis is speaking":state==="listening"?"Jarvis is listening":state==="muted"?"Microphone muted":"Jarvis voice visualizer")}
@@ -3469,7 +3469,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
      if(!samples.length)return;
      const buffer=audioCtx.createBuffer(1,samples.length,rate||24000);
      buffer.copyToChannel(samples,0);
-     const node=audioCtx.createBufferSource();node.buffer=buffer;node.connect(audioCtx.destination);
+     const node=audioCtx.createBufferSource();node.buffer=buffer;node.connect(masterGain||audioCtx.destination);
      const start=Math.max(audioCtx.currentTime+.03,nextPlayTime);
      node.start(start);nextPlayTime=start+buffer.duration;playing.push(node);
      setOrb("speaking");setStatus("Jarvis is speaking…");
@@ -3496,7 +3496,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
  }
  async function start(){
    if(active)return;
-   panel.classList.add("open");panel.setAttribute("aria-hidden","false");setOrb("connecting");setStatus("Preparing microphone…");
+   panel.classList.add("open");panel.setAttribute("aria-hidden","false");byId("ejCallEnd").disabled=false;setOrb("connecting");setStatus("Preparing microphone…");
    let phase="microphone";
    try{
      if(!navigator.mediaDevices?.getUserMedia||!window.WebSocket)throw new Error("Live calls need a supported browser with microphone access.");
@@ -3512,6 +3512,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
      if(!AudioContextClass)throw new Error("This browser does not support live audio processing.");
      try{audioCtx=new AudioContextClass({sampleRate:16000})}catch(_){audioCtx=new AudioContextClass()}
      await audioCtx.resume();
+     masterGain=audioCtx.createGain();masterGain.gain.value=(Number(byId("ejCallVolume")?.value??85)/100);masterGain.connect(audioCtx.destination);
      phase="sign-in";
      const session=await ejEnsureAgentProfile();
      ws=new WebSocket(liveUrl,["ej-nexus-live","jwt."+session.access_token]);
@@ -3541,22 +3542,25 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
        ws.send(JSON.stringify({realtimeInput:{audio:{mimeType:"audio/pcm;rate=16000",data:btoa(bin)}}}));
      };
      source.connect(processor);processor.connect(silentGain);silentGain.connect(audioCtx.destination);
-     active=true;byId("ejCallMute").disabled=false;byId("ejCallEnd").disabled=false;panel.classList.add("active");setOrb("connecting");setStatus("Connecting to Jarvis…");
+     active=true;byId("ejCallMute").disabled=false;byId("ejCallSpeaker").disabled=false;byId("ejCallInterrupt").disabled=false;byId("ejCallVolume").disabled=false;byId("ejCallEnd").disabled=false;panel.classList.add("active");setOrb("connecting");setStatus("Connecting to Jarvis…");
    }catch(e){const detail=e?.name?e.name+": ":"";setStatus("Could not start "+phase+": "+detail+(e?.message||"Unknown error")+". Check microphone permission and close other apps using the mic.");cleanup(false)}
  }
  window.ejStartLiveCall=start;
  function cleanup(closeSocket=true){
-   active=false;callReady=false;if(setupTimer){clearTimeout(setupTimer);setupTimer=null}if(orbResetTimer){clearTimeout(orbResetTimer);orbResetTimer=null}panel.classList.remove("active");setOrb("idle");byId("ejCallMute").disabled=true;byId("ejCallEnd").disabled=true;byId("ejCallMute").textContent="Mute mic";
+   active=false;callReady=false;if(setupTimer){clearTimeout(setupTimer);setupTimer=null}if(orbResetTimer){clearTimeout(orbResetTimer);orbResetTimer=null}panel.classList.remove("active");setOrb("idle");byId("ejCallMute").disabled=true;byId("ejCallSpeaker").disabled=true;byId("ejCallInterrupt").disabled=true;byId("ejCallVolume").disabled=true;byId("ejCallEnd").disabled=false;byId("ejCallMute").textContent="Mute mic";byId("ejCallSpeaker").textContent="Mute speaker";byId("ejCallVolume").value="85";speakerMuted=false;
    try{if(processor){processor.disconnect();processor.onaudioprocess=null}}catch(_){}try{source?.disconnect()}catch(_){}try{silentGain?.disconnect()}catch(_){}
-   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}if(audioCtx){audioCtx.close().catch(()=>{});audioCtx=null}
+   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}try{masterGain?.disconnect()}catch(_){}masterGain=null;if(audioCtx){audioCtx.close().catch(()=>{});audioCtx=null}
    stopAudio();if(closeSocket&&ws&&ws.readyState<2)ws.close(1000,"Call ended");ws=null;processor=source=silentGain=null;muted=false;
  }
  function closePanel(){cleanup();panel.classList.remove("open");panel.setAttribute("aria-hidden","true");setStatus("Call ended")}
  window.ejCloseLiveCall=closePanel;
  byId("ejCallStartBtn")?.addEventListener("click",start);
- byId("ejCallEnd")?.addEventListener("click",()=>closePanel());
- byId("ejCallClose")?.addEventListener("click",()=>closePanel());
+ byId("ejCallEnd")?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();closePanel()});
+ byId("ejCallClose")?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();closePanel()});
  byId("ejCallMute")?.addEventListener("click",()=>{muted=!muted;byId("ejCallMute").textContent=muted?"Unmute mic":"Mute mic";showListening()});
+ byId("ejCallSpeaker")?.addEventListener("click",()=>{speakerMuted=!speakerMuted;if(masterGain)masterGain.gain.value=speakerMuted?0:(Number(byId("ejCallVolume").value)/100);byId("ejCallSpeaker").textContent=speakerMuted?"Unmute speaker":"Mute speaker";setStatus(speakerMuted?"Speaker muted":muted?"Microphone muted":"Connected · Listening")});
+ byId("ejCallVolume")?.addEventListener("input",e=>{const v=Math.max(0,Math.min(100,Number(e.target.value)||0));if(masterGain&&!speakerMuted)masterGain.gain.value=v/100});
+ byId("ejCallInterrupt")?.addEventListener("click",()=>{stopAudio();if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({realtimeInput:{activityEnd:{}}}));showListening()});
  window.addEventListener("beforeunload",()=>cleanup());
 })();
 </script><script id="ej-incoming-call-script">
