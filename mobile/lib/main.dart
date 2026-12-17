@@ -52,7 +52,7 @@ Future<void> _showCallNotification(RemoteMessage message) async {
       fullScreenIntent: true, ongoing: true, autoCancel: false,
       actions: const <AndroidNotificationAction>[
         AndroidNotificationAction('ANSWER', 'Answer', showsUserInterface: true),
-        AndroidNotificationAction('DECLINE', 'Decline', cancelNotification: true),
+        AndroidNotificationAction('DECLINE', 'Decline', showsUserInterface: true, cancelNotification: true),
       ],
     )),
     payload: callId,
