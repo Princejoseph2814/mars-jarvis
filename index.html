@@ -3534,11 +3534,16 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
  byId("ejRingtonePreview")?.addEventListener("click",preview);
  byId("ejIncomingTest")?.addEventListener("click",()=>show({test:true}));
  byId("ejIncomingAnswer")?.addEventListener("click",()=>{
-  stopRingtone();status.textContent="Connecting…";hide();
+  stopRingtone();status.textContent="Connecting…";
+  if(callData?.callId)ejPushRequest("call_decision",{callId:String(callData.callId),decision:"answered"}).catch(()=>{});
+  hide();
   if(typeof window.ejStartLiveCall==="function")window.ejStartLiveCall();
   else status.textContent="Call service is not ready. Please reopen EJ Nexus.";
  });
- byId("ejIncomingDecline")?.addEventListener("click",()=>{hide();try{window.dispatchEvent(new CustomEvent("ej:call-declined",{detail:callData}))}catch(_){}});
+ byId("ejIncomingDecline")?.addEventListener("click",()=>{
+  if(callData?.callId)ejPushRequest("call_decision",{callId:String(callData.callId),decision:"declined"}).catch(()=>{});
+  hide();try{window.dispatchEvent(new CustomEvent("ej:call-declined",{detail:callData}))}catch(_){}
+ });
  if("serviceWorker" in navigator){
   navigator.serviceWorker.addEventListener("message",event=>{
    const msg=event.data||{};
