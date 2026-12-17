@@ -788,7 +788,7 @@ h2{margin:5px 0 10px}
 <div class="card glass" style="border-color:var(--line)">
   <div class="row" style="justify-content:space-between;align-items:center"><div><strong style="color:var(--cy);letter-spacing:1px">✦ EJ NEXUS DEVICE LINK</strong><div class="mut">Connect your devices using the same Google account.</div></div><span class="badge" id="ejLinkStatus">Not connected</span></div>
   <div class="mut" id="ejLinkAccount" style="margin:10px 0">Sign in to Google Drive on this device to get started.</div>
-  <div class="row"><button class="btn" id="ejLinkRegister" type="button">Link this device</button><button class="btn" id="ejLinkRefresh" type="button">Refresh devices</button></div>
+  <div class="row"><button class="btn" id="ejLinkGoogle" type="button">Connect Google account</button><button class="btn" id="ejLinkRegister" type="button">Link this device</button><button class="btn" id="ejLinkRefresh" type="button">Refresh devices</button></div>
   <div class="mut" id="ejLinkMessage" aria-live="polite" style="margin-top:8px">Your linked devices will appear below.</div>
 </div>
 <h2>My connected devices</h2>
@@ -939,12 +939,27 @@ function ejLinkStatus(message,isError=false){
 }
 async function ejLinkRequest(action,extra={}){
   const saved=(()=>{try{return JSON.parse(localStorage.getItem("mj_tok")||"{}")}catch(_){return {}}})();
-  const googleToken=token||saved.t;
-  if(!googleToken)throw new Error("Connect Google Drive with the same account on this device first.");
+  const identityToken=localStorage.getItem("ej_link_google_token")||"";
+  const identityExpiry=Number(localStorage.getItem("ej_link_google_exp")||0);
+  const googleToken=(identityToken&&identityExpiry>Date.now()?identityToken:"")||token||saved.t;
+  if(!googleToken)throw new Error("Connect your Google account in Device Link first.");
   const r=await fetch(EJ_AGENT_URL+"/functions/v1/ej-device-link",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY},body:JSON.stringify({action,googleToken,...extra})});
   const out=await r.json().catch(()=>({error:"Device Link returned an unreadable response."}));
   if(!r.ok)throw new Error(out.error||("Device Link error "+r.status));
   return out;
+}
+async function ejLinkConnectGoogle(){
+  try{
+    if(!cid())throw new Error("Add your Google OAuth client ID in Settings first.");
+    await loadGIS();
+    const client=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:"openid email",callback:async r=>{
+      if(r.error){ejLinkStatus("Google sign-in was not completed: "+r.error,true);return;}
+      localStorage.setItem("ej_link_google_token",r.access_token);
+      localStorage.setItem("ej_link_google_exp",String(Date.now()+(Number(r.expires_in||3600)-60)*1000));
+      try{const out=await ejLinkRequest("list");ejLinkDevicesCache=out.devices||[];$("#ejLinkAccount").textContent="Connected account: "+out.email;ejLinkStatus("Google account connected. You can now link this device.");await ejLinkLoadDevices()}catch(e){ejLinkStatus(e.message,true)}
+    }});
+    client.requestAccessToken({prompt:"consent",hint:activeEmail()||undefined});
+  }catch(e){ejLinkStatus(e.message,true)}
 }
 async function ejLinkLoadDevices(){
   try{
@@ -999,6 +1014,7 @@ $("#ejLinkRegister").onclick=async()=>{
     ejLinkStatus("This device is linked to "+out.email+". Keep EJ Nexus open to receive browser commands.");ejLinkStartPolling();await ejLinkLoadDevices();
   }catch(e){ejLinkStatus(e.message,true)}
 };
+$("#ejLinkGoogle").onclick=ejLinkConnectGoogle;
 $("#ejLinkRefresh").onclick=ejLinkLoadDevices;
 $("#ejLinkOpen").onclick=()=>ejLinkSend($("#ejLinkTarget").value,"open_url",{url:$("#ejLinkUrl").value.trim()});
 $("#ejLinkPing").onclick=()=>ejLinkSend($("#ejLinkTarget").value,"ping",{});
