@@ -92,7 +92,14 @@ class _NexusShellState extends State<NexusShell> {
       case 'notes': return const OriginalSectionPage(title: 'Notes', subtitle: 'Your notes and saved ideas', icon: Icons.edit_note);
       case 'tasks': return const OriginalSectionPage(title: 'Tasks', subtitle: 'Your tasks and reminders', icon: Icons.task_alt);
       case 'research': return const OriginalSectionPage(title: 'Research', subtitle: 'Explore topics and organise findings', icon: Icons.search);
-      default: return NexusHome(name: _preferredName, onOpen: (i) => _open(i == 1 ? 'chat' : 'agent'));
+      default: return NexusHome(name: _preferredName, onOpen: (i) {
+        switch (i) {
+          case 1: _open('chat'); break;
+          case 2: _open('agent'); break;
+          case 3: _open('study'); break;
+          default: _open('agent');
+        }
+      });
     }
   }
 
@@ -376,7 +383,6 @@ class _NexusChatState extends State<NexusChat> {
         );
       },
     )),
-    if (_busy) const Padding(padding: EdgeInsets.only(left: 18, bottom: 8), child: Align(alignment: Alignment.centerLeft, child: Text('Jarvis is thinking…', style: TextStyle(color: _accent, fontSize: 12)))),
     SafeArea(top: false, child: Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
       child: Row(children: [
