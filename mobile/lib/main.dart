@@ -729,7 +729,7 @@ class _StudyPageState extends State<StudyPage> {
 
  Future<void> create() async {
   if(subject==null){setState(()=>error='Choose a subject first.');return;}
-  setState(()=>{loading=true,error=null,items=[],index=0,revealed=false,answers.clear()});
+  setState(() { loading=true; error=null; items=[]; index=0; revealed=false; answers.clear(); });
   final kind=mode=='flashcards'?'flashcards':mode=='notes'?'study notes':mode=='practice'?'short-answer practice questions':'multiple-choice quiz';
   final schema=mode=='flashcards'?'Return ONLY JSON: {"title":"...","items":[{"front":"term or question","back":"clear answer"}]}.':
    mode=='notes'?'Return ONLY JSON: {"title":"...","sections":[{"heading":"...","body":"..."}]}.':
@@ -752,7 +752,7 @@ class _StudyPageState extends State<StudyPage> {
    final parsed=jsonDecode(raw) as Map<String,dynamic>;
    final list=(mode=='notes'?parsed['sections']:parsed['items']) as List? ?? [];
    if(list.isEmpty)throw Exception('Jarvis returned an empty activity. Please try again.');
-   setState(()=>{title=parsed['title']?.toString()??'$subject · $topic',items:list.map((x)=>Map<String,dynamic>.from(x as Map)).toList()});
+   setState(() { title=parsed['title']?.toString()??'$subject · $topic'; items=list.map((x)=>Map<String,dynamic>.from(x as Map)).toList(); });
   } catch(e){setState(()=>error=e.toString().replaceFirst('Exception: ',''));}
   finally{if(mounted)setState(()=>loading=false);}
  }
@@ -802,7 +802,7 @@ class _StudyPageState extends State<StudyPage> {
      if(!flash&&!practice&&!revealed&&answers.containsKey(index))Align(alignment:Alignment.centerRight,child:TextButton(onPressed:()=>setState(()=>revealed=true),child:const Text('Check answer')))
     ])),
    const SizedBox(height:10),
-   Row(children:[if(flash||practice)OutlinedButton(onPressed:()=>setState(()=>revealed=!revealed),child:Text(revealed?'Hide answer':flash?'Reveal answer':'Show answer')),const Spacer(),TextButton(onPressed:index>0?()=>setState(()=>{index--;revealed=false}):null,child:const Text('Previous')),FilledButton(onPressed:index<items.length-1?()=>setState(()=>{index++;revealed=false}):null,style:FilledButton.styleFrom(backgroundColor:_accent,foregroundColor:_bg),child:const Text('Next'))]),
+   Row(children:[if(flash||practice)OutlinedButton(onPressed:()=>setState(()=>revealed=!revealed),child:Text(revealed?'Hide answer':flash?'Reveal answer':'Show answer')),const Spacer(),TextButton(onPressed:index>0?()=>setState(() { index--; revealed=false; }):null,child:const Text('Previous')),FilledButton(onPressed:index<items.length-1?()=>setState(() { index++; revealed=false; }):null,style:FilledButton.styleFrom(backgroundColor:_accent,foregroundColor:_bg),child:const Text('Next'))]),
    if(flash)Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:saveDeck,icon:const Icon(Icons.bookmark_add_outlined),label:const Text('Save deck')))
   ]);
  }
@@ -813,7 +813,7 @@ class _StudyPageState extends State<StudyPage> {
   Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:_panel,borderRadius:BorderRadius.circular(16),border:Border.all(color:_accent.withOpacity(.2))),
    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     const Text('SUBJECT',style:TextStyle(color:_accent,letterSpacing:1.4,fontSize:10,fontWeight:FontWeight.w800)),const SizedBox(height:6),
-    DropdownButtonFormField<String>(value:subject,isExpanded:true,decoration:const InputDecoration(hintText:'Choose a subject'),items:subjects.map((s)=>DropdownMenuItem(value:s,child:Text(s))).toList(),onChanged:loading?null:(v)=>setState(()=>{subject=v,topic='All Topics'})),
+    DropdownButtonFormField<String>(value:subject,isExpanded:true,decoration:const InputDecoration(hintText:'Choose a subject'),items:subjects.map((s)=>DropdownMenuItem(value:s,child:Text(s))).toList(),onChanged:loading?null:(v)=>setState(() { subject=v; topic='All Topics'; })),
     const SizedBox(height:12),const Text('TOPIC',style:TextStyle(color:_accent,letterSpacing:1.4,fontSize:10,fontWeight:FontWeight.w800)),const SizedBox(height:6),
     DropdownButtonFormField<String>(value:subject==null?null:topic,isExpanded:true,decoration:const InputDecoration(hintText:'Choose a topic'),items:subject==null?const[]:['All Topics',...topics].map((t)=>DropdownMenuItem(value:t,child:Text(t))).toList(),onChanged:loading||subject==null?null:(v)=>setState(()=>topic=v??'All Topics')),
     const SizedBox(height:10),Row(children:[
