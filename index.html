@@ -2318,6 +2318,15 @@ function updateVoiceUI(){
   $("#vToggle").textContent=modeTap()?(listening?"Stop":"Tap to talk"):(listening?"Stop listening":"Start listening");
   const tk=$("#ticker");if(tk&&!listening&&!speaking)tk.textContent=modeTap()?"Tap the reactor and speak":"Tap the reactor to start listening"}
 function listenOnce(lang){
+  if(window.EJNative&&typeof window.EJNative.postMessage==="function"){
+    stopAudio();try{rec1&&rec1.abort()}catch(e){}
+    let last="",done=false;
+    const finish=t=>{if(done)return;done=true;nativeSpeechActive=false;listening=false;updateVoiceUI();t=(t||"").trim();if(!t){hud("off","I did not hear anything. Tap and try again");return}const cmd=t.replace(/^\\W*(?:hey |ok |okay )?(?:jarvis|jarvas|jervis|harvis|travis)\\b[\\s,.:!]*/i,"");log("you",t);if(!cmd){followNext=true;speak("Yes?");return}ejDispatchCommand(cmd)};
+    window.EJNativeSpeech={onResult:(text,isFinal)=>{last=String(text||"");const tk=$("#ticker");if(tk)tk.textContent="You: "+last;if(isFinal)finish(last)},onEvent:(type,detail)=>{if(type==="end")finish(last);else if(type==="error"){nativeSpeechActive=false;done=true;listening=false;updateVoiceUI();if(/permission|not allowed|denied/i.test(String(detail)))showAct("Microphone access was blocked. Allow microphone permission in Android settings.");hud("off",String(detail||"Voice input failed."))}}};
+    nativeSpeechActive=true;listening=true;updateVoiceUI();hud("listen","Listening... speak now");
+    window.EJNative.postMessage(JSON.stringify({action:"startSpeech",lang:lang||localStorage.getItem("mj_lang")||"en-NG"}));
+    return;
+  }
   if(!SR){speak("Speech recognition is not supported in this browser. Use Chrome.");return}
   stopAudio();try{rec&&rec.abort()}catch(e){}try{rec1&&rec1.abort()}catch(e){}
   const r=new SR();rec1=r;r.continuous=false;r.interimResults=true;r.maxAlternatives=1;r.lang=lang||localStorage.getItem("mj_lang")||"en-NG";
@@ -2337,7 +2346,7 @@ function listenOnce(lang){
     else if(e.error==="network")status("Speech needs an internet connection.")};
   r.onend=()=>{if(!done)finish(last);if(rec1===r){rec1=null;listening=false;updateVoiceUI()}};
   try{r.start()}catch(e){status(e.message)}}
-const stopOnce=()=>{try{rec1&&rec1.stop()}catch(e){}};
+let nativeSpeechActive=false;const stopOnce=()=>{if(nativeSpeechActive&&window.EJNative){window.EJNative.postMessage(JSON.stringify({action:"stopSpeech"}));return}try{rec1&&rec1.stop()}catch(e){}};
 function startListen(){modeTap()?listenOnce():startWake()}
 function stopListen(){if(modeTap()){stopOnce();listening=false;updateVoiceUI();hud("off","Voice idle")}else stopWake()}
 $("#sMode").value=localStorage.getItem("mj_mode")||"tap";
@@ -2429,7 +2438,7 @@ async function torchCmd(on){
 {const P=[["screenshot","Needs Accessibility permission in MacroDroid"],["lock screen","Needs Accessibility permission in MacroDroid"],["wifi on",""],["wifi off",""],["bluetooth on",""],["bluetooth off",""],["volume up",""],["volume down",""],["silent mode",""],["do not disturb on",""],["do not disturb off",""],["brightness up",""],["brightness down",""],["airplane mode on",""]],box=$("#paPresets");
   P.forEach(([n,h])=>{const b=document.createElement("button");b.className="chip";b.type="button";b.textContent=n;b.onclick=()=>{$("#paName").value=n;$("#paHint").textContent='Name it "'+n+'". In MacroDroid, make a macro with a Webhook (URL) trigger and the matching action (search the action list for the keyword). '+(h?h+". ":"")+"Paste its link above and save.";$("#paUrl").focus()};box.appendChild(b)})}
 document.querySelector("#hud1").addEventListener("click",e=>{if(speaking||sqRun){stopAudio();endSpeak();e.stopImmediatePropagation()}},true);
-if(!(window.SpeechRecognition||window.webkitSpeechRecognition)&&!sessionStorage.getItem("mj_nosr")){sessionStorage.setItem("mj_nosr","1");setTimeout(()=>showAct("Voice input is not supported in this browser, so use Chat. For voice, open EJ Nexus in Chrome or Edge."),1500)}
+if(!(window.SpeechRecognition||window.webkitSpeechRecognition||(window.EJNative&&window.EJNative.postMessage))&&!sessionStorage.getItem("mj_nosr")){sessionStorage.setItem("mj_nosr","1");setTimeout(()=>showAct("Voice input is not supported in this browser, so use Chat. For voice, open EJ Nexus in Chrome or Edge."),1500)}
 
 /* ---------- command parser ---------- */
 const pnum=s=>{const w={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};return /^\d+$/.test(s)?+s:w[s]};
