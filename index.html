@@ -788,7 +788,7 @@ h2{margin:5px 0 10px}
 <div class="card glass" style="border-color:var(--line)">
   <div class="row" style="justify-content:space-between;align-items:center"><div><strong style="color:var(--cy);letter-spacing:1px">✦ EJ NEXUS DEVICE LINK</strong><div class="mut">Connect your devices using the same Google account. Drive access is not required.</div></div><span class="badge" id="ejLinkStatus">Not connected</span></div>
   <div class="mut" id="ejLinkAccount" style="margin:10px 0">Connect your Google account below. Google Drive access is not required for Device Link.</div>
-  <div class="row"><button class="btn" id="ejLinkGoogle" type="button">Connect Google account</button><button class="btn" id="ejLinkRegister" type="button">Link this device</button><button class="btn" id="ejLinkRefresh" type="button">Refresh devices</button></div>
+  <div class="row"><button class="btn" id="ejLinkGoogle" type="button">Connect Google account</button><button class="btn" id="ejLinkRegister" type="button">Link this device</button><button class="btn" id="ejLinkRefresh" type="button">Refresh devices</button></div><div class="row" style="margin-top:8px"><button class="btn" id="ejLinkExportAgent" type="button">Export desktop companion setup</button></div><div class="mut">The setup file contains a private device credential. Only transfer it to your own computer and never share it.</div>
   <div class="mut" id="ejLinkMessage" aria-live="polite" style="margin-top:8px">Your linked devices will appear below.</div>
 </div>
 <h2>My connected devices</h2>
@@ -799,7 +799,7 @@ h2{margin:5px 0 10px}
   <select id="ejLinkTarget"><option value="">Select a linked device</option></select>
   <label class="mut" for="ejLinkUrl">Website to open on the selected device</label>
   <input id="ejLinkUrl" type="url" placeholder="https://example.com">
-  <div class="row"><button class="btn" id="ejLinkOpen" type="button">Open website remotely</button><button class="btn" id="ejLinkPing" type="button">Test connection</button></div>
+  <div class="row"><button class="btn" id="ejLinkOpen" type="button">Open website remotely</button><button class="btn" id="ejLinkPing" type="button">Test connection</button><button class="btn" id="ejLinkSystemInfo" type="button">Get computer info</button></div><div class="row"><button class="btn" id="ejLinkCalculator" type="button">Launch calculator</button><button class="btn" id="ejLinkEditor" type="button">Launch text editor</button><button class="btn" id="ejLinkFiles" type="button">Open file manager</button></div>
   <div class="mut">Remote actions are limited to supported, permissioned browser actions. A desktop companion is needed for deeper computer control.</div>
 </div>
 <h2>Platform support</h2>
@@ -985,6 +985,18 @@ async function ejLinkSend(deviceId,commandType,payload){
   try{if(!deviceId)throw new Error("Choose a target device first.");const out=await ejLinkRequest("send",{deviceId,commandType,payload});ejLinkStatus("Command queued. The target device must be online with EJ Nexus open.");return out}
   catch(e){ejLinkStatus(e.message,true)}
 }
+function ejLinkExportDesktopConfig(){
+  try{
+    const deviceId=localStorage.getItem("ej_link_device_id"),deviceSecret=localStorage.getItem("ej_link_device_secret");
+    if(!deviceId||!deviceSecret)throw new Error("Link this computer first, then export its setup file.");
+    const config={supabase_url:EJ_AGENT_URL,anon_key:EJ_AGENT_KEY,device_id:deviceId,device_secret:deviceSecret};
+    const blob=new Blob([JSON.stringify(config,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="ej-nexus-device-link.json";document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+    ejLinkStatus("Desktop setup file exported. Keep it private and copy it only to your own computer.");
+  }catch(e){ejLinkStatus(e.message,true)}
+}
 async function ejLinkPoll(){
   const deviceId=localStorage.getItem("ej_link_device_id"),secret=localStorage.getItem("ej_link_device_secret");
   if(!deviceId||!secret||document.hidden)return;
@@ -1018,6 +1030,11 @@ $("#ejLinkGoogle").onclick=ejLinkConnectGoogle;
 $("#ejLinkRefresh").onclick=ejLinkLoadDevices;
 $("#ejLinkOpen").onclick=()=>ejLinkSend($("#ejLinkTarget").value,"open_url",{url:$("#ejLinkUrl").value.trim()});
 $("#ejLinkPing").onclick=()=>ejLinkSend($("#ejLinkTarget").value,"ping",{});
+$("#ejLinkExportAgent").onclick=ejLinkExportDesktopConfig;
+$("#ejLinkSystemInfo").onclick=()=>ejLinkSend($("#ejLinkTarget").value,"system_info",{});
+$("#ejLinkCalculator").onclick=()=>ejLinkSend($("#ejLinkTarget").value,"launch_app",{app:"calculator"});
+$("#ejLinkEditor").onclick=()=>ejLinkSend($("#ejLinkTarget").value,"launch_app",{app:"text_editor"});
+$("#ejLinkFiles").onclick=()=>ejLinkSend($("#ejLinkTarget").value,"launch_app",{app:"file_manager"});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)ejLinkPoll()});
 ejLinkStartPolling();
 
