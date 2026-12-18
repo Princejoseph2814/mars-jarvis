@@ -27,6 +27,8 @@ jobs:
           python-version: "3.12"
       - name: Check Python syntax
         run: python -m py_compile desktop-agent/ej_nexus_agent.py
+      - name: Run desktop companion safety tests
+        run: python -m unittest discover -s desktop-agent -p "test_*.py" -v
       - name: Package standalone companion
         run: |
           python -m pip install --upgrade pyinstaller
