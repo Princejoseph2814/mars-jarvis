@@ -368,7 +368,12 @@ body.theme-layout-tactical .w-core{min-height:300px}
 body.theme-layout-focus .w-core{min-height:280px}
 body.theme-layout-compact .w{padding:10px}
 @media(max-width:720px){
- body.theme-layout-command .dash,body.theme-layout-cinema .dash,body.theme-layout-split .dash,body.theme-layout-tactical .dash,body.theme-layout-focus .dash,body.theme-layout-compact .dash{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"core core" "clock clock" "sys wx" "tasks tasks" "notes notes" "launch launch" "rem rem"}
+ body.theme-layout-command .dash{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"core core" "clock clock" "sys wx" "tasks tasks" "notes notes" "launch launch" "rem rem"}
+ body.theme-layout-cinema .dash{grid-template-columns:1fr 1fr;grid-template-areas:"core core" "launch launch" "wx wx" "clock clock" "tasks tasks" "notes notes" "rem rem" "sys sys"}
+ body.theme-layout-split .dash{grid-template-columns:1fr 1fr;grid-template-areas:"clock core" "sys core" "wx wx" "notes tasks" "rem rem" "launch launch"}
+ body.theme-layout-tactical .dash{grid-template-columns:1fr 1fr;grid-template-areas:"sys clock" "core core" "tasks tasks" "wx notes" "launch launch" "rem rem"}
+ body.theme-layout-focus .dash{grid-template-columns:1fr 1fr;grid-template-areas:"core core" "clock clock" "tasks tasks" "notes notes" "sys wx" "rem rem" "launch launch"}
+ body.theme-layout-compact .dash{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"core clock" "sys wx" "tasks notes" "rem launch"}
  body.theme-layout-compact .dash{gap:8px}
 }
 </style>
@@ -1465,7 +1470,7 @@ function hud(state,txt){["#hud1","#hud2"].forEach(i=>$(i).className="hud "+state
 function isChatMode(){return document.body.classList.contains("chat-fullscreen")}
 function ejUnlockVoiceAudio(){try{const C=window.AudioContext||window.webkitAudioContext;if(C&&!ac)ac=new C();if(ac&&ac.state==="suspended")ac.resume().catch(()=>{})}catch(_){}}
 ["pointerdown","touchend","keydown"].forEach(type=>document.addEventListener(type,ejUnlockVoiceAudio,{capture:true,passive:true}));
-function speak(t){log("jarvis",t);lastSpoken=t;awakeUntil=Date.now()+10000;if(data.settings.muted)return;say(t)}
+function speak(t){log("jarvis",t);lastSpoken=t;awakeUntil=Date.now()+10000;if(data.settings.muted||isChatMode())return;say(t)}
 function ensureChatState(){
   if(!Array.isArray(data.chatSessions))data.chatSessions=[];
   if(!activeChatId){
@@ -1593,13 +1598,14 @@ $("#chatHistorySearch").oninput=renderChatSessions;
 function showChatTyping(){}
 function hideChatTyping(){}
 async function ask(q){
+  if(isChatMode()&&/^(?:please\\s+)?(?:read|speak|say)\\s+(?:that\\s+)?(?:aloud|out loud)|^(?:read it aloud|speak that|say that aloud)$/i.test(String(q||"").trim())){if(lastAns?.text){say(lastAns.text);return}status("There is no recent answer to read aloud.");return}
   if(/\\b(?:use|open|turn on|activate|start|launch)\\s+(?:the\\s+)?(?:phone\\s+)?camera\\b|\\b(?:take|capture)\\s+(?:a\\s+)?(?:photo|picture|selfie)\\b|\\b(?:scan|look at|see)\\s+(?:this|that)\\b/i.test(String(q||""))){cameraCue(String(q||"What is this?"));return}
   showChatTyping();
   // Shared AI gateway: the Gemini secret stays in Supabase Function Secrets.
   const savedModel=localStorage.getItem("mj_model");
   const model=(!savedModel||savedModel==="gemini-2.5-flash")?"gemini-3.5-flash-lite":savedModel;
   hud("speak","Thinking");cue();
-  const voiceOutput=!data.settings.muted;
+  const voiceOutput=!data.settings.muted&&!isChatMode();
   const notes=data.notes.slice(-10).map(n=>"- "+n.text).join("\n")||"none";
   const tasks=data.tasks.filter(t=>!t.done).map(t=>"- ["+t.priority+"] "+t.text).join("\n")||"none";
   const personality=localStorage.getItem("mj_personality")||"balanced",detail=localStorage.getItem("mj_detail")||"normal";
@@ -2633,7 +2639,7 @@ async function askImage(file){
     speak(txt||"I could not tell what that is.")
   }catch(e){status("Camera error: "+e.message);speak("I could not analyse that photo.")}}
 document.querySelectorAll(".tiles a[data-app]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();launchApp(a.dataset.app)}));
-$("#tileCam").onclick=e=>{e.preventDefault();$("#camIn").click()};
+$("#tileCam").onclick=e=>{e.preventDefault();cameraCue("What is this? Describe what the camera sees.")};
 $("#camIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)askImage(f)};
 function cameraCue(q){
   pendingQ=q||"What is this? Describe what the camera sees.";
