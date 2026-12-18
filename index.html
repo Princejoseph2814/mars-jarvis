@@ -2696,13 +2696,15 @@ async function openEJCamera(){
     style.textContent="#ejCameraModal{position:fixed;inset:0;z-index:2147483000;background:rgba(0,5,18,.88);backdrop-filter:blur(12px);display:grid;place-items:center;padding:16px}#ejCameraModal[hidden]{display:none!important}.ej-cam-card{width:min(100%,440px);padding:14px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(var(--bg3),.98),rgba(var(--bg1),.99));box-shadow:0 18px 60px #000b,0 0 30px rgba(var(--acc),.16)}.ej-cam-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;color:var(--cy);font-weight:700;letter-spacing:2px}.ej-cam-view{width:100%;aspect-ratio:1/1;position:relative;overflow:hidden;border-radius:15px;background:#020611;border:1px solid var(--line)}.ej-cam-view video{display:block;width:100%;height:100%;min-height:100%;object-fit:cover;background:#020611}.ej-cam-view:after{content:'';position:absolute;inset:8%;border:1px solid rgba(255,255,255,.25);border-radius:12px;pointer-events:none}.ej-cam-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}.ej-cam-actions .btn{flex:1;min-width:90px}.ej-cam-hint{font-size:12px;color:var(--mut);text-align:center;margin-top:9px;min-height:18px}@media(min-width:700px){#ejCameraModal{padding:28px}}";
     document.head.appendChild(style);
     modal=document.createElement("div");modal.id="ejCameraModal";modal.hidden=true;modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");modal.setAttribute("aria-label","EJ Nexus camera");
-    modal.innerHTML='<div class="ej-cam-card"><div class="ej-cam-head"><span>◉ JARVIS CAMERA</span><button class="btn" id="ejCamClose" type="button" aria-label="Close camera">✕</button></div><div class="ej-cam-view"><video id="ejCamVideo" playsinline muted></video></div><div class="ej-cam-hint" id="ejCamHint">Requesting camera permission…</div><div class="ej-cam-actions"><button class="btn" id="ejCamFlip" type="button">↻ Flip</button><button class="btn" id="ejCamTorch" type="button" disabled>⚡ Flash unavailable</button><button class="btn on" id="ejCamCapture" type="button">◎ Capture</button></div></div>';
+    modal.innerHTML='<div class="ej-cam-card"><div class="ej-cam-head"><span>◉ JARVIS CAMERA</span><button class="btn" id="ejCamClose" type="button" aria-label="Close camera">✕</button></div><div class="ej-cam-view"><video id="ejCamVideo" autoplay playsinline webkit-playsinline muted></video></div><div class="ej-cam-hint" id="ejCamHint">Requesting camera permission…</div><div class="ej-cam-actions"><button class="btn" id="ejCamFlip" type="button">↻ Flip</button><button class="btn" id="ejCamTorch" type="button" disabled>⚡ Flash unavailable</button><button class="btn on" id="ejCamCapture" type="button">◎ Capture</button><button class="btn" id="ejCamNative" type="button">▣ Use phone camera</button></div><input id="ejCamNativeInput" type="file" accept="image/*" capture="environment" hidden></div>';
     document.body.appendChild(modal);
     modal.addEventListener("click",e=>{if(e.target===modal)closeEJCamera()});
     modal.querySelector("#ejCamClose").addEventListener("click",closeEJCamera);
     modal.querySelector("#ejCamFlip").addEventListener("click",async()=>{ejCameraFacing=ejCameraFacing==="environment"?"user":"environment";await startEJCamera()});
     modal.querySelector("#ejCamTorch").addEventListener("click",toggleEJCameraTorch);
     modal.querySelector("#ejCamCapture").addEventListener("click",captureEJCamera);
+    modal.querySelector("#ejCamNative").addEventListener("click",()=>modal.querySelector("#ejCamNativeInput").click());
+    modal.querySelector("#ejCamNativeInput").addEventListener("change",async e=>{const file=e.target.files&&e.target.files[0];e.target.value="";if(file){closeEJCamera();await askImage(file)}});
     document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.hidden)closeEJCamera()});
   }
   modal.hidden=false;
@@ -2716,9 +2718,9 @@ async function startEJCamera(){
   try{video.pause()}catch(e){}
   video.srcObject=null;video.removeAttribute("src");
   video.autoplay=true;video.muted=true;video.defaultMuted=true;video.playsInline=true;
-  video.setAttribute("autoplay","");video.setAttribute("muted","");video.setAttribute("playsinline","");
+  video.setAttribute("autoplay","");video.setAttribute("muted","");video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");
   video.style.cssText="position:absolute;inset:0;width:100%;height:100%;min-height:100%;display:block;object-fit:contain;background:#020611;transform:translateZ(0)";
-  if(hint)hint.textContent="Connecting to camera…";
+  if(hint)hint.textContent="Connecting to camera… If the live preview stays blank, use “Use phone camera” below.";
   let stream=null,track=null;
   try{
     const constraints={audio:false,video:{facingMode:{ideal:ejCameraFacing}}};
@@ -2733,15 +2735,18 @@ async function startEJCamera(){
     if(!track)throw new Error("The browser opened a stream without a video track.");
     track.enabled=true;
     video.srcObject=stream;
-    await new Promise((resolve,reject)=>{
+    /* Start playback immediately after attaching the live stream. Some Android WebViews
+       do not dispatch loadedmetadata until play() has been requested. */
+    const playPromise=video.play();
+    const metadataPromise=new Promise((resolve,reject)=>{
       if(video.readyState>=1&&video.videoWidth){resolve();return}
       const done=()=>{cleanup();resolve()},fail=()=>{cleanup();reject(new Error("The video element could not read the camera stream."))};
-      const timer=setTimeout(()=>{cleanup();reject(new Error("The camera did not send video metadata within 12 seconds."))},12000);
+      const timer=setTimeout(()=>{cleanup();reject(new Error("Camera opened, but Android did not provide video metadata. Use the phone-camera fallback below."))},10000);
       const cleanup=()=>{clearTimeout(timer);video.removeEventListener("loadedmetadata",done);video.removeEventListener("error",fail)};
       video.addEventListener("loadedmetadata",done,{once:true});video.addEventListener("error",fail,{once:true});
     });
+    await Promise.all([playPromise,metadataPromise]);
     if(requestId!==ejCameraStartId||modal.hidden){stopEJCameraStream(stream);return}
-    await video.play();
     /* Wait for real advancing frames, not just metadata/videoWidth (which can still be black). */
     const frameDeadline=Date.now()+9000;
     let previousTime=-1,advancing=false;
