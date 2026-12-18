@@ -7,7 +7,8 @@ Run:
 The JSON file is exported by EJ Nexus after linking this computer. Keep it private:
 it contains a device secret that grants this computer access to its command queue.
 """
-import json, os, platform, subprocess, sys, time, urllib.request, urllib.error, webbrowser
+import base64, json, os, platform, subprocess, sys, time, urllib.request, urllib.error, webbrowser
+from urllib.parse import urlsplit
 
 POLL_SECONDS = 3
 MAX_RESPONSE = 1024 * 1024
@@ -51,17 +52,22 @@ def launch_approved(app):
 def notify(title, message):
     system = platform.system()
     if system == "Darwin":
-        safe = lambda s: s.replace("\\", "\\\\").replace('"', '\\"')
+        safe = lambda value: str(value).replace("\\", "\\\\").replace('"', '\\"').replace("\r", " ").replace("\n", " ")
         script = f'display notification "{safe(message)}" with title "{safe(title)}"'
         subprocess.run(["osascript", "-e", script], check=False, timeout=8)
     elif system == "Linux":
         subprocess.run(["notify-send", title[:80], message[:240]],
                        check=False, timeout=8)
     elif system == "Windows":
-        # A built-in Windows message dialog is used as a dependable fallback.
-        ps = ('Add-Type -AssemblyName PresentationFramework; '
-              '[System.Windows.MessageBox]::Show('
-              + json.dumps(message[:240]) + ',' + json.dumps(title[:80]) + ')')
+        # Base64 keeps notification text from being interpreted as PowerShell code.
+        title_b64 = base64.b64encode(title[:80].encode("utf-8")).decode("ascii")
+        message_b64 = base64.b64encode(message[:240].encode("utf-8")).decode("ascii")
+        ps = (
+            'Add-Type -AssemblyName PresentationFramework; '
+            "$t=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('" + title_b64 + "')); "
+            "$m=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('" + message_b64 + "')); "
+            '[System.Windows.MessageBox]::Show($m,$t)'
+        )
         subprocess.Popen(["powershell", "-NoProfile", "-Command", ps],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -72,8 +78,9 @@ def execute(command):
         return "Desktop companion is online."
     if kind == "open_url":
         url = str(payload.get("url", ""))
-        if not url.startswith(("https://", "http://")):
-            raise RuntimeError("Only HTTP and HTTPS links are allowed.")
+        parsed = urlsplit(url)
+        if parsed.scheme not in ("https", "http") or not parsed.hostname:
+            raise RuntimeError("Only valid HTTP and HTTPS links are allowed.")
         webbrowser.open(url, new=2)
         return "Opened link in the default browser."
     if kind == "launch_app":
