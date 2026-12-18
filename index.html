@@ -614,14 +614,7 @@ h2{margin:5px 0 10px}
 <button data-i="▤" data-s="study"><span class="ic">▤</span>Study mode</button>
 <button data-i="⌕" data-s="research"><span class="ic">⌕</span>Research</button>
 <button data-i="⌘" data-s="commands"><span class="ic">⌘</span>Command Centre</button>
-<div class="menu-locked-group" style="margin:10px 8px 6px;padding:10px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.18)">
- <div class="mut" style="font-size:10px;letter-spacing:1.5px;margin:0 0 7px">LOCKED FEATURES</div>
- <button type="button" id="ejCallStartBtn" style="width:100%;text-align:left">🔒 Call Jarvis</button>
- <button type="button" id="ejPushEnable" style="width:100%;text-align:left">🔒 Background push</button>
- <button type="button" id="ejPushTest" style="width:100%;text-align:left">🔒 Test background push</button>
- <button type="button" id="ejCallTriggerAdd" style="width:100%;text-align:left">🔒 Create call trigger</button>
- <div class="mut" style="font-size:10px;line-height:1.4;margin-top:5px">Enter the access code when prompted. For a call trigger, complete its details in Command Centre first.</div>
-</div>
+
 <button data-i="⇄" data-s="devices"><span class="ic">⇄</span>Device Link</button>
 <button data-i="⚙" data-s="settings"><span class="ic">⚙︎</span>Settings</button>
 <div class="sp"></div>
@@ -840,7 +833,18 @@ h2{margin:5px 0 10px}
 <h2>Accounts</h2>
 <div class="card glass"><div id="acctList"></div><div class="row"><button class="btn" id="acctAdd">Add another account</button><a class="btn" href="https://accounts.google.com/signup" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Create a Google account</a></div><div class="mut">Each account keeps its own private notes and tasks in its own Google Drive. Signing out clears them from this device.</div></div>
 <h2>Features</h2>
-<div class="card glass"><label class="mut"><input type="checkbox" id="fMoney" style="width:auto"> Money tracker</label><label class="mut"><input type="checkbox" id="fWeather" style="width:auto"> Weather widget</label><label class="mut"><input type="checkbox" id="fCal" style="width:auto"> Calendar and schedule</label><div class="mut">Turn off what you do not use. Hidden features also stop answering voice commands.</div><div class="mut" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><strong>✦ Agent Core</strong> — Your central workspace for Notes, Tasks, Reminders, Schedule, Research and Background Work. Create work for EJ Nexus to process and track its progress from one place.</div><div class="mut" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><strong>↔ Device Link</strong> — Pair your EJ Nexus devices using the same Google account. Send supported commands between your phone and computer, such as opening a web link, pinging a device, showing a notification, and launching a small set of approved desktop apps. Desktop control requires the EJ Nexus companion agent to be installed and running; browser-only and iPhone controls are limited by platform permissions. Full remote desktop, screen sharing and unrestricted mouse/keyboard control are not available yet.</div></div>
+<div class="card glass"><label class="mut"><input type="checkbox" id="fMoney" style="width:auto"> Money tracker</label><label class="mut"><input type="checkbox" id="fWeather" style="width:auto"> Weather widget</label><label class="mut"><input type="checkbox" id="fCal" style="width:auto"> Calendar and schedule</label><div class="mut">Turn off what you do not use. Hidden features also stop answering voice commands.</div>
+<div class="ej-settings-locked" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
+ <h3 style="margin:0 0 5px;font-size:14px">🔒 Locked features</h3>
+ <div class="mut" style="margin-bottom:8px">Open a protected feature here. EJ Nexus will ask for the access code when you select one.</div>
+ <div class="row" style="flex-wrap:wrap">
+  <button class="btn" type="button" id="ejCallStartBtn">🔒 Call Jarvis</button>
+  <button class="btn" type="button" id="ejPushEnable">🔒 Background push</button>
+  <button class="btn" type="button" id="ejPushTest">🔒 Test background push</button>
+  <button class="btn" type="button" id="ejCallTriggerAdd">🔒 Create call trigger</button>
+ </div>
+ <div class="mut" style="font-size:10px">For a call trigger, complete its details in Command Centre first.</div>
+</div><div class="mut" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><strong>✦ Agent Core</strong> — Your central workspace for Notes, Tasks, Reminders, Schedule, Research and Background Work. Create work for EJ Nexus to process and track its progress from one place.</div><div class="mut" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><strong>↔ Device Link</strong> — Pair your EJ Nexus devices using the same Google account. Send supported commands between your phone and computer, such as opening a web link, pinging a device, showing a notification, and launching a small set of approved desktop apps. Desktop control requires the EJ Nexus companion agent to be installed and running; browser-only and iPhone controls are limited by platform permissions. Full remote desktop, screen sharing and unrestricted mouse/keyboard control are not available yet.</div></div>
 <div class="card glass" id="ejSystemHealthCard" style="margin-top:12px">
 <h3 style="margin:0 0 6px">✦ EJ Nexus System Health</h3>
 <div class="mut" style="margin-bottom:10px">Check the shared AI service, browser capabilities and device-link security without changing your permissions.</div>
@@ -4371,6 +4375,40 @@ body[data-ej-template="midnight"] #home .dash .w{border-radius:18px!important;ba
  #settings .tpl-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
  #settings .tpl-card{height:58px;min-height:58px}
  #settings>h2{margin:8px 0 5px}
+}
+</style>
+<style id="ej-template-layout-enforcement-v4">
+/* Explicitly place every dashboard card; inline grid-column styles must not flatten templates. */
+#home .dash>[data-widget]{grid-column:auto!important;grid-row:auto!important;min-width:0}
+#home .dash>[data-widget="identity"]{grid-area:identity!important}
+#home .dash>[data-widget="briefing"]{grid-area:briefing!important}
+#home .dash>[data-widget="actions"]{grid-area:actions!important}
+#home .dash>[data-widget="assistant"]{grid-area:assistant!important}
+#home .dash>[data-widget="clock"]{grid-area:clock!important}
+#home .dash>[data-widget="systems"]{grid-area:systems!important}
+#home .dash>[data-widget="weather"]{grid-area:weather!important}
+#home .dash>[data-widget="tasks"]{grid-area=tasks!important}
+#home .dash>[data-widget="notes"]{grid-area=notes!important}
+#home .dash>[data-widget="calendar"]{grid-area=calendar!important}
+#home .dash>[data-widget="reminders"]{grid-area=reminders!important}
+#home .dash>[data-widget="timers"]{grid-area=timers!important}
+#home .dash>[data-widget="money"]{grid-area=money!important}
+#home .dash>[data-widget="launch"]{grid-area=launch!important}
+body[data-ej-template="classic"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"identity identity" "briefing briefing" "actions actions" "assistant assistant" "clock systems" "weather reminders" "tasks tasks" "notes notes" "calendar timers" "money launch"!important}
+body[data-ej-template="stark"] #home .dash{grid-template-columns:1fr!important;grid-template-areas:"identity" "assistant" "actions" "briefing" "clock" "systems" "weather" "tasks" "notes" "reminders" "calendar" "timers" "money" "launch"!important}
+body[data-ej-template="friday"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"identity identity" "assistant assistant" "briefing briefing" "actions actions" "clock weather" "systems reminders" "notes notes" "tasks tasks" "calendar timers" "money launch"!important}
+body[data-ej-template="edith"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"identity identity" "assistant assistant" "actions actions" "systems assistant" "weather clock" "tasks reminders" "notes notes" "briefing briefing" "calendar timers" "money launch"!important}
+body[data-ej-template="vision"] #home .dash{grid-template-columns:1fr!important;grid-template-areas:"identity" "assistant" "briefing" "actions" "clock" "weather" "systems" "notes" "tasks" "reminders" "calendar" "timers" "money" "launch"!important}
+body[data-ej-template="ultron"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"identity identity" "briefing briefing" "assistant systems" "assistant weather" "actions actions" "clock clock" "launch launch" "tasks notes" "reminders reminders" "calendar timers" "money money"!important}
+body[data-ej-template="hologram"] #home .dash{grid-template-columns:1fr!important;grid-template-areas:"identity" "assistant" "clock" "briefing" "actions" "systems" "weather" "tasks" "notes" "reminders" "calendar" "timers" "money" "launch"!important}
+body[data-ej-template="neon"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"identity identity" "briefing briefing" "assistant clock" "assistant weather" "actions actions" "launch launch" "tasks notes" "reminders systems" "calendar timers" "money money"!important}
+body[data-ej-template="terminal"] #home .dash{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-areas:"identity identity" "clock systems" "weather reminders" "assistant assistant" "actions actions" "briefing briefing" "tasks notes" "calendar timers" "money launch"!important}
+body[data-ej-template="minimal"] #home .dash{grid-template-columns:1fr!important;grid-template-areas:"identity" "assistant" "briefing" "actions" "clock" "tasks" "notes" "weather" "systems" "reminders" "calendar" "timers" "money" "launch"!important}
+body[data-ej-template="deck"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"identity identity" "assistant assistant" "clock clock" "systems weather" "actions actions" "launch launch" "tasks notes" "reminders reminders" "briefing briefing" "calendar timers" "money money"!important}
+body[data-ej-template="midnight"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"identity identity" "briefing briefing" "assistant assistant" "clock weather" "systems reminders" "actions actions" "notes notes" "tasks tasks" "calendar timers" "money launch"!important}
+@media(max-width:520px){
+ body[data-ej-template="classic"] #home .dash,body[data-ej-template="friday"] #home .dash,body[data-ej-template="edith"] #home .dash,body[data-ej-template="ultron"] #home .dash,body[data-ej-template="neon"] #home .dash,body[data-ej-template="terminal"] #home .dash,body[data-ej-template="deck"] #home .dash,body[data-ej-template="midnight"] #home .dash{grid-template-columns:1fr 1fr!important}
+ body[data-ej-template="edith"] #home .dash{grid-template-areas:"identity identity" "assistant assistant" "actions actions" "briefing briefing" "systems weather" "clock reminders" "tasks notes" "calendar timers" "money launch"!important}
 }
 </style>
 </body>
