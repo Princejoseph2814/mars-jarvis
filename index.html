@@ -1001,7 +1001,7 @@ async function ejLinkPoll(){
   const deviceId=localStorage.getItem("ej_link_device_id"),secret=localStorage.getItem("ej_link_device_secret");
   if(!deviceId||!secret||document.hidden)return;
   try{
-    const r=await fetch(EJ_AGENT_URL+"/functions/v1/ej-device-link",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY},body:JSON.stringify({action:"poll",deviceId,deviceSecret:secret})});
+    const r=await fetch(EJ_AGENT_URL+"/functions/v1/ej-device-link",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY},body:JSON.stringify({action:"poll",deviceId,deviceSecret:secret,capabilities:["open_url","show_notification","ping"]})});
     const out=await r.json();if(!r.ok)throw new Error(out.error||"Device connection expired.");
     for(const cmd of out.commands||[]){
       let status="completed",result="Done";
