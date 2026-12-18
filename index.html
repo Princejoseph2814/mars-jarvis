@@ -1006,7 +1006,17 @@ async function ejLinkPoll(){
     for(const cmd of out.commands||[]){
       let status="completed",result="Done";
       try{
-        if(cmd.command_type==="open_url"){const w=window.open(cmd.payload.url,"_blank");if(!w)throw new Error("The browser blocked the new tab.")}
+        if(cmd.command_type==="open_url"){
+          const w=window.open(cmd.payload.url,"_blank");
+          if(!w){
+            const m=$("#ejLinkMessage");
+            if(m){
+              m.textContent="A remote device requested this website. Your browser blocked automatic opening. ";
+              const link=document.createElement("a");link.href=cmd.payload.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Tap here to open it";m.append(link);
+            }
+            result="Link received; browser requires the user to tap the on-screen link.";
+          }
+        }
         else if(cmd.command_type==="show_notification"){
           if(!("Notification" in window))throw new Error("Notifications are not supported in this browser.");
           if(Notification.permission==="granted")new Notification(cmd.payload.title||"EJ Nexus",{body:cmd.payload.message||""});
