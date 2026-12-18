@@ -2716,19 +2716,20 @@ async function openEJCamera(){
   let modal=document.getElementById("ejCameraModal");
   if(!modal){
     const style=document.createElement("style");style.id="ejCameraModalStyle";
-    style.textContent="#ejCameraModal{position:fixed;inset:0;z-index:2147483000;background:rgba(0,5,18,.88);backdrop-filter:blur(12px);display:grid;place-items:center;padding:16px}#ejCameraModal[hidden]{display:none!important}.ej-cam-card{width:min(100%,440px);padding:14px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(var(--bg3),.98),rgba(var(--bg1),.99));box-shadow:0 18px 60px #000b,0 0 30px rgba(var(--acc),.16)}.ej-cam-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;color:var(--cy);font-weight:700;letter-spacing:2px}.ej-cam-view{width:100%;aspect-ratio:1/1;position:relative;overflow:hidden;border-radius:15px;background:#020611;border:1px solid var(--line)}.ej-cam-view video{display:block;width:100%;height:100%;min-height:100%;object-fit:cover;background:#020611}.ej-cam-view:after{content:'';position:absolute;inset:8%;border:1px solid rgba(255,255,255,.25);border-radius:12px;pointer-events:none}.ej-cam-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}.ej-cam-actions .btn{flex:1;min-width:90px}.ej-cam-hint{font-size:12px;color:var(--mut);text-align:center;margin-top:9px;min-height:18px}@media(min-width:700px){#ejCameraModal{padding:28px}}";
+    style.textContent="#ejCameraModal{position:fixed;inset:0;z-index:2147483000;background:rgba(0,5,18,.88);backdrop-filter:blur(12px);display:grid;place-items:center;padding:16px}#ejCameraModal[hidden]{display:none!important}.ej-cam-card{width:min(100%,440px);padding:14px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(var(--bg3),.98),rgba(var(--bg1),.99));box-shadow:0 18px 60px #000b,0 0 30px rgba(var(--acc),.16)}.ej-cam-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;color:var(--cy);font-weight:700;letter-spacing:2px}.ej-cam-view{width:100%;aspect-ratio:1/1;position:relative;overflow:hidden;border-radius:15px;background:#020611;border:1px solid var(--line)}.ej-cam-view video,.ej-cam-view img{display:block;width:100%;height:100%;min-height:100%;object-fit:cover;background:#020611}.ej-cam-view:after{content:'';position:absolute;inset:8%;border:1px solid rgba(255,255,255,.25);border-radius:12px;pointer-events:none}.ej-cam-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}.ej-cam-actions .btn{flex:1;min-width:90px}.ej-cam-actions #ejCamCapture{flex:1.5;min-height:54px;font-size:17px;font-weight:900;letter-spacing:.5px;background:linear-gradient(135deg,var(--acc),var(--cy));color:#03101b;border:1px solid rgba(255,255,255,.75);box-shadow:0 0 20px rgba(var(--acc),.48),inset 0 1px 0 #ffffff88;transform:scale(1.02)}.ej-cam-actions #ejCamCapture:active{transform:scale(.97)}.ej-cam-actions #ejCamAnalyze{background:linear-gradient(135deg,var(--acc),var(--cy));color:#03101b;font-weight:900}.ej-cam-hint{font-size:12px;color:var(--mut);text-align:center;margin-top:9px;min-height:18px}@media(min-width:700px){#ejCameraModal{padding:28px}}";
     document.head.appendChild(style);
     modal=document.createElement("div");modal.id="ejCameraModal";modal.hidden=true;modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");modal.setAttribute("aria-label","EJ Nexus camera");
-    modal.innerHTML='<div class="ej-cam-card"><div class="ej-cam-head"><span>◉ JARVIS CAMERA</span><button class="btn" id="ejCamClose" type="button" aria-label="Close camera">✕</button></div><div class="ej-cam-view"><video id="ejCamVideo" autoplay playsinline webkit-playsinline muted></video></div><div class="ej-cam-hint" id="ejCamHint">Requesting camera permission…</div><div class="ej-cam-actions"><button class="btn" id="ejCamFlip" type="button">↻ Flip</button><button class="btn" id="ejCamTorch" type="button" disabled>⚡ Flash unavailable</button><button class="btn" id="ejCamLive" type="button">↻ Retry live preview</button><button class="btn on" id="ejCamCapture" type="button">◎ Capture</button><button class="btn" id="ejCamNative" type="button">▣ Use phone camera</button></div><input id="ejCamNativeInput" type="file" accept="image/*" capture="environment" hidden></div>';
+    modal.innerHTML='<div class="ej-cam-card"><div class="ej-cam-head"><span>◉ JARVIS CAMERA</span><button class="btn" id="ejCamClose" type="button" aria-label="Close camera">✕</button></div><div class="ej-cam-view" id="ejCamView"><video id="ejCamVideo" autoplay playsinline webkit-playsinline muted></video><img id="ejCamPhoto" alt="Captured photo preview" hidden></div><div class="ej-cam-hint" id="ejCamHint">Requesting camera permission…</div><div class="ej-cam-actions" id="ejCamLiveActions"><button class="btn" id="ejCamFlip" type="button">↻ Flip</button><button class="btn" id="ejCamTorch" type="button" disabled>⚡ Flash unavailable</button><button class="btn on" id="ejCamCapture" type="button">◎ Capture photo</button></div><div class="ej-cam-actions" id="ejCamReviewActions" hidden><button class="btn" id="ejCamDelete" type="button">✕ Delete</button><button class="btn" id="ejCamSave" type="button">↓ Save</button><button class="btn on" id="ejCamAnalyze" type="button">✦ Analyze</button></div></div>';
     document.body.appendChild(modal);
     modal.addEventListener("click",e=>{if(e.target===modal)closeEJCamera()});
     modal.querySelector("#ejCamClose").addEventListener("click",closeEJCamera);
-    modal.querySelector("#ejCamFlip").addEventListener("click",async()=>{ejCameraFacing=ejCameraFacing==="environment"?"user":"environment";await startEJCamera()});
+    modal.querySelector("#ejCamFlip").addEventListener("click",flipEJCamera);
     modal.querySelector("#ejCamTorch").addEventListener("click",toggleEJCameraTorch);
     modal.querySelector("#ejCamCapture").addEventListener("click",captureEJCamera);
-    modal.querySelector("#ejCamLive").addEventListener("click",async()=>{const liveButton=modal.querySelector("#ejCamLive");liveButton.disabled=true;liveButton.textContent="Starting…";try{await startEJCamera()}finally{liveButton.disabled=false;liveButton.textContent="↻ Retry live preview"}});
-    modal.querySelector("#ejCamNative").addEventListener("click",()=>modal.querySelector("#ejCamNativeInput").click());
-    modal.querySelector("#ejCamNativeInput").addEventListener("change",async e=>{const file=e.target.files&&e.target.files[0];e.target.value="";if(file){closeEJCamera();await askImage(file)}});
+    modal.querySelector("#ejCamDelete").addEventListener("click",deleteEJCameraPhoto);
+    modal.querySelector("#ejCamSave").addEventListener("click",saveEJCameraPhoto);
+    modal.querySelector("#ejCamAnalyze").addEventListener("click",analyzeEJCameraPhoto);
+    let lastCameraTap=0;modal.querySelector("#ejCamView").addEventListener("pointerup",e=>{if(e.target.closest("button"))return;const now=Date.now();if(now-lastCameraTap<320){e.preventDefault();lastCameraTap=0;flipEJCamera()}else lastCameraTap=now});
     document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.hidden)closeEJCamera()});
   }
   modal.hidden=false;
@@ -2745,7 +2746,7 @@ async function startEJCamera(){
   video.autoplay=true;video.muted=true;video.defaultMuted=true;video.playsInline=true;
   video.setAttribute("autoplay","");video.setAttribute("muted","");video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");
   video.style.cssText="position:absolute;inset:0;width:100%;height:100%;min-height:100%;display:block;object-fit:contain;background:#020611;transform:translateZ(0)";
-  if(hint)hint.textContent="Starting live camera preview… Keep this window open. If it does not appear, tap Retry live preview.";
+  if(hint)hint.textContent="Starting live camera preview… Double-tap the picture to flip cameras."
   let stream=null,track=null;
   try{
     const constraints={audio:false,video:{facingMode:{ideal:ejCameraFacing}}};
@@ -2766,7 +2767,7 @@ async function startEJCamera(){
     const metadataPromise=new Promise((resolve,reject)=>{
       if(video.readyState>=1&&video.videoWidth){resolve();return}
       const done=()=>{cleanup();resolve()},fail=()=>{cleanup();reject(new Error("The video element could not read the camera stream."))};
-      const timer=setTimeout(()=>{cleanup();reject(new Error("Camera opened, but Android did not provide video metadata. Tap Retry live preview to restart the live feed."))},10000);
+      const timer=setTimeout(()=>{cleanup();reject(new Error("Camera opened, but Android did not provide video metadata. Close and reopen the camera."))},10000);
       const cleanup=()=>{clearTimeout(timer);video.removeEventListener("loadedmetadata",done);video.removeEventListener("error",fail)};
       video.addEventListener("loadedmetadata",done,{once:true});video.addEventListener("error",fail,{once:true});
     });
@@ -2787,7 +2788,7 @@ async function startEJCamera(){
     if(requestId!==ejCameraStartId||modal.hidden){stopEJCameraStream(stream);return}
     if(!advancing){
       const detail="No live frames received (track "+track.readyState+", "+video.videoWidth+"×"+video.videoHeight+", video state "+video.readyState+").";
-      throw new Error(detail+" Tap Retry live preview, allow camera access, and close other camera apps.");
+      throw new Error(detail+" Allow camera access and close other camera apps.");
     }
     ejCameraTorchControl();
     if(hint)hint.textContent="LIVE PREVIEW ACTIVE · Flash control appears when supported.";
@@ -2802,21 +2803,40 @@ async function startEJCamera(){
     status(hint?.textContent||"Camera unavailable.");
   }
 }
+let ejCameraPhotoFile=null,ejCameraPhotoUrl=null;
+async function flipEJCamera(){ejCameraFacing=ejCameraFacing==="environment"?"user":"environment";await startEJCamera()}
 async function captureEJCamera(){
-  const video=document.getElementById("ejCamVideo"),hint=document.getElementById("ejCamHint"),button=document.getElementById("ejCamCapture");
+  const modal=document.getElementById("ejCameraModal"),video=document.getElementById("ejCamVideo"),photo=document.getElementById("ejCamPhoto"),hint=document.getElementById("ejCamHint"),button=document.getElementById("ejCamCapture");
   if(!video||!video.videoWidth){if(hint)hint.textContent="Wait for the live preview before capturing.";return}
   if(button)button.disabled=true;
   try{
-    const canvas=document.createElement("canvas"),scale=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight));
+    const canvas=document.createElement("canvas"),scale=Math.min(1,1600/Math.max(video.videoWidth,video.videoHeight));
     canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);
     canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);
-    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.82));
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.88));
     if(!blob)throw new Error("Could not capture the image");
-    const file=new File([blob],"ej-nexus-camera.jpg",{type:"image/jpeg"});
-    closeEJCamera();await askImage(file);
+    ejCameraPhotoFile=new File([blob],"ej-nexus-camera.jpg",{type:"image/jpeg"});
+    if(ejCameraPhotoUrl)URL.revokeObjectURL(ejCameraPhotoUrl);ejCameraPhotoUrl=URL.createObjectURL(blob);
+    photo.src=ejCameraPhotoUrl;photo.hidden=false;video.hidden=true;
+    stopEJCameraStream(ejCameraStream);ejCameraStream=null;ejCameraTorchOn=false;ejCameraTorchControl();
+    modal.querySelector("#ejCamLiveActions").hidden=true;modal.querySelector("#ejCamReviewActions").hidden=false;
+    if(hint)hint.textContent="Photo captured. Save it, delete it, or analyze it when ready.";
   }catch(error){if(hint)hint.textContent="Capture failed: "+String(error?.message||error)}
   finally{if(button)button.disabled=false}
 }
+function deleteEJCameraPhoto(){
+  const modal=document.getElementById("ejCameraModal"),video=modal?.querySelector("#ejCamVideo"),photo=modal?.querySelector("#ejCamPhoto"),hint=modal?.querySelector("#ejCamHint");
+  ejCameraPhotoFile=null;if(ejCameraPhotoUrl)URL.revokeObjectURL(ejCameraPhotoUrl);ejCameraPhotoUrl=null;
+  if(photo){photo.hidden=true;photo.removeAttribute("src")}if(video)video.hidden=false;
+  modal.querySelector("#ejCamReviewActions").hidden=true;modal.querySelector("#ejCamLiveActions").hidden=false;
+  const save=modal.querySelector("#ejCamSave");save.textContent="↓ Save";save.disabled=false;
+  if(hint)hint.textContent="Photo deleted. Camera is restarting…";startEJCamera();
+}
+function saveEJCameraPhoto(){
+  if(!ejCameraPhotoFile)return;const url=URL.createObjectURL(ejCameraPhotoFile),a=document.createElement("a");a.href=url;a.download="ej-nexus-photo-"+new Date().toISOString().replace(/[:.]/g,"-")+".jpg";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  const b=document.getElementById("ejCamSave");if(b){b.textContent="✓ Saved";b.disabled=true}
+}
+async function analyzeEJCameraPhoto(){const file=ejCameraPhotoFile;if(!file)return;closeEJCamera();ejCameraPhotoFile=null;if(ejCameraPhotoUrl)URL.revokeObjectURL(ejCameraPhotoUrl);ejCameraPhotoUrl=null;await askImage(file)}
 
 /* ---------- tap-to-talk mode ---------- */
 let rec1=null,followNext=false;
