@@ -121,6 +121,11 @@ Deno.serve(async (req: Request) => {
         if (!["https:","http:"].includes(target.protocol)) return json({ error: "Only web links can be opened remotely." }, 400);
         payload.url = target.toString();
       }
+      if (commandType === "launch_app") {
+        const app = String(payload.app || "");
+        if (!["calculator","text_editor","file_manager"].includes(app)) return json({ error: "That application is not on the approved launch list." }, 400);
+        payload.app = app;
+      }
       if (commandType === "show_notification") {
         payload.title = String(payload.title || "EJ Nexus").slice(0, 80);
         payload.message = String(payload.message || "").slice(0, 240);
