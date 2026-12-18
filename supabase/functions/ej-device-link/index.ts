@@ -109,7 +109,7 @@ Deno.serve(async (req: Request) => {
       const deviceId = String(body?.deviceId || "");
       const commandType = String(body?.commandType || "");
       const payload = body?.payload && typeof body.payload === "object" ? body.payload : {};
-      if (!["open_url","show_notification","ping"].includes(commandType)) return json({ error: "That command is not supported." }, 400);
+      if (!["open_url","show_notification","ping","launch_app","system_info"].includes(commandType)) return json({ error: "That command is not supported." }, 400);
       if (commandType === "open_url") {
         let target: URL;
         try { target = new URL(String(payload.url || "")); } catch { return json({ error: "Enter a valid web address." }, 400); }
