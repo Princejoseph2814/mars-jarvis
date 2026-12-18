@@ -2713,30 +2713,62 @@ async function startEJCamera(){
   if(!modal||modal.hidden||!video)return;
   const requestId=++ejCameraStartId;
   stopEJCameraStream(ejCameraStream);ejCameraStream=null;ejCameraTorchOn=false;ejCameraTorchControl();
-  try{video.pause()}catch(e){}video.srcObject=null;
+  try{video.pause()}catch(e){}
+  video.srcObject=null;video.removeAttribute("src");
+  video.autoplay=true;video.muted=true;video.defaultMuted=true;video.playsInline=true;
+  video.setAttribute("autoplay","");video.setAttribute("muted","");video.setAttribute("playsinline","");
+  video.style.cssText="position:absolute;inset:0;width:100%;height:100%;min-height:100%;display:block;object-fit:contain;background:#020611;transform:translateZ(0)";
   if(hint)hint.textContent="Connecting to camera…";
-  let stream=null;
+  let stream=null,track=null;
   try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:ejCameraFacing},width:{ideal:1280},height:{ideal:1280}}});
+    const constraints={audio:false,video:{facingMode:{ideal:ejCameraFacing}}};
+    try{stream=await navigator.mediaDevices.getUserMedia(constraints)}
+    catch(firstError){
+      if(requestId!==ejCameraStartId||modal.hidden)throw firstError;
+      /* Some Android camera providers reject facing-mode constraints; retry with the browser default. */
+      stream=await navigator.mediaDevices.getUserMedia({audio:false,video:true});
+    }
     if(requestId!==ejCameraStartId||modal.hidden){stopEJCameraStream(stream);return}
-    ejCameraStream=stream;video.autoplay=true;video.muted=true;video.playsInline=true;video.setAttribute("autoplay","");video.setAttribute("muted","");video.setAttribute("playsinline","");video.srcObject=stream;
-    if(video.readyState<2)await new Promise((resolve,reject)=>{
-      const ready=()=>{cleanup();resolve()},failed=()=>{cleanup();reject(new Error("The camera preview could not load"))},timeout=setTimeout(()=>{cleanup();reject(new Error("Camera preview timed out. Close other camera apps and retry."))},10000);
-      const cleanup=()=>{clearTimeout(timeout);video.removeEventListener("loadedmetadata",ready);video.removeEventListener("loadeddata",ready);video.removeEventListener("error",failed)};
-      video.addEventListener("loadedmetadata",ready,{once:true});video.addEventListener("loadeddata",ready,{once:true});video.addEventListener("error",failed,{once:true});
-      if(requestId!==ejCameraStartId){cleanup();resolve()}
+    ejCameraStream=stream;track=stream.getVideoTracks()[0];
+    if(!track)throw new Error("The browser opened a stream without a video track.");
+    track.enabled=true;
+    video.srcObject=stream;
+    await new Promise((resolve,reject)=>{
+      if(video.readyState>=1&&video.videoWidth){resolve();return}
+      const done=()=>{cleanup();resolve()},fail=()=>{cleanup();reject(new Error("The video element could not read the camera stream."))};
+      const timer=setTimeout(()=>{cleanup();reject(new Error("The camera did not send video metadata within 12 seconds."))},12000);
+      const cleanup=()=>{clearTimeout(timer);video.removeEventListener("loadedmetadata",done);video.removeEventListener("error",fail)};
+      video.addEventListener("loadedmetadata",done,{once:true});video.addEventListener("error",fail,{once:true});
     });
-    if(requestId!==ejCameraStartId||modal.hidden){stopEJCameraStream(stream);if(ejCameraStream===stream)ejCameraStream=null;return}
-    await video.play();if(!video.videoWidth)await new Promise((resolve,reject)=>{const ready=()=>{cleanup();resolve()},fail=()=>{cleanup();reject(new Error("The camera started but produced no video frames."))},timer=setTimeout(()=>{cleanup();reject(new Error("Camera is connected but the preview is still black. Try flipping the camera or closing other camera apps."))},8000),cleanup=()=>{clearTimeout(timer);video.removeEventListener("playing",ready);video.removeEventListener("error",fail)};video.addEventListener("playing",ready,{once:true});video.addEventListener("error",fail,{once:true});});
-    if(requestId!==ejCameraStartId||modal.hidden){stopEJCameraStream(stream);if(ejCameraStream===stream)ejCameraStream=null;return}
+    if(requestId!==ejCameraStartId||modal.hidden){stopEJCameraStream(stream);return}
+    await video.play();
+    /* Wait for real advancing frames, not just metadata/videoWidth (which can still be black). */
+    const frameDeadline=Date.now()+9000;
+    let previousTime=-1,advancing=false;
+    while(Date.now()<frameDeadline){
+      if(requestId!==ejCameraStartId||modal.hidden)break;
+      if(track.readyState!=="live"||!track.enabled)throw new Error("The camera track stopped before producing a picture.");
+      if(video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0){
+        if(video.currentTime>previousTime+0.02){advancing=true;break}
+        previousTime=video.currentTime;
+      }
+      await new Promise(resolve=>setTimeout(resolve,120));
+    }
+    if(requestId!==ejCameraStartId||modal.hidden){stopEJCameraStream(stream);return}
+    if(!advancing){
+      const detail="No live frames received (track "+track.readyState+", "+video.videoWidth+"×"+video.videoHeight+", video state "+video.readyState+").";
+      throw new Error(detail+" Try Flip, close other camera apps, and check Chrome camera permission.");
+    }
     ejCameraTorchControl();
-    if(hint)hint.textContent="Live camera ready. Flash control appears when this camera supports it."
+    if(hint)hint.textContent="Live camera connected. Flash control appears when supported.";
+    track.onended=()=>{if(hint&& !modal.hidden)hint.textContent="Camera disconnected. Tap Flip to reconnect."};
+    track.onmute=()=>{if(hint&& !modal.hidden)hint.textContent="Camera feed paused by the device. Close other camera apps or tap Flip."};
+    track.onunmute=()=>{if(hint&& !modal.hidden)hint.textContent="Camera feed resumed."};
   }catch(error){
     if(requestId!==ejCameraStartId){stopEJCameraStream(stream);return}
     if(stream&&ejCameraStream!==stream)stopEJCameraStream(stream);
-    if(error?.name==="AbortError"||error?.name==="NotAllowedError"&&/play/i.test(String(error?.message||""))){
-      if(hint)hint.textContent="Camera preview was interrupted. Close the camera and open it again to retry.";
-    }else if(hint)hint.textContent=error?.name==="NotAllowedError"?"Camera permission was denied. Allow camera access in your browser settings.":error?.name==="NotFoundError"?"No camera was found on this device.":error?.name==="NotReadableError"?"The camera is busy in another app. Close it and try again.":"Camera unavailable: "+String(error?.message||error);
+    const name=error?.name||"CameraError",detail=String(error?.message||error);
+    if(hint)hint.textContent=name==="NotAllowedError"?"Camera permission denied. Allow camera access for EJ Nexus in Chrome settings.":name==="NotFoundError"?"No camera was found on this device.":name==="NotReadableError"?"The camera is busy or blocked by another app. Close other camera apps and retry.":"Camera feed failed: "+detail;
     status(hint?.textContent||"Camera unavailable.");
   }
 }
@@ -4406,23 +4438,30 @@ body[data-ej-template="midnight"] #home .dash .w{border-radius:18px!important;ba
 }
 </style>
 <style id="ej-template-layout-enforcement-v4">
-/* Explicitly place every dashboard card; inline grid-column styles must not flatten templates. */
+/* Preserve the original JARVIS Classic dashboard composition. */
 #home .dash>[data-widget]{grid-column:auto!important;grid-row:auto!important;min-width:0}
 #home .dash>[data-widget="identity"]{grid-area:identity!important}
 #home .dash>[data-widget="briefing"]{grid-area:briefing!important}
 #home .dash>[data-widget="actions"]{grid-area:actions!important}
-#home .dash>[data-widget="assistant"]{grid-area:assistant!important}
+#home .dash>[data-widget="assistant"]{grid-area:core!important}
 #home .dash>[data-widget="clock"]{grid-area:clock!important}
-#home .dash>[data-widget="systems"]{grid-area:systems!important}
-#home .dash>[data-widget="weather"]{grid-area:weather!important}
+#home .dash>[data-widget="systems"]{grid-area:sys!important}
+#home .dash>[data-widget="weather"]{grid-area:wx!important}
 #home .dash>[data-widget="tasks"]{grid-area:tasks!important}
 #home .dash>[data-widget="notes"]{grid-area:notes!important}
-#home .dash>[data-widget="calendar"]{grid-area=calendar!important}
-#home .dash>[data-widget="reminders"]{grid-area=reminders!important}
+#home .dash>[data-widget="calendar"]{grid-area:calendar!important}
+#home .dash>[data-widget="reminders"]{grid-area:rem!important}
 #home .dash>[data-widget="timers"]{grid-area=timers!important}
-#home .dash>[data-widget="money"]{grid-area=money!important}
-#home .dash>[data-widget="launch"]{grid-area=launch!important}
-body[data-ej-template="classic"] #home .dash{grid-template-columns:1.1fr 1.1fr .9fr .9fr!important;grid-template-areas:"identity identity clock clock" "identity identity systems weather" "briefing briefing tasks tasks" "actions actions notes notes" "assistant assistant calendar timers" "money money launch launch" "reminders reminders reminders reminders"!important;gap:12px!important}
+#home .dash>[data-widget="money"]{grid-area:money!important}
+#home .dash>[data-widget="launch"]{grid-area:launch!important}
+/* The first/original template shows the original eight dashboard cards only. */
+body[data-ej-template="classic"] #home .dash{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-template-areas:"core core clock clock" "core core sys wx" "tasks tasks notes notes" "launch launch launch rem"!important;gap:12px!important}
+body[data-ej-template="classic"] #home .dash>[data-widget="identity"],
+body[data-ej-template="classic"] #home .dash>[data-widget="briefing"],
+body[data-ej-template="classic"] #home .dash>[data-widget="actions"],
+body[data-ej-template="classic"] #home .dash>[data-widget="calendar"],
+body[data-ej-template="classic"] #home .dash>[data-widget="timers"],
+body[data-ej-template="classic"] #home .dash>[data-widget="money"]{display:none!important}
 body[data-ej-template="stark"] #home .dash{grid-template-columns:1fr!important;grid-template-areas:"identity" "assistant" "actions" "briefing" "clock" "systems" "weather" "tasks" "notes" "reminders" "calendar" "timers" "money" "launch"!important}
 body[data-ej-template="friday"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"identity identity" "assistant assistant" "briefing briefing" "actions actions" "clock weather" "systems reminders" "notes notes" "tasks tasks" "calendar timers" "money launch"!important}
 body[data-ej-template="edith"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"identity identity" "assistant assistant" "actions actions" "briefing briefing" "systems weather" "clock reminders" "tasks notes" "calendar timers" "money launch"!important}
@@ -4435,7 +4474,8 @@ body[data-ej-template="minimal"] #home .dash{grid-template-columns:1fr!important
 body[data-ej-template="deck"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"identity identity" "assistant assistant" "clock clock" "systems weather" "actions actions" "launch launch" "tasks notes" "reminders reminders" "briefing briefing" "calendar timers" "money money"!important}
 body[data-ej-template="midnight"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"identity identity" "briefing briefing" "assistant assistant" "clock weather" "systems reminders" "actions actions" "notes notes" "tasks tasks" "calendar timers" "money launch"!important}
 @media(max-width:520px){
- body[data-ej-template="classic"] #home .dash,body[data-ej-template="friday"] #home .dash,body[data-ej-template="edith"] #home .dash,body[data-ej-template="ultron"] #home .dash,body[data-ej-template="neon"] #home .dash,body[data-ej-template="terminal"] #home .dash,body[data-ej-template="deck"] #home .dash,body[data-ej-template="midnight"] #home .dash{grid-template-columns:1fr 1fr!important}
+ body[data-ej-template="classic"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"core core" "clock clock" "sys wx" "tasks tasks" "notes notes" "launch launch" "rem rem"!important}
+ body[data-ej-template="friday"] #home .dash,body[data-ej-template="edith"] #home .dash,body[data-ej-template="ultron"] #home .dash,body[data-ej-template="neon"] #home .dash,body[data-ej-template="terminal"] #home .dash,body[data-ej-template="deck"] #home .dash,body[data-ej-template="midnight"] #home .dash{grid-template-columns:1fr 1fr!important}
  body[data-ej-template="edith"] #home .dash{grid-template-areas:"identity identity" "assistant assistant" "actions actions" "briefing briefing" "systems weather" "clock reminders" "tasks notes" "calendar timers" "money launch"!important}
 }
 </style>
