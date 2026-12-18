@@ -2029,10 +2029,33 @@ async function eistPlay(t){
 function browserPlay(t){return new Promise(res=>{if(!window.speechSynthesis)return res();let done=false;const fin=()=>{if(!done){done=true;clearTimeout(tm);res()}};const u=new SpeechSynthesisUtterance(t);u.rate=Math.min(1.35,Math.max(1.12,Number(data.settings.rate)||1));u.pitch=Number(localStorage.getItem("ej_voice_pitch")||1);applyVoice(u);u.onend=u.onerror=fin;const tm=setTimeout(fin,Math.max(4000,t.length*110));if(speechSynthesis.paused)speechSynthesis.resume();speechSynthesis.speak(u)})}
 async function sayP(t){
   const engine=localStorage.getItem("mj_engine")||"eist";
-  if(engine==="device"){if(window.speechSynthesis&&speechSynthesis.getVoices().length){diag("Voice: device voice");return await browserPlay(t)}diag("Device voice unavailable; trying Éist AI voice");}
-  if(engine==="gemini-all"||(engine==="gemini"&&useGem(t))){try{diag("Voice: Gemini "+(localStorage.getItem("mj_gvoice")||"Aoede"));return await gemPlay(t)}catch(e){const q=/quota|429|rate|exhaust|limit/i.test(e.message);gemOff=Date.now()+(q?30:2)*60000;const m="Selected Gemini voice unavailable. Trying Éist AI voice.";status(m);gemMsg=m;diag(m)}}
-  try{diag("Voice: Éist "+(localStorage.getItem("mj_eistvoice")||"af_heart"));return await eistPlay(t)}catch(e){const em=String(e.message||"").slice(0,120);diag("Cloud voice unavailable: "+em);status("Jarvis cloud voice is unavailable right now. "+em);return}
- }
+  const attempts=[];
+  const add=(id,label,run)=>{if(!attempts.some(x=>x.id===id))attempts.push({id,label,run})};
+  const device=()=>{if(!window.speechSynthesis||!speechSynthesis.getVoices().length)throw new Error("No installed device speech voice is available");return browserPlay(t)};
+  const gemini=async()=>{if(Date.now()<gemOff)throw new Error("Gemini voice is temporarily cooling down after a provider error");return gemPlay(t)};
+  const eist=()=>eistPlay(t);
+  if(engine==="device"){add("device","Device voice",device);add("gemini","Gemini AI voice",gemini);add("eist","Éist AI voice",eist)}
+  else if(engine==="gemini"||engine==="gemini-all"){add("gemini","Gemini AI voice",()=>{gemOff=0;return gemPlay(t)});add("eist","Éist AI voice",eist);add("device","Device voice",device)}
+  else{add("eist","Éist AI voice",eist);add("gemini","Gemini AI voice",gemini);add("device","Device voice",device)}
+  const failures=[];
+  for(let i=0;i<attempts.length;i++){
+    const item=attempts[i];
+    try{
+      if(i>0){const message="Primary voice unavailable. Automatically switching to "+item.label+"…";status(message);diag(message)}
+      else diag("Voice: "+item.label);
+      await item.run();
+      if(i>0){const message="Voice fallback active: "+item.label;status(message);diag(message)}
+      return;
+    }catch(error){
+      const reason=String(error?.message||error||"Voice provider failed").slice(0,140);
+      failures.push(item.label+": "+reason);
+      if(item.id==="gemini"){const quota=/quota|429|rate|exhaust|limit/i.test(reason);gemOff=Date.now()+(quota?30:2)*60000}
+      diag(item.label+" failed; checking next voice provider…");
+    }
+  }
+  const message="All voice options failed. "+failures.join(" · ");
+  diag(message);status(message);
+}
 async function sqPump(){
   if(sqRun)return;const gen=sqGen;sqRun=1;speaking=true;hud("speak","Speaking");startInterruptListener();
   while(sq.length&&gen===sqGen){if(sq[1]&&useGem(sq[1]))gemAudio(sq[1]).catch(()=>{});await sayP(sq.shift())}
@@ -2696,13 +2719,14 @@ async function openEJCamera(){
     style.textContent="#ejCameraModal{position:fixed;inset:0;z-index:2147483000;background:rgba(0,5,18,.88);backdrop-filter:blur(12px);display:grid;place-items:center;padding:16px}#ejCameraModal[hidden]{display:none!important}.ej-cam-card{width:min(100%,440px);padding:14px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(var(--bg3),.98),rgba(var(--bg1),.99));box-shadow:0 18px 60px #000b,0 0 30px rgba(var(--acc),.16)}.ej-cam-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;color:var(--cy);font-weight:700;letter-spacing:2px}.ej-cam-view{width:100%;aspect-ratio:1/1;position:relative;overflow:hidden;border-radius:15px;background:#020611;border:1px solid var(--line)}.ej-cam-view video{display:block;width:100%;height:100%;min-height:100%;object-fit:cover;background:#020611}.ej-cam-view:after{content:'';position:absolute;inset:8%;border:1px solid rgba(255,255,255,.25);border-radius:12px;pointer-events:none}.ej-cam-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}.ej-cam-actions .btn{flex:1;min-width:90px}.ej-cam-hint{font-size:12px;color:var(--mut);text-align:center;margin-top:9px;min-height:18px}@media(min-width:700px){#ejCameraModal{padding:28px}}";
     document.head.appendChild(style);
     modal=document.createElement("div");modal.id="ejCameraModal";modal.hidden=true;modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");modal.setAttribute("aria-label","EJ Nexus camera");
-    modal.innerHTML='<div class="ej-cam-card"><div class="ej-cam-head"><span>◉ JARVIS CAMERA</span><button class="btn" id="ejCamClose" type="button" aria-label="Close camera">✕</button></div><div class="ej-cam-view"><video id="ejCamVideo" autoplay playsinline webkit-playsinline muted></video></div><div class="ej-cam-hint" id="ejCamHint">Requesting camera permission…</div><div class="ej-cam-actions"><button class="btn" id="ejCamFlip" type="button">↻ Flip</button><button class="btn" id="ejCamTorch" type="button" disabled>⚡ Flash unavailable</button><button class="btn on" id="ejCamCapture" type="button">◎ Capture</button><button class="btn" id="ejCamNative" type="button">▣ Use phone camera</button></div><input id="ejCamNativeInput" type="file" accept="image/*" capture="environment" hidden></div>';
+    modal.innerHTML='<div class="ej-cam-card"><div class="ej-cam-head"><span>◉ JARVIS CAMERA</span><button class="btn" id="ejCamClose" type="button" aria-label="Close camera">✕</button></div><div class="ej-cam-view"><video id="ejCamVideo" autoplay playsinline webkit-playsinline muted></video></div><div class="ej-cam-hint" id="ejCamHint">Requesting camera permission…</div><div class="ej-cam-actions"><button class="btn" id="ejCamFlip" type="button">↻ Flip</button><button class="btn" id="ejCamTorch" type="button" disabled>⚡ Flash unavailable</button><button class="btn" id="ejCamLive" type="button">↻ Retry live preview</button><button class="btn on" id="ejCamCapture" type="button">◎ Capture</button><button class="btn" id="ejCamNative" type="button">▣ Use phone camera</button></div><input id="ejCamNativeInput" type="file" accept="image/*" capture="environment" hidden></div>';
     document.body.appendChild(modal);
     modal.addEventListener("click",e=>{if(e.target===modal)closeEJCamera()});
     modal.querySelector("#ejCamClose").addEventListener("click",closeEJCamera);
     modal.querySelector("#ejCamFlip").addEventListener("click",async()=>{ejCameraFacing=ejCameraFacing==="environment"?"user":"environment";await startEJCamera()});
     modal.querySelector("#ejCamTorch").addEventListener("click",toggleEJCameraTorch);
     modal.querySelector("#ejCamCapture").addEventListener("click",captureEJCamera);
+    modal.querySelector("#ejCamLive").addEventListener("click",async()=>{const liveButton=modal.querySelector("#ejCamLive");liveButton.disabled=true;liveButton.textContent="Starting…";try{await startEJCamera()}finally{liveButton.disabled=false;liveButton.textContent="↻ Retry live preview"}});
     modal.querySelector("#ejCamNative").addEventListener("click",()=>modal.querySelector("#ejCamNativeInput").click());
     modal.querySelector("#ejCamNativeInput").addEventListener("change",async e=>{const file=e.target.files&&e.target.files[0];e.target.value="";if(file){closeEJCamera();await askImage(file)}});
     document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.hidden)closeEJCamera()});
@@ -2720,7 +2744,7 @@ async function startEJCamera(){
   video.autoplay=true;video.muted=true;video.defaultMuted=true;video.playsInline=true;
   video.setAttribute("autoplay","");video.setAttribute("muted","");video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");
   video.style.cssText="position:absolute;inset:0;width:100%;height:100%;min-height:100%;display:block;object-fit:contain;background:#020611;transform:translateZ(0)";
-  if(hint)hint.textContent="Connecting to camera… If the live preview stays blank, use “Use phone camera” below.";
+  if(hint)hint.textContent="Starting live camera preview… Keep this window open. If it does not appear, tap Retry live preview.";
   let stream=null,track=null;
   try{
     const constraints={audio:false,video:{facingMode:{ideal:ejCameraFacing}}};
@@ -2741,7 +2765,7 @@ async function startEJCamera(){
     const metadataPromise=new Promise((resolve,reject)=>{
       if(video.readyState>=1&&video.videoWidth){resolve();return}
       const done=()=>{cleanup();resolve()},fail=()=>{cleanup();reject(new Error("The video element could not read the camera stream."))};
-      const timer=setTimeout(()=>{cleanup();reject(new Error("Camera opened, but Android did not provide video metadata. Use the phone-camera fallback below."))},10000);
+      const timer=setTimeout(()=>{cleanup();reject(new Error("Camera opened, but Android did not provide video metadata. Tap Retry live preview to restart the live feed."))},10000);
       const cleanup=()=>{clearTimeout(timer);video.removeEventListener("loadedmetadata",done);video.removeEventListener("error",fail)};
       video.addEventListener("loadedmetadata",done,{once:true});video.addEventListener("error",fail,{once:true});
     });
@@ -2762,10 +2786,10 @@ async function startEJCamera(){
     if(requestId!==ejCameraStartId||modal.hidden){stopEJCameraStream(stream);return}
     if(!advancing){
       const detail="No live frames received (track "+track.readyState+", "+video.videoWidth+"×"+video.videoHeight+", video state "+video.readyState+").";
-      throw new Error(detail+" Try Flip, close other camera apps, and check Chrome camera permission.");
+      throw new Error(detail+" Tap Retry live preview, allow camera access, and close other camera apps.");
     }
     ejCameraTorchControl();
-    if(hint)hint.textContent="Live camera connected. Flash control appears when supported.";
+    if(hint)hint.textContent="LIVE PREVIEW ACTIVE · Flash control appears when supported.";
     track.onended=()=>{if(hint&& !modal.hidden)hint.textContent="Camera disconnected. Tap Flip to reconnect."};
     track.onmute=()=>{if(hint&& !modal.hidden)hint.textContent="Camera feed paused by the device. Close other camera apps or tap Flip."};
     track.onunmute=()=>{if(hint&& !modal.hidden)hint.textContent="Camera feed resumed."};
