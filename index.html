@@ -4048,10 +4048,10 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
     box.textContent="Checking linked devices…";
     try{
       const hasLocalDevice=!!(localStorage.getItem("ej_link_device_id")&&localStorage.getItem("ej_link_device_secret"));
-      const hasGoogle=!!(localStorage.getItem("ej_link_google_token")||window.token);
+      const savedAuth=(()=>{try{return JSON.parse(localStorage.getItem("mj_tok")||"{}")}catch(_){return {}}})();\n      const hasGoogle=!!(localStorage.getItem("ej_link_google_token")||savedAuth.t);
       if(hasGoogle&&typeof ejLinkLoadDevices==="function"){
         await ejLinkLoadDevices();
-        const devices=Array.isArray(window.ejLinkDevicesCache)?window.ejLinkDevicesCache:[];
+        const devices=typeof ejLinkDevicesCache!=="undefined"&&Array.isArray(ejLinkDevicesCache)?ejLinkDevicesCache:[];
         box.textContent="This device: "+(hasLocalDevice?"paired":"not paired")+". Linked devices visible to this account: "+devices.length+". Use Device Link to ping or unlink individual devices. Keep exported device setup files private.";
       }else{
         box.textContent="This device: "+(hasLocalDevice?"paired":"not paired")+". Connect your Google account in Device Link to view linked devices and revoke access. Unlinking a device is available in the Device Link screen.";
