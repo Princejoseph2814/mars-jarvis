@@ -4251,6 +4251,53 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();
 </script>
+
+<style id="ej-distinct-template-layouts-v2">
+/* Each selectable EJ Nexus template gets its own dashboard composition.
+   Every widget remains present; layouts adapt independently to portrait and landscape. */
+body.tpl-classic .dash{grid-template-columns:1.25fr 1fr 1fr;grid-template-areas:"core core clock" "core core sys" "tasks tasks wx" "notes notes rem" "launch launch launch"}
+body.tpl-stark .dash{grid-template-columns:1fr 1fr 1fr 1fr;grid-template-areas:"clock clock core core" "sys wx core core" "launch launch launch launch" "tasks tasks notes rem"}
+body.tpl-friday .dash{grid-template-columns:1fr 1fr 1fr;grid-template-areas:"core core core" "clock clock wx" "notes notes sys" "tasks tasks rem" "launch launch launch"}
+body.tpl-edith .dash{grid-template-columns:1.1fr 1fr 1fr;grid-template-areas:"sys core core" "wx core core" "tasks tasks rem" "notes notes notes" "launch launch launch"}
+body.tpl-vision .dash{grid-template-columns:1fr 1fr;grid-template-areas:"core clock" "core wx" "sys sys" "notes tasks" "rem rem" "launch launch"}
+body.tpl-ultron .dash{grid-template-columns:1fr 1fr 1fr;grid-template-areas:"core core sys" "core core wx" "clock clock clock" "launch launch launch" "tasks tasks notes" "rem rem rem"}
+body.tpl-hologram .dash{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"core core core core" "clock clock sys wx" "tasks tasks notes notes" "rem rem launch launch"}
+body.tpl-neon .dash{grid-template-columns:1fr 1fr 1fr;grid-template-areas:"clock core core" "wx core core" "launch launch launch" "tasks notes rem" "sys sys sys"}
+body.tpl-terminal .dash{grid-template-columns:1fr 1fr 1fr 1fr;grid-template-areas:"clock sys wx rem" "core core core core" "tasks tasks notes notes" "launch launch launch launch"}
+body.tpl-minimal .dash{grid-template-columns:1fr 1fr;grid-template-areas:"core core" "clock sys" "tasks notes" "wx rem" "launch launch"}
+body.tpl-deck .dash{grid-template-columns:1.4fr 1fr 1fr 1fr;grid-template-areas:"core core clock clock" "core core sys wx" "launch launch launch launch" "tasks tasks notes rem"}
+body.tpl-midnight .dash{grid-template-columns:1fr 1.2fr 1fr;grid-template-areas:"clock core wx" "sys core rem" "notes notes tasks" "launch launch launch"}
+body.tpl-stark .w,body.tpl-ultron .w{border-radius:5px!important;border-width:1px 1px 2px!important}
+body.tpl-friday .w,body.tpl-vision .w,body.tpl-midnight .w{border-radius:22px!important}
+body.tpl-edith .w,body.tpl-terminal .w{border-radius:3px!important;box-shadow:none!important}
+body.tpl-hologram .w{backdrop-filter:blur(22px);background:rgba(var(--bg2),.2)!important;border-style:dashed}
+body.tpl-neon .w{box-shadow:0 0 18px rgba(var(--acc),.2),inset 0 0 20px rgba(var(--acc),.08)}
+body.tpl-minimal .w{box-shadow:none!important;border-color:rgba(var(--acc),.18)!important;background:rgba(var(--bg2),.22)!important}
+body.tpl-terminal .w h3,body.tpl-edith .w h3{font-family:ui-monospace,monospace;letter-spacing:2px}
+body.tpl-friday .w-core .hud{filter:drop-shadow(0 0 18px rgba(var(--acc),.5))}
+body.tpl-hologram .w-core .hud{opacity:.78;filter:drop-shadow(0 0 14px var(--cy))}
+@media(min-width:721px) and (orientation:landscape){
+ body.tpl-deck .dash{grid-template-columns:1.5fr 1fr 1fr 1fr}
+ body.tpl-classic .w-core{min-height:350px}
+ body.tpl-terminal .dash{gap:8px}
+}
+@media(max-width:720px){
+ body.tpl-classic .dash{grid-template-columns:1fr 1fr;grid-template-areas:"core core" "clock sys" "wx rem" "tasks tasks" "notes notes" "launch launch"}
+ body.tpl-stark .dash{grid-template-columns:1fr 1fr;grid-template-areas:"clock clock" "core core" "sys wx" "launch launch" "tasks notes" "rem rem"}
+ body.tpl-friday .dash{grid-template-columns:1fr 1fr;grid-template-areas:"core core" "clock wx" "notes notes" "sys rem" "tasks tasks" "launch launch"}
+ body.tpl-edith .dash{grid-template-columns:1fr 1fr;grid-template-areas:"core core" "sys wx" "tasks rem" "notes notes" "launch launch"}
+ body.tpl-vision .dash{grid-template-columns:1fr 1fr;grid-template-areas:"core core" "clock wx" "sys sys" "notes tasks" "rem rem" "launch launch"}
+ body.tpl-ultron .dash{grid-template-columns:1fr 1fr;grid-template-areas:"core core" "clock clock" "sys wx" "launch launch" "tasks notes" "rem rem"}
+ body.tpl-hologram .dash{grid-template-columns:1fr 1fr;grid-template-areas:"core core" "clock sys" "wx rem" "tasks notes" "launch launch"}
+ body.tpl-neon .dash{grid-template-columns:1fr 1fr;grid-template-areas:"core core" "clock wx" "launch launch" "tasks notes" "rem sys"}
+ body.tpl-terminal .dash{grid-template-columns:1fr 1fr;grid-template-areas:"clock sys" "wx rem" "core core" "tasks notes" "launch launch"}
+ body.tpl-minimal .dash{grid-template-columns:1fr 1fr;grid-template-areas:"core core" "clock sys" "tasks notes" "wx rem" "launch launch"}
+ body.tpl-deck .dash{grid-template-columns:1fr 1fr;grid-template-areas:"core core" "clock clock" "sys wx" "launch launch" "tasks notes" "rem rem"}
+ body.tpl-midnight .dash{grid-template-columns:1fr 1fr;grid-template-areas:"core core" "clock wx" "sys rem" "notes notes" "tasks tasks" "launch launch"}
+}
+@media(max-width:380px){.dash{gap:8px!important}.w{padding:10px!important}}
+@media(prefers-reduced-motion:reduce){body.tpl-neon .w,body.tpl-friday .w{animation:none!important}}
+</style>
 </body>
 </html>
 
