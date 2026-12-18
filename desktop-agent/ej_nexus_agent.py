@@ -123,6 +123,11 @@ def main():
         except KeyboardInterrupt:
             print("\nEJ Nexus companion stopped.")
             return 0
+        except urllib.error.HTTPError as exc:
+            if exc.code in (401, 403, 404):
+                print("This device was unlinked or its authorization expired. Link it again in EJ Nexus.")
+                return 1
+            print("Server issue; retrying:", str(exc)[:180])
         except (urllib.error.URLError, TimeoutError, ValueError) as exc:
             print("Connection issue; retrying:", str(exc)[:180])
         time.sleep(POLL_SECONDS)
