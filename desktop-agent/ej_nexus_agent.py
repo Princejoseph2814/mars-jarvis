@@ -108,7 +108,7 @@ def main():
         try:
             result = request(base, key, {"action":"poll", "deviceId":device_id,
                                          "deviceSecret":secret,
-                                         "capabilities":["launch_app","system_info"]})
+                                         "capabilities":["open_url","show_notification","ping","launch_app","system_info"]})
             for item in result.get("commands", []):
                 status, message = "completed", "Done"
                 try:
