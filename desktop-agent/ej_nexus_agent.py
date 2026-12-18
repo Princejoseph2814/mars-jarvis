@@ -108,7 +108,8 @@ def main():
     while True:
         try:
             result = request(base, key, {"action":"poll", "deviceId":device_id,
-                                         "deviceSecret":secret})
+                                         "deviceSecret":secret,
+                                         "capabilities":["launch_app","system_info"]})
             for item in result.get("commands", []):
                 status, message = "completed", "Done"
                 try:
