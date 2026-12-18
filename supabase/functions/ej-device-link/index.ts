@@ -51,9 +51,14 @@ Deno.serve(async (req: Request) => {
         return json({ error: "Device authorization expired. Reconnect this device." }, 401);
       await admin.from("ej_link_devices").update({ last_seen_at: new Date().toISOString() }).eq("id", deviceId);
       if (action === "poll") {
+        const supported = Array.isArray(body?.capabilities)
+          ? body.capabilities.filter((x: unknown) => ["open_url","show_notification","ping","launch_app","system_info"].includes(String(x)))
+          : ["open_url","show_notification","ping"];
+        if (!supported.length) return json({ ok: true, commands: [] });
         const { data, error: readError } = await admin.from("ej_link_commands")
           .select("id,command_type,payload,created_at").eq("device_id", deviceId)
-          .eq("status", "queued").order("created_at", { ascending: true }).limit(5);
+          .eq("status", "queued").in("command_type", supported)
+          .order("created_at", { ascending: true }).limit(5);
         if (readError) throw readError;
         const ids = (data || []).map((x: any) => x.id);
         if (ids.length) await admin.from("ej_link_commands").update({ status: "received", received_at: new Date().toISOString() }).in("id", ids);
