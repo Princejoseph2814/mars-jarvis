@@ -3762,13 +3762,35 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
  window.ejCloseLiveCall=closePanel;
  const lock=byId("ejCallLock"),lockForm=byId("ejCallLockForm"),lockInput=byId("ejCallAccessCode"),lockError=byId("ejCallLockError");
  let pendingLockedAction=null;
- function openCallLock(feature,action){if(!lock)return;pendingLockedAction=typeof action==="function"?action:null;const title=byId("ejCallLockTitle"),description=byId("ejCallLockDescription");if(title)title.textContent=String(feature||"FEATURE").toUpperCase()+" LOCKED";if(description)description.textContent="Enter access code 2814 to unlock "+String(feature||"this feature")+".";
+ function openCallLock(feature,action){if(!lock)return;pendingLockedAction=typeof action==="function"?action:null;const title=byId("ejCallLockTitle"),description=byId("ejCallLockDescription");if(title)title.textContent=String(feature||"FEATURE").toUpperCase()+" LOCKED";if(description)description.textContent="Enter the private access code to unlock "+String(feature||"this feature")+".";
  lock.style.display="flex";lock.setAttribute("aria-hidden","false");if(lockInput){lockInput.value="";lockInput.focus()}if(lockError)lockError.textContent=""}
  function closeCallLock(){if(!lock)return;lock.style.display="none";lock.setAttribute("aria-hidden","true");pendingLockedAction=null}
  window.ejUnlockFeature=(feature,action)=>openCallLock(feature,action);
  byId("ejCallLockCancel")?.addEventListener("click",closeCallLock);
  lock?.addEventListener("click",e=>{if(e.target===lock)closeCallLock()});
- lockForm?.addEventListener("submit",e=>{e.preventDefault();if(lockInput?.value==="2814"){const action=pendingLockedAction;closeCallLock();if(action)action()}else{if(lockError)lockError.textContent="Incorrect code. Try again.";if(lockInput){lockInput.value="";lockInput.focus()}}});
+ lockForm?.addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!lockInput||!lockInput.value)return;
+  const submit=lockForm.querySelector('button[type="submit"]');
+  if(submit)submit.disabled=true;
+  if(lockError)lockError.textContent="Verifying…";
+  try{
+    const session=await ejEnsureAgentProfile();
+    const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-feature-unlock",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},
+      body:JSON.stringify({code:lockInput.value})
+    });
+    const result=await response.json().catch(()=>({error:"The security service returned an unreadable response."}));
+    if(!response.ok||!result.ok)throw new Error(result.error||"Access denied.");
+    const action=pendingLockedAction;
+    closeCallLock();
+    if(action)await action();
+  }catch(error){
+    if(lockError)lockError.textContent=error.message||"Could not verify the access code.";
+    if(lockInput){lockInput.value="";lockInput.focus()}
+  }finally{if(submit)submit.disabled=false}
+});
  byId("ejCallStartBtn")?.addEventListener("click",()=>openCallLock("Call Jarvis",start));
  byId("ejCallEnd")?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();closePanel()});
  byId("ejCallClose")?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();closePanel()});
