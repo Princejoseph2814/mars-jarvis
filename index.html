@@ -4333,6 +4333,46 @@ body[data-ej-template="midnight"] #home .dash .w{border-radius:18px!important;ba
 @media(min-width:721px){body[data-ej-template="stark"] #home .dash{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-template-areas:"identity identity identity identity" "briefing briefing briefing briefing" "clock clock core core" "sys wx core core" "launch launch launch launch" "tasks tasks notes rem"!important}body[data-ej-template="vision"] #home .dash{grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-areas:"identity identity identity" "core core briefing" "core core clock" "wx sys notes" "tasks rem launch"!important}}
 @media(max-width:380px){body[data-ej-template="stark"] #home .dash,body[data-ej-template="vision"] #home .dash,body[data-ej-template="hologram"] #home .dash,body[data-ej-template="minimal"] #home .dash{grid-template-columns:1fr!important}}
 </style>
+
+<style id="ej-compact-settings-v1">
+/* A denser settings screen, with smaller template tiles and less scrolling. */
+#settings{max-width:860px}
+#settings>h2{font-size:17px;line-height:1.2;margin:13px 0 7px;letter-spacing:.3px}
+#settings>.card{padding:10px 12px;margin-bottom:8px;border-radius:12px}
+#settings .mut{font-size:11px;line-height:1.4}
+#settings .row{gap:6px;margin:6px 0}
+#settings .btn{padding:6px 10px;font-size:12px;border-radius:8px;min-height:32px}
+#settings input:not([type=checkbox]):not([type=range]):not([type=color]),#settings select,#settings textarea{padding:7px 9px;font-size:13px;min-height:34px;border-radius:8px}
+#settings label{margin:4px 0}
+#settings .dashboard-controls{gap:6px}
+#settings .dashboard-controls label{padding:6px 8px;font-size:11px}
+#settings #tplHead{margin-top:12px}
+#settings .tpl-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:6px}
+#settings .tpl-card{min-height:70px;height:70px;padding:8px 9px;border-radius:10px;border-width:1px}
+#settings .tpl-card b{font-size:12px;line-height:1.2;margin:0 0 2px;padding-right:30px}
+#settings .tpl-card small{font-size:9px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#settings .tpl-card .tpl-preview{height:12px;margin-top:4px;gap:2px}
+#settings .tpl-card.on:after{right:5px;top:5px;font-size:8px;padding:1px 4px}
+#settings #tplHead+.tpl-grid+.mut{margin:5px 0 8px!important;font-size:10px}
+#settings #swatches{gap:6px}
+#settings #swatches .sw{min-height:32px;padding:5px 8px;font-size:10px}
+#settings #accent{height:32px!important}
+@media(max-width:520px){
+ #settings{max-width:100%}
+ #settings>h2{font-size:16px;margin:11px 0 6px}
+ #settings>.card{padding:9px 10px;margin-bottom:7px}
+ #settings .tpl-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #settings .tpl-card{height:66px;min-height:66px;padding:7px 8px}
+ #settings .tpl-card b{font-size:11px}
+ #settings .tpl-card small{font-size:8.5px}
+ #settings .tpl-card .tpl-preview{height:10px;margin-top:3px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ #settings .tpl-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #settings .tpl-card{height:58px;min-height:58px}
+ #settings>h2{margin:8px 0 5px}
+}
+</style>
 </body>
 </html>
 
