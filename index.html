@@ -2015,7 +2015,7 @@ function gemAudio(t){
 async function gemPlay(t){
   const seq=ttsSeq,f=await gemAudio(t);if(seq!==ttsSeq)return;
   ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")await Promise.race([ac.resume(),new Promise(r=>setTimeout(r,1500))]);if(ac.state!=="running")throw new Error("audio is blocked, tap the screen once");
-  await new Promise(res=>{const b=ac.createBuffer(1,f.length,24000);b.copyToChannel(f,0);const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);curSrc=s;s.onended=()=>{if(curSrc===s)curSrc=null;res()};setTimeout(res,f.length/24+2000);s.start()})}
+  await new Promise(res=>{const b=ac.createBuffer(1,f.length,24000);b.copyToChannel(f,0);const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=1.12;s.connect(ac.destination);curSrc=s;s.onended=()=>{if(curSrc===s)curSrc=null;res()};setTimeout(res,f.length/24+2000);s.start()})}
 async function eistPlay(t){
   const seq=ttsSeq;
   const selected=localStorage.getItem("mj_eistvoice")||"af_heart";
@@ -2024,9 +2024,9 @@ async function eistPlay(t){
   const partial=r.headers.get("X-EJ-Eist-Partial");if(partial){const note="Éist returned partial audio: "+partial;status(note);diag(note)}const blob=await r.blob();if(!blob.size)throw new Error("Free backup returned empty audio");
   ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")await ac.resume();
   const decoded=await ac.decodeAudioData(await blob.arrayBuffer());if(seq!==ttsSeq)return;
-  await new Promise((resolve,reject)=>{const source=ac.createBufferSource();source.buffer=decoded;source.connect(ac.destination);curSrc=source;source.onended=()=>{if(curSrc===source)curSrc=null;resolve()};source.start()});
+  await new Promise((resolve,reject)=>{const source=ac.createBufferSource();source.buffer=decoded;source.playbackRate.value=1.12;source.connect(ac.destination);curSrc=source;source.onended=()=>{if(curSrc===source)curSrc=null;resolve()};source.start()});
 }
-function browserPlay(t){return new Promise(res=>{if(!window.speechSynthesis)return res();let done=false;const fin=()=>{if(!done){done=true;clearTimeout(tm);res()}};const u=new SpeechSynthesisUtterance(t);u.rate=data.settings.rate;u.pitch=Number(localStorage.getItem("ej_voice_pitch")||1);applyVoice(u);u.onend=u.onerror=fin;const tm=setTimeout(fin,Math.max(4000,t.length*110));if(speechSynthesis.paused)speechSynthesis.resume();speechSynthesis.speak(u)})}
+function browserPlay(t){return new Promise(res=>{if(!window.speechSynthesis)return res();let done=false;const fin=()=>{if(!done){done=true;clearTimeout(tm);res()}};const u=new SpeechSynthesisUtterance(t);u.rate=Math.min(1.35,Math.max(1.12,Number(data.settings.rate)||1));u.pitch=Number(localStorage.getItem("ej_voice_pitch")||1);applyVoice(u);u.onend=u.onerror=fin;const tm=setTimeout(fin,Math.max(4000,t.length*110));if(speechSynthesis.paused)speechSynthesis.resume();speechSynthesis.speak(u)})}
 async function sayP(t){
   const engine=localStorage.getItem("mj_engine")||"eist";
   if(engine==="device"){if(window.speechSynthesis&&speechSynthesis.getVoices().length){diag("Voice: device voice");return await browserPlay(t)}diag("Device voice unavailable; trying Éist AI voice");}
@@ -2693,7 +2693,7 @@ async function openEJCamera(){
   let modal=document.getElementById("ejCameraModal");
   if(!modal){
     const style=document.createElement("style");style.id="ejCameraModalStyle";
-    style.textContent="#ejCameraModal{position:fixed;inset:0;z-index:2147483000;background:rgba(0,5,18,.88);backdrop-filter:blur(12px);display:grid;place-items:center;padding:16px}#ejCameraModal[hidden]{display:none!important}.ej-cam-card{width:min(100%,440px);padding:14px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(var(--bg3),.98),rgba(var(--bg1),.99));box-shadow:0 18px 60px #000b,0 0 30px rgba(var(--acc),.16)}.ej-cam-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;color:var(--cy);font-weight:700;letter-spacing:2px}.ej-cam-view{width:100%;aspect-ratio:1/1;position:relative;overflow:hidden;border-radius:15px;background:#020611;border:1px solid var(--line)}.ej-cam-view video{width:100%;height:100%;object-fit:cover}.ej-cam-view:after{content:'';position:absolute;inset:8%;border:1px solid rgba(255,255,255,.25);border-radius:12px;pointer-events:none}.ej-cam-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}.ej-cam-actions .btn{flex:1;min-width:90px}.ej-cam-hint{font-size:12px;color:var(--mut);text-align:center;margin-top:9px;min-height:18px}@media(min-width:700px){#ejCameraModal{padding:28px}}";
+    style.textContent="#ejCameraModal{position:fixed;inset:0;z-index:2147483000;background:rgba(0,5,18,.88);backdrop-filter:blur(12px);display:grid;place-items:center;padding:16px}#ejCameraModal[hidden]{display:none!important}.ej-cam-card{width:min(100%,440px);padding:14px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(var(--bg3),.98),rgba(var(--bg1),.99));box-shadow:0 18px 60px #000b,0 0 30px rgba(var(--acc),.16)}.ej-cam-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;color:var(--cy);font-weight:700;letter-spacing:2px}.ej-cam-view{width:100%;aspect-ratio:1/1;position:relative;overflow:hidden;border-radius:15px;background:#020611;border:1px solid var(--line)}.ej-cam-view video{display:block;width:100%;height:100%;min-height:100%;object-fit:cover;background:#020611}.ej-cam-view:after{content:'';position:absolute;inset:8%;border:1px solid rgba(255,255,255,.25);border-radius:12px;pointer-events:none}.ej-cam-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}.ej-cam-actions .btn{flex:1;min-width:90px}.ej-cam-hint{font-size:12px;color:var(--mut);text-align:center;margin-top:9px;min-height:18px}@media(min-width:700px){#ejCameraModal{padding:28px}}";
     document.head.appendChild(style);
     modal=document.createElement("div");modal.id="ejCameraModal";modal.hidden=true;modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");modal.setAttribute("aria-label","EJ Nexus camera");
     modal.innerHTML='<div class="ej-cam-card"><div class="ej-cam-head"><span>◉ JARVIS CAMERA</span><button class="btn" id="ejCamClose" type="button" aria-label="Close camera">✕</button></div><div class="ej-cam-view"><video id="ejCamVideo" playsinline muted></video></div><div class="ej-cam-hint" id="ejCamHint">Requesting camera permission…</div><div class="ej-cam-actions"><button class="btn" id="ejCamFlip" type="button">↻ Flip</button><button class="btn" id="ejCamTorch" type="button" disabled>⚡ Flash unavailable</button><button class="btn on" id="ejCamCapture" type="button">◎ Capture</button></div></div>';
@@ -2719,15 +2719,15 @@ async function startEJCamera(){
   try{
     stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:ejCameraFacing},width:{ideal:1280},height:{ideal:1280}}});
     if(requestId!==ejCameraStartId||modal.hidden){stopEJCameraStream(stream);return}
-    ejCameraStream=stream;video.autoplay=false;video.muted=true;video.playsInline=true;video.srcObject=stream;
-    if(video.readyState<1)await new Promise((resolve,reject)=>{
-      const ready=()=>{cleanup();resolve()},failed=()=>{cleanup();reject(new Error("The camera preview could not load"))};
-      const cleanup=()=>{video.removeEventListener("loadedmetadata",ready);video.removeEventListener("error",failed)};
-      video.addEventListener("loadedmetadata",ready,{once:true});video.addEventListener("error",failed,{once:true});
+    ejCameraStream=stream;video.autoplay=true;video.muted=true;video.playsInline=true;video.setAttribute("autoplay","");video.setAttribute("muted","");video.setAttribute("playsinline","");video.srcObject=stream;
+    if(video.readyState<2)await new Promise((resolve,reject)=>{
+      const ready=()=>{cleanup();resolve()},failed=()=>{cleanup();reject(new Error("The camera preview could not load"))},timeout=setTimeout(()=>{cleanup();reject(new Error("Camera preview timed out. Close other camera apps and retry."))},10000);
+      const cleanup=()=>{clearTimeout(timeout);video.removeEventListener("loadedmetadata",ready);video.removeEventListener("loadeddata",ready);video.removeEventListener("error",failed)};
+      video.addEventListener("loadedmetadata",ready,{once:true});video.addEventListener("loadeddata",ready,{once:true});video.addEventListener("error",failed,{once:true});
       if(requestId!==ejCameraStartId){cleanup();resolve()}
     });
     if(requestId!==ejCameraStartId||modal.hidden){stopEJCameraStream(stream);if(ejCameraStream===stream)ejCameraStream=null;return}
-    await video.play();
+    await video.play();if(!video.videoWidth)await new Promise((resolve,reject)=>{const ready=()=>{cleanup();resolve()},fail=()=>{cleanup();reject(new Error("The camera started but produced no video frames."))},timer=setTimeout(()=>{cleanup();reject(new Error("Camera is connected but the preview is still black. Try flipping the camera or closing other camera apps."))},8000),cleanup=()=>{clearTimeout(timer);video.removeEventListener("playing",ready);video.removeEventListener("error",fail)};video.addEventListener("playing",ready,{once:true});video.addEventListener("error",fail,{once:true});});
     if(requestId!==ejCameraStartId||modal.hidden){stopEJCameraStream(stream);if(ejCameraStream===stream)ejCameraStream=null;return}
     ejCameraTorchControl();
     if(hint)hint.textContent="Live camera ready. Flash control appears when this camera supports it."
