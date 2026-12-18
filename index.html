@@ -811,6 +811,13 @@ h2{margin:5px 0 10px}
 <div class="card glass"><div id="acctList"></div><div class="row"><button class="btn" id="acctAdd">Add another account</button><a class="btn" href="https://accounts.google.com/signup" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Create a Google account</a></div><div class="mut">Each account keeps its own private notes and tasks in its own Google Drive. Signing out clears them from this device.</div></div>
 <h2>Features</h2>
 <div class="card glass"><label class="mut"><input type="checkbox" id="fMoney" style="width:auto"> Money tracker</label><label class="mut"><input type="checkbox" id="fWeather" style="width:auto"> Weather widget</label><label class="mut"><input type="checkbox" id="fCal" style="width:auto"> Calendar and schedule</label><div class="mut">Turn off what you do not use. Hidden features also stop answering voice commands.</div><div class="mut" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><strong>✦ Agent Core</strong> — Your central workspace for Notes, Tasks, Reminders, Schedule, Research and Background Work. Create work for EJ Nexus to process and track its progress from one place.</div><div class="mut" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><strong>↔ Device Link</strong> — Pair your EJ Nexus devices using the same Google account. Send supported commands between your phone and computer, such as opening a web link, pinging a device, showing a notification, and launching a small set of approved desktop apps. Desktop control requires the EJ Nexus companion agent to be installed and running; browser-only and iPhone controls are limited by platform permissions. Full remote desktop, screen sharing and unrestricted mouse/keyboard control are not available yet.</div></div>
+<div class="card glass" id="ejSystemHealthCard" style="margin-top:12px">
+<h3 style="margin:0 0 6px">✦ EJ Nexus System Health</h3>
+<div class="mut" style="margin-bottom:10px">Check the shared AI service, browser capabilities and device-link security without changing your permissions.</div>
+<div id="ejSystemHealthRows" class="mut" aria-live="polite">Checks have not been run yet.</div>
+<div class="row" style="margin-top:10px"><button class="btn" id="ejRunHealthChecks" type="button">Run system checks</button><button class="btn" id="ejRefreshSecurity" type="button">Refresh device security</button></div>
+<div id="ejSecuritySummary" class="mut" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">Device security status has not been checked.</div>
+</div>
 <h2>Personal dashboard</h2>
 <div class="card glass"><div class="mut">Choose what appears on your Home dashboard. Your choices are saved on this device.</div><div class="dashboard-controls" id="dashboardControls"><label><input type="checkbox" data-widget-toggle="briefing"> Daily briefing (optional)</label><label><input type="checkbox" data-widget-toggle="actions"> Action Mode</label><label><input type="checkbox" data-widget-toggle="assistant"> Chat and Voice</label><label><input type="checkbox" data-widget-toggle="clock"> Clock and date</label><label><input type="checkbox" data-widget-toggle="tasks"> Tasks</label><label><input type="checkbox" data-widget-toggle="notes"> Notes</label><label><input type="checkbox" data-widget-toggle="reminders"> Reminders</label><label><input type="checkbox" data-widget-toggle="calendar"> Calendar</label><label><input type="checkbox" data-widget-toggle="weather"> Weather</label><label><input type="checkbox" data-widget-toggle="timers"> Timers</label><label><input type="checkbox" data-widget-toggle="money"> Money tracker</label><label><input type="checkbox" data-widget-toggle="launch"> Quick launch</label><label><input type="checkbox" data-widget-toggle="systems"> System status</label><label><input type="checkbox" data-widget-toggle="identity"> Jarvis introduction (optional)</label></div><div class="row"><button class="btn" id="dashboardReset">Restore recommended layout</button></div></div>
 <h2>Smart notifications</h2>
@@ -3999,6 +4006,66 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
 @media(prefers-reduced-motion:reduce){.ej-intel-pulse{animation:none}}
 @media(max-width:480px){.ej-intel-console,.ej-memory-core{padding:10px}.ej-intel-live{font-size:8px}}
 </style>
+<script id="ej-system-health-v1">
+(function(){
+  const byId=id=>document.getElementById(id);
+  function healthLine(name,value,ok){
+    const row=document.createElement("div");
+    row.style.cssText="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid rgba(var(--acc),.12)";
+    const left=document.createElement("span");left.textContent=name;
+    const right=document.createElement("strong");right.textContent=value;right.style.color=ok?"var(--cy)":"#ff9a9a";
+    row.append(left,right);return row;
+  }
+  async function runChecks(){
+    const box=byId("ejSystemHealthRows"),button=byId("ejRunHealthChecks");
+    if(!box)return;
+    box.replaceChildren();box.textContent="Running checks…";
+    if(button)button.disabled=true;
+    const results=[];
+    const secure=window.isSecureContext===true;
+    results.push(["Secure browser context",secure?"Available":"Not secure",secure]);
+    const sw=("serviceWorker" in navigator);
+    results.push(["Background service worker",sw?"Supported by browser":"Not supported",sw]);
+    const notif=("Notification" in window);
+    results.push(["Browser notifications",notif?("Permission: "+Notification.permission):"Not supported",notif]);
+    const mic=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+    results.push(["Microphone API",mic?"Available when permission is granted":"Unavailable",mic]);
+    try{
+      if(typeof ejAIRequest!=="function")throw new Error("AI gateway helper is unavailable");
+      const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
+      const response=await ejAIRequest({contents:[{role:"user",parts:[{text:"Reply with OK only."}]}],generationConfig:{maxOutputTokens:8}},"generate",model);
+      const provider=response.headers.get("X-EJ-AI-Provider")||"AI provider";
+      const payload=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(payload?.error?.message||("HTTP "+response.status));
+      results.push(["Shared AI service",provider+" connected",true]);
+    }catch(error){results.push(["Shared AI service",String(error.message||error).slice(0,140),false])}
+    box.replaceChildren(...results.map(x=>healthLine(x[0],x[1],x[2])));
+    const stamp=document.createElement("div");stamp.textContent="Last checked: "+new Date().toLocaleString();stamp.style.cssText="margin-top:8px;font-size:11px;opacity:.75";box.append(stamp);
+    if(button)button.disabled=false;
+  }
+  async function refreshSecurity(){
+    const box=byId("ejSecuritySummary");if(!box)return;
+    box.textContent="Checking linked devices…";
+    try{
+      const hasLocalDevice=!!(localStorage.getItem("ej_link_device_id")&&localStorage.getItem("ej_link_device_secret"));
+      const hasGoogle=!!(localStorage.getItem("ej_link_google_token")||window.token);
+      if(hasGoogle&&typeof ejLinkLoadDevices==="function"){
+        await ejLinkLoadDevices();
+        const devices=Array.isArray(window.ejLinkDevicesCache)?window.ejLinkDevicesCache:[];
+        box.textContent="This device: "+(hasLocalDevice?"paired":"not paired")+". Linked devices visible to this account: "+devices.length+". Use Device Link to ping or unlink individual devices. Keep exported device setup files private.";
+      }else{
+        box.textContent="This device: "+(hasLocalDevice?"paired":"not paired")+". Connect your Google account in Device Link to view linked devices and revoke access. Unlinking a device is available in the Device Link screen.";
+      }
+    }catch(error){box.textContent="Could not refresh device security: "+String(error.message||error)}
+  }
+  function init(){
+    const run=byId("ejRunHealthChecks"),security=byId("ejRefreshSecurity");
+    if(run&&!run.dataset.ejBound){run.dataset.ejBound="1";run.addEventListener("click",runChecks)}
+    if(security&&!security.dataset.ejBound){security.dataset.ejBound="1";security.addEventListener("click",refreshSecurity)}
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
+})();
+</script>
 </body>
 </html>
 
