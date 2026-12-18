@@ -2738,8 +2738,9 @@ async function startEJCamera(){
   const modal=document.getElementById("ejCameraModal"),video=modal?.querySelector("video"),hint=modal?.querySelector("#ejCamHint");
   if(!modal||modal.hidden||!video)return;
   const requestId=++ejCameraStartId;
-  stopEJCameraStream(ejCameraStream);ejCameraStream=null;ejCameraTorchOn=false;ejCameraTorchControl();
-  try{video.pause()}catch(e){}
+  /* Restart without pause(): on Android, pause() can cancel an unresolved play() from the previous start. */
+  const previousStream=ejCameraStream;ejCameraStream=null;ejCameraTorchOn=false;ejCameraTorchControl();
+  if(previousStream)stopEJCameraStream(previousStream);
   video.srcObject=null;video.removeAttribute("src");
   video.autoplay=true;video.muted=true;video.defaultMuted=true;video.playsInline=true;
   video.setAttribute("autoplay","");video.setAttribute("muted","");video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");
