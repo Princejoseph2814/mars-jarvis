@@ -2703,7 +2703,7 @@ async function startEJCamera(){
     if(requestId!==ejCameraStartId){stopEJCameraStream(stream);return}
     if(stream&&ejCameraStream!==stream)stopEJCameraStream(stream);
     if(error?.name==="AbortError"||error?.name==="NotAllowedError"&&/play/i.test(String(error?.message||""))){
-      if(hint)hint.textContent="Camera preview was interrupted. Tap Retry to reconnect.";
+      if(hint)hint.textContent="Camera preview was interrupted. Close the camera and open it again to retry.";
     }else if(hint)hint.textContent=error?.name==="NotAllowedError"?"Camera permission was denied. Allow camera access in your browser settings.":error?.name==="NotFoundError"?"No camera was found on this device.":error?.name==="NotReadableError"?"The camera is busy in another app. Close it and try again.":"Camera unavailable: "+String(error?.message||error);
     status(hint?.textContent||"Camera unavailable.");
   }
