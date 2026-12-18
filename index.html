@@ -1446,10 +1446,10 @@ function ensureChatState(){
 function currentMessages(){ensureChatState();return data.conversations.filter(c=>c.sessionId===activeChatId)}
 function ejCaptureExplicitMemory(text){
   if(typeof text!=="string"||text.length>1000)return;
-  const match=text.match(/(?:please\\s+)?(?:remember that|remember:|remember for future chats|save (?:this|that) to (?:my )?memory)\\s*[:,-]?\\s*(.{8,320})$/i);
+  const match=text.match(/(?:please\s+)?(?:remember that|remember:|remember for future chats|save (?:this|that) to (?:my )?memory)\s*[:,-]?\s*(.{8,320})$/i);
   if(!match)return;
   const content=match[1].trim().replace(/[.!?]+$/,"");
-  if(content.length<8||/\\b(password|passcode|one[- ]time code|verification code|api key|secret key|bank account|card number|medical|diagnos|medication|religion|political party|sexual orientation|sex life|ethnic|race|criminal record)\\b/i.test(content))return;
+  if(content.length<8||/\b(password|passcode|one[- ]time code|verification code|api key|secret key|bank account|card number|medical|diagnos|medication|religion|political party|sexual orientation|sex life|ethnic|race|criminal record)\b/i.test(content))return;
   const cached=Array.isArray(window.ejAgentMemoryCache)?window.ejAgentMemoryCache:[];
   const normal=value=>String(value||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   if(cached.some(item=>normal(item.content)===normal(content)))return;
