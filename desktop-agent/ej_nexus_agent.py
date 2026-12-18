@@ -46,8 +46,7 @@ def launch_approved(app):
     command = commands.get(system, {}).get(app)
     if not command:
         raise RuntimeError("This approved app is not configured for this operating system.")
-    subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     start_new_session=(system != "Windows"))
+    subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 def notify(title, message):
     system = platform.system()
