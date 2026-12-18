@@ -3162,7 +3162,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
   document.head.appendChild(mediaSaverStyle);
   document.querySelectorAll("img:not([loading])").forEach(img=>{if(!img.closest(".logo,.chat-orb,.orb"))img.loading="lazy"});
   document.querySelectorAll("video").forEach(v=>{v.autoplay=false;v.preload="none";v.removeAttribute("autoplay")});
-  document.addEventListener("play",e=>{if(lowData()&&e.target?.tagName==="VIDEO"&&!e.target.dataset.userStarted){e.target.pause();status("Data Saver is on. Tap the video again to play it.")}},true);
+  document.addEventListener("play",e=>{const v=e.target;if(lowData()&&v?.tagName==="VIDEO"&&!v.closest("#ejCameraModal")&&!v.dataset.userStarted){v.pause();status("Data Saver is on. Tap the video again to play it.")}},true);
   document.addEventListener("click",e=>{const v=e.target?.closest?.("video");if(v&&lowData())v.dataset.userStarted="true"},true);
 
   // Compress large images before they are added to chat or Study Hub; preserve originals if unsupported.
@@ -3311,7 +3311,10 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
   const chatExit=$id("chatExit"),homeVoice=$id("homeVoice");
   chatExit?.addEventListener("click",stopRecorder);homeVoice?.addEventListener("click",stopRecorder);
   const chatViewObserver=new MutationObserver(()=>{
-    if(!document.body.classList.contains("chat-fullscreen"))stopRecorder();document.querySelectorAll("audio,video").forEach(m=>{try{m.pause()}catch(_){}});
+    if(!document.body.classList.contains("chat-fullscreen")){
+      stopRecorder();
+      document.querySelectorAll("audio,video").forEach(m=>{if(m.closest("#ejCameraModal"))return;try{m.pause()}catch(_){}});
+    }
   });
   chatViewObserver.observe(document.body,{attributes:true,attributeFilter:["class"]});
   document.addEventListener("visibilitychange",()=>{if(document.hidden)stopRecorder()});
