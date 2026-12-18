@@ -45,6 +45,22 @@ PRIVACY AND SECURITY
 --------------------
 Read privacy.html and terms.html before public release. Local data is stored in the browser unless synced or sent to a backend feature. Prompts, study scans and attachments are sent to the AI service used for that request. Agent Core jobs and push subscription data are stored on the Supabase backend. Never put service-role keys, provider keys, VAPID private keys or worker secrets in public frontend files.
 
+DEVICE LINK AND DESKTOP COMPANION
+---------------------------------
+Device Link uses verified Google account identity and a private per-device
+credential. The deployed Edge Function supports browser commands plus a
+restricted desktop command set. The optional desktop companion is in
+/desktop-agent and has a Python standard-library runtime; GitHub Actions builds
+standalone Windows, macOS and Linux executables. It currently supports opening
+HTTP(S) links, notifications, Calculator, the default text editor, the file
+manager and basic OS information. The companion must be running and online.
+The exported device setup JSON is a secret and must be kept private.
+
+Device Link is not yet full remote desktop: screen streaming, mouse/keyboard
+control, arbitrary file transfer, and native Android/iOS companions remain
+unfinished. Do not treat a successful GitHub build as proof of real-device
+pairing or remote action execution.
+
 DEVICE LIMITATIONS
 ------------------
 Microphone, camera/torch, notifications, battery data, speech recognition, background push, app launching and remote control depend on browser/device support and permissions. PWA shell caching does not make AI, Google services, research or push delivery work offline. The current TV companion does not yet control all TV brands.
