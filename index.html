@@ -1609,8 +1609,8 @@ $("#chatHistorySearch").oninput=renderChatSessions;
 function showChatTyping(){}
 function hideChatTyping(){}
 async function ask(q){
-  if(isChatMode()&&/^(?:please\\s+)?(?:read|speak|say)\\s+(?:that\\s+)?(?:aloud|out loud)|^(?:read it aloud|speak that|say that aloud)$/i.test(String(q||"").trim())){if(lastAns?.text){say(lastAns.text);return}status("There is no recent answer to read aloud.");return}
-  if(/\\b(?:use|open|turn on|activate|start|launch)\\s+(?:the\\s+)?(?:phone\\s+)?camera\\b|\\b(?:take|capture|snap)\\s+(?:a\\s+)?(?:photo|picture|selfie|image)\\b|\\b(?:what is this|what am i looking at|identify this|scan this|what is that)\\b/i.test(String(q||""))){const cameraText=String(q||"");cameraCue(cameraText,{scan:/\\b(?:what is this|what am i looking at|identify this|scan this|what is that)\\b/i.test(cameraText)});return}
+  if(isChatMode()&&/^(?:please\s+)?(?:read|speak|say)\s+(?:that\s+)?(?:aloud|out loud)|^(?:read it aloud|speak that|say that aloud)$/i.test(String(q||"").trim())){if(lastAns?.text){say(lastAns.text);return}status("There is no recent answer to read aloud.");return}
+  if(/\b(?:use|open|turn on|activate|start|launch)\s+(?:the\s+)?(?:phone\s+)?camera\b|\b(?:take|capture|snap)\s+(?:a\s+)?(?:photo|picture|selfie|image)\b|\b(?:what is this|what am i looking at|identify this|scan this|what is that)\b/i.test(String(q||""))){const cameraText=String(q||"");cameraCue(cameraText,{scan:/\b(?:what is this|what am i looking at|identify this|scan this|what is that)\b/i.test(cameraText)});return}
   showChatTyping();
   // Shared AI gateway: the Gemini secret stays in Supabase Function Secrets.
   const savedModel=localStorage.getItem("mj_model");
