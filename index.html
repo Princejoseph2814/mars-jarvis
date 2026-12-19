@@ -1558,10 +1558,12 @@ function makeRec(){
       clearTimeout(pendT);pendI="";
       if(Date.now()-lastHandled<3000)continue;
       handle(t,res)}};
-  let micHealthTimer=null,lastMicResult=Date.now();
-  r.onstart=()=>{started=Date.now();lastMicResult=Date.now();clearInterval(micHealthTimer);micHealthTimer=setInterval(()=>{if(!(listening||ptt)||speaking)return;if(Date.now()-lastMicResult>6000){clearInterval(micHealthTimer);micHealthTimer=null;ejRestartWakeRecognition(r)}},1000)};
-  r.onend=()=>{clearTimeout(pendT);flush();clearInterval(micHealthTimer);micHealthTimer=null;if(rec!==r||!(listening||ptt))return;fast=Date.now()-started<1500?Math.min(fast+1,6):0;setTimeout(()=>{if(rec===r&&(listening||ptt))try{r.start()}catch(e){ejRestartWakeRecognition(r)}},fast?Math.min(fast*250,1000):120)};
-  r.onerror=e=>{const c=e.error;lastMicResult=Date.now();if(c==="no-speech"||c==="aborted"){if(listening||ptt)setTimeout(()=>{if(listening||ptt)try{r.stop()}catch(_){ }},250);return}
+  let micHealthTimer=null,lastMicResult=Date.now(),speechStartedAt=0;
+  r.onspeechstart=()=>{speechStartedAt=Date.now();lastMicResult=speechStartedAt};
+  r.onspeechend=()=>{speechStartedAt=0;lastMicResult=Date.now()};
+  r.onstart=()=>{started=Date.now();lastMicResult=Date.now();speechStartedAt=0;clearInterval(micHealthTimer);micHealthTimer=setInterval(()=>{if(!(listening||ptt)||speaking||!speechStartedAt)return;if(Date.now()-speechStartedAt>6000){clearInterval(micHealthTimer);micHealthTimer=null;speechStartedAt=0;ejRestartWakeRecognition(r)}},500)};
+  r.onend=()=>{clearTimeout(pendT);flush();speechStartedAt=0;clearInterval(micHealthTimer);micHealthTimer=null;if(rec!==r||!(listening||ptt))return;fast=Date.now()-started<1500?Math.min(fast+1,6):0;setTimeout(()=>{if(rec===r&&(listening||ptt))try{r.start()}catch(e){ejRestartWakeRecognition(r)}},fast?Math.min(fast*250,1000):120)};
+  r.onerror=e=>{const c=e.error;if(c==="no-speech"||c==="aborted"){if(listening||ptt)setTimeout(()=>{if(listening||ptt)try{r.stop()}catch(_){ }},250);return}
     if(c==="not-allowed"||c==="service-not-allowed"){listening=false;ptt=false;$("#vToggle").textContent="Start listening";hud("off","Mic blocked");showAct("Microphone is blocked. Tap the lock icon in Chrome, then Permissions, then allow Microphone.");return}
     if(c==="audio-capture"){hud("off","Mic busy");status("The microphone is being used by another app or tab. Close other tabs or apps that use the mic.");return}
     if(c==="network"){status("Speech recognition needs an internet connection.");return}
