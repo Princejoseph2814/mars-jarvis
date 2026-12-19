@@ -338,19 +338,27 @@ Deno.serve(async (req: Request) => {
       parts.push(open + " open task" + (open === 1 ? "" : "s"));
       if (today) parts.push(today + " reminder" + (today === 1 ? "" : "s") + " today");
       if (events) parts.push(events + " event" + (events === 1 ? "" : "s") + " today");
-      const push = await fetch(url + "/functions/v1/ej-push", {
-        method: "POST",
-        headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "agent_notify", user_id: schedule.user_id,
-          title: "Jarvis · Your daily briefing",
-          body: parts.join(" · ") + ". Open EJ Nexus for your full briefing.",
-          tag: "ej-daily-brief-" + new Date().toISOString().slice(0, 10),
-          url: "./",
-        }),
-      });
-      const result = await push.json().catch(() => ({}));
-      if (push.ok && Number(result.acceptedByPushService || 0) > 0) {
+      let pushOk = false;
+      let result: Record<string, any> = {};
+      try {
+        const push = await fetch(url + "/functions/v1/ej-push", {
+          method: "POST",
+          headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "agent_notify", user_id: schedule.user_id,
+            title: "Jarvis · Your daily briefing",
+            body: parts.join(" · ") + ". Open EJ Nexus for your full briefing.",
+            tag: "ej-daily-brief-" + new Date().toISOString().slice(0, 10),
+            url: "./",
+          }),
+          signal: AbortSignal.timeout(15000),
+        });
+        result = await push.json().catch(() => ({}));
+        pushOk = push.ok && Number(result.acceptedByPushService || 0) > 0;
+      } catch (deliveryError) {
+        result = { error: String(deliveryError).slice(0, 250) };
+      }
+      if (pushOk) {
         await fetch(url + "/rest/v1/ej_daily_briefing_schedules?user_id=eq." + encodeURIComponent(schedule.user_id), {
           method: "PATCH", headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
           body: JSON.stringify({ last_sent_at: new Date().toISOString(), attempt_count: 0, last_error: null, updated_at: new Date().toISOString() }),
