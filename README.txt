@@ -26,8 +26,8 @@ SERVER FUNCTIONS
 ----------------
 The deployed Supabase project contains these Edge Functions:
 - ej-ai (active version 16): shared text AI gateway, Gemini primary, OpenRouter free-model fallback for supported requests, and Éist speech endpoint. Provider requests now have bounded 45-second timeouts so stalled text requests can reach the fallback or return a retryable error.
-- ej-agent (active version 13): authenticated Agent Core API, including private memory, preferences, job management and goal reasoning.
-- ej-agent-worker (active version 17): scheduled background processing and proactive review.
+- ej-agent (active version 14): authenticated Agent Core API, including private memory, preferences, job management and goal reasoning.
+- ej-agent-worker (active version 18): scheduled background processing and proactive review.
 - ej-live-call (active version 11): authenticated WebSocket bridge to Gemini Live.
 - ej-push (active version 18): push subscription and scheduled reminder handling.
 - ej-device-link (active version 6): verified-account device pairing and restricted device commands.
