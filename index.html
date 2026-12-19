@@ -836,12 +836,13 @@ h2{margin:5px 0 10px}
 <div class="card glass"><label class="mut"><input type="checkbox" id="fMoney" style="width:auto"> Money tracker</label><label class="mut"><input type="checkbox" id="fWeather" style="width:auto"> Weather widget</label><label class="mut"><input type="checkbox" id="fCal" style="width:auto"> Calendar and schedule</label><div class="mut">Turn off what you do not use. Hidden features also stop answering voice commands.</div>
 <div class="ej-settings-locked" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
  <h3 style="margin:0 0 5px;font-size:14px">✦ Demigod features</h3>
- <div class="mut" style="margin-bottom:8px">Enter the access code once to unlock every protected feature. Connect the same Google account in Device Link to carry that unlock across your devices.</div>
+ <div class="mut" style="margin-bottom:8px">Advanced features are available to everyone. They are optional—turn them on only when you want to use them. Some still require device permissions or supported services.</div>
+ <label class="mut" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="ejDemigodEnabled" style="width:auto"> Enable Demigod features</label>
  <div class="row" style="flex-wrap:wrap">
-  <button class="btn" type="button" id="ejCallStartBtn">🔒 Call Jarvis</button>
-  <button class="btn" type="button" id="ejPushEnable">🔒 Background push</button>
-  <button class="btn" type="button" id="ejPushTest">🔒 Test background push</button>
-  <button class="btn" type="button" id="ejCallTriggerAdd">🔒 Create call trigger</button>
+  <button class="btn" type="button" id="ejCallStartBtn">Call Jarvis</button>
+  <button class="btn" type="button" id="ejPushEnable">Background push</button>
+  <button class="btn" type="button" id="ejPushTest">Test background push</button>
+  <button class="btn" type="button" id="ejCallTriggerAdd">Create call trigger</button>
  </div>
  <div class="mut" style="font-size:10px">For a call trigger, complete its details in Command Centre first.</div>
 </div><div class="mut" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><strong>✦ Agent Core</strong> — Your central workspace for Notes, Tasks, Reminders, Schedule, Research and Background Work. Create work for EJ Nexus to process and track its progress from one place.</div><div class="mut" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><strong>↔ Device Link</strong> — Pair your EJ Nexus devices using the same Google account. Send supported commands between your phone and computer, such as opening a web link, pinging a device, showing a notification, and launching a small set of approved desktop apps. Desktop control requires the EJ Nexus companion agent to be installed and running; browser-only and iPhone controls are limited by platform permissions. Full remote desktop, screen sharing and unrestricted mouse/keyboard control are not available yet.</div></div>
@@ -1072,7 +1073,14 @@ async function ejLinkPoll(){
       }catch(e){status="failed";result=e.message}
       await fetch(EJ_AGENT_URL+"/functions/v1/ej-device-link",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY},body:JSON.stringify({action:"ack",deviceId,deviceSecret:secret,commandId:cmd.id,status,result})});
     }
-  }catch(e){const m=$("#ejLinkMessage");if(m)m.textContent=e.message}
+  }catch(e){
+    const m=$("#ejLinkMessage");
+    if(m){
+      m.textContent=/Device authorization expired|not registered securely/i.test(e.message)
+        ?"This device's saved link credential has expired. Tap “Link this device” to refresh it. If you already installed the desktop companion using an exported setup file, export a fresh setup file afterward and replace the old one on that computer."
+        :e.message;
+    }
+  }
 }
 function ejLinkStartPolling(){if(ejLinkPollTimer)clearInterval(ejLinkPollTimer);ejLinkPollTimer=setInterval(ejLinkPoll,4000);ejLinkPoll()}
 $("#ejLinkRegister").onclick=async()=>{
@@ -4231,41 +4239,28 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
  function openCallLock(feature,action){if(!lock)return;pendingLockedAction=typeof action==="function"?action:null;const title=byId("ejCallLockTitle"),description=byId("ejCallLockDescription");if(title)title.textContent=String(feature||"FEATURE").toUpperCase()+" LOCKED";if(description)description.textContent="Enter the private access code to unlock "+String(feature||"this feature")+".";
  lock.style.display="flex";lock.setAttribute("aria-hidden","false");if(lockInput){lockInput.value="";lockInput.focus()}if(lockError)lockError.textContent=""}
  function closeCallLock(){if(!lock)return;lock.style.display="none";lock.setAttribute("aria-hidden","true");pendingLockedAction=null}
- let ejFeaturesUnlocked=false;
- async function ejFeatureUnlockRequest(payload){
-  const session=await ejEnsureAgentProfile();
-  const googleToken=localStorage.getItem("ej_link_google_token")||"";
-  const googleExpiry=Number(localStorage.getItem("ej_link_google_exp")||0);
-  const requestBody={...payload,...(googleToken&&googleExpiry>Date.now()?{googleToken}:{})};
-  const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-feature-unlock",{
-   method:"POST",
-   headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},
-   body:JSON.stringify(requestBody)
+ let ejFeaturesUnlocked=true;
+ let ejDemigodEnabled=localStorage.getItem("ej_demigod_enabled")!=="false";
+ const ejDemigodToggle=byId("ejDemigodEnabled");
+ if(ejDemigodToggle){
+  ejDemigodToggle.checked=ejDemigodEnabled;
+  ejDemigodToggle.addEventListener("change",()=>{
+   ejDemigodEnabled=ejDemigodToggle.checked;
+   localStorage.setItem("ej_demigod_enabled",String(ejDemigodEnabled));
+   if(typeof showAct==="function")showAct(ejDemigodEnabled?"Demigod features enabled.":"Demigod features paused.");
   });
-  const result=await response.json().catch(()=>({error:"The security service returned an unreadable response."}));
-  if(!response.ok||!result.ok)throw new Error(result.error||"Could not verify feature access.");
-  return result;
- }
- async function ejRefreshFeatureUnlock(){
-  try{
-   const result=await ejFeatureUnlockRequest({action:"status"});
-   ejFeaturesUnlocked=result.unlocked===true;
-   if(ejFeaturesUnlocked){
-    document.querySelectorAll(".ej-settings-locked button").forEach(button=>{button.textContent=button.textContent.replace(/^🔒\s*/,"")});
-   }
-  }catch(_){}
-  return ejFeaturesUnlocked;
  }
  async function ejRunUnlockedAction(action){
   if(typeof action!=="function")return;
   try{await action()}catch(error){if(typeof showAct==="function")showAct(error?.message||"That feature could not be opened.");else console.error(error)}
  }
  window.ejUnlockFeature=async(feature,action)=>{
-  if(ejFeaturesUnlocked){await ejRunUnlockedAction(action);return}
-  try{if(await ejRefreshFeatureUnlock()){await ejRunUnlockedAction(action);return}}catch(_){}
-  openCallLock(feature,action);
+  if(!ejDemigodEnabled){
+   if(typeof showAct==="function")showAct("Demigod features are turned off. Enable them in Settings to use "+String(feature||"this feature")+".");
+   return;
+  }
+  await ejRunUnlockedAction(action);
  };
- ejRefreshFeatureUnlock();
  byId("ejCallLockCancel")?.addEventListener("click",closeCallLock);
  lock?.addEventListener("click",e=>{if(e.target===lock)closeCallLock()});
  lockForm?.addEventListener("submit",async e=>{
