@@ -4331,42 +4331,91 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
 @media(prefers-reduced-motion:reduce){.ej-intel-pulse{animation:none}}
 @media(max-width:480px){.ej-intel-console,.ej-memory-core{padding:10px}.ej-intel-live{font-size:8px}}
 </style>
-<script id="ej-system-health-v1">
+<script id="ej-system-health-v2">
 (function(){
   const byId=id=>document.getElementById(id);
-  function healthLine(name,value,ok){
+  const line=(name,value,status)=>{
     const row=document.createElement("div");
-    row.style.cssText="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid rgba(var(--acc),.12)";
+    row.style.cssText="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:7px 0;border-bottom:1px solid rgba(var(--acc),.12)";
     const left=document.createElement("span");left.textContent=name;
-    const right=document.createElement("strong");right.textContent=value;right.style.color=ok?"var(--cy)":"#ff9a9a";
+    const right=document.createElement("strong");right.textContent=value;
+    right.style.cssText="text-align:right;max-width:62%;overflow-wrap:anywhere;color:"+(status==="ok"?"var(--cy)":status==="warn"?"#e8bd63":"#ff9a9a");
     row.append(left,right);return row;
+  };
+  function add(results,name,value,status,detail){
+    results.push({name,value,status,detail:detail||""});
   }
   async function runChecks(){
     const box=byId("ejSystemHealthRows"),button=byId("ejRunHealthChecks");
     if(!box)return;
-    box.replaceChildren();box.textContent="Running checks…";
+    box.replaceChildren();box.textContent="Running diagnostics…";
     if(button)button.disabled=true;
     const results=[];
-    const secure=window.isSecureContext===true;
-    results.push(["Secure browser context",secure?"Available":"Not secure",secure]);
-    const sw=("serviceWorker" in navigator);
-    results.push(["Background service worker",sw?"Supported by browser":"Not supported",sw]);
-    const notif=("Notification" in window);
-    results.push(["Browser notifications",notif?("Permission: "+Notification.permission):"Not supported",notif]);
-    const mic=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
-    results.push(["Microphone API",mic?"Available when permission is granted":"Unavailable",mic]);
     try{
-      if(typeof ejAIRequest!=="function")throw new Error("AI gateway helper is unavailable");
-      const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
-      const response=await ejAIRequest({contents:[{role:"user",parts:[{text:"Reply with OK only."}]}],generationConfig:{maxOutputTokens:8}},"generate",model);
-      const provider=response.headers.get("X-EJ-AI-Provider")||"AI provider";
-      const payload=await response.json().catch(()=>({}));
-      if(!response.ok)throw new Error(payload?.error?.message||("HTTP "+response.status));
-      results.push(["Shared AI service",provider+" connected",true]);
-    }catch(error){results.push(["Shared AI service",String(error.message||error).slice(0,140),false])}
-    box.replaceChildren(...results.map(x=>healthLine(x[0],x[1],x[2])));
-    const stamp=document.createElement("div");stamp.textContent="Last checked: "+new Date().toLocaleString();stamp.style.cssText="margin-top:8px;font-size:11px;opacity:.75";box.append(stamp);
-    if(button)button.disabled=false;
+      const secure=window.isSecureContext===true;
+      add(results,"Secure browser context",secure?"Secure":"Insecure",secure?"ok":"bad",secure?"Required for camera, microphone and service workers.":"Open EJ Nexus over its HTTPS GitHub Pages address.");
+      const online=navigator.onLine!==false;
+      add(results,"Internet connection",online?"Browser reports online":"Offline or connection unavailable",online?"ok":"bad",online?"This only confirms the browser's network status; provider access is checked separately.":"Reconnect to the internet, then run the checks again.");
+      const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+      if(connection){
+        const network=[connection.effectiveType,connection.downlink?connection.downlink+" Mbps":""].filter(Boolean).join(" · ")||"Connected";
+        add(results,"Network quality",network,connection.saveData||/2g/.test(connection.effectiveType||"")?"warn":"ok",connection.saveData?"Data Saver is enabled in the browser.":"Network quality is informational and may change.");
+      }else add(results,"Network quality","Not exposed by this browser","warn","Your browser does not expose connection-quality details.");
+      const sw=("serviceWorker" in navigator);
+      if(!sw)add(results,"Background service worker","Unsupported","warn","Install or open EJ Nexus in a supported browser to use PWA background features.");
+      else{
+        const reg=await navigator.serviceWorker.getRegistration().catch(()=>null);
+        const swState=reg?(reg.active?"Active":reg.waiting?"Update waiting":reg.installing?"Installing":"Registered"):(navigator.serviceWorker.controller?"Controller active":"Not registered yet");
+        add(results,"Background service worker",swState,reg&&reg.active?"ok":"warn",reg&&reg.active?"PWA service worker is active.":"Reload the app after installation/update; background behaviour also depends on browser and OS limits.");
+      }
+      const notif=("Notification" in window);
+      add(results,"Browser notifications",notif?("Permission: "+Notification.permission):"Unsupported",notif?(Notification.permission==="granted"?"ok":Notification.permission==="denied"?"bad":"warn"):"warn",!notif?"This browser does not support web notifications.":Notification.permission==="denied"?"Allow notifications in browser/site settings if you want them.":Notification.permission==="default"?"Notifications have not been requested; this check will not prompt for permission.":"Notification permission is granted; delivery still depends on push setup and OS behaviour.");
+      const media=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+      add(results,"Camera and microphone APIs",media?"Available (permission not requested)":"Unavailable",media?"ok":"bad",media?"The browser exposes media capture. This check does not turn on the camera or microphone.":"Use a supported browser over HTTPS and check device/browser permissions.");
+      const audio=!!(window.AudioContext||window.webkitAudioContext);
+      add(results,"Audio playback API",audio?"Available":"Unavailable",audio?"ok":"warn",audio?"Playback may still depend on output-device and autoplay permissions.":"This browser may not support some voice features.");
+      try{
+        if(navigator.storage&&navigator.storage.estimate){
+          const estimate=await navigator.storage.estimate();
+          const used=Number(estimate.usage||0),quota=Number(estimate.quota||0);
+          const pct=quota?Math.round(used/quota*100):null;
+          add(results,"Local storage",quota?(pct+"% used"):"Usage estimate unavailable",pct!==null&&pct<90?"ok":pct!==null?"warn":"warn",quota?"Approx. "+(used/1048576).toFixed(1)+" MB used of "+(quota/1048576).toFixed(1)+" MB. Browser storage may be cleared by the OS.":"Storage estimate is not exposed by this browser.");
+        }else add(results,"Local storage","Storage estimate unsupported","warn","Browser storage quota cannot be inspected here.");
+      }catch(_){add(results,"Local storage","Could not read usage","warn","Browser blocked the storage estimate.");}
+      try{
+        if(typeof ejAIRequest!=="function")throw new Error("AI gateway helper is unavailable");
+        const model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
+        const started=performance.now();
+        const request=ejAIRequest({contents:[{role:"user",parts:[{text:"Reply with OK only."}]}],generationConfig:{maxOutputTokens:8}},"generate",model);
+        const response=await Promise.race([request,new Promise((_,reject)=>setTimeout(()=>reject(new Error("AI gateway check timed out after 20 seconds")),20000))]);
+        const latency=Math.round(performance.now()-started);
+        const provider=response.headers.get("X-EJ-AI-Provider")||"Shared AI gateway";
+        const payload=await response.json().catch(()=>({}));
+        if(!response.ok)throw new Error(payload?.error?.message||("HTTP "+response.status));
+        add(results,"Shared AI and backend",provider+" · "+latency+" ms",latency<8000?"ok":"warn","A small test request succeeded. This confirms the gateway answered, not that every AI model or feature is available.");
+      }catch(error){
+        const message=String(error&&error.message||error).slice(0,180);
+        add(results,"Shared AI and backend",message,"bad",/429|quota|rate/i.test(message)?"The AI provider may be rate-limited. Wait briefly and retry; the gateway may use its configured backup.":/timed out|timeout/i.test(message)?"The gateway did not answer in time. Check connectivity and retry; this test does not prove the whole app is offline.":"Check your connection and retry. If it persists, the shared AI backend or provider may be unavailable.");
+      }
+    }catch(error){
+      add(results,"Diagnostics runner",String(error&&error.message||error).slice(0,160),"bad","Reload EJ Nexus and run diagnostics again.");
+    }finally{
+      box.replaceChildren();
+      const bad=results.filter(x=>x.status==="bad"),warn=results.filter(x=>x.status==="warn");
+      const summary=document.createElement("div");
+      summary.style.cssText="font-weight:700;margin:3px 0 8px;color:"+(bad.length?"#ff9a9a":warn.length?"#e8bd63":"var(--cy)");
+      summary.textContent=bad.length?bad.length+" issue(s) need attention · "+warn.length+" warning(s)":warn.length? "Core checks passed · "+warn.length+" capability warning(s)":"All available checks passed";
+      box.append(summary,...results.map(x=>line(x.name,x.value,x.status)));
+      const details=results.filter(x=>x.status!=="ok"&&x.detail);
+      if(details.length){
+        const advice=document.createElement("div");advice.style.cssText="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)";
+        const heading=document.createElement("strong");heading.textContent="Suggested recovery";advice.append(heading);
+        details.forEach(x=>{const p=document.createElement("div");p.style.cssText="font-size:11px;margin-top:6px";p.textContent=x.name+": "+x.detail;advice.append(p)});
+        box.append(advice);
+      }
+      const stamp=document.createElement("div");stamp.textContent="Last checked: "+new Date().toLocaleString();stamp.style.cssText="margin-top:9px;font-size:11px;opacity:.75";box.append(stamp);
+      if(button)button.disabled=false;
+    }
   }
   async function refreshSecurity(){
     const box=byId("ejSecuritySummary");if(!box)return;
