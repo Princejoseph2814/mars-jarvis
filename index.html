@@ -1378,7 +1378,7 @@ async function ejAccountCloudSave(){
   }
 }
 async function ejAccountCloudSyncRestore(mergeLocal=false){
-  if(localStorage.getItem("ej_account_linked")!=="1")return;
+  if(localStorage.getItem("ej_account_linked")!=="1")return false;
   ejAccountTokenForRequest();
   window.__ejAccountCloudRestoring=true;
   try{
@@ -1407,15 +1407,19 @@ async function ejAccountCloudSyncRestore(mergeLocal=false){
     localStorage.removeItem("ej_account_cloud_dirty");
     localStorage.setItem("ej_account_cloud_last_sync",String(Date.now()));
     ejAccountUpdateStatus();
+    return true;
   }catch(error){
     const status=$("#ejAccountStatus");
     if(status)status.textContent="Cloud sync is waiting: "+String(error.message||error).slice(0,150);
+    return false;
   }finally{window.__ejAccountCloudRestoring=false}
 }
 $("#ejAccountSyncNow")?.addEventListener("click",async()=>{
   const button=$("#ejAccountSyncNow");if(button)button.disabled=true;
-  try{await ejAccountCloudSyncRestore(true);ejAgentStatus("EJ Nexus account sync completed.")}
-  finally{if(button)button.disabled=false}
+  try{
+    const synced=await ejAccountCloudSyncRestore(true);
+    ejAgentStatus(synced?"EJ Nexus account sync completed.":"Cloud sync is waiting. Check your Google connection and try again.",!synced);
+  }finally{if(button)button.disabled=false}
 });
 window.addEventListener("online",()=>{if(localStorage.getItem("ej_account_cloud_dirty")==="1")ejAccountQueueCloudSave()});
 async function ejAccountLinkGoogle(){
