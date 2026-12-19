@@ -1824,14 +1824,43 @@ function parseWhen(s){
     ts=d.getTime();rest=s.replace(m[0],"")}
   if(!ts)return null;
   return{ts,text:rest.replace(/^\s*(?:to\s+)?/,"").replace(/\s+(?:to|and)\s*$/,"").replace(/\s{2,}/g," ").trim()}}
+function getDailyBriefSnapshot(){
+  const now=new Date(),start=new Date(now);start.setHours(0,0,0,0);
+  const tomorrow=new Date(start);tomorrow.setDate(tomorrow.getDate()+1);
+  const dayAfter=new Date(tomorrow);dayAfter.setDate(dayAfter.getDate()+1);
+  const open=data.tasks.filter(x=>!x.done).sort((a,b)=>(order[a.priority]??99)-(order[b.priority]??99));
+  const reminders=data.reminders.filter(r=>!r.done&&!r.fired&&!ejIsRetiredReminder(r.text)&&Number.isFinite(new Date(r.due).getTime()));
+  const overdue=reminders.filter(r=>new Date(r.due)<start);
+  const today=reminders.filter(r=>new Date(r.due)>=start&&new Date(r.due)<tomorrow);
+  const tomorrowReminders=reminders.filter(r=>new Date(r.due)>=tomorrow&&new Date(r.due)<dayAfter);
+  const events=(Array.isArray(data.events)?data.events:[]).filter(e=>Number.isFinite(Number(e.ts)));
+  const todayEvents=events.filter(e=>Number(e.ts)>=start.getTime()&&Number(e.ts)<tomorrow.getTime()).sort((a,b)=>a.ts-b.ts);
+  const tomorrowEvents=events.filter(e=>Number(e.ts)>=tomorrow.getTime()&&Number(e.ts)<dayAfter.getTime()).sort((a,b)=>a.ts-b.ts);
+  const fmt=list=>list.map(r=>r.text+" at "+new Date(r.due).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})).join(", ")||"none";
+  const fmtEvents=list=>list.map(e=>e.text+" at "+new Date(Number(e.ts)).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})).join(", ")||"none";
+  return {open,overdue,today,tomorrowReminders,todayEvents,tomorrowEvents,summary:
+    "Open tasks: "+(open.length?open.map(x=>x.text+" ("+(x.priority||"normal")+")").join(", "):"none")+
+    ". Overdue reminders: "+fmt(overdue)+". Reminders today: "+fmt(today)+
+    ". Events today: "+fmtEvents(todayEvents)+". Tomorrow's reminders: "+fmt(tomorrowReminders)+
+    ". Tomorrow's events: "+fmtEvents(tomorrowEvents)+"."};
+}
 async function briefing(){
-  const o=data.tasks.filter(x=>!x.done).sort((a,b)=>order[a.priority]-order[b.priority]);
-  const rm=data.reminders.filter(r=>!r.done&&!r.fired&&new Date(r.due).toDateString()===new Date().toDateString());
-  const sum="Open tasks: "+(o.length?o.map(x=>x.text+" ("+x.priority+")").join(", "):"none")+". Reminders today: "+(rm.length?rm.map(r=>r.text+" at "+new Date(r.due).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})).join(", "):"none")+".";
-  const el=$("#dailyBriefSummary");if(el)el.textContent=(o.length?o.length+" open task"+(o.length===1?"":"s") : "No open tasks")+" · "+(rm.length?rm.length+" reminder"+(rm.length===1?"":"s")+" today":"No reminders due today")+". Tap the button for your full briefing.";
-  askFallback="Here is your briefing. "+sum;return ask("Give me my daily briefing in a warm, clear tone. Mention the most important open tasks and today's reminders, then recommend one task to start with. "+sum);
-  speak((new Date().getHours()<12?"Good morning":new Date().getHours()<17?"Good afternoon":"Good evening")+(localStorage.getItem("ej_preferred_name")?", "+localStorage.getItem("ej_preferred_name"):"")+". "+sum)}
-function updateDailyBrief(){const el=$("#dailyBriefSummary");if(!el)return;const o=data.tasks.filter(x=>!x.done);const rm=data.reminders.filter(r=>!r.done&&!r.fired&&new Date(r.due).toDateString()===new Date().toDateString());el.textContent=(o.length?o.length+" open task"+(o.length===1?"":"s"):"No open tasks")+" · "+(rm.length?rm.length+" reminder"+(rm.length===1?"":"s")+" today":"No reminders due today")+". Your day, at a glance."}
+  const snap=getDailyBriefSnapshot(),name=(localStorage.getItem("ej_preferred_name")||"").trim();
+  updateDailyBrief();
+  askFallback="Here is your briefing. "+snap.summary;
+  return ask("Give me my daily briefing in a warm, clear tone"+(name? " and greet me as "+name:"")+
+    ". First flag any overdue reminders, then cover today's schedule and reminders, identify the highest-priority open tasks, mention anything useful tomorrow, and recommend one realistic next action. Do not invent details. "+snap.summary);
+}
+function updateDailyBrief(){
+  const el=$("#dailyBriefSummary");if(!el)return;
+  const snap=getDailyBriefSnapshot();
+  const parts=[snap.open.length+" open task"+(snap.open.length===1?"":"s")];
+  if(snap.overdue.length)parts.push(snap.overdue.length+" overdue reminder"+(snap.overdue.length===1?"":"s"));
+  if(snap.today.length)parts.push(snap.today.length+" reminder"+(snap.today.length===1?"":"s")+" today");
+  if(snap.todayEvents.length)parts.push(snap.todayEvents.length+" event"+(snap.todayEvents.length===1?"":"s")+" today");
+  if(!snap.overdue.length&&!snap.today.length&&!snap.todayEvents.length)parts.push("No reminders or events today");
+  el.textContent=parts.join(" · ")+". Tap for your full briefing.";
+}
 const APPS={
  whatsapp:{deep:"intent://send/#Intent;scheme=whatsapp;package=com.whatsapp;end",web:"https://wa.me/"},
  youtube:{deep:"intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;end",web:"https://www.youtube.com"},
