@@ -2242,6 +2242,10 @@ async function ejSyncDailyBriefing(){
   }
   if(prefs.enabled&&!pushReady){
    localStorage.setItem("ej_daily_briefing_push_enabled","0");
+   await ejPushRequest("sync_daily_briefing",{
+    enabled:false,local_time:prefs.time,time_zone:timeZone,
+    snapshot:{open_tasks:snap.open.length,overdue_reminders:snap.overdue.length,reminders_today:snap.today.length,events_today:snap.todayEvents.length}
+   });
    const status=$("#smartNotifStatus");if(status)status.textContent="Enable Background push to receive this briefing when EJ Nexus is closed.";
    return false;
   }
