@@ -3043,7 +3043,7 @@ async function askImage(file,options={}){
     try{return await ejLocalImageFallback(file,visualSearch,q,e)}
     catch(localError){
       const message="Online image AI is unavailable and on-device recognition could not start: "+String(localError?.message||localError).slice(0,220);
-      status(message);speak("Image analysis is temporarily unavailable. Please try again when the connection is better.");return false;
+      status(message);speak("Image recognition could not start. "+String(localError?.message||localError).slice(0,150));return false;
     }
   }}
 function showEJVisualResults(summary,sources,query){
