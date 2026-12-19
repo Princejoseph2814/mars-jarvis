@@ -2955,8 +2955,9 @@ async function askImage(file,options={}){
     const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||"HTTP "+r.status);
     const c=j.candidates&&j.candidates[0];
     let txt=((c&&c.content&&c.content.parts)||[]).map(p=>p.text||"").join(" ").trim();
-    const matchQuery=visualSearch?(txt.match(/\[MATCH_QUERY:\s*([^\]]+)\]/i)?.[1]||""): "";
+    const explicitMatch=visualSearch?(txt.match(/\[MATCH_QUERY:\s*([^\]]+)\]/i)?.[1]||""):"";
     txt=txt.replace(/\[MATCH_QUERY:\s*[^\]]+\]\s*/i,"").trim();
+    const matchQuery=visualSearch?(explicitMatch||txt.split(/[.!?\n]/).map(x=>x.trim()).find(x=>x.length>3)?.slice(0,120)||q.slice(0,120)):"";
     const visualSources=visualSearch?(c?.groundingMetadata?.groundingChunks||[]).map(x=>x.web).filter(x=>x?.uri).map(x=>({title:x.title||x.uri,uri:x.uri})).filter((x,i,a)=>a.findIndex(y=>y.uri===x.uri)===i).slice(0,8):[];
     if(!txt){
       const reason=c?.finishReason||j.promptFeedback?.blockReason;
@@ -2968,15 +2969,17 @@ function showEJVisualResults(summary,sources,query){
   sources=Array.isArray(sources)?sources:[];
   let modal=document.getElementById("ejVisualResultsModal");
   if(!modal){
-    const style=document.createElement("style");style.textContent="#ejVisualResultsModal{position:fixed;inset:0;z-index:2147483003;background:rgba(0,5,18,.96);backdrop-filter:blur(16px);display:grid;place-items:center;padding:14px}#ejVisualResultsModal[hidden]{display:none!important}.ej-visual-results-card{width:min(100%,520px);max-height:92dvh;overflow:auto;padding:16px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(var(--bg3),.99),rgba(var(--bg1),.99));box-shadow:0 18px 60px #000d,0 0 34px rgba(var(--acc),.2)}.ej-visual-results-head{display:flex;align-items:center;justify-content:space-between;color:var(--cy);font-weight:800;letter-spacing:1.2px;margin-bottom:12px}.ej-visual-results-summary{font-size:13px;line-height:1.6;white-space:pre-wrap;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(0,8,20,.45)}.ej-visual-results-list{display:grid;gap:8px;margin-top:12px}.ej-visual-result{display:block;padding:11px;border:1px solid var(--line);border-radius:12px;color:var(--cy);text-decoration:none;background:rgba(0,8,20,.48);overflow-wrap:anywhere}.ej-visual-result small{display:block;color:var(--mut);font-size:10px;margin-top:4px}.ej-visual-images-link{display:block;text-align:center;margin-top:12px;padding:10px;border:1px solid var(--cy);border-radius:11px;color:var(--cy);text-decoration:none;font-weight:700}";
+    const style=document.createElement("style");style.textContent="#ejVisualResultsModal{position:fixed;inset:0;z-index:2147483003;background:rgba(0,5,18,.96);backdrop-filter:blur(16px);display:grid;place-items:center;padding:14px}#ejVisualResultsModal[hidden]{display:none!important}.ej-visual-results-card{width:min(100%,520px);max-height:92dvh;overflow:auto;padding:16px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(var(--bg3),.99),rgba(var(--bg1),.99));box-shadow:0 18px 60px #000d,0 0 34px rgba(var(--acc),.2)}.ej-visual-results-head{display:flex;align-items:center;justify-content:space-between;color:var(--cy);font-weight:800;letter-spacing:1.2px;margin-bottom:12px}.ej-visual-results-summary{font-size:13px;line-height:1.6;white-space:pre-wrap;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(0,8,20,.45)}.ej-visual-results-list{display:grid;gap:8px;margin-top:12px}.ej-visual-result{display:block;padding:11px;border:1px solid var(--line);border-radius:12px;color:var(--cy);text-decoration:none;background:rgba(0,8,20,.48);overflow-wrap:anywhere}.ej-visual-result small{display:block;color:var(--mut);font-size:10px;margin-top:4px}.ej-visual-search-actions{display:grid;grid-template-columns:1fr;gap:9px;margin-top:12px}.ej-visual-images-link{display:block;text-align:center;padding:12px;border:1px solid var(--cy);border-radius:11px;color:var(--cy);text-decoration:none;font-weight:800;background:rgba(0,8,20,.72)}.ej-visual-bing-link{border-color:var(--line);color:var(--tx)}";
     document.head.appendChild(style);modal=document.createElement("div");modal.id="ejVisualResultsModal";modal.hidden=true;modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");
-    modal.innerHTML='<div class="ej-visual-results-card"><div class="ej-visual-results-head"><span>⌕ JARVIS VISUAL INTELLIGENCE</span><button class="btn" id="ejVisualResultsClose" type="button">✕</button></div><div class="ej-visual-results-summary" id="ejVisualResultsSummary"></div><div class="ej-visual-results-list" id="ejVisualResultsList"></div><a class="ej-visual-images-link" id="ejVisualImagesLink" target="_blank" rel="noopener noreferrer">View matching images on the web ↗</a><div class="mut" style="font-size:11px;margin-top:10px">These are relevant web pages and image-search results. Similarity is not proof of an exact reverse-image match.</div></div>';
+    modal.innerHTML='<div class="ej-visual-results-card"><div class="ej-visual-results-head"><span>⌕ JARVIS VISUAL INTELLIGENCE</span><button class="btn" id="ejVisualResultsClose" type="button">✕</button></div><div class="ej-visual-results-summary" id="ejVisualResultsSummary"></div><div class="ej-visual-results-list" id="ejVisualResultsList"></div><div class="ej-visual-search-actions"><a class="ej-visual-images-link" id="ejVisualImagesLink" target="_blank" rel="noopener noreferrer">View matching pictures on Google Images ↗</a><a class="ej-visual-images-link ej-visual-bing-link" id="ejVisualBingLink" target="_blank" rel="noopener noreferrer">See more pictures on Bing Images ↗</a></div><div class="mut" style="font-size:11px;margin-top:10px">Image results open on the web and show visually similar matches; they are not guaranteed to be the exact same photograph.</div></div>';
     document.body.appendChild(modal);modal.querySelector("#ejVisualResultsClose").onclick=()=>modal.hidden=true;modal.onclick=e=>{if(e.target===modal)modal.hidden=true};
   }
   modal.querySelector("#ejVisualResultsSummary").textContent=summary;const list=modal.querySelector("#ejVisualResultsList");list.replaceChildren();
   sources.forEach(source=>{try{const url=new URL(source.uri);if(url.protocol!=="https:"&&url.protocol!=="http:")return;const a=document.createElement("a");a.className="ej-visual-result";a.href=url.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent=source.title||url.hostname;const small=document.createElement("small");small.textContent=url.hostname;a.appendChild(small);list.appendChild(a)}catch(_){}});
-  const imageLink=modal.querySelector("#ejVisualImagesLink");
-  if(imageLink){const searchText=String(query||summary||"object").slice(0,180);imageLink.href="https://www.google.com/search?tbm=isch&q="+encodeURIComponent(searchText)}
+  const searchText=String(query||summary||"object").replace(/\s+/g," ").slice(0,180);
+  const imageLink=modal.querySelector("#ejVisualImagesLink"),bingLink=modal.querySelector("#ejVisualBingLink");
+  if(imageLink)imageLink.href="https://www.google.com/search?tbm=isch&q="+encodeURIComponent(searchText);
+  if(bingLink)bingLink.href="https://www.bing.com/images/search?q="+encodeURIComponent(searchText);
   modal.hidden=false;
 }
 document.querySelectorAll(".tiles a[data-app]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();launchApp(a.dataset.app)}));
@@ -3217,7 +3220,7 @@ async function analyzeEJCameraPhoto(){
   const file=ejCameraPhotoFile;if(!file)return;
   const review=document.getElementById("ejPhotoReviewModal");if(review)review.hidden=true;
   if(ejCameraPhotoUrl)URL.revokeObjectURL(ejCameraPhotoUrl);ejCameraPhotoUrl=null;ejCameraPhotoFile=null;
-  await askImage(file);
+  await askImage(file,{visualSearch:true});
 }
 /* ---------- tap-to-talk mode ---------- */
 let rec1=null,followNext=false;
