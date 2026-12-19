@@ -2970,7 +2970,6 @@ $("#bkUp").onchange=e=>{const f=e.target.files[0];if(f)f.text().then(restoreBack
 let pendingQ="";
 function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL("image/jpeg",.8).split(",")[1])};img.onerror=()=>rej(new Error("bad image"));img.src=URL.createObjectURL(file)})}
 let ejLocalVisionPromise=null;
-let ejLocalVisionPromise=null;
 async function ejLoadVisionModule(){
   const urls=[
     "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2",
