@@ -2663,8 +2663,8 @@ async function askImage(file){
     const r=await ejAIRequest({systemInstruction:{parts:[{text:"You are Jarvis, the visual assistant inside EJ Nexus. Answer the user’s visual question in one or two short plain sentences. Describe only details supported by the image; clearly say when an object or detail is unclear or outside the frame. Do not guess identities, exact locations, or hidden context. No markdown."}]},contents:[{role:"user",parts:[{inlineData:{mimeType:"image/jpeg",data:b64}},{text:q}]}]},"generate",model);
     const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||"HTTP "+r.status);
     const c=j.candidates&&j.candidates[0],txt=((c&&c.content&&c.content.parts)||[]).map(p=>p.text||"").join(" ").replace(/[*#`_>]/g,"").trim();
-    speak(txt||"I could not tell what that is.")
-  }catch(e){status("Camera error: "+e.message);speak("I could not analyse that photo.")}}
+    speak(txt||"I could not tell what that is.");return true;
+  }catch(e){status("Camera error: "+e.message);speak("I could not analyse that photo.");return false}}
 document.querySelectorAll(".tiles a[data-app]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();launchApp(a.dataset.app)}));
 $("#tileCam").onclick=e=>{e.preventDefault();cameraCue("What is this? Describe what the camera sees.")};
 $("#camIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)askImage(f)};
@@ -2848,8 +2848,8 @@ async function askEJLiveView(){
     const frame=new File([blob],"ej-nexus-live-view.jpg",{type:"image/jpeg"});
     if(hint)hint.textContent="Jarvis is examining the current view. Your live preview will remain open…";
     pendingQ=prompt+" Only describe what is actually visible in this frame. If something is unclear or outside the frame, say so; do not guess.";
-    await askImage(frame);
-    if(hint&&!modal.hidden)hint.textContent="Analysis complete. The live camera is still running; ask another question or capture a photo.";
+    const analyzed=await askImage(frame);
+    if(hint&&!modal.hidden)hint.textContent=analyzed?"Analysis complete. The live camera is still running; ask another question or capture a photo.":"Analysis failed. Check the message above and try again.";
   }catch(error){
     if(hint&&!modal.hidden)hint.textContent="Could not analyze this view: "+String(error?.message||error);
   }finally{
