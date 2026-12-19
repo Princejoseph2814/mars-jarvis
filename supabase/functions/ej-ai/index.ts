@@ -233,10 +233,10 @@ async function callEist(payload: Record<string, unknown>, cors: HeadersInit) {
   let daily:{reset:number;fit:number}|null=null;
   for(let i=0;i<pieces.length;i++){
     let bytes:Uint8Array|null=null, problem="Éist request failed";
-    for(let attempt=0;attempt<3&&!bytes;attempt++){
+    for(let attempt=0;attempt<2&&!bytes;attempt++){
       let res:Response;
       try {
-        res=await fetch("https://speech.eist.app/v1/audio/speech",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model:"eist-1",voice,input:pieces[i],response_format:"mp3",speed:1}),signal:AbortSignal.timeout(600000)});
+        res=await fetch("https://speech.eist.app/v1/audio/speech",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model:"eist-1",voice,input:pieces[i],response_format:"mp3",speed:1}),signal:AbortSignal.timeout(8500)});
       } catch(e) { problem="Éist connection failed: "+String(e).slice(0,150); break; }
       if(res.ok){
         try { const buf=new Uint8Array(await res.arrayBuffer()); const ct=(res.headers.get("content-type")||"").toLowerCase();
@@ -246,10 +246,10 @@ async function callEist(payload: Record<string, unknown>, cors: HeadersInit) {
       } else {
         const detail=eistDetails(await res.text()); problem=detail.message+" ("+(detail.code||res.status)+")";
         if(detail.code==="daily_limit_reached"){daily={reset:detail.reset,fit:detail.fit};break;}
-        if(res.status===429||res.status===503){
+        if(res.status===503){
           const wait=eistRetryMs(res.headers.get("Retry-After"));
-          if(attempt<2) await new Promise(resolve=>setTimeout(resolve,wait||1500*(attempt+1)));
-        } else break;
+          if(attempt<1) await new Promise(resolve=>setTimeout(resolve,Math.min(wait||700,1200)));
+        } else break; // Quota/rate-limit responses immediately fall through to the next voice provider.
       }
     }
     if(bytes) done.push(bytes);
