@@ -4165,7 +4165,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
    const result=await ejFeatureUnlockRequest({action:"status"});
    ejFeaturesUnlocked=result.unlocked===true;
    if(ejFeaturesUnlocked){
-    document.querySelectorAll(".ej-settings-locked button").forEach(button=>{button.textContent=button.textContent.replace(/^🔒\\s*/,"")});
+    document.querySelectorAll(".ej-settings-locked button").forEach(button=>{button.textContent=button.textContent.replace(/^🔒\s*/,"")});
    }
   }catch(_){}
   return ejFeaturesUnlocked;
@@ -4192,7 +4192,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
     const result=await ejFeatureUnlockRequest({action:"unlock",code:lockInput.value});
     if(!result.unlocked)throw new Error("Access could not be saved to your EJ Nexus account.");
     ejFeaturesUnlocked=true;
-    document.querySelectorAll(".ej-settings-locked button").forEach(button=>{button.textContent=button.textContent.replace(/^🔒\\s*/,"")});
+    document.querySelectorAll(".ej-settings-locked button").forEach(button=>{button.textContent=button.textContent.replace(/^🔒\s*/,"")});
     const action=pendingLockedAction;
     closeCallLock();
     if(action)await ejRunUnlockedAction(action);
