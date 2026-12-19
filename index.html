@@ -1170,6 +1170,10 @@ function queueSave(){
       status("Saved on this device. Automatic Google Drive sync is paused by Low Data Mode; use Sync Now when ready.");
     }else saveT=setTimeout(saveMemory,1200);
   }
+  if(localStorage.getItem("ej_daily_notif_enabled")==="1"&&typeof ejSyncDailyBriefing==="function"){
+    clearTimeout(window.__ejDailyBriefSyncTimer);
+    window.__ejDailyBriefSyncTimer=setTimeout(()=>ejSyncDailyBriefing(),2500);
+  }
 }
 function editMemory(col,id,patch){const o=data[col].find(x=>x.id===id);if(o){Object.assign(o,patch);render();queueSave();if(col==="reminders"&&typeof ejSyncReminders==="function")ejSyncReminders()}return o}
 function deleteMemory(col,id){const n=data[col].length;data[col]=data[col].filter(x=>x.id!==id);render();queueSave();if(col==="reminders"&&typeof ejSyncReminders==="function")ejSyncReminders();return n!==data[col].length}
@@ -2182,6 +2186,7 @@ async function ejRegisterNativePushToken(token){
   window.EJNativePushRegistered=true;
   ejPushStatus(result.message||"Native Android notifications are registered. Background reminders can now reach this phone.");
   if(button)button.textContent="Android notifications enabled";
+  if(typeof ejSyncDailyBriefing==="function")await ejSyncDailyBriefing();
  }catch(error){
   ejPushStatus("Android notification linking failed: "+ejReadableError(error),true);
   if(button)button.textContent="Retry background push";
@@ -2218,18 +2223,46 @@ async function ejEnableBackgroundPush(){
   if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ejUrlBase64ToBytes(EJ_PUSH_PUBLIC_KEY)});
   const result=await ejPushRequest("subscribe",{subscription:subscription.toJSON()});
   await ejSyncReminders();
-  ejPushStatus(result.message||"Background notifications connected. You can now receive reminders when the app is closed.");
+  await ejSyncDailyBriefing();
+  ejPushStatus(result.message||"Background notifications connected. You can now receive reminders and scheduled briefings when the app is closed.");
   if(button)button.textContent="Background push enabled";
  }catch(error){ejPushStatus("Could not enable background notifications: "+ejReadableError(error),true);if(button)button.textContent="Enable background push"}
  finally{if(button)button.disabled=false}
+}
+async function ejSyncDailyBriefing(){
+ const prefs=notifPrefs();
+ const snap=getDailyBriefSnapshot();
+ const timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone||"Africa/Lagos";
+ let pushReady=!!window.EJNativePushToken;
+ try{
+  if(!pushReady&&"serviceWorker"in navigator&&"Notification"in window&&Notification.permission==="granted"){
+   const registration=await navigator.serviceWorker.ready;
+   pushReady=!!(await registration.pushManager.getSubscription());
+  }
+  if(prefs.enabled&&!pushReady){
+   const status=$("#smartNotifStatus");if(status)status.textContent="Enable Background push to receive this briefing when EJ Nexus is closed.";
+   return false;
+  }
+  const result=await ejPushRequest("sync_daily_briefing",{
+   enabled:prefs.enabled&&pushReady,local_time:prefs.time,time_zone:timeZone,
+   snapshot:{open_tasks:snap.open.length,overdue_reminders:snap.overdue.length,reminders_today:snap.today.length,events_today:snap.todayEvents.length}
+  });
+  const status=$("#smartNotifStatus");
+  if(status)status.textContent=prefs.enabled&&result.enabled?"Daily briefing scheduled for "+prefs.time+" ("+timeZone+").":"Daily briefing background schedule is off.";
+  return true;
+ }catch(error){
+  const status=$("#smartNotifStatus");if(status)status.textContent=ejReadableError(error,"Could not sync daily briefing schedule.");
+  return false;
+ }
 }
 async function ejSyncReminders(){
  try{
   if(!("serviceWorker"in navigator)||!("Notification"in window)||Notification.permission!=="granted")return;
   const registration=await navigator.serviceWorker.ready;
-  if(!await registration.pushManager.getSubscription())return;
+  if(!await registration.pushManager.getSubscription()){if(localStorage.getItem("ej_daily_notif_enabled")==="1")await ejSyncDailyBriefing();return}
   const reminders=(data.reminders||[]).map(r=>({id:r.id,text:r.text,due:r.due,done:!!r.done,fired:!!r.fired}));
   await ejPushRequest("sync_reminders",{reminders});
+  await ejSyncDailyBriefing();
  }catch(error){ejPushStatus("Saved on this device. Cloud reminder sync is waiting: "+ejReadableError(error,"connection unavailable."),true)}
 }
 $("#ejPushEnable")?.addEventListener("click",()=>window.ejUnlockFeature?.("Background push notifications",ejEnableBackgroundPush));
@@ -3195,8 +3228,9 @@ function saveDashPref(key,value){const p=getDashPrefs();p[key]=!!value;localStor
 document.querySelectorAll("[data-widget-toggle]").forEach(c=>c.addEventListener("change",()=>{saveDashPref(c.dataset.widgetToggle,c.checked);if(c.dataset.widgetToggle==="money"){localStorage.setItem("mj_f_money",c.checked?"1":"0");const f=$("#fMoney");if(f)f.checked=c.checked;applyFeatures()}}));$("#dashboardReset").onclick=()=>{localStorage.removeItem("ej_dashboard_v1");localStorage.setItem("mj_f_money","0");const f=$("#fMoney");if(f)f.checked=false;applyFeatures();applyDashPrefs()};applyDashPrefs();
 // Smart notifications: daily briefing is scheduled when the app is active.
 function notifPrefs(){return {enabled:localStorage.getItem("ej_daily_notif_enabled")==="1",time:localStorage.getItem("ej_daily_notif_time")||"08:00"}}
-function renderNotifPrefs(){const p=notifPrefs();$("#smartNotifEnabled").checked=p.enabled;$("#smartNotifTime").value=p.time;$("#smartNotifStatus").textContent=("Notification" in window?"Permission: "+Notification.permission:"Browser notifications unavailable")+" · checks while app is open."}
-$("#smartNotifEnabled").onchange=e=>{localStorage.setItem("ej_daily_notif_enabled",e.target.checked?"1":"0");renderNotifPrefs()};$("#smartNotifTime").onchange=e=>{localStorage.setItem("ej_daily_notif_time",e.target.value||"08:00")};
+function renderNotifPrefs(){const p=notifPrefs();$("#smartNotifEnabled").checked=p.enabled;$("#smartNotifTime").value=p.time;$("#smartNotifStatus").textContent=("Notification" in window?"Permission: "+Notification.permission:"Browser notifications unavailable")+" · background delivery requires Background push."}
+$("#smartNotifEnabled").onchange=e=>{localStorage.setItem("ej_daily_notif_enabled",e.target.checked?"1":"0");renderNotifPrefs();ejSyncDailyBriefing()};
+$("#smartNotifTime").onchange=e=>{localStorage.setItem("ej_daily_notif_time",e.target.value||"08:00");ejSyncDailyBriefing()};
 $("#smartNotifEnable").onclick=async()=>{if(!("Notification" in window))return showAct("This browser does not support notifications.");const permission=await Notification.requestPermission();renderNotifPrefs();showAct("Browser notifications: "+permission)};renderNotifPrefs();
 function checkDailyBriefNotification(){
  const p=notifPrefs();if(!p.enabled||!("Notification" in window)||Notification.permission!=="granted")return;
