@@ -376,6 +376,7 @@ body.theme-layout-compact .w{padding:10px}
  body.theme-layout-compact .dash{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"core clock" "sys wx" "tasks notes" "rem launch"}
  body.theme-layout-compact .dash{gap:8px}
 }
+.ej-settings-locked{display:block!important;visibility:visible!important;opacity:1!important}.ej-settings-locked[hidden]{display:block!important}.ej-settings-locked.demigod-enabled{outline:1px solid rgba(var(--acc),.22);outline-offset:5px}
 </style>
 <style>
 /* WhatsApp-style bottom chat composer */
@@ -2058,17 +2059,17 @@ function updateDailyBrief(){
   el.textContent=parts.join(" · ")+". Tap for your full briefing.";
 }
 const APPS={
- whatsapp:{deep:"intent://send/#Intent;scheme=whatsapp;package=com.whatsapp;end",web:"https://wa.me/"},
- youtube:{deep:"intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;end",web:"https://www.youtube.com"},
- instagram:{deep:"intent://app/#Intent;scheme=instagram;package=com.instagram.android;end",web:"https://www.instagram.com"},
- facebook:{deep:"intent://facebook.com/#Intent;scheme=https;package=com.facebook.katana;end",web:"https://www.facebook.com"},
- tiktok:{deep:"intent://www.tiktok.com/#Intent;scheme=https;package=com.zhiliaoapp.musically;end",web:"https://www.tiktok.com"},
- telegram:{deep:"tg://",web:"https://t.me"},
- gmail:{deep:"intent://mail.google.com/#Intent;scheme=https;package=com.google.android.gm;end",web:"https://mail.google.com"},
- maps:{deep:"google.navigation:q=",web:"https://maps.google.com"},
- spotify:{deep:"spotify://",web:"https://open.spotify.com"},
- chrome:{deep:"googlechrome://www.google.com",web:"https://www.google.com"},
- phone:{deep:"tel:",web:"tel:"},messages:{deep:"sms:",web:"sms:"}
+ whatsapp:{deep:"intent://send/#Intent;scheme=whatsapp;package=com.whatsapp;end",web:"https://wa.me/",embed:false},
+ youtube:{deep:"intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;end",web:"https://www.youtube.com",embed:false},
+ instagram:{deep:"intent://app/#Intent;scheme=instagram;package=com.instagram.android;end",web:"https://www.instagram.com",embed:false},
+ facebook:{deep:"intent://facebook.com/#Intent;scheme=https;package=com.facebook.katana;end",web:"https://www.facebook.com",embed:false},
+ tiktok:{deep:"intent://www.tiktok.com/#Intent;scheme=https;package=com.zhiliaoapp.musically;end",web:"https://www.tiktok.com",embed:false},
+ telegram:{deep:"tg://",web:"https://t.me",embed:false},
+ gmail:{deep:"intent://mail.google.com/#Intent;scheme=https;package=com.google.android.gm;end",web:"https://mail.google.com",embed:false},
+ maps:{deep:"google.navigation:q=",web:"https://maps.google.com",embed:false},
+ spotify:{deep:"spotify://",web:"https://open.spotify.com",embed:false},
+ chrome:{deep:"googlechrome://www.google.com",web:"https://www.google.com",embed:false},
+ phone:{deep:"tel:",web:"tel:",embed:false},messages:{deep:"sms:",web:"sms:",embed:false}
 };
 /* EJ Nexus in-app app windows: web versions stay inside Jarvis where the
    provider permits embedding. Native-only links remain available as fallbacks. */
@@ -2099,21 +2100,26 @@ function launchApp(name){
  ejAppWindow.querySelector(".ej-app-shell").classList.remove("ej-app-max");ejAppMax=false;
  view.replaceChildren();
  const url=(app.web&&/^https:\/\//i.test(app.web))?app.web:null;
- if(url){
+ const box=document.createElement("div");box.className="ej-app-fallback";
+ const msg=document.createElement("p");
+ if(url&&app.embed!==false){
    const frame=document.createElement("iframe");frame.title=title+" inside EJ Nexus";frame.src=url;
    frame.referrerPolicy="strict-origin-when-cross-origin";
    frame.allow="camera; microphone; clipboard-read; clipboard-write; geolocation; fullscreen";
    frame.setAttribute("allowfullscreen","");
-   const fallback=document.createElement("div");fallback.className="ej-app-fallback";
-   const msg=document.createElement("p");msg.textContent="Loading "+title+" inside Jarvis. Some services block embedded windows; if the page refuses to load, use the button below to open its official site.";
-   const open=document.createElement("a");open.className="btn";open.href=url;open.target="_blank";open.rel="noopener noreferrer";open.textContent="Open outside Jarvis";
-   fallback.append(msg,open);view.append(frame,fallback);
-   ejAppFrame=frame;
+   msg.textContent="Trying to open "+title+" inside Jarvis. If the service blocks embedded viewing, use one of the launch options below.";
+   const actions=document.createElement("div");actions.className="row";actions.style.justifyContent="center";
+   const site=document.createElement("a");site.className="btn";site.href=url;site.target="_blank";site.rel="noopener noreferrer";site.textContent="Open website";
+   actions.append(site);box.append(msg,actions);view.append(frame,box);ejAppFrame=frame;
  }else{
-   const box=document.createElement("div");box.className="ej-app-fallback";
-   const msg=document.createElement("p");msg.textContent=title+" needs Android or device-level access and cannot run inside a browser window.";
-   const link=document.createElement("a");link.className="btn";link.href=app.deep;link.textContent="Continue with device app";if(name==="phone"||name==="messages")link.href=app.deep;
-   box.append(msg,link);view.append(box);
+   msg.textContent=url
+    ? title+" does not allow its full website to run inside an embedded Jarvis window. You can still launch the installed app or open its official website."
+    : title+" needs Android or device-level access and cannot run inside a browser window.";
+   box.append(msg);
+   const actions=document.createElement("div");actions.className="row";actions.style.justifyContent="center";
+   if(app.deep){const native=document.createElement("a");native.className="btn";native.href=app.deep;native.textContent="Open installed app";actions.append(native);}
+   if(url){const site=document.createElement("a");site.className="btn";site.href=url;site.target="_blank";site.rel="noopener noreferrer";site.textContent="Open website";actions.append(site);}
+   box.append(actions);view.append(box);ejAppFrame=null;
  }
  return true;
 }
@@ -4421,9 +4427,11 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
  const ejDemigodToggle=byId("ejDemigodEnabled");
  if(ejDemigodToggle){
   const ejDemigodControls=[byId("ejCallStartBtn"),byId("ejPushEnable"),byId("ejPushTest"),byId("ejCallTriggerAdd")].filter(Boolean);
+  const ejDemigodPanel=ejDemigodToggle.closest(".ej-settings-locked");
   const syncDemigodControls=()=>{
    ejDemigodToggle.checked=ejDemigodEnabled;
-   ejDemigodControls.forEach(button=>{button.disabled=!ejDemigodEnabled;button.setAttribute("aria-disabled",String(!ejDemigodEnabled));});
+   if(ejDemigodPanel){ejDemigodPanel.hidden=false;ejDemigodPanel.style.display="block";ejDemigodPanel.style.visibility="visible";ejDemigodPanel.classList.toggle("demigod-enabled",ejDemigodEnabled);}
+   ejDemigodControls.forEach(button=>{button.hidden=false;button.style.display="inline-flex";button.disabled=!ejDemigodEnabled;button.setAttribute("aria-disabled",String(!ejDemigodEnabled));});
   };
   syncDemigodControls();
   ejDemigodToggle.addEventListener("change",()=>{
