@@ -836,7 +836,7 @@ h2{margin:5px 0 10px}
 <div class="card glass"><label class="mut"><input type="checkbox" id="fMoney" style="width:auto"> Money tracker</label><label class="mut"><input type="checkbox" id="fWeather" style="width:auto"> Weather widget</label><label class="mut"><input type="checkbox" id="fCal" style="width:auto"> Calendar and schedule</label><div class="mut">Turn off what you do not use. Hidden features also stop answering voice commands.</div>
 <div class="ej-settings-locked" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
  <h3 style="margin:0 0 5px;font-size:14px">🔒 Locked features</h3>
- <div class="mut" style="margin-bottom:8px">Enter the access code once to unlock every protected feature on this EJ Nexus account permanently.</div>
+ <div class="mut" style="margin-bottom:8px">Enter the access code once to unlock every protected feature. Connect the same Google account in Device Link to carry that unlock across your devices.</div>
  <div class="row" style="flex-wrap:wrap">
   <button class="btn" type="button" id="ejCallStartBtn">🔒 Call Jarvis</button>
   <button class="btn" type="button" id="ejPushEnable">🔒 Background push</button>
@@ -997,6 +997,7 @@ async function ejLinkConnectGoogle(){
       if(r.error){ejLinkStatus("Google sign-in was not completed: "+r.error,true);return;}
       localStorage.setItem("ej_link_google_token",r.access_token);
       localStorage.setItem("ej_link_google_exp",String(Date.now()+(Number(r.expires_in||3600)-60)*1000));
+      if(typeof ejRefreshFeatureUnlock==="function")await ejRefreshFeatureUnlock();
       try{const out=await ejLinkRequest("list");ejLinkDevicesCache=out.devices||[];$("#ejLinkAccount").textContent="Connected account: "+out.email;ejLinkStatus("Google account connected. You can now link this device.");await ejLinkLoadDevices()}catch(e){ejLinkStatus(e.message,true)}
     }});
     client.requestAccessToken({prompt:"consent",hint:activeEmail()||undefined});
@@ -4187,10 +4188,13 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
  let ejFeaturesUnlocked=false;
  async function ejFeatureUnlockRequest(payload){
   const session=await ejEnsureAgentProfile();
+  const googleToken=localStorage.getItem("ej_link_google_token")||"";
+  const googleExpiry=Number(localStorage.getItem("ej_link_google_exp")||0);
+  const requestBody={...payload,...(googleToken&&googleExpiry>Date.now()?{googleToken}:{})};
   const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-feature-unlock",{
    method:"POST",
    headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},
-   body:JSON.stringify(payload)
+   body:JSON.stringify(requestBody)
   });
   const result=await response.json().catch(()=>({error:"The security service returned an unreadable response."}));
   if(!response.ok||!result.ok)throw new Error(result.error||"Could not verify feature access.");
@@ -4232,6 +4236,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
     const action=pendingLockedAction;
     closeCallLock();
     if(action)await ejRunUnlockedAction(action);
+    if(typeof showAct==="function")showAct(result.accountLinked?"All locked features unlocked and linked to your Google account.":"All locked features unlocked on this profile. Connect your Google account in Device Link to sync access across devices.");
   }catch(error){
     if(lockError)lockError.textContent=error.message||"Could not verify the access code.";
     if(lockInput){lockInput.value="";lockInput.focus()}
