@@ -2005,7 +2005,10 @@ function gemAudio(t){
   const v=localStorage.getItem("mj_gvoice")||"Aoede",k=v+"|"+t;if(ttsCache.has(k))return ttsCache.get(k);
   const p=(async()=>{
     const model=localStorage.getItem("mj_ttsmodel")||"gemini-3.1-flash-tts-preview";
-    const r=await ejAIRequest({contents:[{parts:[{text:"Speak as Jarvis in English only, in a warm, clear, confident, natural conversational voice with a neutral English accent. Never switch languages. Be concise and friendly: "+t}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:v}}}}},"audio",model);
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+    let r;try{r=await ejAIRequest({contents:[{parts:[{text:"Speak as Jarvis in English only, in a warm, clear, confident, natural conversational voice with a neutral English accent. Never switch languages. Be concise and friendly: "+t}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:v}}}}},"audio",model,{signal:controller.signal})}
+    catch(error){throw new Error(error?.name==="AbortError"?"Gemini voice timed out; switching to device speech.":String(error?.message||error))}
+    finally{clearTimeout(timeout)}
     const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||"HTTP "+r.status);
     const c=(j.candidates||[])[0],part=c&&c.content&&c.content.parts&&c.content.parts.find(x=>x.inlineData);if(!part)throw new Error("no audio returned");
     const bin=atob(part.inlineData.data),n=bin.length>>1,f=new Float32Array(n);
