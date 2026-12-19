@@ -4397,7 +4397,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
  const byId=id=>document.getElementById(id);
  const panel=byId("ejLiveCall"),status=byId("ejCallStatus"),orb=byId("ejCallOrb");
  let ws=null,stream=null,audioCtx=null,processor=null,source=null,silentGain=null,masterGain=null,muted=false,speakerMuted=false,active=false,callReady=false,setupTimer=null,nextPlayTime=0,playing=[],orbResetTimer=null,callAttempt=0;
- const liveUrl=window.EJ_AGENT_URL.replace(/^https:/,"wss:")+"/functions/v1/ej-live-call";
+ const liveUrl="wss://fuyhihdqzjydqdpzntkp.supabase.co/functions/v1/ej-live-call";
  function setStatus(t){if(status)status.textContent=t}
  function setOrb(state){if(!orb)return;orb.dataset.state=state;orb.setAttribute("aria-label",state==="speaking"?"Jarvis is speaking":state==="listening"?"Jarvis is listening":state==="muted"?"Microphone muted":"Jarvis voice visualizer")}
  function showListening(){setOrb(muted?"muted":"listening");setStatus(muted?"Microphone muted":"Connected · Listening")}
