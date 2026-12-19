@@ -118,6 +118,9 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
   const key = Deno.env.get("OPENROUTER_API_KEY");
   if (!key) return jsonError("The free AI backup is not configured yet. The owner must add OPENROUTER_API_KEY to Supabase Function Secrets.", 503, cors);
   if (action === "audio") return jsonError("Audio generation is not supported by the free text backup. Gemini audio remains the audio provider.", 503, cors);
+  const contents = payload.contents as Array<{parts?: Array<Record<string, unknown>>}> | undefined;
+  const hasImageInput = (contents || []).some(item => (item.parts || []).some(part => Boolean(part.inlineData || part.fileData)));
+  if (hasImageInput) return jsonError("Image understanding is temporarily unavailable because the backup provider cannot process camera images. Please retry when the primary visual AI is available.", 503, cors);
   const messages = geminiMessages(payload);
   if (!messages.length) return jsonError("A valid text conversation is required for the free AI backup.", 400, cors);
   const generation = (payload.generationConfig || {}) as Record<string, unknown>;
