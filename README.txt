@@ -25,11 +25,13 @@ CURRENT FRONTEND
 SERVER FUNCTIONS
 ----------------
 The deployed Supabase project contains these Edge Functions:
-- ej-ai (active version 11): shared text AI gateway, Gemini primary, OpenRouter free-model fallback for supported requests, and Éist speech endpoint.
-- ej-agent (active version 8): authenticated Agent Core API, including job deletion.
-- ej-agent-worker (active version 11): scheduled background processing and proactive review.
-- ej-live-call (active version 9): authenticated WebSocket bridge to Gemini Live.
-- ej-push (active version 12): push subscription and scheduled reminder handling.
+- ej-ai (active version 16): shared text AI gateway, Gemini primary, OpenRouter free-model fallback for supported requests, and Éist speech endpoint. Provider requests now have bounded 45-second timeouts so stalled text requests can reach the fallback or return a retryable error.
+- ej-agent (active version 13): authenticated Agent Core API, including private memory, preferences, job management and goal reasoning.
+- ej-agent-worker (active version 17): scheduled background processing and proactive review.
+- ej-live-call (active version 11): authenticated WebSocket bridge to Gemini Live.
+- ej-push (active version 18): push subscription and scheduled reminder handling.
+- ej-device-link (active version 6): verified-account device pairing and restricted device commands.
+- ej-feature-unlock (active version 1): server-verified access to locked features.
 
 The current deployed function source is mirrored in supabase/functions so repository history can track the live backend. A GitHub commit does not itself deploy Supabase Edge Functions. Deployments must be made separately through Supabase.
 
