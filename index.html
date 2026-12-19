@@ -2754,7 +2754,7 @@ async function askImage(file,options={}){
     const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||"HTTP "+r.status);
     const c=j.candidates&&j.candidates[0];
     let txt=((c&&c.content&&c.content.parts)||[]).map(p=>p.text||"").join(" ").trim();
-    const webEligible=visualSearch&&/\\[WEB_MATCH_ELIGIBLE:\\s*YES\\]/i.test(txt);txt=txt.replace(/\\[WEB_MATCH_ELIGIBLE:\\s*(?:YES|NO)\\]\\s*/i,"").trim();
+    const webEligible=visualSearch&&/\[WEB_MATCH_ELIGIBLE:\s*YES\]/i.test(txt);txt=txt.replace(/\[WEB_MATCH_ELIGIBLE:\s*(?:YES|NO)\]\s*/i,"").trim();
     const visualSources=visualSearch?(c?.groundingMetadata?.groundingChunks||[]).map(x=>x.web).filter(x=>x?.uri).map(x=>({title:x.title||x.uri,uri:x.uri})).filter((x,i,a)=>a.findIndex(y=>y.uri===x.uri)===i).slice(0,8):[];
     if(!txt){
       const reason=c?.finishReason||j.promptFeedback?.blockReason;
@@ -2972,7 +2972,8 @@ async function askEJLiveView(){
     const frame=new File([blob],"ej-nexus-live-view.jpg",{type:"image/jpeg"});
     if(hint)hint.textContent="Jarvis is examining the current view. Your live preview will remain open…";
     pendingQ=prompt+" Only describe what is actually visible in this frame. If something is unclear or outside the frame, say so; do not guess.";
-    const analyzed=await askImage(frame);
+    const analyzed=await askImage(frame,{visualSearch:ejCameraScanMode});
+    ejCameraScanMode=false;setEJCameraScanning(false);
     if(hint&&!modal.hidden)hint.textContent=analyzed?"Analysis complete. The live camera is still running; ask another question or capture a photo.":"Analysis failed. Check the message above and try again.";
   }catch(error){
     if(hint&&!modal.hidden)hint.textContent="Could not analyze this view: "+String(error?.message||error);
