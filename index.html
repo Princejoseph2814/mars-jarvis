@@ -2660,7 +2660,7 @@ async function askImage(file){
   if(file.size>18*1024*1024){status("That photo is too large. Choose an image under 18 MB.");return}
   hud("speak","Looking");beep();const q=pendingQ||"What is this?";pendingQ="";
   try{const b64=await shrink(file),model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
-    const r=await ejAIRequest({systemInstruction:{parts:[{text:"You are Jarvis, the AI assistant inside EJ Nexus. Answer in one or two short plain sentences. No markdown."}]},contents:[{role:"user",parts:[{inlineData:{mimeType:"image/jpeg",data:b64}},{text:q}]}]},"generate",model);
+    const r=await ejAIRequest({systemInstruction:{parts:[{text:"You are Jarvis, the visual assistant inside EJ Nexus. Answer the user’s visual question in one or two short plain sentences. Describe only details supported by the image; clearly say when an object or detail is unclear or outside the frame. Do not guess identities, exact locations, or hidden context. No markdown."}]},contents:[{role:"user",parts:[{inlineData:{mimeType:"image/jpeg",data:b64}},{text:q}]}]},"generate",model);
     const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||"HTTP "+r.status);
     const c=j.candidates&&j.candidates[0],txt=((c&&c.content&&c.content.parts)||[]).map(p=>p.text||"").join(" ").replace(/[*#`_>]/g,"").trim();
     speak(txt||"I could not tell what that is.")
@@ -2716,16 +2716,18 @@ async function openEJCamera(){
   let modal=document.getElementById("ejCameraModal");
   if(!modal){
     const style=document.createElement("style");style.id="ejCameraModalStyle";
-    style.textContent="#ejCameraModal{position:fixed;inset:0;z-index:2147483000;background:rgba(0,5,18,.88);backdrop-filter:blur(12px);display:grid;place-items:center;padding:16px}#ejCameraModal[hidden]{display:none!important}.ej-cam-card{width:min(100%,440px);padding:14px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(var(--bg3),.98),rgba(var(--bg1),.99));box-shadow:0 18px 60px #000b,0 0 30px rgba(var(--acc),.16)}.ej-cam-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;color:var(--cy);font-weight:700;letter-spacing:2px}.ej-cam-view{width:100%;aspect-ratio:1/1;position:relative;overflow:hidden;border-radius:15px;background:#020611;border:1px solid var(--line)}.ej-cam-view video,.ej-cam-view img{display:block;width:100%;height:100%;min-height:100%;object-fit:cover;background:#020611}.ej-cam-view:after{content:'';position:absolute;inset:8%;border:1px solid rgba(255,255,255,.25);border-radius:12px;pointer-events:none}.ej-cam-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}.ej-cam-actions .btn{flex:1;min-width:90px}.ej-cam-actions #ejCamCapture{flex:1.5;min-height:54px;font-size:17px;font-weight:900;letter-spacing:.5px;background:linear-gradient(135deg,var(--acc),var(--cy));color:#03101b;border:1px solid rgba(255,255,255,.75);box-shadow:0 0 20px rgba(var(--acc),.48),inset 0 1px 0 #ffffff88;transform:scale(1.02)}.ej-cam-actions #ejCamCapture:active{transform:scale(.97)}.ej-cam-actions #ejCamAnalyze{background:linear-gradient(135deg,var(--acc),var(--cy));color:#03101b;font-weight:900}.ej-cam-hint{font-size:12px;color:var(--mut);text-align:center;margin-top:9px;min-height:18px}@media(min-width:700px){#ejCameraModal{padding:28px}}";
+    style.textContent="#ejCameraModal{position:fixed;inset:0;z-index:2147483000;background:rgba(0,5,18,.88);backdrop-filter:blur(12px);display:grid;place-items:center;padding:16px}#ejCameraModal[hidden]{display:none!important}.ej-cam-card{width:min(100%,440px);padding:14px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(var(--bg3),.98),rgba(var(--bg1),.99));box-shadow:0 18px 60px #000b,0 0 30px rgba(var(--acc),.16)}.ej-cam-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;color:var(--cy);font-weight:700;letter-spacing:2px}.ej-cam-view{width:100%;aspect-ratio:1/1;position:relative;overflow:hidden;border-radius:15px;background:#020611;border:1px solid var(--line)}.ej-cam-view video,.ej-cam-view img{display:block;width:100%;height:100%;min-height:100%;object-fit:cover;background:#020611}.ej-cam-view:after{content:'';position:absolute;inset:8%;border:1px solid rgba(255,255,255,.25);border-radius:12px;pointer-events:none}.ej-cam-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}.ej-cam-actions .btn{flex:1;min-width:90px}.ej-cam-actions #ejCamCapture{flex:1.5;min-height:54px;font-size:17px;font-weight:900;letter-spacing:.5px;background:linear-gradient(135deg,var(--acc),var(--cy));color:#03101b;border:1px solid rgba(255,255,255,.75);box-shadow:0 0 20px rgba(var(--acc),.48),inset 0 1px 0 #ffffff88;transform:scale(1.02)}.ej-cam-actions #ejCamCapture:active{transform:scale(.97)}.ej-cam-actions #ejCamAnalyze{background:linear-gradient(135deg,var(--acc),var(--cy));color:#03101b;font-weight:900}.ej-cam-hint{font-size:12px;color:var(--mut);text-align:center;margin-top:9px;min-height:18px}.ej-cam-live-ask{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;margin-top:10px}.ej-cam-live-ask input{min-width:0;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:11px;background:rgba(0,8,20,.72);color:var(--cy);padding:11px;font:inherit;font-size:12px;outline:none}.ej-cam-live-ask input:focus{border-color:var(--cy);box-shadow:0 0 12px rgba(var(--acc),.2)}.ej-cam-live-ask #ejCamAskLive{font-size:12px;font-weight:800;white-space:nowrap}.ej-cam-live-note{grid-column:1/-1;text-align:center;color:var(--mut);font-size:10px;opacity:.8}@media(max-width:360px){.ej-cam-live-ask{grid-template-columns:1fr}.ej-cam-live-note{grid-column:1}}@media(min-width:700px){#ejCameraModal{padding:28px}}";
     document.head.appendChild(style);
     modal=document.createElement("div");modal.id="ejCameraModal";modal.hidden=true;modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");modal.setAttribute("aria-label","EJ Nexus camera");
-    modal.innerHTML='<div class="ej-cam-card"><div class="ej-cam-head"><span>◉ JARVIS CAMERA</span><button class="btn" id="ejCamClose" type="button" aria-label="Close camera">✕</button></div><div class="ej-cam-view" id="ejCamView"><video id="ejCamVideo" autoplay playsinline webkit-playsinline muted></video></div><div class="ej-cam-hint" id="ejCamHint">Requesting camera permission…</div><div class="ej-cam-actions" id="ejCamLiveActions"><button class="btn" id="ejCamFlip" type="button">↻ Flip</button><button class="btn" id="ejCamTorch" type="button" disabled>⚡ Flash unavailable</button><button class="btn on" id="ejCamCapture" type="button">◎ Capture photo</button></div></div>';
+    modal.innerHTML='<div class="ej-cam-card"><div class="ej-cam-head"><span>◉ JARVIS CAMERA</span><button class="btn" id="ejCamClose" type="button" aria-label="Close camera">✕</button></div><div class="ej-cam-view" id="ejCamView"><video id="ejCamVideo" autoplay playsinline webkit-playsinline muted></video></div><div class="ej-cam-hint" id="ejCamHint">Requesting camera permission…</div><div class="ej-cam-live-ask"><input id="ejCamQuestion" type="text" maxlength="240" autocomplete="off" placeholder="Ask Jarvis about what the camera sees…"><button class="btn on" id="ejCamAskLive" type="button">✦ Ask Jarvis</button><div class="ej-cam-live-note">Uses one temporary frame from the live preview. No video is recorded or saved.</div></div><div class="ej-cam-actions" id="ejCamLiveActions"><button class="btn" id="ejCamFlip" type="button">↻ Flip</button><button class="btn" id="ejCamTorch" type="button" disabled>⚡ Flash unavailable</button><button class="btn on" id="ejCamCapture" type="button">◎ Capture photo</button></div></div>';
     document.body.appendChild(modal);
     modal.addEventListener("click",e=>{if(e.target===modal)closeEJCamera()});
     modal.querySelector("#ejCamClose").addEventListener("click",closeEJCamera);
     modal.querySelector("#ejCamFlip").addEventListener("click",flipEJCamera);
     modal.querySelector("#ejCamTorch").addEventListener("click",toggleEJCameraTorch);
     modal.querySelector("#ejCamCapture").addEventListener("click",captureEJCamera);
+    modal.querySelector("#ejCamAskLive").addEventListener("click",askEJLiveView);
+    modal.querySelector("#ejCamQuestion").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();askEJLiveView()}});
     let lastCameraTap=0;modal.querySelector("#ejCamView").addEventListener("pointerup",e=>{if(e.target.closest("button"))return;const now=Date.now();if(now-lastCameraTap<320){e.preventDefault();lastCameraTap=0;flipEJCamera()}else lastCameraTap=now});
     document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.hidden)closeEJCamera()});
   }
@@ -2825,6 +2827,34 @@ function showEJPhotoReview(){
   const review=ensureEJPhotoReview(),image=review.querySelector("#ejPhotoReviewImage"),save=review.querySelector("#ejPhotoSave"),hint=review.querySelector("#ejPhotoReviewHint");
   image.src=ejCameraPhotoUrl;save.textContent="↓ Save";save.disabled=false;hint.textContent="Choose what you would like to do with this photo.";
   review.hidden=false;
+}
+async function askEJLiveView(){
+  const modal=document.getElementById("ejCameraModal"),video=document.getElementById("ejCamVideo"),hint=document.getElementById("ejCamHint"),button=document.getElementById("ejCamAskLive"),question=document.getElementById("ejCamQuestion");
+  if(!modal||modal.hidden||!video||!ejCameraStream||!video.videoWidth||video.readyState<2){
+    if(hint)hint.textContent="Wait until the live camera preview is active, then ask again.";
+    return;
+  }
+  if(button?.disabled)return;
+  if(button)button.disabled=true;
+  const prompt=(question?.value||"").trim()||"Describe the visible surroundings and point out anything important.";
+  try{
+    const canvas=document.createElement("canvas"),scale=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight));
+    canvas.width=Math.max(1,Math.round(video.videoWidth*scale));canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
+    const context=canvas.getContext("2d",{alpha:false});
+    if(!context)throw new Error("Could not prepare a camera frame.");
+    context.drawImage(video,0,0,canvas.width,canvas.height);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.78));
+    if(!blob)throw new Error("Could not capture a temporary frame.");
+    const frame=new File([blob],"ej-nexus-live-view.jpg",{type:"image/jpeg"});
+    if(hint)hint.textContent="Jarvis is examining the current view. Your live preview will remain open…";
+    pendingQ=prompt+" Only describe what is actually visible in this frame. If something is unclear or outside the frame, say so; do not guess.";
+    await askImage(frame);
+    if(hint&&!modal.hidden)hint.textContent="Analysis complete. The live camera is still running; ask another question or capture a photo.";
+  }catch(error){
+    if(hint&&!modal.hidden)hint.textContent="Could not analyze this view: "+String(error?.message||error);
+  }finally{
+    if(button)button.disabled=false;
+  }
 }
 async function flipEJCamera(){ejCameraFacing=ejCameraFacing==="environment"?"user":"environment";await startEJCamera()}
 async function captureEJCamera(){
