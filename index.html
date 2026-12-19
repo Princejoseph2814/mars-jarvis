@@ -3198,7 +3198,23 @@ function notifPrefs(){return {enabled:localStorage.getItem("ej_daily_notif_enabl
 function renderNotifPrefs(){const p=notifPrefs();$("#smartNotifEnabled").checked=p.enabled;$("#smartNotifTime").value=p.time;$("#smartNotifStatus").textContent=("Notification" in window?"Permission: "+Notification.permission:"Browser notifications unavailable")+" · checks while app is open."}
 $("#smartNotifEnabled").onchange=e=>{localStorage.setItem("ej_daily_notif_enabled",e.target.checked?"1":"0");renderNotifPrefs()};$("#smartNotifTime").onchange=e=>{localStorage.setItem("ej_daily_notif_time",e.target.value||"08:00")};
 $("#smartNotifEnable").onclick=async()=>{if(!("Notification" in window))return showAct("This browser does not support notifications.");const permission=await Notification.requestPermission();renderNotifPrefs();showAct("Browser notifications: "+permission)};renderNotifPrefs();
-function checkDailyBriefNotification(){const p=notifPrefs();if(!p.enabled||!("Notification" in window)||Notification.permission!=="granted")return;const now=new Date(),today=now.toLocaleDateString("en-CA");const hm=now.toTimeString().slice(0,5);if(hm>=p.time&&localStorage.getItem("ej_daily_notif_last")!==today){localStorage.setItem("ej_daily_notif_last",today);const open=data.tasks.filter(t=>!t.done).length,rem=data.reminders.filter(r=>!r.done&&!r.fired&&new Date(r.due).toDateString()===now.toDateString()).length;try{new Notification("Jarvis · Your daily briefing",{body:open+" open tasks · "+rem+" reminders today. Open EJ Nexus for your briefing."})}catch(e){}}}
+function checkDailyBriefNotification(){
+ const p=notifPrefs();if(!p.enabled||!("Notification" in window)||Notification.permission!=="granted")return;
+ const now=new Date(),today=now.toLocaleDateString("en-CA"),hm=now.toTimeString().slice(0,5);
+ if(hm<p.time||localStorage.getItem("ej_daily_notif_last")===today)return;
+ localStorage.setItem("ej_daily_notif_last",today);
+ const snap=getDailyBriefSnapshot(),parts=[];
+ if(snap.overdue.length)parts.push(snap.overdue.length+" overdue reminder"+(snap.overdue.length===1?"":"s"));
+ parts.push(snap.open.length+" open task"+(snap.open.length===1?"":"s"));
+ if(snap.today.length)parts.push(snap.today.length+" reminder"+(snap.today.length===1?"":"s")+" today");
+ if(snap.todayEvents.length)parts.push(snap.todayEvents.length+" event"+(snap.todayEvents.length===1?"":"s")+" today");
+ const body=parts.join(" · ")+". Open EJ Nexus for your full briefing.";
+ const options={body,icon:"icon-192.png",tag:"ej-daily-brief-"+today,renotify:false,data:{url:"./"}};
+ try{
+  if("serviceWorker" in navigator)navigator.serviceWorker.ready.then(reg=>reg.showNotification("Jarvis · Your daily briefing",options)).catch(()=>{try{new Notification("Jarvis · Your daily briefing",options)}catch(_){}});
+  else new Notification("Jarvis · Your daily briefing",options);
+ }catch(e){}
+}
 // Cloud sync status and sync-now shortcut; Drive auto-save already runs after every edit.
 function updateCloudSyncStatus(){const el=$("#cloudSyncStatus");if(el)el.textContent=token?"Connected to Google Drive. Changes are saved automatically and can be loaded on another device signed into the same Google account.":"Not connected. Connect Google Drive to enable cloud memory sync across your devices."}
 $("#cloudSyncNow").onclick=async()=>{if(!token){showAct("Connect Google Drive first.");return}await saveMemory();updateCloudSyncStatus()};
