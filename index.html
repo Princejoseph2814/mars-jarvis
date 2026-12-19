@@ -979,11 +979,16 @@ function ejLinkStatus(message,isError=false){
   const badge=$("#ejLinkStatus");if(badge){badge.textContent=isError?"Needs attention":"Ready";badge.style.color=isError?"#ff9a9a":"var(--cy)"}
 }
 async function ejLinkRequest(action,extra={}){
-  const saved=(()=>{try{return JSON.parse(localStorage.getItem("mj_tok")||"{}")}catch(_){return {}}})();
+  // Device Link requires its own Google identity token with the openid/email scopes.
+  // Never reuse the Drive token: it may not contain the email permission needed here.
   const identityToken=localStorage.getItem("ej_link_google_token")||"";
   const identityExpiry=Number(localStorage.getItem("ej_link_google_exp")||0);
-  const googleToken=(identityToken&&identityExpiry>Date.now()?identityToken:"")||token||saved.t;
-  if(!googleToken)throw new Error("Connect your Google account in Device Link first.");
+  const googleToken=identityToken&&identityExpiry>Date.now()?identityToken:"";
+  if(!googleToken){
+    localStorage.removeItem("ej_link_google_token");
+    localStorage.removeItem("ej_link_google_exp");
+    throw new Error("Your Device Link Google session is missing or expired. Tap Connect Google account to reconnect.");
+  }
   const r=await fetch(EJ_AGENT_URL+"/functions/v1/ej-device-link",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY},body:JSON.stringify({action,googleToken,...extra})});
   const out=await r.json().catch(()=>({error:"Device Link returned an unreadable response."}));
   if(!r.ok)throw new Error(out.error||("Device Link error "+r.status));
@@ -993,14 +998,14 @@ async function ejLinkConnectGoogle(){
   try{
     if(!cid())throw new Error("Add your Google OAuth client ID in Settings first.");
     await loadGIS();
-    const client=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:"openid email",callback:async r=>{
+    const client=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:"openid email profile",callback:async r=>{
       if(r.error){ejLinkStatus("Google sign-in was not completed: "+r.error,true);return;}
       localStorage.setItem("ej_link_google_token",r.access_token);
       localStorage.setItem("ej_link_google_exp",String(Date.now()+(Number(r.expires_in||3600)-60)*1000));
       if(typeof ejRefreshFeatureUnlock==="function")await ejRefreshFeatureUnlock();
       try{const out=await ejLinkRequest("list");ejLinkDevicesCache=out.devices||[];$("#ejLinkAccount").textContent="Connected account: "+out.email;ejLinkStatus("Google account connected. You can now link this device.");await ejLinkLoadDevices()}catch(e){ejLinkStatus(e.message,true)}
     }});
-    client.requestAccessToken({prompt:"consent",hint:activeEmail()||undefined});
+    client.requestAccessToken({prompt:"select_account"});
   }catch(e){ejLinkStatus(e.message,true)}
 }
 async function ejLinkLoadDevices(){
