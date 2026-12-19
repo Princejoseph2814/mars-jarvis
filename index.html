@@ -603,6 +603,28 @@ h2{margin:5px 0 10px}
 #ejRingtoneSettings select{max-width:100%}
 #ejRingtoneSettings .row{align-items:center}
 </style>
+<style id="ej-agent-core-simple-layout">
+/* A calmer, simpler Agent Core layout with clear touch-friendly navigation. */
+.agent-core-shell{gap:10px!important}
+.agent-core-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px!important;overflow:visible!important;padding:2px 0 6px!important}
+.agent-core-tab{width:100%;min-width:0;min-height:40px!important;padding:8px 6px!important;border-radius:10px!important;font-size:12px!important;font-weight:600!important;white-space:normal!important;line-height:1.2!important}
+.agent-core-tab[aria-selected="true"]{background:rgba(var(--acc),.13)!important;box-shadow:none!important}
+.agent-core-panel{min-width:0}
+.ej-agent-workspace{display:block!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.ej-agent-workspace>h2{font-size:16px!important;letter-spacing:0!important}
+.ej-agent-intro{margin:2px 0 10px!important}
+#ejAgentPanel{padding:10px!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important}
+#ejAgentPanel>.card{margin:9px 0!important;padding:10px!important;border-radius:11px!important;background:rgba(var(--bg3),.16)!important;box-shadow:none!important}
+.ej-intel-console,.ej-memory-core{margin:8px 0!important;padding:11px!important;border-radius:11px!important;background:rgba(var(--bg3),.16)!important;box-shadow:none!important}
+.ej-intel-head{gap:7px!important}
+.ej-intel-head strong{font-size:12px!important;letter-spacing:.5px!important}
+.ej-intel-head small{font-size:10px!important}
+.ej-intel-live{font-size:9px!important;letter-spacing:0!important}
+#ejAgentPanel .row,#ejCallTriggerPanel .row{gap:7px!important}
+#ejCallTriggerPanel{padding:10px!important;border-radius:11px!important;box-shadow:none!important}
+#ejAgentPanel input,#ejAgentPanel select,#ejAgentPanel textarea,#ejCallTriggerPanel input,#ejCallTriggerPanel select,#ejCallTriggerPanel textarea{font-size:13px!important}
+@media(max-width:420px){.agent-core-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}.agent-core-tab{min-height:42px!important}}
+</style>
 </head>
 <body>
 <div id="menuShade" aria-hidden="true"></div><button id="menuToggle" class="menu-toggle" aria-label="Open Jarvis menu" aria-expanded="false"><span>☰</span><small>MENU</small></button>
@@ -4019,9 +4041,9 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
  makePanel("tasks","Tasks");
  makePanel("notes","Notes");
  makePanel("reminders","Reminders");
- makePanel("background","Background work");
+ makePanel("background","Agent");
  makePanel("research","Research");
- makePanel("schedule","Schedule");
+ makePanel("schedule","Calendar");
  const notesHeading=document.createElement("h2");notesHeading.textContent="Saved notes";panels.notes.appendChild(notesHeading);
  const researchHeading=document.createElement("h2");researchHeading.textContent="Research workspace";panels.research.appendChild(researchHeading);
  const scheduleHeading=document.createElement("h2");scheduleHeading.textContent="Your schedule";panels.schedule.appendChild(scheduleHeading);
@@ -4240,13 +4262,19 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
  lock.style.display="flex";lock.setAttribute("aria-hidden","false");if(lockInput){lockInput.value="";lockInput.focus()}if(lockError)lockError.textContent=""}
  function closeCallLock(){if(!lock)return;lock.style.display="none";lock.setAttribute("aria-hidden","true");pendingLockedAction=null}
  let ejFeaturesUnlocked=true;
- let ejDemigodEnabled=localStorage.getItem("ej_demigod_enabled")!=="false";
+ let ejDemigodEnabled=localStorage.getItem("ej_demigod_enabled")==="true";
  const ejDemigodToggle=byId("ejDemigodEnabled");
  if(ejDemigodToggle){
-  ejDemigodToggle.checked=ejDemigodEnabled;
+  const ejDemigodControls=[byId("ejCallStartBtn"),byId("ejPushEnable"),byId("ejPushTest"),byId("ejCallTriggerAdd")].filter(Boolean);
+  const syncDemigodControls=()=>{
+   ejDemigodToggle.checked=ejDemigodEnabled;
+   ejDemigodControls.forEach(button=>{button.disabled=!ejDemigodEnabled;button.setAttribute("aria-disabled",String(!ejDemigodEnabled));});
+  };
+  syncDemigodControls();
   ejDemigodToggle.addEventListener("change",()=>{
    ejDemigodEnabled=ejDemigodToggle.checked;
    localStorage.setItem("ej_demigod_enabled",String(ejDemigodEnabled));
+   syncDemigodControls();
    if(typeof showAct==="function")showAct(ejDemigodEnabled?"Demigod features enabled.":"Demigod features paused.");
   });
  }
