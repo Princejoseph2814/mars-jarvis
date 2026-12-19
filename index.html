@@ -2656,8 +2656,8 @@ $("#bkUp").onchange=e=>{const f=e.target.files[0];if(f)f.text().then(restoreBack
 let pendingQ="";
 function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL("image/jpeg",.8).split(",")[1])};img.onerror=()=>rej(new Error("bad image"));img.src=URL.createObjectURL(file)})}
 async function askImage(file){
-  if(!file||!file.type?.startsWith("image/")){status("Please choose a supported image from your camera.");return}
-  if(file.size>18*1024*1024){status("That photo is too large. Choose an image under 18 MB.");return}
+  if(!file||!file.type?.startsWith("image/")){status("Please choose a supported image from your camera.");return false}
+  if(file.size>18*1024*1024){status("That photo is too large. Choose an image under 18 MB.");return false}
   hud("speak","Looking");beep();const q=pendingQ||"What is this?";pendingQ="";
   try{const b64=await shrink(file),model=localStorage.getItem("mj_model")||"gemini-3.5-flash-lite";
     const r=await ejAIRequest({systemInstruction:{parts:[{text:"You are Jarvis, the visual assistant inside EJ Nexus. Answer the user’s visual question in one or two short plain sentences. Describe only details supported by the image; clearly say when an object or detail is unclear or outside the frame. Do not guess identities, exact locations, or hidden context. No markdown."}]},contents:[{role:"user",parts:[{inlineData:{mimeType:"image/jpeg",data:b64}},{text:q}]}]},"generate",model);
@@ -2838,6 +2838,15 @@ async function askEJLiveView(){
   if(button)button.disabled=true;
   const prompt=(question?.value||"").trim()||"Describe the visible surroundings and point out anything important.";
   try{
+    const liveTrack=ejCameraStream.getVideoTracks?.()[0];
+    if(!liveTrack||liveTrack.readyState!=="live"||liveTrack.muted)throw new Error("The camera feed is paused or disconnected. Wait for the live preview to resume.");
+    /* Confirm the preview is still advancing so Jarvis does not analyse a stale frozen frame. */
+    const beforeFrame=video.currentTime,frameDeadline=Date.now()+1400;
+    while(Date.now()<frameDeadline&&video.currentTime<=beforeFrame+0.01){
+      if(liveTrack.readyState!=="live"||liveTrack.muted)throw new Error("The camera feed stopped. Wait for it to resume.");
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    if(video.currentTime<=beforeFrame+0.01)throw new Error("The live preview is not updating. Reopen the camera and try again.");
     const canvas=document.createElement("canvas"),scale=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight));
     canvas.width=Math.max(1,Math.round(video.videoWidth*scale));canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
     const context=canvas.getContext("2d",{alpha:false});
