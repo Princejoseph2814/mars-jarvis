@@ -3188,7 +3188,7 @@ function command(raw){
   if(!raw)return;
 if(finishPendingAction(raw))return;
   const sequence=raw.split(/\s+(?:and then|then)\s+/i).map(x=>x.trim()).filter(Boolean);
-  const safeStep=x=>/^(?:(?:add|create|new)(?: a)? task[:,]? .+|(?:add|create|new)(?: a)? note[:,]? .+|note that[:,]? .+|(?:remind me|set a reminder|set reminder)\s+.+|(?:set|start|create|begin)\s+(?:a )?timer\s+.+|(?:go to|open|show)(?: the)? (?:home|memory|notes|tasks|research|voice|settings)|(?:open|show|go to)\s+(?:the )?(?:schedule|calendar|agenda|reminders?|agent core|background tasks))$/i.test(x);
+  const safeStep=x=>/^(?:(?:add|create|new)(?: a)? task[:,]? .+|(?:add|create|new)(?: a)? note[:,]? .+|note that[:,]? .+|(?:set|start|create|begin)\s+(?:a )?timer\s+\d+(?:\.\d+)?\s*(?:seconds?|secs?|minutes?|mins?|hours?|hrs?)|(?:go to|open|show)(?: the)? (?:home|memory|notes|tasks|research|voice|settings)|(?:open|show|go to)\s+(?:the )?(?:schedule|calendar|agenda|reminders?|agent core|background tasks))$/i.test(x);
   if(sequence.length>1&&sequence.length<=5&&sequence.every(safeStep)){(async()=>{for(let i=0;i<sequence.length;i++){command(sequence[i]);if(i<sequence.length-1&&typeof idle==="function")await idle()}})();return}
   const t=raw.toLowerCase().replace(/[.!?]+$/,"").trim();let m;
   if(/^(?:(?:take|capture|snap)(?: a)? (?:photo|picture|selfie|image)|(?:take|capture|snap) (?:photo|picture|selfie|image)|(?:open|launch|start) (?:the )?camera)$/.test(t)){cameraCue("Take a picture. Open the live camera preview so I can capture one when ready.",{scan:false});return speak("Opening the camera. You can capture the picture when you are ready.");}
