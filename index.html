@@ -2609,8 +2609,8 @@ $("#homeChat").onclick=openChatMode;
 $("#chatExit").onclick=()=>{closeChatMode();go("home")};
 $("#chatVoiceMode").onclick=()=>{$("#homeVoice").click();go("home")};
 function sendHomeChat(){const input=$("#homeChatInput"),q0=input.value.trim();if(!q0&&!chatAttachments.length)return;input.value="";if(chatAttachments.length){const q=q0||"Please analyse the attached file(s) and explain what they contain.";log("you",q);ask(q);return}log("you",q0);ejDispatchCommand(q0)}
-$("#homeChatSend").onclick=sendHomeChat;$("#homeChatSend").setAttribute("aria-label","Send message");$("#homeChatSend").title="Send message (Ctrl+Enter)";
-$("#homeChatInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();sendHomeChat()}});
+$("#homeChatSend").onclick=sendHomeChat;$("#homeChatSend").setAttribute("aria-label","Send message");$("#homeChatSend").title="Send message (Enter)";
+$("#homeChatInput").addEventListener("keydown",e=>{if(e.key!=="Enter"||e.isComposing||e.keyCode===229)return;if(e.shiftKey)return;e.preventDefault();sendHomeChat()});
 
 $("#homeChatInput").addEventListener("input",e=>{const el=e.target;el.style.height="auto";el.style.height=Math.min(el.scrollHeight,160)+"px"});
 (function(){
@@ -3565,10 +3565,10 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
       }
     };
   }
-  // Ctrl/Meta+Enter uses sendHomeChat directly; capture the text before that
-  // existing handler runs, then clear the saved draft only if it cleared the field.
+  // Enter sends in Chat mode; Shift+Enter remains a native newline.
+  // Clear the persisted draft after the send handler has emptied the composer.
   chatInput?.addEventListener("keydown",e=>{
-    if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){
+    if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){
       const hadText=!!chatInput.value.trim();
       setTimeout(()=>{if(hadText&&chatInput.value===""){try{localStorage.removeItem(draftKey)}catch(_){}}},0);
     }
