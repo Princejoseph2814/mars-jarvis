@@ -2043,7 +2043,7 @@ function gemAudio(t){
   const v=localStorage.getItem("mj_gvoice")||"Aoede",k=v+"|"+t;if(ttsCache.has(k))return ttsCache.get(k);
   const p=(async()=>{
     const model=localStorage.getItem("mj_ttsmodel")||"gemini-3.1-flash-tts-preview";
-    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),6500);
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),2800);
     let r;try{r=await ejAIRequest({contents:[{parts:[{text:"Speak as Jarvis in English only, in a warm, clear, confident, natural conversational voice with a neutral English accent. Never switch languages. Be concise and friendly: "+t}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:v}}}}},"audio",model,{signal:controller.signal})}
     catch(error){throw new Error(error?.name==="AbortError"?"Gemini voice timed out; switching to device speech.":String(error?.message||error))}
     finally{clearTimeout(timeout)}
@@ -2058,7 +2058,7 @@ async function gemPlay(t){
   ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")await Promise.race([ac.resume(),new Promise(r=>setTimeout(r,1500))]);if(ac.state!=="running")throw new Error("audio is blocked, tap the screen once");
   await new Promise(res=>{const b=ac.createBuffer(1,f.length,24000);b.copyToChannel(f,0);const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=1.12;s.connect(ac.destination);curSrc=s;s.onended=()=>{if(curSrc===s)curSrc=null;res()};setTimeout(res,f.length/24+2000);s.start()})}
 async function eistPlay(t){
-  const seq=ttsSeq,controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),6500);
+  const seq=ttsSeq,controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),2800);
   const selected=localStorage.getItem("mj_eistvoice")||"af_heart";
   let r;
   try{r=await ejAIRequest({contents:[{parts:[{text:String(t)}]}],voice:selected},"eist-audio","eist-1",{signal:controller.signal})}
