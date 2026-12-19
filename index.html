@@ -1537,7 +1537,7 @@ function renderHist(){const h=$("#vHist");if(!h)return;h.replaceChildren();const
 function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start();setTimeout(()=>{o.stop();a.close()},120)}catch(e){}}
 const cue=()=>{if(navigator.vibrate)navigator.vibrate(40)};
 function isEcho(t){const cl=x=>x.toLowerCase().replace(/[^a-z0-9 ]/g,"").split(/\s+/).filter(Boolean),w=cl(t),ls=new Set(cl(lastSpoken)),d=Date.now()-lastSpokeEnd;if(!w.length||d<1200)return true;return d<10000&&w.filter(x=>ls.has(x)).length/w.length>=.6}
-function ejRestartWakeRecognition(instance){if(instance&&rec!==instance)return;if(!(listening||ptt))return;const old=rec;rec=null;try{old?.abort()}catch(_){}setTimeout(()=>{if(!(listening||ptt)||rec)return;const fresh=makeRec();if(!fresh)return;rec=fresh;try{fresh.start()}catch(_){setTimeout(()=>{if(rec===fresh&&(listening||ptt))try{fresh.start()}catch(__){}},900)}},450)}
+function ejRestartWakeRecognition(instance){if(instance&&rec!==instance)return;if(!(listening||ptt))return;const old=rec;rec=null;try{old?.abort()}catch(_){}setTimeout(()=>{if(!(listening||ptt)||rec)return;const fresh=makeRec();if(!fresh)return;rec=fresh;try{fresh.start()}catch(_){setTimeout(()=>{if(rec===fresh&&(listening||ptt))try{fresh.start()}catch(__){}},300)}},100)}
 function makeRec(){
   if(!SR){hud("off","Voice input is unavailable in this browser. Please use chat or open EJ Nexus in Chrome.");status("Voice recognition is not supported here. Chat remains available.");return null}
   const r=new SR();r.continuous=true;r.interimResults=true;r.lang=localStorage.getItem("mj_lang")||"en-NG";
@@ -1559,8 +1559,8 @@ function makeRec(){
       if(Date.now()-lastHandled<3000)continue;
       handle(t,res)}};
   let micHealthTimer=null,lastMicResult=Date.now();
-  r.onstart=()=>{started=Date.now();lastMicResult=Date.now();clearInterval(micHealthTimer);micHealthTimer=setInterval(()=>{if(!(listening||ptt)||speaking)return;if(Date.now()-lastMicResult>30000){clearInterval(micHealthTimer);micHealthTimer=null;ejRestartWakeRecognition(r)}},12000)};
-  r.onend=()=>{clearTimeout(pendT);flush();clearInterval(micHealthTimer);micHealthTimer=null;if(rec!==r||!(listening||ptt))return;fast=Date.now()-started<1500?Math.min(fast+1,6):0;setTimeout(()=>{if(rec===r&&(listening||ptt))try{r.start()}catch(e){ejRestartWakeRecognition(r)}},fast?fast*500:300)};
+  r.onstart=()=>{started=Date.now();lastMicResult=Date.now();clearInterval(micHealthTimer);micHealthTimer=setInterval(()=>{if(!(listening||ptt)||speaking)return;if(Date.now()-lastMicResult>6000){clearInterval(micHealthTimer);micHealthTimer=null;ejRestartWakeRecognition(r)}},1000)};
+  r.onend=()=>{clearTimeout(pendT);flush();clearInterval(micHealthTimer);micHealthTimer=null;if(rec!==r||!(listening||ptt))return;fast=Date.now()-started<1500?Math.min(fast+1,6):0;setTimeout(()=>{if(rec===r&&(listening||ptt))try{r.start()}catch(e){ejRestartWakeRecognition(r)}},fast?Math.min(fast*250,1000):120)};
   r.onerror=e=>{const c=e.error;lastMicResult=Date.now();if(c==="no-speech"||c==="aborted"){if(listening||ptt)setTimeout(()=>{if(listening||ptt)try{r.stop()}catch(_){ }},250);return}
     if(c==="not-allowed"||c==="service-not-allowed"){listening=false;ptt=false;$("#vToggle").textContent="Start listening";hud("off","Mic blocked");showAct("Microphone is blocked. Tap the lock icon in Chrome, then Permissions, then allow Microphone.");return}
     if(c==="audio-capture"){hud("off","Mic busy");status("The microphone is being used by another app or tab. Close other tabs or apps that use the mic.");return}
@@ -2041,7 +2041,7 @@ function gemAudio(t){
   const v=localStorage.getItem("mj_gvoice")||"Aoede",k=v+"|"+t;if(ttsCache.has(k))return ttsCache.get(k);
   const p=(async()=>{
     const model=localStorage.getItem("mj_ttsmodel")||"gemini-3.1-flash-tts-preview";
-    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),6500);
     let r;try{r=await ejAIRequest({contents:[{parts:[{text:"Speak as Jarvis in English only, in a warm, clear, confident, natural conversational voice with a neutral English accent. Never switch languages. Be concise and friendly: "+t}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:v}}}}},"audio",model,{signal:controller.signal})}
     catch(error){throw new Error(error?.name==="AbortError"?"Gemini voice timed out; switching to device speech.":String(error?.message||error))}
     finally{clearTimeout(timeout)}
@@ -2056,7 +2056,7 @@ async function gemPlay(t){
   ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")await Promise.race([ac.resume(),new Promise(r=>setTimeout(r,1500))]);if(ac.state!=="running")throw new Error("audio is blocked, tap the screen once");
   await new Promise(res=>{const b=ac.createBuffer(1,f.length,24000);b.copyToChannel(f,0);const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=1.12;s.connect(ac.destination);curSrc=s;s.onended=()=>{if(curSrc===s)curSrc=null;res()};setTimeout(res,f.length/24+2000);s.start()})}
 async function eistPlay(t){
-  const seq=ttsSeq,controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9500);
+  const seq=ttsSeq,controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),6500);
   const selected=localStorage.getItem("mj_eistvoice")||"af_heart";
   let r;
   try{r=await ejAIRequest({contents:[{parts:[{text:String(t)}]}],voice:selected},"eist-audio","eist-1",{signal:controller.signal})}
