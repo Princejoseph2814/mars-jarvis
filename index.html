@@ -1086,7 +1086,7 @@ function ejLinkStartPolling(){if(ejLinkPollTimer)clearInterval(ejLinkPollTimer);
 $("#ejLinkRegister").onclick=async()=>{
   try{
     const key=localStorage.getItem("ej_link_device_key")||("ej-"+crypto.randomUUID()+"-"+crypto.randomUUID().slice(0,8));localStorage.setItem("ej_link_device_key",key);
-    const out=await ejLinkRequest("register",{deviceKey:key,deviceName:ejLinkDeviceName(),platform:ejLinkPlatform()});
+    const out=await ejLinkRequest("register",{deviceKey:key,deviceSecret:localStorage.getItem("ej_link_device_secret")||"",deviceName:ejLinkDeviceName(),platform:ejLinkPlatform()});
     localStorage.setItem("ej_link_device_id",out.deviceId);localStorage.setItem("ej_link_device_secret",out.deviceSecret);
     ejLinkStatus("This device is linked to "+out.email+". Keep EJ Nexus open to receive browser commands.");ejLinkStartPolling();await ejLinkLoadDevices();
   }catch(e){ejLinkStatus(e.message,true)}
