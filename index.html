@@ -1537,6 +1537,7 @@ function renderHist(){const h=$("#vHist");if(!h)return;h.replaceChildren();const
 function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start();setTimeout(()=>{o.stop();a.close()},120)}catch(e){}}
 const cue=()=>{if(navigator.vibrate)navigator.vibrate(40)};
 function isEcho(t){const cl=x=>x.toLowerCase().replace(/[^a-z0-9 ]/g,"").split(/\s+/).filter(Boolean),w=cl(t),ls=new Set(cl(lastSpoken)),d=Date.now()-lastSpokeEnd;if(!w.length||d<1200)return true;return d<10000&&w.filter(x=>ls.has(x)).length/w.length>=.6}
+function ejRestartWakeRecognition(instance){if(instance&&rec!==instance)return;if(!(listening||ptt))return;const old=rec;rec=null;try{old?.abort()}catch(_){}setTimeout(()=>{if(!(listening||ptt)||rec)return;const fresh=makeRec();if(!fresh)return;rec=fresh;try{fresh.start()}catch(_){setTimeout(()=>{if(rec===fresh&&(listening||ptt))try{fresh.start()}catch(__){}},900)}},450)}
 function makeRec(){
   if(!SR){hud("off","Voice input is unavailable in this browser. Please use chat or open EJ Nexus in Chrome.");status("Voice recognition is not supported here. Chat remains available.");return null}
   const r=new SR();r.continuous=true;r.interimResults=true;r.lang=localStorage.getItem("mj_lang")||"en-NG";
@@ -1558,8 +1559,8 @@ function makeRec(){
       if(Date.now()-lastHandled<3000)continue;
       handle(t,res)}};
   let micHealthTimer=null,lastMicResult=Date.now();
-  r.onstart=()=>{started=Date.now();lastMicResult=Date.now();clearInterval(micHealthTimer);micHealthTimer=setInterval(()=>{if(!(listening||ptt)||speaking)return;if(Date.now()-lastMicResult>45000){clearInterval(micHealthTimer);micHealthTimer=null;try{r.stop()}catch(e){try{r.abort()}catch(_){}}}},12000)};
-  r.onend=()=>{clearTimeout(pendT);flush();clearInterval(micHealthTimer);micHealthTimer=null;if(!(listening||ptt))return;fast=Date.now()-started<1500?Math.min(fast+1,6):0;setTimeout(()=>{if(listening||ptt)try{r.start()}catch(e){setTimeout(()=>{if(listening||ptt)try{r.start()}catch(_){ }},700)}},fast?fast*500:300)};
+  r.onstart=()=>{started=Date.now();lastMicResult=Date.now();clearInterval(micHealthTimer);micHealthTimer=setInterval(()=>{if(!(listening||ptt)||speaking)return;if(Date.now()-lastMicResult>30000){clearInterval(micHealthTimer);micHealthTimer=null;ejRestartWakeRecognition(r)}},12000)};
+  r.onend=()=>{clearTimeout(pendT);flush();clearInterval(micHealthTimer);micHealthTimer=null;if(rec!==r||!(listening||ptt))return;fast=Date.now()-started<1500?Math.min(fast+1,6):0;setTimeout(()=>{if(rec===r&&(listening||ptt))try{r.start()}catch(e){ejRestartWakeRecognition(r)}},fast?fast*500:300)};
   r.onerror=e=>{const c=e.error;lastMicResult=Date.now();if(c==="no-speech"||c==="aborted"){if(listening||ptt)setTimeout(()=>{if(listening||ptt)try{r.stop()}catch(_){ }},250);return}
     if(c==="not-allowed"||c==="service-not-allowed"){listening=false;ptt=false;$("#vToggle").textContent="Start listening";hud("off","Mic blocked");showAct("Microphone is blocked. Tap the lock icon in Chrome, then Permissions, then allow Microphone.");return}
     if(c==="audio-capture"){hud("off","Mic busy");status("The microphone is being used by another app or tab. Close other tabs or apps that use the mic.");return}
@@ -1609,7 +1610,7 @@ function showChatTyping(){}
 function hideChatTyping(){}
 async function ask(q){
   if(isChatMode()&&/^(?:please\\s+)?(?:read|speak|say)\\s+(?:that\\s+)?(?:aloud|out loud)|^(?:read it aloud|speak that|say that aloud)$/i.test(String(q||"").trim())){if(lastAns?.text){say(lastAns.text);return}status("There is no recent answer to read aloud.");return}
-  if(/\\b(?:use|open|turn on|activate|start|launch)\\s+(?:the\\s+)?(?:phone\\s+)?camera\\b|\\b(?:take|capture)\\s+(?:a\\s+)?(?:photo|picture|selfie)\\b|\\b(?:scan|look at|see)\\s+(?:this|that)\\b/i.test(String(q||""))){cameraCue(String(q||"What is this?"));return}
+  if(/\\b(?:use|open|turn on|activate|start|launch)\\s+(?:the\\s+)?(?:phone\\s+)?camera\\b|\\b(?:take|capture|snap)\\s+(?:a\\s+)?(?:photo|picture|selfie|image)\\b|\\b(?:what is this|what am i looking at|identify this|scan this|what is that)\\b/i.test(String(q||""))){const cameraText=String(q||"");cameraCue(cameraText,{scan:/\\b(?:what is this|what am i looking at|identify this|scan this|what is that)\\b/i.test(cameraText)});return}
   showChatTyping();
   // Shared AI gateway: the Gemini secret stays in Supabase Function Secrets.
   const savedModel=localStorage.getItem("mj_model");
@@ -3181,7 +3182,7 @@ function command(raw){
   if(!raw)return;
   if(finishPendingAction(raw))return;
   const t=raw.toLowerCase().replace(/[.!?]+$/,"").trim();let m;
-  if(/^(?:take|capture|snap)(?: a)? (?:photo|picture|selfie)$|^(?:open|launch|start) (?:the )?camera$/.test(t)){cameraCue("Take a picture. Open the live camera preview so I can capture one when ready.",{scan:false});return speak("Opening the camera. You can capture the picture when you are ready.");}
+  if(/^(?:(?:take|capture|snap)(?: a)? (?:photo|picture|selfie|image)|(?:take|capture|snap) (?:photo|picture|selfie|image)|(?:open|launch|start) (?:the )?camera)$/.test(t)){cameraCue("Take a picture. Open the live camera preview so I can capture one when ready.",{scan:false});return speak("Opening the camera. You can capture the picture when you are ready.");}
   if(/^(?:what is this|what am i looking at|identify this|scan this|what is that|whats this|whats that)$/.test(t)){cameraCue("What is this? Identify the visible product or image, then search for useful web matches.",{scan:true});return speak("Opening the camera and scanning what I can see.");}
   const O=x=>{const r=raw.replace(/[.!?]+$/,"").trim();return r.slice(r.length-x.length)};
   if(/^(?:add|create|save|write down|make)(?: a| new)? note$/.test(t)){ejPendingAction={type:"note"};return speak("What would you like me to save as a note?")}
