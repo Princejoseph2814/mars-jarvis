@@ -3157,6 +3157,8 @@ function command(raw){
   if(!raw)return;
   if(finishPendingAction(raw))return;
   const t=raw.toLowerCase().replace(/[.!?]+$/,"").trim();let m;
+  if(/^(?:take|capture|snap)(?: a)? (?:photo|picture|selfie)$|^(?:open|launch|start) (?:the )?camera$/.test(t)){cameraCue("Take a picture. Open the live camera preview so I can capture one when ready.",{scan:false});return speak("Opening the camera. You can capture the picture when you are ready.");}
+  if(/^(?:what is this|what am i looking at|identify this|scan this|what is that|whats this|whats that)$/.test(t)){cameraCue("What is this? Identify the visible product or image, then search for useful web matches.",{scan:true});return speak("Opening the camera and scanning what I can see.");}
   const O=x=>{const r=raw.replace(/[.!?]+$/,"").trim();return r.slice(r.length-x.length)};
   if(/^(?:add|create|save|write down|make)(?: a| new)? note$/.test(t)){ejPendingAction={type:"note"};return speak("What would you like me to save as a note?")}
   if(m=t.match(/^(?:save|add|create|take|make|write down|remember as)(?: a| new)? note(?: that)?[:,]?\s*(.+)/)||t.match(/^note that[:,]?\s*(.+)/)||t.match(/^make a note of[:,]?\s*(.+)/)||t.match(/^add to notes?[:,]?\s*(.+)/)){const item=O(m[1]).trim();if(!item)return speak("What should I put in the note?");addMemory("notes",{text:item});return speak("I have saved your note.")}
