@@ -853,6 +853,12 @@ h2{margin:5px 0 10px}
 
 <section id="settings">
 <h2>Accounts</h2>
+<div class="card glass" id="ejCloudAccountCard">
+ <h3 style="margin:0 0 6px">EJ Nexus account</h3>
+ <div class="mut">Link a Google account to use the same private Agent Core profile, memories, background tasks and notification identity across your devices. This is separate from Google Drive; Drive remains optional.</div>
+ <div class="row" style="margin-top:9px"><button class="btn on" id="ejAccountLink" type="button">Link Google account</button></div>
+ <div class="mut" id="ejAccountStatus" aria-live="polite" style="margin-top:7px">Not linked. Your Agent Core profile is currently device-specific.</div>
+</div>
 <div class="card glass"><div id="acctList"></div><div class="row"><button class="btn" id="acctAdd">Add another account</button><a class="btn" href="https://accounts.google.com/signup" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Create a Google account</a></div><div class="mut">Each account keeps its own private notes and tasks in its own Google Drive. Signing out clears them from this device.</div></div>
 <h2>Features</h2>
 <div class="card glass"><label class="mut"><input type="checkbox" id="fMoney" style="width:auto"> Money tracker</label><label class="mut"><input type="checkbox" id="fWeather" style="width:auto"> Weather widget</label><label class="mut"><input type="checkbox" id="fCal" style="width:auto"> Calendar and schedule</label><div class="mut">Turn off what you do not use. Hidden features also stop answering voice commands.</div>
@@ -1308,9 +1314,61 @@ async function ejEnsureAgentProfile(){
   $("#ejAgentProfile").textContent="Private device profile ready";
   return data.session;
 }
+function ejAccountTokenForRequest(){
+  if(localStorage.getItem("ej_account_linked")!=="1")return "";
+  const token=localStorage.getItem("ej_account_google_token")||"";
+  const expiry=Number(localStorage.getItem("ej_account_google_exp")||0);
+  if(!token||expiry<=Date.now())throw new Error("Your Google-linked EJ Nexus account session expired. Tap Reconnect Google account in Settings to continue using your shared profile.");
+  return token;
+}
+function ejAccountUpdateStatus(){
+  const status=$("#ejAccountStatus"),button=$("#ejAccountLink");
+  const linked=localStorage.getItem("ej_account_linked")==="1";
+  const email=localStorage.getItem("ej_account_email")||"Google account";
+  const expired=linked&&(!localStorage.getItem("ej_account_google_token")||Number(localStorage.getItem("ej_account_google_exp")||0)<=Date.now());
+  if(status)status.textContent=linked?(expired?"Linked to "+email+" · reconnect to refresh access.":"Connected to "+email+" · Agent Core data is shared across your devices."):"Not linked. Your Agent Core profile is currently device-specific.";
+  if(button)button.textContent=linked?"Reconnect Google account":"Link Google account";
+}
+async function ejAccountLinkGoogle(){
+  const button=$("#ejAccountLink");
+  if(button)button.disabled=true;
+  try{
+    if(!cid())throw new Error("Add your Google OAuth client ID in Settings first.");
+    await loadGIS();
+    const client=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:"openid email profile",callback:async result=>{
+      if(result.error){ejAgentStatus("Google sign-in was not completed: "+result.error,true);if(button)button.disabled=false;return;}
+      const previous={token:localStorage.getItem("ej_account_google_token"),expiry:localStorage.getItem("ej_account_google_exp"),linked:localStorage.getItem("ej_account_linked"),email:localStorage.getItem("ej_account_email")};
+      localStorage.setItem("ej_account_google_token",result.access_token);
+      localStorage.setItem("ej_account_google_exp",String(Date.now()+(Number(result.expires_in||3600)-60)*1000));
+      try{
+        const linked=await ejAgentRequest("account_link",{googleToken:result.access_token});
+        localStorage.setItem("ej_account_linked","1");
+        localStorage.setItem("ej_account_email",linked.email||"Google account");
+        ejAccountUpdateStatus();
+        ejAgentStatus("Google account linked. Your Agent Core profile is now shared across devices.");
+        await Promise.allSettled([ejLoadAgentPreferences(),ejRefreshAgentMemories(),ejRefreshAgentJobs()]);
+      }catch(error){
+        if(previous.linked==="1"){
+          if(previous.token)localStorage.setItem("ej_account_google_token",previous.token);else localStorage.removeItem("ej_account_google_token");
+          if(previous.expiry)localStorage.setItem("ej_account_google_exp",previous.expiry);else localStorage.removeItem("ej_account_google_exp");
+        }else{
+          ["ej_account_google_token","ej_account_google_exp","ej_account_linked","ej_account_email"].forEach(key=>localStorage.removeItem(key));
+        }
+        ejAccountUpdateStatus();
+        ejAgentStatus(error.message||"Could not link this Google account.",true);
+      }finally{if(button)button.disabled=false}
+    }});
+    client.requestAccessToken({prompt:"select_account"});
+  }catch(error){ejAgentStatus(error.message||"Could not start Google sign-in.",true);if(button)button.disabled=false}
+}
+$("#ejAccountLink")?.addEventListener("click",ejAccountLinkGoogle);
+ejAccountUpdateStatus();
 async function ejAgentRequest(action,payload={}){
   const session=await ejEnsureAgentProfile();
-  const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-agent",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({action,...payload})});
+  const accountToken=action==="account_link"?"":ejAccountTokenForRequest();
+  const requestBody={action,...payload};
+  if(accountToken)requestBody.googleToken=accountToken;
+  const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-agent",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify(requestBody)});
   const result=await response.json().catch(()=>({error:"The Agent Core returned an unreadable response."}));
   if(!response.ok)throw new Error(result.error||("Agent Core error "+response.status));
   return result;
@@ -2208,7 +2266,10 @@ function ejPushStatus(message,isError=false){const el=$("#ejPushStatus");if(el){
 function ejUrlBase64ToBytes(value){const pad="=".repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
 async function ejPushRequest(action,payload={}){
  const session=await ejEnsureAgentProfile();
- const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-push",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({action,...payload})});
+ const accountToken=ejAccountTokenForRequest();
+ const requestBody={action,...payload};
+ if(accountToken)requestBody.googleToken=accountToken;
+ const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-push",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify(requestBody)});
  const result=await response.json().catch(()=>({error:"The notification service returned an unreadable response."}));
  if(!response.ok)throw new Error(ejReadableError(result.error||result.message,"Push service error "+response.status));
  return result;
@@ -2220,7 +2281,7 @@ async function ejRegisterNativePushToken(token){
  ejPushStatus("Android notification service detected. Linking this phone to your EJ Nexus profile…");
  try{
   const session=await ejEnsureAgentProfile();
-  const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-push",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({action:"register_fcm",token:window.EJNativePushToken})});
+  const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-push",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({action:"register_fcm",token:window.EJNativePushToken,...(ejAccountTokenForRequest()?{googleToken:ejAccountTokenForRequest()}:{})})});
   const result=await response.json().catch(()=>({error:"The Android push service returned an unreadable response."}));
   if(!response.ok)throw new Error(ejReadableError(result.error||result.message,"Android push registration failed."));
   window.EJNativePushRegistered=true;
@@ -2246,7 +2307,7 @@ async function ejEnableBackgroundPush(){
  try{
   if(window.EJNativePushToken){
    const session=await ejEnsureAgentProfile();
-   const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-push",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({action:"register_fcm",token:window.EJNativePushToken})});
+   const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-push",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({action:"register_fcm",token:window.EJNativePushToken,...(ejAccountTokenForRequest()?{googleToken:ejAccountTokenForRequest()}:{})})});
    const result=await response.json().catch(()=>({error:"The Android push service returned an unreadable response."}));
    if(!response.ok)throw new Error(ejReadableError(result.error||result.message,"Android push registration failed."));
    ejPushStatus(result.message||"Native Android notifications connected.");
