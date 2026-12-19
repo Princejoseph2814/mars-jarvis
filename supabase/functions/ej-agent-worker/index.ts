@@ -2,6 +2,39 @@
 const cors = { "Content-Type": "application/json", "Cache-Control": "no-store" };
 const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: cors });
 
+function zonedParts(date: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(date);
+  const value: Record<string, string> = {};
+  for (const part of parts) if (part.type !== "literal") value[part.type] = part.value;
+  return { year: Number(value.year), month: Number(value.month), day: Number(value.day), hour: Number(value.hour), minute: Number(value.minute) };
+}
+function localTimeToUtc(year: number, month: number, day: number, hour: number, minute: number, timeZone: string) {
+  const desired = Date.UTC(year, month - 1, day, hour, minute);
+  let guess = desired;
+  for (let i = 0; i < 4; i++) {
+    const p = zonedParts(new Date(guess), timeZone);
+    const represented = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute);
+    const correction = desired - represented;
+    if (!correction) break;
+    guess += correction;
+  }
+  return new Date(guess);
+}
+function nextDailyRun(timeZone: string, localTime: string, after = new Date()) {
+  const [hour, minute] = localTime.split(":").map(Number);
+  const current = zonedParts(after, timeZone);
+  let candidate = localTimeToUtc(current.year, current.month, current.day, hour, minute, timeZone);
+  if (candidate.getTime() <= after.getTime()) {
+    const tomorrow = new Date(Date.UTC(current.year, current.month - 1, current.day + 1));
+    candidate = localTimeToUtc(tomorrow.getUTCFullYear(), tomorrow.getUTCMonth() + 1, tomorrow.getUTCDate(), hour, minute, timeZone);
+  }
+  return candidate;
+}
+
+
 Deno.serve(async (req: Request) => {
   const secret = Deno.env.get("EJ_AGENT_WORKER_SECRET");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -281,5 +314,60 @@ Deno.serve(async (req: Request) => {
     }
   } catch(e) { console.error("[ej-agent-worker] Call trigger processing failed",String(e).slice(0,700)); }
 
-  return reply({ ok: true, claimed: jobs.length, completed, failed, scheduledTriggerInvites });
+  let dailyBriefingsSent = 0;
+  try {
+    const nowIso = new Date().toISOString();
+    const dueResponse = await fetch(url + "/rest/v1/ej_daily_briefing_schedules?select=user_id,local_time,time_zone,snapshot,next_run_at,attempt_count&enabled=eq.true&next_run_at=lte." + encodeURIComponent(nowIso) + "&order=next_run_at.asc&limit=50", {
+      headers: { apikey: service, Authorization: "Bearer " + service },
+    });
+    if (!dueResponse.ok) throw new Error("Could not load due daily briefings.");
+    for (const schedule of await dueResponse.json()) {
+      const nextRun = nextDailyRun(String(schedule.time_zone || "Africa/Lagos"), String(schedule.local_time || "08:00")).toISOString();
+      const claimResponse = await fetch(url + "/rest/v1/ej_daily_briefing_schedules?user_id=eq." + encodeURIComponent(schedule.user_id) + "&next_run_at=eq." + encodeURIComponent(schedule.next_run_at), {
+        method: "PATCH",
+        headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json", Prefer: "return=representation" },
+        body: JSON.stringify({ next_run_at: nextRun, updated_at: new Date().toISOString() }),
+      });
+      const claimed = claimResponse.ok ? await claimResponse.json().catch(() => []) : [];
+      if (!claimResponse.ok || !claimed.length) continue;
+      const snap = schedule.snapshot && typeof schedule.snapshot === "object" ? schedule.snapshot : {};
+      const n = (value: unknown) => Math.max(0, Math.min(999, Math.floor(Number(value) || 0)));
+      const overdue = n(snap.overdue_reminders), open = n(snap.open_tasks), today = n(snap.reminders_today), events = n(snap.events_today);
+      const parts = [];
+      if (overdue) parts.push(overdue + " overdue reminder" + (overdue === 1 ? "" : "s"));
+      parts.push(open + " open task" + (open === 1 ? "" : "s"));
+      if (today) parts.push(today + " reminder" + (today === 1 ? "" : "s") + " today");
+      if (events) parts.push(events + " event" + (events === 1 ? "" : "s") + " today");
+      const push = await fetch(url + "/functions/v1/ej-push", {
+        method: "POST",
+        headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "agent_notify", user_id: schedule.user_id,
+          title: "Jarvis · Your daily briefing",
+          body: parts.join(" · ") + ". Open EJ Nexus for your full briefing.",
+          tag: "ej-daily-brief-" + new Date().toISOString().slice(0, 10),
+          url: "./",
+        }),
+      });
+      const result = await push.json().catch(() => ({}));
+      if (push.ok && Number(result.acceptedByPushService || 0) > 0) {
+        await fetch(url + "/rest/v1/ej_daily_briefing_schedules?user_id=eq." + encodeURIComponent(schedule.user_id), {
+          method: "PATCH", headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
+          body: JSON.stringify({ last_sent_at: new Date().toISOString(), attempt_count: 0, last_error: null, updated_at: new Date().toISOString() }),
+        });
+        dailyBriefingsSent++;
+      } else {
+        const attempts = Number(schedule.attempt_count || 0) + 1;
+        const retryAt = attempts < 5 ? new Date(Date.now() + 10 * 60 * 1000).toISOString() : nextRun;
+        await fetch(url + "/rest/v1/ej_daily_briefing_schedules?user_id=eq." + encodeURIComponent(schedule.user_id), {
+          method: "PATCH", headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
+          body: JSON.stringify({ next_run_at: retryAt, attempt_count: attempts, last_error: String(result.error || "No registered device accepted the daily briefing.").slice(0, 300), updated_at: new Date().toISOString() }),
+        });
+      }
+    }
+  } catch (briefingError) {
+    console.error("[ej-agent-worker] Daily briefing delivery cycle failed", String(briefingError).slice(0, 700));
+  }
+
+  return reply({ ok: true, claimed: jobs.length, completed, failed, scheduledTriggerInvites, dailyBriefingsSent });
 });
