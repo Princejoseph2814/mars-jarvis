@@ -836,7 +836,7 @@ h2{margin:5px 0 10px}
 <div class="card glass"><label class="mut"><input type="checkbox" id="fMoney" style="width:auto"> Money tracker</label><label class="mut"><input type="checkbox" id="fWeather" style="width:auto"> Weather widget</label><label class="mut"><input type="checkbox" id="fCal" style="width:auto"> Calendar and schedule</label><div class="mut">Turn off what you do not use. Hidden features also stop answering voice commands.</div>
 <div class="ej-settings-locked" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
  <h3 style="margin:0 0 5px;font-size:14px">🔒 Locked features</h3>
- <div class="mut" style="margin-bottom:8px">Open a protected feature here. EJ Nexus will ask for the access code when you select one.</div>
+ <div class="mut" style="margin-bottom:8px">Enter the access code once to unlock every protected feature on this EJ Nexus account permanently.</div>
  <div class="row" style="flex-wrap:wrap">
   <button class="btn" type="button" id="ejCallStartBtn">🔒 Call Jarvis</button>
   <button class="btn" type="button" id="ejPushEnable">🔒 Background push</button>
@@ -4148,7 +4148,38 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
  function openCallLock(feature,action){if(!lock)return;pendingLockedAction=typeof action==="function"?action:null;const title=byId("ejCallLockTitle"),description=byId("ejCallLockDescription");if(title)title.textContent=String(feature||"FEATURE").toUpperCase()+" LOCKED";if(description)description.textContent="Enter the private access code to unlock "+String(feature||"this feature")+".";
  lock.style.display="flex";lock.setAttribute("aria-hidden","false");if(lockInput){lockInput.value="";lockInput.focus()}if(lockError)lockError.textContent=""}
  function closeCallLock(){if(!lock)return;lock.style.display="none";lock.setAttribute("aria-hidden","true");pendingLockedAction=null}
- window.ejUnlockFeature=(feature,action)=>openCallLock(feature,action);
+ let ejFeaturesUnlocked=false;
+ async function ejFeatureUnlockRequest(payload){
+  const session=await ejEnsureAgentProfile();
+  const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-feature-unlock",{
+   method:"POST",
+   headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},
+   body:JSON.stringify(payload)
+  });
+  const result=await response.json().catch(()=>({error:"The security service returned an unreadable response."}));
+  if(!response.ok||!result.ok)throw new Error(result.error||"Could not verify feature access.");
+  return result;
+ }
+ async function ejRefreshFeatureUnlock(){
+  try{
+   const result=await ejFeatureUnlockRequest({action:"status"});
+   ejFeaturesUnlocked=result.unlocked===true;
+   if(ejFeaturesUnlocked){
+    document.querySelectorAll(".ej-settings-locked button").forEach(button=>{button.textContent=button.textContent.replace(/^🔒\\s*/,"")});
+   }
+  }catch(_){}
+  return ejFeaturesUnlocked;
+ }
+ async function ejRunUnlockedAction(action){
+  if(typeof action!=="function")return;
+  try{await action()}catch(error){if(typeof showAct==="function")showAct(error?.message||"That feature could not be opened.");else console.error(error)}
+ }
+ window.ejUnlockFeature=async(feature,action)=>{
+  if(ejFeaturesUnlocked){await ejRunUnlockedAction(action);return}
+  try{if(await ejRefreshFeatureUnlock()){await ejRunUnlockedAction(action);return}}catch(_){}
+  openCallLock(feature,action);
+ };
+ ejRefreshFeatureUnlock();
  byId("ejCallLockCancel")?.addEventListener("click",closeCallLock);
  lock?.addEventListener("click",e=>{if(e.target===lock)closeCallLock()});
  lockForm?.addEventListener("submit",async e=>{
@@ -4158,17 +4189,13 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
   if(submit)submit.disabled=true;
   if(lockError)lockError.textContent="Verifying…";
   try{
-    const session=await ejEnsureAgentProfile();
-    const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-feature-unlock",{
-      method:"POST",
-      headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},
-      body:JSON.stringify({code:lockInput.value})
-    });
-    const result=await response.json().catch(()=>({error:"The security service returned an unreadable response."}));
-    if(!response.ok||!result.ok)throw new Error(result.error||"Access denied.");
+    const result=await ejFeatureUnlockRequest({action:"unlock",code:lockInput.value});
+    if(!result.unlocked)throw new Error("Access could not be saved to your EJ Nexus account.");
+    ejFeaturesUnlocked=true;
+    document.querySelectorAll(".ej-settings-locked button").forEach(button=>{button.textContent=button.textContent.replace(/^🔒\\s*/,"")});
     const action=pendingLockedAction;
     closeCallLock();
-    if(action)await action();
+    if(action)await ejRunUnlockedAction(action);
   }catch(error){
     if(lockError)lockError.textContent=error.message||"Could not verify the access code.";
     if(lockInput){lockInput.value="";lockInput.focus()}
