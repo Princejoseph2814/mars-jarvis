@@ -1662,7 +1662,7 @@ $("#sSave").onclick=()=>{const preferredName=$("#sPreferredName").value.trim().s
 
 /* ---------- voice ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let lastSpoken="",lastSpokeEnd=0,acked=false,awakeUntil=0,rec=null,listening=false,ptt=false,speaking=false;
+let lastSpoken="",lastSpokeEnd=0,acked=false,awakeUntil=0,rec=null,listening=false,ptt=false,speaking=false,micLastActivity=Date.now(),micWatchdog=null,micRecovery=false;
 function hud(state,txt){["#hud1","#hud2"].forEach(i=>$(i).className="hud "+state);$("#hudtxt").textContent=$("#vTxt").textContent=txt}
 function isChatMode(){return document.body.classList.contains("chat-fullscreen")}
 function ejUnlockVoiceAudio(){try{const C=window.AudioContext||window.webkitAudioContext;if(C&&!ac)ac=new C();if(ac&&ac.state==="suspended")ac.resume().catch(()=>{})}catch(_){}}
@@ -1726,6 +1726,8 @@ function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(
 const cue=()=>{if(navigator.vibrate)navigator.vibrate(40)};
 function isEcho(t){const cl=x=>x.toLowerCase().replace(/[^a-z0-9 ]/g,"").split(/\s+/).filter(Boolean),w=cl(t),ls=new Set(cl(lastSpoken)),d=Date.now()-lastSpokeEnd;if(!w.length||d<1200)return true;return d<10000&&w.filter(x=>ls.has(x)).length/w.length>=.6}
 function ejRestartWakeRecognition(instance){if(instance&&rec!==instance)return;if(!(listening||ptt))return;const old=rec;rec=null;try{old?.abort()}catch(_){}setTimeout(()=>{if(!(listening||ptt)||rec)return;const fresh=makeRec();if(!fresh)return;rec=fresh;try{fresh.start()}catch(_){setTimeout(()=>{if(rec===fresh&&(listening||ptt))try{fresh.start()}catch(__){}},300)}},100)}
+function startMicWatchdog(){clearInterval(micWatchdog);micLastActivity=Date.now();micWatchdog=setInterval(()=>{if(!(listening||ptt)||speaking||micRecovery)return;if(Date.now()-micLastActivity>16000){micRecovery=true;hud("listen","Reconnecting microphone…");ejRestartWakeRecognition(rec);micLastActivity=Date.now();setTimeout(()=>{micRecovery=false},1800)}},4000)}
+function stopMicWatchdog(){clearInterval(micWatchdog);micWatchdog=null}
 function makeRec(){
   if(!SR){hud("off","Voice input is unavailable in this browser. Please use chat or open EJ Nexus in Chrome.");status("Voice recognition is not supported here. Chat remains available.");return null}
   const r=new SR();r.continuous=true;r.interimResults=true;r.lang=localStorage.getItem("mj_lang")||"en-NG";
@@ -1738,7 +1740,7 @@ function makeRec(){
     else if((data.settings.noWake||Date.now()<awakeUntil)&&t.split(/\s+/).length>=2&&!(data.settings.noWake&&res&&res[0].confidence>0&&res[0].confidence<.4)){awakeUntil=0;log("you",t);ejDispatchCommand(t)}};
   let pendI="",pendT=0,lastHandled=0,started=0,fast=0;
   const flush=()=>{if(!pendI)return;const t=pendI;pendI="";lastHandled=Date.now();handle(t,null)};
-  r.onresult=e=>{lastMicResult=Date.now();
+  r.onresult=e=>{micLastActivity=Date.now();lastMicResult=Date.now();
     for(let i=e.resultIndex;i<e.results.length;i++){
       const res=e.results[i],t=res[0].transcript.trim();
       if(!t||speaking)continue;
@@ -1747,23 +1749,23 @@ function makeRec(){
       if(Date.now()-lastHandled<3000)continue;
       handle(t,res)}};
   let micHealthTimer=null,lastMicResult=Date.now(),speechStartedAt=0;
-  r.onspeechstart=()=>{speechStartedAt=Date.now();lastMicResult=speechStartedAt};
-  r.onspeechend=()=>{speechStartedAt=0;lastMicResult=Date.now()};
-  r.onstart=()=>{started=Date.now();lastMicResult=Date.now();speechStartedAt=0;clearInterval(micHealthTimer);micHealthTimer=setInterval(()=>{if(!(listening||ptt)||speaking||!speechStartedAt)return;if(Date.now()-speechStartedAt>6000){clearInterval(micHealthTimer);micHealthTimer=null;speechStartedAt=0;ejRestartWakeRecognition(r)}},500)};
+  r.onspeechstart=()=>{micLastActivity=Date.now();speechStartedAt=Date.now();lastMicResult=speechStartedAt};
+  r.onspeechend=()=>{micLastActivity=Date.now();speechStartedAt=0;lastMicResult=Date.now()};
+  r.onstart=()=>{micLastActivity=Date.now();started=Date.now();lastMicResult=Date.now();speechStartedAt=0;clearInterval(micHealthTimer);micHealthTimer=setInterval(()=>{if(!(listening||ptt)||speaking||!speechStartedAt)return;if(Date.now()-speechStartedAt>6000){clearInterval(micHealthTimer);micHealthTimer=null;speechStartedAt=0;ejRestartWakeRecognition(r)}},500)};
   r.onend=()=>{clearTimeout(pendT);flush();speechStartedAt=0;clearInterval(micHealthTimer);micHealthTimer=null;if(rec!==r||!(listening||ptt))return;fast=Date.now()-started<1500?Math.min(fast+1,6):0;setTimeout(()=>{if(rec===r&&(listening||ptt))try{r.start()}catch(e){ejRestartWakeRecognition(r)}},fast?Math.min(fast*250,1000):120)};
   r.onerror=e=>{const c=e.error;if(c==="no-speech"||c==="aborted"){if(listening||ptt)setTimeout(()=>{if(listening||ptt)try{r.stop()}catch(_){ }},250);return}
     if(c==="not-allowed"||c==="service-not-allowed"){listening=false;ptt=false;$("#vToggle").textContent="Start listening";hud("off","Mic blocked");showAct("Microphone is blocked. Tap the lock icon in Chrome, then Permissions, then allow Microphone.");return}
-    if(c==="audio-capture"){hud("off","Mic busy");status("The microphone is being used by another app or tab. Close other tabs or apps that use the mic.");return}
-    if(c==="network"){status("Speech recognition needs an internet connection.");return}
+    if(c==="audio-capture"){hud("listen","Recovering microphone…");status("Microphone capture interrupted. Reconnecting automatically…");ejRestartWakeRecognition(r);return}
+    if(c==="network"){status("Speech recognition connection interrupted. Reconnecting…");ejRestartWakeRecognition(r);return}
     status("Mic error: "+c)};
   return r}
-function startWake(){rec=rec||makeRec();if(!rec)return;listening=true;try{rec.start()}catch(e){}$("#vToggle").textContent="Stop listening";hud("listen","Listening for \""+data.settings.wake+"\"")}
-function stopWake(){listening=false;if(rec)rec.stop();$("#vToggle").textContent="Start listening";hud("off","Voice idle")}
+function startWake(){rec=rec||makeRec();if(!rec)return;listening=true;startMicWatchdog();try{rec.start()}catch(e){ejRestartWakeRecognition(rec)}$("#vToggle").textContent="Stop listening";hud("listen","Listening for \""+data.settings.wake+"\"")}
+function stopWake(){listening=false;stopMicWatchdog();if(rec)try{rec.stop()}catch(_){}$("#vToggle").textContent="Start listening";hud("off","Voice idle")}
 $("#vToggle").onclick=()=>listening?stopListen():startListen();
 $("#vWake").onclick=()=>{data.settings.noWake=!data.settings.noWake;render();queueSave()};
 $("#vMute").onclick=()=>{data.settings.muted=!data.settings.muted;if(data.settings.muted)speechSynthesis.cancel();render();queueSave()};
-const pttOn=()=>{rec=rec||makeRec();if(!rec)return;ptt=true;try{rec.start()}catch(e){}hud("listen","Push to talk: speak now")};
-const pttOff=()=>{ptt=false;if(!listening&&rec)setTimeout(()=>rec.stop(),900);hud(listening?"listen":"off",listening?"Listening":"Voice idle")};
+const pttOn=()=>{rec=rec||makeRec();if(!rec)return;ptt=true;startMicWatchdog();try{rec.start()}catch(e){ejRestartWakeRecognition(rec)}hud("listen","Push to talk: speak now")};
+const pttOff=()=>{ptt=false;if(!listening){stopMicWatchdog();if(rec)setTimeout(()=>{try{rec.stop()}catch(_){}},900)}hud(listening?"listen":"off",listening?"Listening":"Voice idle")};
 const pb=$("#vPtt");pb.onmousedown=pttOn;pb.onmouseup=pttOff;pb.onmouseleave=()=>ptt&&pttOff();pb.ontouchstart=e=>{e.preventDefault();pttOn()};pb.ontouchend=pttOff;
 
 /* ---------- multimodal chat tools ---------- */
