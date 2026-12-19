@@ -2761,8 +2761,11 @@ async function askImage(file){
 document.querySelectorAll(".tiles a[data-app]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();launchApp(a.dataset.app)}));
 $("#tileCam").onclick=e=>{e.preventDefault();cameraCue("What is this? Describe what the camera sees.")};
 $("#camIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)askImage(f)};
-function cameraCue(q){
+let ejCameraAutoScan=false,ejCameraScanMode=false;
+function cameraCue(q,options={}){
   pendingQ=q||"What is this? Describe what the camera sees.";
+  ejCameraAutoScan=options.scan??/what is this|what am i looking at|identify this|scan this|what is that/i.test(pendingQ);
+  ejCameraScanMode=ejCameraAutoScan;
   openEJCamera();
 }
 let ejCameraStream=null,ejCameraFacing="environment",ejCameraStartId=0,ejCameraTorchOn=false;
@@ -2826,7 +2829,9 @@ async function openEJCamera(){
   }
   modal.hidden=false;
   await startEJCamera();
+  if(ejCameraAutoScan){ejCameraAutoScan=false;setEJCameraScanning(true);const scanQuestion=$("#ejCamQuestion");if(scanQuestion)scanQuestion.value="Identify the main product or image, describe it, and search for useful web matches and product information.";setTimeout(()=>{if(!modal.hidden)askEJLiveView()},450)}else setEJCameraScanning(false);
 }
+function setEJCameraScanning(active){const view=document.getElementById("ejCamView");if(view)view.classList.toggle("scanning",!!active)}
 async function startEJCamera(){
   const modal=document.getElementById("ejCameraModal"),video=modal?.querySelector("video"),hint=modal?.querySelector("#ejCamHint");
   if(!modal||modal.hidden||!video)return;
