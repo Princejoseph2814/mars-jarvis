@@ -4201,7 +4201,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
     if(lockInput){lockInput.value="";lockInput.focus()}
   }finally{if(submit)submit.disabled=false}
 });
- byId("ejCallStartBtn")?.addEventListener("click",()=>openCallLock("Call Jarvis",start));
+ byId("ejCallStartBtn")?.addEventListener("click",()=>window.ejUnlockFeature?.("Call Jarvis",start));
  byId("ejCallEnd")?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();closePanel()});
  byId("ejCallClose")?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();closePanel()});
  byId("ejCallMute")?.addEventListener("click",()=>{muted=!muted;byId("ejCallMute").textContent=muted?"Unmute mic":"Mute mic";showListening()});
