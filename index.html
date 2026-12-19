@@ -4088,7 +4088,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
   if(main&&!$('insights')){
     const sec=document.createElement("section");sec.id="insights";sec.innerHTML=
       '<h2>Habits & Weekly Review</h2>'+
-      '<div class="card glass"><b>Habit tracker</b><div class="mut">Build consistency with daily check-offs and streaks. Your habits stay in your EJ Nexus app.data and backups.</div><div class="row"><input id="habitName" placeholder="Add a habit, e.g. Read for 20 minutes" style="flex:1"><button class="btn on" id="habitAdd">Add habit</button></div><div id="habitList"></div></div>'+
+      '<div class="card glass"><b>Habit tracker</b><div class="mut">Build consistency with daily check-offs and streaks. Your habits stay in your EJ Nexus data and backups.</div><div class="row"><input id="habitName" placeholder="Add a habit, e.g. Read for 20 minutes" style="flex:1"><button class="btn on" id="habitAdd">Add habit</button></div><div id="habitList"></div></div>'+
       '<div class="card glass"><div class="row" style="justify-content:space-between"><b>Weekly review</b><button class="btn" id="weeklyRefresh">Refresh report</button></div><div class="mut">A summary of your activity over the last seven days.</div><div id="weeklyReview" style="margin-top:10px"></div></div>';
     main.appendChild(sec);
   }
