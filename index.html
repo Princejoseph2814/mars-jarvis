@@ -1347,7 +1347,7 @@ function ejMergeAccountData(localData,cloudData){
     }
     merged[key]=Array.from(map.values());
   }
-  merged.settings={...blank().settings,...(cloudData?.settings||{}),...(localData?.settings||{})};
+  merged.settings={...blank().settings,...(localData?.settings||{}),...(cloudData?.settings||{})};
   return merged;
 }
 let ejAccountCloudTimer=0,ejAccountCloudBusy=false,ejAccountCloudAgain=false;
@@ -1379,9 +1379,9 @@ async function ejAccountCloudSave(){
 }
 async function ejAccountCloudSyncRestore(mergeLocal=false){
   if(localStorage.getItem("ej_account_linked")!=="1")return false;
-  ejAccountTokenForRequest();
   window.__ejAccountCloudRestoring=true;
   try{
+    ejAccountTokenForRequest();
     const localSnapshot=JSON.parse(JSON.stringify(data));
     const remote=await ejAgentRequest("account_data_get");
     if(remote.exists&&remote.data&&typeof remote.data==="object"){
