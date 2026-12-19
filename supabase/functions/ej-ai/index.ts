@@ -156,16 +156,23 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
     console.error("OpenRouter quota guard unavailable", String(error).slice(0, 300));
     return jsonError("The free AI usage guard is temporarily unavailable. Please try again shortly.", 503, cors);
   }
-  const upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Authorization": "Bearer " + key,
-      "Content-Type": "application/json",
-      "HTTP-Referer": "https://princejoseph2814.github.io/mars-jarvis/",
-      "X-Title": "EJ Nexus",
-    },
-    body: JSON.stringify(body),
-  });
+  let upstream: Response;
+  try {
+    upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + key,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://princejoseph2814.github.io/mars-jarvis/",
+        "X-Title": "EJ Nexus",
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(45000),
+    });
+  } catch (error) {
+    console.error("OpenRouter fallback request timed out or failed", String(error).slice(0, 300));
+    return jsonError("The free AI backup timed out or could not be reached. Please try again shortly.", 502, cors);
+  }
   if (!upstream.ok) {
     const detail = await upstream.text();
     console.error("OpenRouter fallback failed", upstream.status, detail.slice(0, 1200));
@@ -221,7 +228,7 @@ async function callEist(payload: Record<string, unknown>, cors: HeadersInit) {
   const contents=payload.contents as Array<{parts?:Array<{text?:string}>}>|undefined;
   const input=(contents||[]).flatMap(x=>Array.isArray(x.parts)?x.parts.map(p=>p?.text||""):[]).filter(Boolean).join("\n").trim();
   if (!input) return jsonError("Text is required for voice generation.",400,cors);
-  const voice=typeof payload.voice==="string"&&/^[a-z]{2}_[a-z0-9_]+$/.test(payload.voice)?payload.voice:"af_heart";
+  const voice=typeof payload.voice==="string"&&/^[a-z][a-z0-9_-]{1,79}$/i.test(payload.voice)?payload.voice:"af_heart";
   const pieces=splitEistInput(input), done:Uint8Array[]=[], failures:string[]=[];
   let daily:{reset:number;fit:number}|null=null;
   for(let i=0;i<pieces.length;i++){
@@ -332,6 +339,8 @@ Deno.serve(async (req: Request) => {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
       body: JSON.stringify(upstreamBody),
+      // Bound provider wait time so a stalled Gemini request can reach the free backup.
+      signal: AbortSignal.timeout(45000),
     });
     if ([403, 429, 500, 502, 503, 504].includes(upstream.status) && openrouterKey && action !== "audio") {
       console.warn("Gemini unavailable; using OpenRouter free fallback", upstream.status);
