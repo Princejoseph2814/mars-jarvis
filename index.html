@@ -2960,10 +2960,10 @@ async function askImage(file,options={}){
       const reason=c?.finishReason||j.promptFeedback?.blockReason;
       throw new Error(reason?"The AI could not complete this image analysis ("+reason+"). Try another frame or rephrase your question.":"The AI returned an empty visual answer. Please try again.");
     }
-    speak(txt);if(visualSearch&&visualSources.length)showEJVisualResults(txt,visualSources,matchQuery||q);return true;
+    speak(txt);if(visualSearch)showEJVisualResults(txt,visualSources,matchQuery||q);return true;
   }catch(e){status("Camera error: "+(e?.message||"Image analysis failed"));speak("I could not analyse that image.");return false}}
 function showEJVisualResults(summary,sources,query){
-  if(!Array.isArray(sources)||!sources.length)return;
+  sources=Array.isArray(sources)?sources:[];
   let modal=document.getElementById("ejVisualResultsModal");
   if(!modal){
     const style=document.createElement("style");style.textContent="#ejVisualResultsModal{position:fixed;inset:0;z-index:2147483003;background:rgba(0,5,18,.96);backdrop-filter:blur(16px);display:grid;place-items:center;padding:14px}#ejVisualResultsModal[hidden]{display:none!important}.ej-visual-results-card{width:min(100%,520px);max-height:92dvh;overflow:auto;padding:16px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(var(--bg3),.99),rgba(var(--bg1),.99));box-shadow:0 18px 60px #000d,0 0 34px rgba(var(--acc),.2)}.ej-visual-results-head{display:flex;align-items:center;justify-content:space-between;color:var(--cy);font-weight:800;letter-spacing:1.2px;margin-bottom:12px}.ej-visual-results-summary{font-size:13px;line-height:1.6;white-space:pre-wrap;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(0,8,20,.45)}.ej-visual-results-list{display:grid;gap:8px;margin-top:12px}.ej-visual-result{display:block;padding:11px;border:1px solid var(--line);border-radius:12px;color:var(--cy);text-decoration:none;background:rgba(0,8,20,.48);overflow-wrap:anywhere}.ej-visual-result small{display:block;color:var(--mut);font-size:10px;margin-top:4px}.ej-visual-images-link{display:block;text-align:center;margin-top:12px;padding:10px;border:1px solid var(--cy);border-radius:11px;color:var(--cy);text-decoration:none;font-weight:700}";
@@ -2975,7 +2975,7 @@ function showEJVisualResults(summary,sources,query){
   sources.forEach(source=>{try{const url=new URL(source.uri);if(url.protocol!=="https:"&&url.protocol!=="http:")return;const a=document.createElement("a");a.className="ej-visual-result";a.href=url.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent=source.title||url.hostname;const small=document.createElement("small");small.textContent=url.hostname;a.appendChild(small);list.appendChild(a)}catch(_){}});
   const imageLink=modal.querySelector("#ejVisualImagesLink");
   if(imageLink){const searchText=String(query||summary||"object").slice(0,180);imageLink.href="https://www.google.com/search?tbm=isch&q="+encodeURIComponent(searchText)}
-  if(list.children.length)modal.hidden=false;
+  modal.hidden=false;
 }
 document.querySelectorAll(".tiles a[data-app]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();launchApp(a.dataset.app)}));
 $("#tileCam").onclick=e=>{e.preventDefault();cameraCue("What is this? Describe what the camera sees.")};
