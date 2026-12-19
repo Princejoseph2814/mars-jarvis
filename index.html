@@ -376,7 +376,6 @@ body.theme-layout-compact .w{padding:10px}
  body.theme-layout-compact .dash{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"core clock" "sys wx" "tasks notes" "rem launch"}
  body.theme-layout-compact .dash{gap:8px}
 }
-.ej-settings-locked{display:block!important;visibility:visible!important;opacity:1!important}.ej-settings-locked[hidden]{display:block!important}.ej-settings-locked.demigod-enabled{outline:1px solid rgba(var(--acc),.22);outline-offset:5px}
 </style>
 <style>
 /* WhatsApp-style bottom chat composer */
@@ -763,13 +762,13 @@ h2{margin:5px 0 10px}
     <div class="row"><input id="ejCallTriggerTitle" placeholder="e.g. Check on my project" style="flex:1;min-width:140px"><select id="ejCallTriggerType" style="width:auto"><option value="scheduled_checkin">Scheduled check-in</option><option value="urgent_alert">Important alert</option><option value="follow_up">Follow-up</option><option value="custom">My own trigger</option></select></div>
     <input id="ejCallTriggerWhen" type="datetime-local" aria-label="Call trigger date and time">
     <textarea id="ejCallTriggerCondition" rows="2" placeholder="Optional: what should Jarvis discuss or check?"></textarea>
-    <div class="row"><button class="btn" id="ejCallTriggerRefresh" type="button">Refresh</button></div>
+    <div class="row"><button class="btn" id="ejCallTriggerRefresh" type="button">Refresh</button><button class="btn" id="ejCallTriggerAdd" type="button">Create call trigger</button></div>
     <div class="mut" id="ejCallTriggerStatus" aria-live="polite"></div>
     <div id="ejCallTriggerList"><div class="mut">Your call triggers will appear here.</div></div>
   </div>
 
 <h2 class="ej-reminders-title">Reminders & notifications</h2>
-<div class="card glass"><div class="row"><input id="rmText" placeholder="Remind me to..." style="flex:1"><input id="rmWhen" type="datetime-local" style="width:auto"><button class="btn" id="rmAdd">Add reminder</button></div><div class="row"><button class="btn" id="rmNotif">Enable device notifications</button></div><div class="mut" id="ejPushStatus" aria-live="polite">Background push can deliver scheduled reminders when EJ Nexus is closed after you enable it.</div></div>
+<div class="card glass"><div class="row"><input id="rmText" placeholder="Remind me to..." style="flex:1"><input id="rmWhen" type="datetime-local" style="width:auto"><button class="btn" id="rmAdd">Add reminder</button></div><div class="row"><button class="btn" id="rmNotif">Enable device notifications</button><button class="btn" type="button" id="ejPushEnable">Background push</button><button class="btn" type="button" id="ejPushTest">Test background push</button></div><div class="mut" id="ejPushStatus" aria-live="polite">Background push can deliver scheduled reminders when EJ Nexus is closed after you enable it.</div></div>
 <div id="rmList"></div>
 </div>
 </section>
@@ -863,17 +862,10 @@ h2{margin:5px 0 10px}
 <div class="card glass"><div id="acctList"></div><div class="row"><button class="btn" id="acctAdd">Add another account</button><a class="btn" href="https://accounts.google.com/signup" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Create a Google account</a></div><div class="mut">Google Drive is an optional extra backup. EJ Nexus account sync is separate and can keep your saved app data available across devices.</div></div>
 <h2>Features</h2>
 <div class="card glass"><label class="mut"><input type="checkbox" id="fMoney" style="width:auto"> Money tracker</label><label class="mut"><input type="checkbox" id="fWeather" style="width:auto"> Weather widget</label><label class="mut"><input type="checkbox" id="fCal" style="width:auto"> Calendar and schedule</label><div class="mut">Turn off what you do not use. Hidden features also stop answering voice commands.</div>
-<div class="ej-settings-locked" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
+<div class="ej-demigod-setting" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
  <h3 style="margin:0 0 5px;font-size:14px">✦ Demigod features</h3>
- <div class="mut" style="margin-bottom:8px">Advanced features are available to everyone. They are optional—turn them on only when you want to use them. Some still require device permissions or supported services.</div>
+ <div class="mut" style="margin-bottom:8px">Enable or pause advanced features. Their controls stay in their original sections.</div>
  <label class="mut" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="ejDemigodEnabled" style="width:auto"> Enable Demigod features</label>
- <div class="row" style="flex-wrap:wrap">
-  <button class="btn" type="button" id="ejCallStartBtn">Call Jarvis</button>
-  <button class="btn" type="button" id="ejPushEnable">Background push</button>
-  <button class="btn" type="button" id="ejPushTest">Test background push</button>
-  <button class="btn" type="button" id="ejCallTriggerAdd">Create call trigger</button>
- </div>
- <div class="mut" style="font-size:10px">For a call trigger, complete its details in Command Centre first.</div>
 </div><div class="mut" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><strong>✦ Agent Core</strong> — Your central workspace for Notes, Tasks, Reminders, Schedule, Research and Background Work. Create work for EJ Nexus to process and track its progress from one place.</div><div class="mut" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><strong>↔ Device Link</strong> — Pair your EJ Nexus devices using the same Google account. Send supported commands between your phone and computer, such as opening a web link, pinging a device, showing a notification, and launching a small set of approved desktop apps. Desktop control requires the EJ Nexus companion agent to be installed and running; browser-only and iPhone controls are limited by platform permissions. Full remote desktop, screen sharing and unrestricted mouse/keyboard control are not available yet.</div></div>
 <div class="card glass" id="ejSystemHealthCard" style="margin-top:12px">
 <h3 style="margin:0 0 6px">✦ EJ Nexus System Health</h3>
@@ -2059,17 +2051,17 @@ function updateDailyBrief(){
   el.textContent=parts.join(" · ")+". Tap for your full briefing.";
 }
 const APPS={
- whatsapp:{deep:"intent://send/#Intent;scheme=whatsapp;package=com.whatsapp;end",web:"https://wa.me/",embed:false},
- youtube:{deep:"intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;end",web:"https://www.youtube.com",embed:false},
- instagram:{deep:"intent://app/#Intent;scheme=instagram;package=com.instagram.android;end",web:"https://www.instagram.com",embed:false},
- facebook:{deep:"intent://facebook.com/#Intent;scheme=https;package=com.facebook.katana;end",web:"https://www.facebook.com",embed:false},
- tiktok:{deep:"intent://www.tiktok.com/#Intent;scheme=https;package=com.zhiliaoapp.musically;end",web:"https://www.tiktok.com",embed:false},
- telegram:{deep:"tg://",web:"https://t.me",embed:false},
- gmail:{deep:"intent://mail.google.com/#Intent;scheme=https;package=com.google.android.gm;end",web:"https://mail.google.com",embed:false},
- maps:{deep:"google.navigation:q=",web:"https://maps.google.com",embed:false},
- spotify:{deep:"spotify://",web:"https://open.spotify.com",embed:false},
- chrome:{deep:"googlechrome://www.google.com",web:"https://www.google.com",embed:false},
- phone:{deep:"tel:",web:"tel:",embed:false},messages:{deep:"sms:",web:"sms:",embed:false}
+ whatsapp:{package:"com.whatsapp",web:"https://wa.me/",deep:"whatsapp://send"},
+ youtube:{package:"com.google.android.youtube",web:"https://www.youtube.com",deep:"vnd.youtube://"},
+ instagram:{package:"com.instagram.android",web:"https://www.instagram.com",deep:"instagram://app"},
+ facebook:{package:"com.facebook.katana",web:"https://www.facebook.com",deep:"fb://"},
+ tiktok:{package:"com.zhiliaoapp.musically",web:"https://www.tiktok.com",deep:"snssdk1233://"},
+ telegram:{package:"org.telegram.messenger",web:"https://t.me",deep:"tg://"},
+ gmail:{package:"com.google.android.gm",web:"https://mail.google.com",deep:"googlegmail://"},
+ maps:{package:"com.google.android.apps.maps",web:"https://maps.google.com",deep:"google.navigation:q="},
+ spotify:{package:"com.spotify.music",web:"https://open.spotify.com",deep:"spotify://"},
+ chrome:{package:"com.android.chrome",web:"https://www.google.com",deep:"googlechrome://www.google.com"},
+ phone:{web:"tel:",deep:"tel:"},messages:{web:"sms:",deep:"sms:"}
 };
 /* EJ Nexus in-app app windows: web versions stay inside Jarvis where the
    provider permits embedding. Native-only links remain available as fallbacks. */
@@ -2093,34 +2085,17 @@ function ensureEJAppWindow(){
 function closeEJAppWindow(){if(!ejAppWindow)return;ejAppWindow.hidden=true;ejAppRestore.hidden=true;const view=ejAppWindow.querySelector("#ejAppWindowView");view.replaceChildren();ejAppFrame=null;ejAppMax=false;ejAppWindow.querySelector(".ej-app-shell").classList.remove("ej-app-max")}
 function launchApp(name){
  const app=APPS[name];if(!app)return false;
- ensureEJAppWindow();
- const title=name.charAt(0).toUpperCase()+name.slice(1),view=ejAppWindow.querySelector("#ejAppWindowView");
- ejAppWindow.querySelector("#ejAppWindowTitle").textContent=title;
- ejAppWindow.hidden=false;ejAppRestore.hidden=true;
- ejAppWindow.querySelector(".ej-app-shell").classList.remove("ej-app-max");ejAppMax=false;
- view.replaceChildren();
- const url=(app.web&&/^https:\/\//i.test(app.web))?app.web:null;
- const box=document.createElement("div");box.className="ej-app-fallback";
- const msg=document.createElement("p");
- if(url&&app.embed!==false){
-   const frame=document.createElement("iframe");frame.title=title+" inside EJ Nexus";frame.src=url;
-   frame.referrerPolicy="strict-origin-when-cross-origin";
-   frame.allow="camera; microphone; clipboard-read; clipboard-write; geolocation; fullscreen";
-   frame.setAttribute("allowfullscreen","");
-   msg.textContent="Trying to open "+title+" inside Jarvis. If the service blocks embedded viewing, use one of the launch options below.";
-   const actions=document.createElement("div");actions.className="row";actions.style.justifyContent="center";
-   const site=document.createElement("a");site.className="btn";site.href=url;site.target="_blank";site.rel="noopener noreferrer";site.textContent="Open website";
-   actions.append(site);box.append(msg,actions);view.append(frame,box);ejAppFrame=frame;
- }else{
-   msg.textContent=url
-    ? title+" does not allow its full website to run inside an embedded Jarvis window. You can still launch the installed app or open its official website."
-    : title+" needs Android or device-level access and cannot run inside a browser window.";
-   box.append(msg);
-   const actions=document.createElement("div");actions.className="row";actions.style.justifyContent="center";
-   if(app.deep){const native=document.createElement("a");native.className="btn";native.href=app.deep;native.textContent="Open installed app";actions.append(native);}
-   if(url){const site=document.createElement("a");site.className="btn";site.href=url;site.target="_blank";site.rel="noopener noreferrer";site.textContent="Open website";actions.append(site);}
-   box.append(actions);view.append(box);ejAppFrame=null;
- }
+ const isAndroid=/Android/i.test(navigator.userAgent||"");
+ const link=document.createElement("a");link.rel="noopener noreferrer";
+ if(app.package&&app.web&&isAndroid){
+   const fallback=encodeURIComponent(app.web),hostPath=app.web.replace(/^https?:\/\//i,"");
+   link.href="intent://"+hostPath+"#Intent;scheme=https;package="+app.package+";S.browser_fallback_url="+fallback+";end";
+   link.target="_self";
+ }else if(app.web){link.href=app.web;link.target="_blank"}
+ else if(app.deep){link.href=app.deep;link.target="_self"}
+ else return false;
+ link.style.display="none";document.body.appendChild(link);
+ try{link.click()}finally{setTimeout(()=>link.remove(),1000)}
  return true;
 }
 const digits=s=>s.replace(/[^\d+]/g,"");
@@ -4301,7 +4276,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
 })();
 </script>
 <div id="ejIncomingCall" aria-hidden="true" role="dialog" aria-label="Incoming call from Jarvis"><div class="ej-incoming-card"><div><div class="ej-incoming-label">EJ NEXUS · SECURE VOICE</div><div class="mut" style="margin-top:18px;color:#b6cee5">Incoming call from</div><div class="ej-incoming-name">JARVIS</div><div class="ej-incoming-sub">EJ Nexus AI Assistant</div></div><div class="ej-incoming-orb">✦</div><div style="color:#a9c5df;font-size:13px" id="ejIncomingStatus">Calling you…</div><div class="ej-incoming-actions"><div style="display:grid;justify-items:center;gap:9px"><button class="ej-incoming-action decline" id="ejIncomingDecline" type="button" aria-label="Decline call">✕</button><span style="font-size:12px;color:#c6d7e8">Decline</span></div><div style="display:grid;justify-items:center;gap:9px"><button class="ej-incoming-action answer" id="ejIncomingAnswer" type="button" aria-label="Answer call">☎</button><span style="font-size:12px;color:#c6d7e8">Answer</span></div></div></div></div>
-<div id="ejLiveCall" aria-hidden="true"><div class="ej-call-card"><div class="ej-call-top"><strong>EJ NEXUS <span>· LIVE CALL</span></strong><button class="btn" id="ejCallClose" type="button" aria-label="Close call panel">✕</button></div><div class="ej-orb-stage" id="ejCallOrb" data-state="idle" role="img" aria-label="Jarvis voice visualizer"><div class="ej-orb-halo"></div><div class="ej-orb-ring"></div><div class="ej-orb-core"><div class="ej-orb-shine"></div><div class="ej-orb-wave"></div></div></div><div class="ej-call-name">JARVIS</div><div class="ej-call-tagline">Your personal AI · Live voice</div><div class="ej-call-status" id="ejCallStatus" aria-live="polite">Ready to connect</div><div class="ej-call-actions"><button class="btn" id="ejCallMute" type="button" disabled>Mute mic</button><button class="btn" id="ejCallSpeaker" type="button" disabled>Mute speaker</button><button class="btn" id="ejCallInterrupt" type="button" disabled>Interrupt Jarvis</button><button class="btn ej-call-end" id="ejCallEnd" type="button">End call</button></div><div class="ej-call-volume"><label for="ejCallVolume">Speaker volume</label><input id="ejCallVolume" type="range" min="0" max="100" value="85" step="5" disabled></div><div class="ej-call-captions" style="width:100%;max-width:320px;margin-top:10px"><div style="display:flex;justify-content:space-between;align-items:center"><label style="font-size:11px;color:#9bb5d0">Live captions</label><button class="btn" id="ejCallCaptionToggle" type="button" aria-pressed="true">Hide</button></div><div id="ejCallCaptionText" aria-live="polite" style="max-height:76px;overflow:auto;padding:8px;margin-top:6px;border:1px solid rgba(103,224,255,.16);border-radius:10px;color:#a9c9e5;font-size:11px;text-align:left">Captions appear here when available.</div></div><div class="ej-call-foot">Private internet voice session</div></div></div><div id="ejCallLock" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:10050;background:rgba(0,5,16,.88);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:18px"><form id="ejCallLockForm" class="glass" style="width:min(100%,360px);padding:22px;text-align:center;border:1px solid var(--line);box-shadow:0 0 45px rgba(var(--acc),.2)"><div style="font-size:28px;color:var(--cy);margin-bottom:8px">🔒</div><h2 id="ejCallLockTitle" style="justify-content:center;margin:4px 0 8px">CALL JARVIS LOCKED</h2><p id="ejCallLockDescription" class="mut" style="margin-bottom:14px">Enter your access code to start a private live call with Jarvis.</p><label class="mut" for="ejCallAccessCode">Access code</label><input id="ejCallAccessCode" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="••••" style="text-align:center;letter-spacing:12px;font-size:22px;margin:8px 0" required><div id="ejCallLockError" class="mut" role="alert" style="min-height:20px;color:var(--red)"></div><div class="row" style="justify-content:center"><button class="btn" id="ejCallLockCancel" type="button">Cancel</button><button class="btn on" type="submit">Unlock &amp; call</button></div></form></div><script id="ej-live-call-script">
+<div id="ejLiveCall" aria-hidden="true"><div class="ej-call-card"><div class="ej-call-top"><strong>EJ NEXUS <span>· LIVE CALL</span></strong><button class="btn" id="ejCallClose" type="button" aria-label="Close call panel">✕</button></div><div class="ej-orb-stage" id="ejCallOrb" data-state="idle" role="img" aria-label="Jarvis voice visualizer"><div class="ej-orb-halo"></div><div class="ej-orb-ring"></div><div class="ej-orb-core"><div class="ej-orb-shine"></div><div class="ej-orb-wave"></div></div></div><div class="ej-call-name">JARVIS</div><div style="display:flex;justify-content:center;margin:6px 0"><button class="btn" id="ejCallStartBtn" type="button">Start live call</button></div><div class="ej-call-tagline">Your personal AI · Live voice</div><div class="ej-call-status" id="ejCallStatus" aria-live="polite">Ready to connect</div><div class="ej-call-actions"><button class="btn" id="ejCallMute" type="button" disabled>Mute mic</button><button class="btn" id="ejCallSpeaker" type="button" disabled>Mute speaker</button><button class="btn" id="ejCallInterrupt" type="button" disabled>Interrupt Jarvis</button><button class="btn ej-call-end" id="ejCallEnd" type="button">End call</button></div><div class="ej-call-volume"><label for="ejCallVolume">Speaker volume</label><input id="ejCallVolume" type="range" min="0" max="100" value="85" step="5" disabled></div><div class="ej-call-captions" style="width:100%;max-width:320px;margin-top:10px"><div style="display:flex;justify-content:space-between;align-items:center"><label style="font-size:11px;color:#9bb5d0">Live captions</label><button class="btn" id="ejCallCaptionToggle" type="button" aria-pressed="true">Hide</button></div><div id="ejCallCaptionText" aria-live="polite" style="max-height:76px;overflow:auto;padding:8px;margin-top:6px;border:1px solid rgba(103,224,255,.16);border-radius:10px;color:#a9c9e5;font-size:11px;text-align:left">Captions appear here when available.</div></div><div class="ej-call-foot">Private internet voice session</div></div></div><div id="ejCallLock" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:10050;background:rgba(0,5,16,.88);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:18px"><form id="ejCallLockForm" class="glass" style="width:min(100%,360px);padding:22px;text-align:center;border:1px solid var(--line);box-shadow:0 0 45px rgba(var(--acc),.2)"><div style="font-size:28px;color:var(--cy);margin-bottom:8px">🔒</div><h2 id="ejCallLockTitle" style="justify-content:center;margin:4px 0 8px">CALL JARVIS LOCKED</h2><p id="ejCallLockDescription" class="mut" style="margin-bottom:14px">Enter your access code to start a private live call with Jarvis.</p><label class="mut" for="ejCallAccessCode">Access code</label><input id="ejCallAccessCode" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="••••" style="text-align:center;letter-spacing:12px;font-size:22px;margin:8px 0" required><div id="ejCallLockError" class="mut" role="alert" style="min-height:20px;color:var(--red)"></div><div class="row" style="justify-content:center"><button class="btn" id="ejCallLockCancel" type="button">Cancel</button><button class="btn on" type="submit">Unlock &amp; call</button></div></form></div><script id="ej-live-call-script">
 (()=>{
  const byId=id=>document.getElementById(id);
  const panel=byId("ejLiveCall"),status=byId("ejCallStatus"),orb=byId("ejCallOrb");
@@ -4427,11 +4402,9 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
  const ejDemigodToggle=byId("ejDemigodEnabled");
  if(ejDemigodToggle){
   const ejDemigodControls=[byId("ejCallStartBtn"),byId("ejPushEnable"),byId("ejPushTest"),byId("ejCallTriggerAdd")].filter(Boolean);
-  const ejDemigodPanel=ejDemigodToggle.closest(".ej-settings-locked");
   const syncDemigodControls=()=>{
    ejDemigodToggle.checked=ejDemigodEnabled;
-   if(ejDemigodPanel){ejDemigodPanel.hidden=false;ejDemigodPanel.style.display="block";ejDemigodPanel.style.visibility="visible";ejDemigodPanel.classList.toggle("demigod-enabled",ejDemigodEnabled);}
-   ejDemigodControls.forEach(button=>{button.hidden=false;button.style.display="inline-flex";button.disabled=!ejDemigodEnabled;button.setAttribute("aria-disabled",String(!ejDemigodEnabled));});
+   ejDemigodControls.forEach(button=>{button.hidden=false;button.style.removeProperty("display");button.disabled=!ejDemigodEnabled;button.setAttribute("aria-disabled",String(!ejDemigodEnabled));});
   };
   syncDemigodControls();
   ejDemigodToggle.addEventListener("change",()=>{
