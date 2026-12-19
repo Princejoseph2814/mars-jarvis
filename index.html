@@ -1435,7 +1435,8 @@ async function ejAccountLinkGoogle(){
         localStorage.setItem("ej_account_email",linked.email||"Google account");
         ejAccountUpdateStatus();
         ejAgentStatus("Google account linked. Your Agent Core profile is now shared across devices.");
-        await ejAccountCloudSyncRestore(true);\n        await Promise.allSettled([ejLoadAgentPreferences(),ejRefreshAgentMemories(),ejRefreshAgentJobs()]);
+        await ejAccountCloudSyncRestore(true);
+        await Promise.allSettled([ejLoadAgentPreferences(),ejRefreshAgentMemories(),ejRefreshAgentJobs()]);
       }catch(error){
         if(previous.linked==="1"){
           if(previous.token)localStorage.setItem("ej_account_google_token",previous.token);else localStorage.removeItem("ej_account_google_token");
