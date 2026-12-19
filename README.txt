@@ -72,3 +72,6 @@ BUILD AND RELEASE
 GitHub Pages deploys from main at the repository root. The Android companion APK is built by .github/workflows/build-android-remote.yml. Download its artifact from GitHub Actions; the debug APK is not a signed production release. Users must install it themselves and approve Android's install prompt.
 
 Before a public release, test normal browser and installed-PWA use, mobile and landscape layouts, microphone/camera permissions, voice provider failure, AI quota failover, push delivery with the app closed, account/data isolation, export/deletion, and Android device compatibility. A green GitHub build verifies compilation/deployment, not every real-device feature.
+
+
+System diagnostics: The Settings system-health panel checks secure context, online/network quality, service-worker registration, notification permission, camera/microphone API availability (without opening either), audio support, local storage usage and shared AI gateway response time. It classifies warnings and failures and shows recovery suggestions; it never requests new permissions or claims that a browser capability guarantees device support. Linked-device security can be refreshed separately.
