@@ -856,7 +856,7 @@ h2{margin:5px 0 10px}
 <div class="card glass" id="ejCloudAccountCard">
  <h3 style="margin:0 0 6px">EJ Nexus account</h3>
  <div class="mut">Link a Google account to use the same private Agent Core profile, memories, background tasks and notification identity across your devices. This is separate from Google Drive; Drive remains optional.</div>
- <div class="row" style="margin-top:9px"><button class="btn on" id="ejAccountLink" type="button">Link Google account</button></div>
+ <div class="row" style="margin-top:9px"><button class="btn on" id="ejAccountLink" type="button">Link Google account</button><button class="btn" id="ejAccountSyncNow" type="button">Sync now</button></div>
  <div class="mut" id="ejAccountStatus" aria-live="polite" style="margin-top:7px">Not linked. Your Agent Core profile is currently device-specific.</div>
 </div>
 <div class="card glass"><div id="acctList"></div><div class="row"><button class="btn" id="acctAdd">Add another account</button><a class="btn" href="https://accounts.google.com/signup" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Create a Google account</a></div><div class="mut">Each account keeps its own private notes and tasks in its own Google Drive. Signing out clears them from this device.</div></div>
@@ -1206,6 +1206,7 @@ async function saveMemory(){
 function queueSave(){
   try{localStorage.setItem("ej_local_data",JSON.stringify(data))}
   catch(e){status("Device storage is full. Download a backup and remove old conversations.")}
+  if(typeof ejAccountQueueCloudSave==="function")ejAccountQueueCloudSave();
   if(token){
     clearTimeout(saveT);
     if(window.EJNDataSaver?.isLowData?.()){
@@ -1326,9 +1327,97 @@ function ejAccountUpdateStatus(){
   const linked=localStorage.getItem("ej_account_linked")==="1";
   const email=localStorage.getItem("ej_account_email")||"Google account";
   const expired=linked&&(!localStorage.getItem("ej_account_google_token")||Number(localStorage.getItem("ej_account_google_exp")||0)<=Date.now());
-  if(status)status.textContent=linked?(expired?"Linked to "+email+" · reconnect to refresh access.":"Connected to "+email+" · Agent Core data is shared across your devices."):"Not linked. Your Agent Core profile is currently device-specific.";
+  if(status)status.textContent=linked?(expired?"Linked to "+email+" · reconnect to refresh access.":"Connected to "+email+" · Agent Core and your saved EJ Nexus data sync across devices."):"Not linked. Your Agent Core profile is currently device-specific.";
   if(button)button.textContent=linked?"Reconnect Google account":"Link Google account";
 }
+function ejMergeAccountData(localData,cloudData){
+  const merged={...blank(),...(cloudData||{}),...(localData||{})};
+  const keys=["notes","tasks","events","research","conversations","chatSessions","reminders","facts","routines","money","habits"];
+  for(const key of keys){
+    const map=new Map();
+    const remote=Array.isArray(cloudData?.[key])?cloudData[key]:[];
+    const local=Array.isArray(localData?.[key])?localData[key]:[];
+    for(const item of [...remote,...local]){
+      if(!item||typeof item!=="object")continue;
+      const id=String(item.id||item.key||JSON.stringify(item));
+      const previous=map.get(id);
+      const time=Number(item.updated||item.created||item.timestamp||0);
+      const previousTime=previous?Number(previous.updated||previous.created||previous.timestamp||0):-1;
+      if(!previous||time>=previousTime)map.set(id,item);
+    }
+    merged[key]=Array.from(map.values());
+  }
+  merged.settings={...blank().settings,...(cloudData?.settings||{}),...(localData?.settings||{})};
+  return merged;
+}
+let ejAccountCloudTimer=0,ejAccountCloudBusy=false,ejAccountCloudAgain=false;
+function ejAccountQueueCloudSave(){
+  if(localStorage.getItem("ej_account_linked")!=="1"||window.__ejAccountCloudRestoring)return;
+  localStorage.setItem("ej_account_cloud_dirty","1");
+  clearTimeout(ejAccountCloudTimer);
+  ejAccountCloudTimer=setTimeout(()=>ejAccountCloudSave(),1600);
+}
+async function ejAccountCloudSave(){
+  if(localStorage.getItem("ej_account_linked")!=="1"||window.__ejAccountCloudRestoring)return;
+  if(ejAccountCloudBusy){ejAccountCloudAgain=true;return}
+  ejAccountCloudBusy=true;
+  try{
+    const snapshot=JSON.parse(JSON.stringify(data));
+    const result=await ejAgentRequest("account_data_save",{data:snapshot});
+    localStorage.removeItem("ej_account_cloud_dirty");
+    localStorage.setItem("ej_account_cloud_revision",String(result.revision||1));
+    localStorage.setItem("ej_account_cloud_last_sync",String(Date.now()));
+    ejAccountUpdateStatus();
+  }catch(error){
+    localStorage.setItem("ej_account_cloud_dirty","1");
+    const status=$("#ejAccountStatus");
+    if(status)status.textContent="Saved on this device · cloud sync waiting: "+String(error.message||error).slice(0,140);
+  }finally{
+    ejAccountCloudBusy=false;
+    if(ejAccountCloudAgain){ejAccountCloudAgain=false;ejAccountQueueCloudSave()}
+  }
+}
+async function ejAccountCloudSyncRestore(mergeLocal=false){
+  if(localStorage.getItem("ej_account_linked")!=="1")return;
+  ejAccountTokenForRequest();
+  window.__ejAccountCloudRestoring=true;
+  try{
+    const localSnapshot=JSON.parse(JSON.stringify(data));
+    const remote=await ejAgentRequest("account_data_get");
+    if(remote.exists&&remote.data&&typeof remote.data==="object"){
+      if(mergeLocal||localStorage.getItem("ej_account_cloud_dirty")==="1"){
+        localStorage.setItem("ej_account_local_backup",JSON.stringify(localSnapshot));
+        data=ejMergeAccountData(localSnapshot,remote.data);
+        data.settings={...blank().settings,...data.settings};
+        render();
+        localStorage.setItem("ej_local_data",JSON.stringify(data));
+        const saved=await ejAgentRequest("account_data_save",{data});
+        localStorage.setItem("ej_account_cloud_revision",String(saved.revision||1));
+      }else{
+        data={...blank(),...remote.data};
+        data.settings={...blank().settings,...data.settings};
+        render();
+        localStorage.setItem("ej_local_data",JSON.stringify(data));
+        localStorage.setItem("ej_account_cloud_revision",String(remote.revision||1));
+      }
+    }else{
+      const saved=await ejAgentRequest("account_data_save",{data:localSnapshot});
+      localStorage.setItem("ej_account_cloud_revision",String(saved.revision||1));
+    }
+    localStorage.removeItem("ej_account_cloud_dirty");
+    localStorage.setItem("ej_account_cloud_last_sync",String(Date.now()));
+    ejAccountUpdateStatus();
+  }catch(error){
+    const status=$("#ejAccountStatus");
+    if(status)status.textContent="Cloud sync is waiting: "+String(error.message||error).slice(0,150);
+  }finally{window.__ejAccountCloudRestoring=false}
+}
+$("#ejAccountSyncNow")?.addEventListener("click",async()=>{
+  const button=$("#ejAccountSyncNow");if(button)button.disabled=true;
+  try{await ejAccountCloudSyncRestore(true);ejAgentStatus("EJ Nexus account sync completed.")}
+  finally{if(button)button.disabled=false}
+});
+window.addEventListener("online",()=>{if(localStorage.getItem("ej_account_cloud_dirty")==="1")ejAccountQueueCloudSave()});
 async function ejAccountLinkGoogle(){
   const button=$("#ejAccountLink");
   if(button)button.disabled=true;
@@ -1346,7 +1435,7 @@ async function ejAccountLinkGoogle(){
         localStorage.setItem("ej_account_email",linked.email||"Google account");
         ejAccountUpdateStatus();
         ejAgentStatus("Google account linked. Your Agent Core profile is now shared across devices.");
-        await Promise.allSettled([ejLoadAgentPreferences(),ejRefreshAgentMemories(),ejRefreshAgentJobs()]);
+        await ejAccountCloudSyncRestore(true);\n        await Promise.allSettled([ejLoadAgentPreferences(),ejRefreshAgentMemories(),ejRefreshAgentJobs()]);
       }catch(error){
         if(previous.linked==="1"){
           if(previous.token)localStorage.setItem("ej_account_google_token",previous.token);else localStorage.removeItem("ej_account_google_token");
@@ -3416,7 +3505,7 @@ if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js",{updateV
 let instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;$("#installBtn").hidden=false});
 $("#installBtn").onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice;instEv=null;$("#installBtn").hidden=true};
 addEventListener("appinstalled",()=>{$("#installBtn").hidden=true});
-setInterval(checkReminders,15000);setInterval(checkDailyBriefNotification,30000);setInterval(loadCal,600000);setInterval(tickTimers,1000);renderTimers();setInterval(renderWidgets,30000);lockTxt();restore();
+setInterval(checkReminders,15000);setInterval(checkDailyBriefNotification,30000);setInterval(loadCal,600000);setInterval(tickTimers,1000);renderTimers();setInterval(renderWidgets,30000);lockTxt();restore().then(()=>ejAccountCloudSyncRestore(false)).catch(error=>console.warn("EJ Nexus cloud restore waiting",String(error).slice(0,180)));
 
 /* EJ Nexus additions: command centre, local daily planner and voice interruption. */
 const plannerKey="ej_daily_planner_v1";
