@@ -2965,6 +2965,35 @@ $("#bkDown").onclick=()=>{const a=document.createElement("a");a.href=URL.createO
 $("#bkUp").onchange=e=>{const f=e.target.files[0];if(f)f.text().then(restoreBackup);e.target.value=""};
 let pendingQ="";
 function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL("image/jpeg",.8).split(",")[1])};img.onerror=()=>rej(new Error("bad image"));img.src=URL.createObjectURL(file)})}
+let ejLocalVisionPromise=null;
+async function ejAnalyseImageLocally(file){
+  if(!ejLocalVisionPromise){
+    ejLocalVisionPromise=(async()=>{
+      const mod=await import("https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2");
+      mod.env.allowLocalModels=false;mod.env.useBrowserCache=true;
+      return await mod.pipeline("image-classification","Xenova/mobilenet_v2",{quantized:true});
+    })().catch(err=>{ejLocalVisionPromise=null;throw err});
+  }
+  const classify=await ejLocalVisionPromise,url=URL.createObjectURL(file);
+  try{
+    const results=await classify(url,{topk:5});
+    if(!Array.isArray(results)||!results.length)throw new Error("The on-device model returned no labels.");
+    return results;
+  }finally{URL.revokeObjectURL(url)}
+}
+async function ejLocalImageFallback(file,visualSearch,question,onlineError){
+  status("Online vision is unavailable. Loading the free on-device image analyser (first use may download the model)...");
+  const results=await ejAnalyseImageLocally(file);
+  const labels=results.slice(0,5).map(x=>x.label).filter(Boolean);
+  if(!labels.length)throw new Error("No recognisable objects were found.");
+  const best=labels[0],confidence=Math.round((results[0].score||0)*100);
+  const query=best.replace(/_/g," ")+(labels[1]?", "+labels[1].replace(/_/g," "):"");
+  const answer="My online image AI is temporarily unavailable, so I used on-device recognition. The image most likely shows "+best.replace(/_/g," ")+" ("+confidence+"% model confidence). Other possible matches: "+labels.slice(1,4).map(x=>x.replace(/_/g," ")).join(", ")+". This is an automated guess, not a confirmed identification.";
+  status("Image analysed on this device. Online AI error: "+String(onlineError?.message||onlineError||"unavailable").slice(0,150));
+  speak(answer);
+  if(visualSearch)showEJVisualResults(answer,[],query);
+  return true;
+}
 async function askImage(file,options={}){
   if(!file||!file.type?.startsWith("image/")){status("Please choose a supported image from your camera.");return false}
   if(file.size>18*1024*1024){status("That photo is too large. Choose an image under 18 MB.");return false}
@@ -2987,7 +3016,14 @@ async function askImage(file,options={}){
       throw new Error(reason?"The AI could not complete this image analysis ("+reason+"). Try another frame or rephrase your question.":"The AI returned an empty visual answer. Please try again.");
     }
     speak(txt);if(visualSearch)showEJVisualResults(txt,visualSources,matchQuery||q);return true;
-  }catch(e){status("Camera error: "+(e?.message||"Image analysis failed"));speak("I could not analyse that image.");return false}}
+  }catch(e){
+    console.warn("EJ online image analysis failed; trying on-device vision",e);
+    try{return await ejLocalImageFallback(file,visualSearch,q,e)}
+    catch(localError){
+      const message="Online image AI is unavailable and on-device recognition could not start: "+String(localError?.message||localError).slice(0,220);
+      status(message);speak("Image analysis is temporarily unavailable. Please try again when the connection is better.");return false;
+    }
+  }}
 function showEJVisualResults(summary,sources,query){
   sources=Array.isArray(sources)?sources:[];
   let modal=document.getElementById("ejVisualResultsModal");
