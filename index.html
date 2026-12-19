@@ -859,7 +859,7 @@ h2{margin:5px 0 10px}
  <div class="row" style="margin-top:9px"><button class="btn on" id="ejAccountLink" type="button">Link Google account</button><button class="btn" id="ejAccountSyncNow" type="button">Sync now</button></div>
  <div class="mut" id="ejAccountStatus" aria-live="polite" style="margin-top:7px">Not linked. Your Agent Core profile is currently device-specific.</div>
 </div>
-<div class="card glass"><div id="acctList"></div><div class="row"><button class="btn" id="acctAdd">Add another account</button><a class="btn" href="https://accounts.google.com/signup" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Create a Google account</a></div><div class="mut">Each account keeps its own private notes and tasks in its own Google Drive. Signing out clears them from this device.</div></div>
+<div class="card glass"><div id="acctList"></div><div class="row"><button class="btn" id="acctAdd">Add another account</button><a class="btn" href="https://accounts.google.com/signup" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Create a Google account</a></div><div class="mut">Google Drive is an optional extra backup. EJ Nexus account sync is separate and can keep your saved app data available across devices.</div></div>
 <h2>Features</h2>
 <div class="card glass"><label class="mut"><input type="checkbox" id="fMoney" style="width:auto"> Money tracker</label><label class="mut"><input type="checkbox" id="fWeather" style="width:auto"> Weather widget</label><label class="mut"><input type="checkbox" id="fCal" style="width:auto"> Calendar and schedule</label><div class="mut">Turn off what you do not use. Hidden features also stop answering voice commands.</div>
 <div class="ej-settings-locked" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
@@ -1218,7 +1218,7 @@ function queueSave(){
     window.__ejDailyBriefSyncTimer=setTimeout(()=>ejSyncDailyBriefing(),2500);
   }
 }
-function editMemory(col,id,patch){const o=data[col].find(x=>x.id===id);if(o){Object.assign(o,patch);render();queueSave();if(col==="reminders"&&typeof ejSyncReminders==="function")ejSyncReminders()}return o}
+function editMemory(col,id,patch){const o=data[col].find(x=>x.id===id);if(o){Object.assign(o,patch,{updated:Date.now()});render();queueSave();if(col==="reminders"&&typeof ejSyncReminders==="function")ejSyncReminders()}return o}
 function deleteMemory(col,id){const n=data[col].length;data[col]=data[col].filter(x=>x.id!==id);render();queueSave();if(col==="reminders"&&typeof ejSyncReminders==="function")ejSyncReminders();return n!==data[col].length}
 function addMemory(col,obj){const o={id:uid(),created:Date.now(),...obj};data[col].push(o);render();queueSave();if(col==="reminders"&&typeof ejSyncReminders==="function")ejSyncReminders();return o}
 
@@ -1421,7 +1421,7 @@ $("#ejAccountSyncNow")?.addEventListener("click",async()=>{
     ejAgentStatus(synced?"EJ Nexus account sync completed.":"Cloud sync is waiting. Check your Google connection and try again.",!synced);
   }finally{if(button)button.disabled=false}
 });
-window.addEventListener("online",()=>{if(localStorage.getItem("ej_account_cloud_dirty")==="1")ejAccountQueueCloudSave()});
+window.addEventListener("online",()=>{if(localStorage.getItem("ej_account_cloud_dirty")==="1")ejAccountCloudSyncRestore(true)});
 async function ejAccountLinkGoogle(){
   const button=$("#ejAccountLink");
   if(button)button.disabled=true;
