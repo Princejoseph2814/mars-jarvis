@@ -1845,7 +1845,9 @@ function showChatTyping(){}
 function hideChatTyping(){}
 async function ask(q){
   if(isChatMode()&&/^(?:please\s+)?(?:read|speak|say)\s+(?:that\s+)?(?:aloud|out loud)|^(?:read it aloud|speak that|say that aloud)$/i.test(String(q||"").trim())){if(lastAns?.text){say(lastAns.text);return}status("There is no recent answer to read aloud.");return}
-  if(/\b(?:use|open|turn on|activate|start|launch)\s+(?:the\s+)?(?:phone\s+)?camera\b|\b(?:take|capture|snap)\s+(?:a\s+)?(?:photo|picture|selfie|image)\b|\b(?:what is this|what am i looking at|identify this|scan this|what is that)\b/i.test(String(q||""))){const cameraText=String(q||"");cameraCue(cameraText,{scan:/\b(?:what is this|what am i looking at|identify this|scan this|what is that)\b/i.test(cameraText)});return}
+  // Only explicit camera commands may open the camera. Ordinary questions such as
+  // "What is this?" must be sent to the AI, especially when an image is attached.
+  if(!chatAttachments.length&&/\b(?:open|launch|start|turn on|activate)\s+(?:the\s+)?(?:phone\s+)?camera\b|\b(?:take|capture|snap)\s+(?:a\s+)?(?:photo|picture|selfie)\b/i.test(String(q||""))){const cameraText=String(q||"");cameraCue(cameraText,{scan:false});return}
   showChatTyping();
   // Shared AI gateway: the Gemini secret stays in Supabase Function Secrets.
   const savedModel=localStorage.getItem("mj_model");
@@ -3650,7 +3652,7 @@ const oldMemoryPanel=$("#memory");if(oldMemoryPanel){const details=document.crea
 const menuEl=$("#appMenu"),menuShade=$("#menuShade"),menuToggle=$("#menuToggle");
 function closeAppMenu(){menuEl.classList.remove("menu-open");menuShade.classList.remove("menu-visible");document.body.classList.remove("menu-active");menuToggle.setAttribute("aria-expanded","false");menuToggle.setAttribute("aria-label","Open Jarvis menu")}
 function openAppMenu(){menuEl.classList.add("menu-open");menuShade.classList.add("menu-visible");document.body.classList.add("menu-active");menuToggle.setAttribute("aria-expanded","true");menuToggle.setAttribute("aria-label","Close Jarvis menu")}
-menuToggle.onclick=()=>menuEl.classList.contains("menu-open")?closeAppMenu():openAppMenu();menuShade.onclick=closeAppMenu;const chatMenuTrigger=document.getElementById("chatMenuTrigger");chatMenuTrigger?.addEventListener("click",()=>menuToggle.click());
+menuToggle.onclick=e=>{e?.preventDefault?.();menuEl.classList.contains("menu-open")?closeAppMenu():openAppMenu()};menuShade.onclick=closeAppMenu;const chatMenuTrigger=document.getElementById("chatMenuTrigger");if(chatMenuTrigger)chatMenuTrigger.onclick=e=>{e.preventDefault();e.stopPropagation();if(menuEl.classList.contains("menu-open"))closeAppMenu();else openAppMenu()};
 menuEl.querySelectorAll("button[data-s]").forEach(b=>b.addEventListener("click",closeAppMenu));
 // Personal dashboard visibility preferences
 const DASH_KEYS=["identity","briefing","actions","assistant","clock","systems","weather","tasks","notes","calendar","reminders","timers","money","launch"];
@@ -5246,26 +5248,7 @@ body.chat-fullscreen #menuShade{z-index:2147483000!important;pointer-events:auto
 body.chat-fullscreen #homeChatPanel .chat-topbar{position:relative;z-index:2147482999}
 body.chat-fullscreen #homeChatPanel .chat-menu-trigger{position:relative;z-index:2147483003!important;pointer-events:auto!important}
 </style>
-<script id="ej-chat-send-menu-hardening-v2">
-(()=> {
- const trigger=document.getElementById("chatMenuTrigger");
- const toggle=document.getElementById("menuToggle");
- const menu=document.getElementById("appMenu");
- const shade=document.getElementById("menuShade");
- if(trigger&&toggle&&menu&&shade){
-   // Keep the global drawer at the document root so fullscreen chat cannot
-   // trap it inside a lower stacking context.
-   if(menu.parentElement!==document.body)document.body.appendChild(menu);
-   if(shade.parentElement!==document.body)document.body.appendChild(shade);
-   if(toggle.parentElement!==document.body)document.body.appendChild(toggle);
-   trigger.addEventListener("click",e=>{
-     e.preventDefault();e.stopImmediatePropagation();
-     if(typeof window.openAppMenu==="function")window.openAppMenu();
-     else toggle.click();
-   },true);
- }
-})();
-</script>
+
 <style id="ej-chat-composer-layout-recovery-v3">
 /* Stable ChatGPT-like composer: plus and microphone are always visible. */
 body.chat-fullscreen #chatComposer.whatsapp-compose{
@@ -5315,6 +5298,13 @@ body.chat-fullscreen #chatComposer #chatComposerAction.is-recording .composer-mi
 body.chat-fullscreen #chatComposer #chatComposerAction.is-recording .composer-send{display:none!important}
 body.chat-fullscreen #chatComposer #homeChatSend{display:none!important}
 body.chat-fullscreen #chatComposer .ej-chat-file-preview{background:transparent!important}
+</style>
+<style id="ej-chat-menu-layer-v3">
+/* Chat navigation drawer must sit above the fullscreen chat surface. */
+body.chat-fullscreen #menuShade{position:fixed!important;z-index:2147483000!important;pointer-events:auto!important}
+body.chat-fullscreen #appMenu{position:fixed!important;z-index:2147483001!important;pointer-events:auto!important}
+body.chat-fullscreen #menuToggle{position:fixed!important;z-index:2147483002!important;pointer-events:auto!important}
+body.chat-fullscreen #chatMenuTrigger{position:relative!important;z-index:2147482999!important;pointer-events:auto!important}
 </style>
 </body>
 </html>
