@@ -3575,6 +3575,47 @@ if(p.type==="confirmDelete"){
   }
   ejPendingAction=null;return false;
 }
+/* ---------- Jarvis self-interface control ---------- */
+function ejControlInterface(raw){
+  const t=String(raw||"").trim().toLowerCase()
+    .replace(/^(?:hey\\s+)?jarvis[\\s,.:!-]*/i,"")
+    .replace(/[.!?]+$/,"").trim();
+  const nav={home:"home",dashboard:"home","main screen":"home","home screen":"home",settings:"settings","app settings":"settings",study:"study","study hub":"study","study mode":"study",notes:"notes","my notes":"notes",tasks:"tasks","my tasks":"tasks",research:"research","research page":"research",devices:"devices","device link":"devices","command centre":"commands","command center":"commands",commands:"commands",memory:"memory","my memory":"memory"};
+  let m;
+  if((m=t.match(/^(?:open|show|go to|take me to|switch to|navigate to)\\s+(?:the\\s+)?(.+)$/))){
+    const target=m[1].replace(/\\s+page$/,"").trim();
+    if(nav[target]){go(nav[target]);return true}
+  }
+  if(/^(?:go )?back to (?:the )?(?:home|dashboard)$|^(?:show|open) (?:the )?dashboard$/.test(t)){go("home");return true}
+  if(/^(?:open|show) (?:the )?menu$|^open navigation$/.test(t)){openAppMenu();return true}
+  if(/^(?:close|hide) (?:the )?menu$/.test(t)){closeAppMenu();return true}
+  if(/^(?:open|show) (?:a )?new chat$|^start (?:a )?new chat$/.test(t)){go("home");const p=$("#homeChatPanel");if(p&&p.hidden)$("#homeChat").click();$("#chatNew").click();return true}
+  if(/^(?:open|show) (?:my )?chat(?: window)?$|^switch to chat$/.test(t)){go("home");const p=$("#homeChatPanel");if(p&&p.hidden)$("#homeChat").click();return true}
+  if(/^(?:open|show) (?:my )?chat history$|^(?:show|open) previous chats$/.test(t)){go("home");const p=$("#homeChatPanel");if(p&&p.hidden)$("#homeChat").click();$("#chatHistoryPanel").hidden=false;renderChatSessions();return true}
+  if(/^(?:close|hide) (?:chat history|history panel)$/.test(t)){if($("#chatHistoryPanel"))$("#chatHistoryPanel").hidden=true;return true}
+  if(/^(?:close|exit) (?:chat|chat window)$/.test(t)){if(!$("#homeChatPanel")?.hidden)$("#chatExit").click();return true}
+  if(/^(?:close|dismiss) (?:this )?(?:window|panel|popup)$/.test(t)){
+    const modal=document.querySelector("#ejCameraModal:not([hidden]),#ejPhotoReview:not([hidden]),#ejVisualResults:not([hidden]),#ejLinkPairModal:not([hidden])");
+    if(modal){modal.hidden=true;return true}
+    if($("#chatHistoryPanel")&&!$("#chatHistoryPanel").hidden){$("#chatHistoryPanel").hidden=true;return true}
+    if(document.body.classList.contains("menu-active")){closeAppMenu();return true}
+    return false;
+  }
+  if((m=t.match(/^(?:switch to|apply|use|set) (?:the )?(.+?) template$/))){
+    const wanted=m[1].replace(/\\s+/g," ").trim();
+    const found=TEMPLATES.find(x=>x.id.toLowerCase()===wanted||x.name.toLowerCase()===wanted||x.name.toLowerCase().replace(/[^a-z0-9]+/g," ")===wanted);
+    if(found){applyTemplate(found.id);return true}
+  }
+  if(/^(?:open|show|change|pick) (?:my |the )?(?:look|theme|themes|template|templates|appearance)$/.test(t)){go("settings");$("#tplHead")?.scrollIntoView({behavior:"smooth",block:"start"});return true}
+  const widgets={assistant:"assistant",jarvis:"assistant","jarvis core":"assistant",clock:"clock",systems:"systems","system status":"systems",weather:"weather",tasks:"tasks",notes:"notes",reminders:"reminders",calendar:"calendar",timers:"timers",money:"money",launcher:"launch","app launcher":"launch",launch:"launch",briefing:"briefing","daily briefing":"briefing",identity:"identity","welcome card":"identity",actions:"actions"};
+  if((m=t.match(/^(show|hide|enable|disable|turn on|turn off) (?:the )?(.+?)(?: widget| card)?$/))){
+    const key=widgets[m[2].trim()];
+    if(key){saveDashPref(key,/^(show|enable|turn on)$/.test(m[1]));return true}
+  }
+  if(/^(?:turn on|enable) dark mode$/.test(t)){localStorage.setItem("mj_theme","graphite");applyTheme();return true}
+  if(/^(?:turn off|disable) dark mode$|^turn on light mode$/.test(t)){localStorage.setItem("mj_theme","navy");applyTheme();return true}
+  return false;
+}
 function command(raw){
   raw=String(raw||"").trim().replace(/^(?:hey\s+)?jarvis[\s,.:!-]*/i,"").trim();
   if(!raw)return;
@@ -3583,6 +3624,7 @@ if(finishPendingAction(raw))return;
   const safeStep=x=>/^(?:(?:add|create|new)(?: a)? task[:,]? .+|(?:add|create|new)(?: a)? note[:,]? .+|note that[:,]? .+|(?:set|start|create|begin)\s+(?:a )?timer\s+\d+(?:\.\d+)?\s*(?:seconds?|secs?|minutes?|mins?|hours?|hrs?)|(?:go to|open|show)(?: the)? (?:home|memory|notes|tasks|research|voice|settings)|(?:open|show|go to)\s+(?:the )?(?:schedule|calendar|agenda|reminders?|agent core|background tasks))$/i.test(x);
   if(sequence.length>1&&sequence.length<=5&&sequence.every(safeStep)){(async()=>{for(let i=0;i<sequence.length;i++){command(sequence[i]);if(i<sequence.length-1&&typeof idle==="function")await idle()}})();return}
   const t=raw.toLowerCase().replace(/[.!?]+$/,"").trim();let m;
+  if(ejControlInterface(raw))return;
   if(/^(?:(?:take|capture|snap)(?: a)? (?:photo|picture|selfie|image)|(?:take|capture|snap) (?:photo|picture|selfie|image)|(?:open|launch|start) (?:the )?camera)$/.test(t)){cameraCue("Take a picture. Open the live camera preview so I can capture one when ready.",{scan:false});return speak("Opening the camera. You can capture the picture when you are ready.");}
   if(/^(?:what is this|what am i looking at|identify this|scan this|what is that|whats this|whats that)$/.test(t)){cameraCue("What is this? Identify the visible product or image, then search for useful web matches.",{scan:true});return speak("Opening the camera and scanning what I can see.");}
   const O=x=>{const r=raw.replace(/[.!?]+$/,"").trim();return r.slice(r.length-x.length)};
@@ -3632,7 +3674,7 @@ if(finishPendingAction(raw))return;
   if(/\bhow much\b.*\b(?:spen[dt]|earn|earned|make|made)\b|\bmoney summary\b|\bmy balance\b/.test(t))return moneySay(t);
   if(/^(?:what(?:'s| is) this|what am i looking at|identify this|scan this|what(?:'s| is) that)$/.test(t))return cameraCue("What is this? Answer in one or two short sentences.");
   if(/^(?:read this|read (?:the )?text|translate this)$/.test(t))return cameraCue(/translate/.test(t)?"Translate any text in this image to English.":"Read out the text in this image.");
-  if(/^(?:help|what can you do|what can i say)$/.test(t)){go("settings");return speak("I can handle notes, tasks, timers, alarms, reminders, your calendar, money, research and your camera. See the voice commands list in Settings, or just ask me anything.")}
+  if(/^(?:help|what can you do|what can i say)$/.test(t)){go("settings");return speak("I can control my own interface too. Ask me to open sections, switch templates, open chat or chat history, show or hide dashboard cards, or open and close the menu. I can also handle notes, tasks, timers, alarms, reminders, calendar, money, research and camera commands.")}
   if(/^(?:weekly review|review my week|how was my week|week review)$/.test(t))return weeklyReview();
   if(m=t.match(/^(?:translate|how (?:do you|do i) say)\s+(.+?)\s+(?:in|to|into)\s+(yoruba|igbo|hausa|pidgin|french|spanish|arabic|german|portuguese|swahili|chinese|english)$/))return ask("Translate this into "+m[2]+". Reply with only the translation"+(m[2]==="english"?"":" and then a simple pronunciation guide in brackets")+": "+m[1]);
   if(m=t.match(/^(?:turn |switch )?(?:(on|off)\s+)?(?:the\s+)?(?:flash ?light|torch)(?:\s+(on|off))?$/)){const w=m[1]||m[2]||"on";return torchCmd(w!=="off")}
