@@ -5355,8 +5355,7 @@ body.chat-fullscreen #appMenu{position:fixed!important;z-index:2147483002!import
    mainTrigger?.setAttribute("aria-expanded","true");
  };
  const toggleMenu=e=>{e?.preventDefault?.();e?.stopPropagation?.();if(menu?.classList.contains("menu-open"))closeMenu();else openMenu()};
- if(chatTrigger){chatTrigger.onclick=null;chatTrigger.addEventListener("click",toggleMenu,true)}
- if(mainTrigger){mainTrigger.onclick=null;mainTrigger.addEventListener("click",toggleMenu,true)}
+ if(chatTrigger){chatTrigger.onclick=e=>{e.preventDefault();e.stopPropagation();if(mainTrigger)mainTrigger.click();else toggleMenu(e)}}
  if(shade){shade.onclick=e=>{e.preventDefault();closeMenu()}}
  menu?.querySelectorAll("button[data-s]").forEach(b=>b.addEventListener("click",closeMenu));
  document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu()});
@@ -5403,7 +5402,7 @@ body.chat-fullscreen #appMenu{position:fixed!important;z-index:2147483002!import
      const renderAttachments=files=>{
        if(!Array.isArray(files)||!files.length||bubble.querySelector(".ej-sent-attachments"))return;
        const wrap=document.createElement("div");wrap.className="ej-sent-attachments";
-       files.forEach(file=>showAttachment(wrap,file));bubble.appendChild(wrap);
+       files.filter(file=>!(file.mime||"").startsWith("audio/")||!bubble.querySelector("audio")).forEach(file=>showAttachment(wrap,file));const textNode=bubble.querySelector(".chat-message-text");bubble.insertBefore(wrap,textNode||bubble.firstChild);
      };
      if(Array.isArray(message.attachments)&&message.attachments.length)renderAttachments(message.attachments);
      else if(message.who==="you"&&message.id&&!bubble.dataset.ejMediaLookup){
