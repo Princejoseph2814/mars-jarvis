@@ -3064,11 +3064,16 @@ async function ejFetchVisualImageResults(query){
   return Object.values(json.query?.pages||{}).map(page=>({title:String(page.title||"").replace(/^File:/,"").replace(/\.[^.]+$/,"").replace(/_/g," "),thumb:page.imageinfo?.[0]?.thumburl||page.imageinfo?.[0]?.url,url:page.imageinfo?.[0]?.descriptionurl||page.imageinfo?.[0]?.url})).filter(x=>x.thumb&&x.url).slice(0,8);
 }
 function ejAddVisualResultsToChat(summary,items,query){
+  if(!document.body.classList.contains("chat-fullscreen"))$("#homeChat").click();
+  if(!document.getElementById("ejChatVisualStyles")){
+    const style=document.createElement("style");style.id="ejChatVisualStyles";
+    style.textContent=".ej-chat-visual-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px;max-width:100%}.ej-chat-visual-item{display:flex;min-width:0;flex-direction:column;gap:5px;padding:6px;border:1px solid var(--line);border-radius:12px;color:var(--cy);text-decoration:none;background:rgba(0,8,20,.42);overflow:hidden}.ej-chat-visual-item img{display:block;width:100%;height:112px;object-fit:cover;border-radius:8px;background:rgba(0,0,0,.25)}.ej-chat-visual-item span{font-size:10px;line-height:1.35;overflow-wrap:anywhere}";
+    document.head.appendChild(style);
+  }
   ensureChatState();const now=Date.now(),session=data.chatSessions.find(x=>x.id===activeChatId);
   if(session){session.updated=now;if(session.title==="New conversation")session.title=("Image search: "+String(query||"").slice(0,28)).slice(0,42)}
   data.conversations.push({id:uid(),sessionId:activeChatId,who:"jarvis",text:summary,visualResults:Array.isArray(items)?items:[],created:now});
   renderHomeChat();renderChatSessions();renderHist();queueSave();
-  if(!document.body.classList.contains("chat-fullscreen"))$("#homeChat").click();
 }
 async function showEJVisualResults(summary,sources,query){
   const safeQuery=String(query||"").replace(/\s+/g," ").slice(0,140);let items=[];
