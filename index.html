@@ -3087,11 +3087,24 @@ async function askImage(file,options={}){
 }
 async function ejFetchVisualImageResults(query){
   const q=String(query||"").trim().slice(0,160);if(!q)return [];
-  const endpoint="https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch="+encodeURIComponent(q)+"&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url&iiurlwidth=520&format=json&origin=*";
-  const response=await fetch(endpoint,{headers:{"Accept":"application/json"}});
-  if(!response.ok)throw new Error("Image source returned HTTP "+response.status);
-  const json=await response.json();
-  return Object.values(json.query?.pages||{}).map(page=>({title:String(page.title||"").replace(/^File:/,"").replace(/\.[^.]+$/,"").replace(/_/g," "),thumb:page.imageinfo?.[0]?.thumburl||page.imageinfo?.[0]?.url,url:page.imageinfo?.[0]?.descriptionurl||page.imageinfo?.[0]?.url})).filter(x=>x.thumb&&x.url).slice(0,12);
+  const headers={"Accept":"application/json"};
+  const commonsUrl="https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch="+encodeURIComponent(q)+"&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url&iiurlwidth=520&format=json&origin=*";
+  try{
+    const response=await fetch(commonsUrl,{headers,signal:AbortSignal.timeout(9000)});
+    if(response.ok){
+      const json=await response.json();
+      const matches=Object.values(json.query?.pages||{}).map(page=>({title:String(page.title||"").replace(/^File:/,"").replace(/\\.[^.]+$/,"").replace(/_/g," "),thumb:page.imageinfo?.[0]?.thumburl||page.imageinfo?.[0]?.url,url:page.imageinfo?.[0]?.descriptionurl||page.imageinfo?.[0]?.url})).filter(x=>x.thumb&&x.url).slice(0,12);
+      if(matches.length)return matches;
+    }
+  }catch(error){console.warn("Wikimedia Commons image search unavailable; trying article thumbnails",String(error).slice(0,160))}
+  // A second free Wikimedia index often has article photographs even when
+  // Commons file search has no direct match. These are related images, not
+  // verified exact matches to the uploaded object.
+  const articleUrl="https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch="+encodeURIComponent(q)+"&gsrlimit=12&prop=pageimages%7Cinfo&piprop=thumbnail&pithumbsize=520&inprop=url&format=json&origin=*";
+  const articleResponse=await fetch(articleUrl,{headers,signal:AbortSignal.timeout(9000)});
+  if(!articleResponse.ok)throw new Error("Free image indexes returned HTTP "+articleResponse.status);
+  const articleData=await articleResponse.json();
+  return Object.values(articleData.query?.pages||{}).map(page=>({title:String(page.title||"Related image"),thumb:page.thumbnail?.source,url:page.fullurl||("https://en.wikipedia.org/?curid="+page.pageid)})).filter(x=>x.thumb&&x.url).slice(0,12);
 }
 function ejShowVisualResultsWindow(summary,items,query,sources){
   let modal=document.getElementById("ejVisualResultsWindow");
