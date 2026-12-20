@@ -2889,7 +2889,7 @@ $("#homeVoice").onclick=()=>{closeChatMode();$("#homeVoicePanel").hidden=false;$
 $("#homeChat").onclick=openChatMode;
 $("#chatExit").onclick=()=>{closeChatMode();go("home")};
 $("#chatVoiceMode").onclick=()=>{$("#homeVoice").click();go("home")};
-function sendHomeChat(){const input=$("#homeChatInput"),q0=input.value.trim(),files=Array.isArray(chatAttachments)?chatAttachments.slice():[];if(!q0&&!files.length)return;if(files.some(f=>!f||!f.data||!f.mime)){status("One of the selected attachments is not ready. Please remove it and select it again.");return}input.value="";if(files.length){const q=q0||"Please analyse the attached file(s) and explain what they contain.";log("you",q,files);status("Sending "+files.length+" attachment"+(files.length===1?"":"s")+" with your message…");ask(q,files);return}log("you",q0);ejDispatchCommand(q0)}
+function sendHomeChat(){const input=$("#homeChatInput"),q0=input.value.trim(),files=Array.isArray(chatAttachments)?chatAttachments.slice():[];if(!q0&&!files.length)return;if(files.some(f=>!f||!f.data||!f.mime)){status("One of the selected attachments is not ready. Please remove it and select it again.");return}input.value="";if(files.length){const q=q0||"Please analyse the attached file(s) and explain what they contain.";log("you",q,files);try{const sent=currentMessages().slice(-1)[0];if(sent&&window.EJNChatMedia)window.EJNChatMedia.save(sent.id,files)}catch(_){}status("Sending "+files.length+" attachment"+(files.length===1?"":"s")+" with your message…");ask(q,files);return}log("you",q0);ejDispatchCommand(q0)}
 $("#homeChatSend").onclick=sendHomeChat;$("#homeChatSend").setAttribute("aria-label","Send message");$("#homeChatSend").title="Send message (Enter)";
 $("#homeChatInput").addEventListener("keydown",e=>{if(e.key!=="Enter"||e.isComposing||e.keyCode===229)return;if(e.shiftKey)return;e.preventDefault();sendHomeChat()});
 
@@ -5325,6 +5325,16 @@ body.chat-fullscreen #appMenu{position:fixed!important;z-index:2147483002!import
 <script id="ej-chat-menu-attachments-longpress-v122">
 (()=>{
  const $=id=>document.getElementById(id);
+ // Store chat media in IndexedDB, not localStorage (12 MB attachments can exceed its quota).
+ const mediaDB=(()=>new Promise(resolve=>{
+   if(!("indexedDB" in window)){resolve(null);return}
+   try{const req=indexedDB.open("ej-nexus-chat-media-v1",1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains("messages"))req.result.createObjectStore("messages",{keyPath:"id"})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>resolve(null)}catch(_){resolve(null)}
+ }))();
+ window.EJNChatMedia={
+   save:async(id,files)=>{try{const db=await mediaDB;if(!db)return;await new Promise((resolve,reject)=>{const tx=db.transaction("messages","readwrite");tx.objectStore("messages").put({id,attachments:files.map(f=>({name:f.name,mime:f.mime,data:f.data,bytes:f.bytes||0}))});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}catch(_){}},
+   get:async id=>{try{const db=await mediaDB;if(!db)return null;return await new Promise(resolve=>{const req=db.transaction("messages","readonly").objectStore("messages").get(id);req.onsuccess=()=>resolve(req.result?.attachments||null);req.onerror=()=>resolve(null)})}catch(_){return null}},
+   remove:async id=>{try{const db=await mediaDB;if(!db)return;db.transaction("messages","readwrite").objectStore("messages").delete(id)}catch(_){}}
+ };
  const menu=$("appMenu"),shade=$("menuShade"),chatTrigger=$("chatMenuTrigger"),mainTrigger=$("menuToggle");
  // Move the drawer and shade out of section/transform stacking contexts.
  if(shade&&shade.parentElement!==document.body)document.body.appendChild(shade);
@@ -5379,7 +5389,7 @@ body.chat-fullscreen #appMenu{position:fixed!important;z-index:2147483002!import
    const copy=document.createElement("button");copy.type="button";copy.textContent="Copy";
    copy.onclick=async()=>{const ok=await copyText(message.text||"");closeContext();if(typeof window.status==="function")window.status(ok?"Message copied.":"Could not copy this message.")};
    const del=document.createElement("button");del.type="button";del.textContent="Delete";
-   del.onclick=()=>{const arr=data?.conversations;if(Array.isArray(arr)){const i=arr.findIndex(item=>item.id===message.id);if(i>=0)arr.splice(i,1)}closeContext();try{window.queueSave?.();window.renderHist?.();window.renderHomeChat?.();window.renderChatSessions?.()}catch(_){}};
+   del.onclick=()=>{const arr=data?.conversations;if(Array.isArray(arr)){const i=arr.findIndex(item=>item.id===message.id);if(i>=0)arr.splice(i,1)}window.EJNChatMedia?.remove(message.id);closeContext();try{window.queueSave?.();window.renderHist?.();window.renderHomeChat?.();window.renderChatSessions?.()}catch(_){}};
    pop.append(copy,del);document.body.appendChild(pop);
    const left=Math.max(8,Math.min(x,innerWidth-170)),top=Math.max(8,Math.min(y,innerHeight-115));pop.style.left=left+"px";pop.style.top=top+"px";
  };
@@ -5390,9 +5400,15 @@ body.chat-fullscreen #appMenu{position:fixed!important;z-index:2147483002!import
    const bubbles=[...feed.querySelectorAll(".chat-bubble")];
    bubbles.forEach((bubble,index)=>{
      const message=messages[index];if(!message)return;
-     if(Array.isArray(message.attachments)&&message.attachments.length&&!bubble.querySelector(".ej-sent-attachments")){
+     const renderAttachments=files=>{
+       if(!Array.isArray(files)||!files.length||bubble.querySelector(".ej-sent-attachments"))return;
        const wrap=document.createElement("div");wrap.className="ej-sent-attachments";
-       message.attachments.forEach(file=>showAttachment(wrap,file));bubble.appendChild(wrap);
+       files.forEach(file=>showAttachment(wrap,file));bubble.appendChild(wrap);
+     };
+     if(Array.isArray(message.attachments)&&message.attachments.length)renderAttachments(message.attachments);
+     else if(message.who==="you"&&message.id&&!bubble.dataset.ejMediaLookup){
+       bubble.dataset.ejMediaLookup="1";
+       window.EJNChatMedia?.get(message.id).then(files=>{if(files&&bubble.isConnected)renderAttachments(files)});
      }
      if(bubble.dataset.ejLongPressBound==="1")return;
      bubble.dataset.ejLongPressBound="1";
