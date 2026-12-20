@@ -304,10 +304,7 @@ body.menu-active #menuToggle{background:var(--cy);color:#001018}
 #homeVoiceStop{display:none!important}
 body.chat-fullscreen #menuToggle{display:flex!important;right:14px!important;bottom:14px!important;z-index:10001!important}body.chat-fullscreen #appMenu{z-index:10000!important;max-height:82dvh;overflow:auto}
 .tpl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.tpl-section{margin:12px 0 18px;padding:12px;border:1px solid var(--line);border-radius:14px;background:rgba(var(--acc),.035)}
-.tpl-section-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 10px;color:var(--cy);font-size:13px;letter-spacing:1.2px;text-transform:uppercase}
-.tpl-section-title small{font-size:10px;letter-spacing:0;text-transform:none;color:var(--mut);font-weight:400}
-@media(max-width:420px){.tpl-section{padding:9px}.tpl-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.tpl-card{min-height:104px;padding:9px}.tpl-card b{font-size:12px}.tpl-card small{font-size:10px}}
+
 .tpl-card{position:relative;text-align:left;border:2px solid transparent;border-radius:14px;padding:12px;min-height:96px;cursor:pointer;color:#fff;font:inherit;overflow:hidden}
 .tpl-card b{display:block;font-size:14px;margin-bottom:3px}.tpl-card small{display:block;opacity:.85;font-size:11px;line-height:1.3}
 .tpl-card.on{border-color:#fff;box-shadow:0 0 16px rgba(255,255,255,.35)}
@@ -894,9 +891,7 @@ h2{margin:5px 0 10px}
 <h2>Smart notifications</h2>
 <div class="card glass"><label class="mut"><input type="checkbox" id="smartNotifEnabled" style="width:auto"> Enable daily briefing notification</label><div class="row"><label class="mut" for="smartNotifTime">Daily briefing time</label><input id="smartNotifTime" type="time" value="08:00" style="width:auto"></div><div class="row"><button class="btn" id="smartNotifEnable">Enable browser notifications</button><span class="mut" id="smartNotifStatus">Notifications are sent while EJ Nexus is open.</span></div><div class="mut">Scheduled reminders can arrive while EJ Nexus is closed after you enable Background push. Daily briefing notifications can arrive while EJ Nexus is closed after Background push is enabled and the daily briefing is switched on.</div></div>
 <h2 id="tplHead">Templates</h2>
-<div class="mut" style="margin:0 0 10px">Choose a layout made for how you hold your device. Each group contains six complete appearances.</div>
-<div class="tpl-section" role="group" aria-labelledby="portraitTplTitle"><h3 id="portraitTplTitle" class="tpl-section-title">Portrait templates <small>6 designs · phones held upright</small></h3><div class="tpl-grid" id="tplPortraitGrid"></div></div>
-<div class="tpl-section" role="group" aria-labelledby="landscapeTplTitle"><h3 id="landscapeTplTitle" class="tpl-section-title">Landscape templates <small>6 designs · wide screens</small></h3><div class="tpl-grid" id="tplLandscapeGrid"></div></div>
+<div class="tpl-grid" id="tplGrid"></div>
 <div class="mut" style="margin:6px 0 12px">Pick a complete look for Jarvis. You can still fine-tune colours below.</div>
 <h2>Themes</h2>
 <div class="card glass"><div class="swatches" id="swatches"></div><label class="mut">Custom accent colour</label><input id="accent" type="color" value="#5ab4ff" style="height:44px;padding:2px"><div class="row"><button class="btn" id="accentReset">Reset colour</button></div><label class="mut">Card style</label><select id="sStyle"><option value="glass">Glass</option><option value="solid">Solid</option><option value="outline">Outline</option></select><label class="mut">Corners</label><select id="sCorner"><option value="round">Round</option><option value="sharp">Sharp</option></select><label class="mut">Text size</label><select id="sFont"><option value="sm">Small</option><option value="md">Normal</option><option value="lg">Large</option></select><label class="mut"><input type="checkbox" id="fxCalm" style="width:auto"> Calm mode (no scanlines or animations)</label></div>
@@ -3517,7 +3512,7 @@ function applyTemplate(id){
   L.setItem("mj_style",t.style);L.setItem("mj_corner",t.corner);L.setItem("mj_font",t.font);L.setItem("mj_fx",t.fx);
   L.setItem("mj_tpl",id);["lay","bg","hud"].forEach(k=>L.setItem("mj_lk_"+k,t[k]));
   applyTheme();showAct(t.name+" template applied")}
-{const portraitIds=new Set(["classic","stark","friday","edith","vision","ultron"]);const grids={portrait:$("#tplPortraitGrid"),landscape:$("#tplLandscapeGrid")};TEMPLATES.forEach(t=>{const orientation=portraitIds.has(t.id)?"portrait":"landscape",g=grids[orientation],th=THEMES[t.theme]||THEMES.navy,acc=t.accent?hexRgb(t.accent):th.acc,c=document.createElement("button");c.className="tpl-card";c.dataset.id=t.id;c.dataset.orientation=orientation;c.type="button";c.setAttribute("aria-label",t.name+" — "+orientation+" template");
+{const g=$("#tplGrid");TEMPLATES.forEach(t=>{const th=THEMES[t.theme]||THEMES.navy,acc=t.accent?hexRgb(t.accent):th.acc,c=document.createElement("button");c.className="tpl-card";c.dataset.id=t.id;c.type="button";
   c.style.background="linear-gradient(135deg,rgb("+th.bg3+"),rgb("+th.bg1+") 70%),rgb("+th.bg1+")";c.style.boxShadow="inset 0 -4px 0 rgb("+acc+")";
   c.innerHTML="<b></b><small></small><span class=\"tpl-preview\" aria-hidden=\"true\"><i style=\"height:35%\"></i><i style=\"height:75%\"></i><i style=\"height:52%\"></i><i style=\"height:90%\"></i></span>";c.querySelector("b").textContent=t.name;c.querySelector("small").textContent=t.tag;c.onclick=()=>applyTemplate(t.id);g.appendChild(c)})}
 applyLook();
@@ -5104,38 +5099,6 @@ body.tpl-hologram .w-core .hud{opacity:.78;filter:drop-shadow(0 0 14px var(--cy)
 @media(prefers-reduced-motion:reduce){body.tpl-neon .w,body.tpl-friday .w{animation:none!important}}
 </style>
 
-<style id="ej-template-layout-enforcement-v3">
-/* Bind the selected template directly to the live dashboard, not just its theme preview. */
-body[data-ej-template="classic"] #home .dash{grid-template-columns:1.15fr .85fr!important;grid-template-areas:"identity identity" "briefing briefing" "core core" "clock sys" "wx rem" "tasks tasks" "notes notes" "launch launch"!important}
-body[data-ej-template="stark"] #home .dash{grid-template-columns:1fr!important;grid-template-areas:"identity" "briefing" "clock" "core" "sys" "wx" "launch" "tasks" "notes" "rem"!important}
-body[data-ej-template="friday"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"identity identity" "briefing briefing" "core core" "clock wx" "notes notes" "sys rem" "tasks tasks" "launch launch"!important}
-body[data-ej-template="edith"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"identity identity" "briefing briefing" "sys core" "wx core" "tasks rem" "notes notes" "launch launch"!important}
-body[data-ej-template="vision"] #home .dash{grid-template-columns:1fr!important;grid-template-areas:"identity" "core" "briefing" "clock" "wx" "sys" "notes" "tasks" "rem" "launch"!important}
-body[data-ej-template="ultron"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"identity identity" "briefing briefing" "core sys" "core wx" "clock clock" "launch launch" "tasks notes" "rem rem"!important}
-body[data-ej-template="hologram"] #home .dash{grid-template-columns:1fr!important;grid-template-areas:"identity" "core" "clock" "briefing" "sys" "wx" "tasks" "notes" "rem" "launch"!important}
-body[data-ej-template="neon"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"identity identity" "briefing briefing" "clock core" "wx core" "launch launch" "tasks notes" "rem sys"!important}
-body[data-ej-template="terminal"] #home .dash{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-areas:"identity identity" "clock sys" "wx rem" "core core" "briefing briefing" "tasks notes" "launch launch"!important}
-body[data-ej-template="minimal"] #home .dash{grid-template-columns:1fr!important;grid-template-areas:"identity" "briefing" "core" "clock" "tasks" "notes" "wx" "sys" "rem" "launch"!important}
-body[data-ej-template="deck"] #home .dash{grid-template-columns:1.3fr 1fr!important;grid-template-areas:"identity identity" "core core" "briefing briefing" "clock wx" "sys rem" "launch launch" "tasks notes"!important}
-body[data-ej-template="midnight"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"identity identity" "clock core" "briefing core" "wx sys" "rem tasks" "notes notes" "launch launch"!important}
-/* Explicitly assign the two introductory panels to named areas in every layout. */
-#home .dash>[data-widget="identity"]{grid-area:identity!important}
-#home .dash>[data-widget="briefing"]{grid-area:briefing!important}
-body[data-ej-template="stark"] #home .dash .w{border-radius:4px!important;border-bottom:3px solid var(--cy)!important;background:linear-gradient(100deg,rgba(var(--acc),.16),rgba(var(--bg2),.7))!important}
-body[data-ej-template="friday"] #home .dash .w{border-radius:24px!important;background:linear-gradient(145deg,rgba(var(--acc),.13),rgba(var(--bg2),.72))!important}
-body[data-ej-template="edith"] #home .dash .w{border-radius:5px!important;border-left:3px solid var(--cy)!important;box-shadow:none!important}
-body[data-ej-template="vision"] #home .dash .w{border-radius:20px!important;background:linear-gradient(120deg,rgba(var(--acc),.12),rgba(var(--bg2),.8))!important}
-body[data-ej-template="ultron"] #home .dash .w{border-radius:3px!important;border:1px solid rgba(255,65,65,.55)!important;box-shadow:inset 0 0 18px rgba(255,30,30,.08)!important}
-body[data-ej-template="hologram"] #home .dash .w{border-style:dashed!important;background:rgba(var(--bg2),.28)!important;backdrop-filter:blur(18px)}
-body[data-ej-template="neon"] #home .dash .w{border-radius:16px!important;box-shadow:0 0 18px rgba(var(--acc),.22),inset 0 0 18px rgba(var(--acc),.09)!important}
-body[data-ej-template="terminal"] #home .dash .w{border-radius:2px!important;box-shadow:none!important;border-color:rgba(var(--acc),.45)!important;font-family:ui-monospace,monospace}
-body[data-ej-template="minimal"] #home .dash .w{border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}
-body[data-ej-template="deck"] #home .dash .w-core{min-height:260px;display:flex;flex-direction:column;justify-content:center}
-body[data-ej-template="midnight"] #home .dash .w{border-radius:18px!important;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(var(--bg2),.7))!important;border-color:rgba(230,180,80,.3)!important}
-@media(min-width:721px){body[data-ej-template="stark"] #home .dash{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-template-areas:"identity identity identity identity" "briefing briefing briefing briefing" "clock clock core core" "sys wx core core" "launch launch launch launch" "tasks tasks notes rem"!important}body[data-ej-template="vision"] #home .dash{grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-areas:"identity identity identity" "core core briefing" "core core clock" "wx sys notes" "tasks rem launch"!important}}
-@media(max-width:380px){body[data-ej-template="stark"] #home .dash,body[data-ej-template="vision"] #home .dash,body[data-ej-template="hologram"] #home .dash,body[data-ej-template="minimal"] #home .dash{grid-template-columns:1fr!important}}
-</style>
-
 <style id="ej-compact-settings-v1">
 /* A denser settings screen, with smaller template tiles and less scrolling. */
 #settings{max-width:860px}
@@ -5414,55 +5377,8 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
  #menuToggle{min-height:46px!important;min-width:92px!important;justify-content:center}
 }
 
-@media(max-width:720px) and (orientation:portrait){
- #home .dash{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row!important;align-items:stretch!important;gap:9px!important}
- #home .dash>[data-widget="identity"],#home .dash>[data-widget="briefing"],#home .dash>[data-widget="actions"]{grid-column:1/-1!important}
- #home .dash>[data-widget="identity"]{grid-area:identity!important}
- #home .dash>[data-widget="briefing"]{grid-area:briefing!important}
- #home .dash>[data-widget="actions"]{grid-area:action!important}
- #home .dash>[data-widget="assistant"]{grid-area:core!important;grid-column:1/-1!important}
- #home .dash>[data-widget="clock"]{grid-area:clock!important}
- #home .dash>[data-widget="systems"]{grid-area:sys!important}
- #home .dash>[data-widget="weather"]{grid-area:wx!important}
- #home .dash>[data-widget="tasks"]{grid-area:tasks!important}
- #home .dash>[data-widget="notes"]{grid-area:notes!important}
- #home .dash>[data-widget="calendar"]{grid-area:cal!important}
- #home .dash>[data-widget="reminders"]{grid-area:rem!important}
- #home .dash>[data-widget="timers"]{grid-area:timer!important}
- #home .dash>[data-widget="money"]{grid-area:money!important}
- #home .dash>[data-widget="launch"]{grid-area:launch!important;grid-column:1/-1!important}
- body[data-ej-template="classic"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "core core" "clock sys" "wx rem" "tasks tasks" "notes notes" "cal cal" "timer timer" "money money" "launch launch"!important}
-body[data-ej-template="stark"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "clock clock" "core core" "sys wx" "launch launch" "tasks notes" "rem rem" "cal timer" "money money"!important}
-body[data-ej-template="friday"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "core core" "clock wx" "notes notes" "sys rem" "tasks tasks" "cal timer" "money money" "launch launch"!important}
-body[data-ej-template="edith"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "sys core" "wx core" "tasks rem" "notes notes" "cal timer" "money money" "launch launch"!important}
-body[data-ej-template="vision"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "core core" "clock clock" "wx sys" "notes tasks" "rem rem" "cal timer" "money money" "launch launch"!important}
-body[data-ej-template="ultron"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "core sys" "core wx" "clock clock" "launch launch" "tasks notes" "rem rem" "cal timer" "money money"!important}
-body[data-ej-template="hologram"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "core core" "clock sys" "wx rem" "tasks notes" "cal timer" "money money" "launch launch"!important}
-body[data-ej-template="neon"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "clock core" "wx core" "launch launch" "tasks notes" "rem sys" "cal timer" "money money"!important}
-body[data-ej-template="terminal"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "clock sys" "wx rem" "core core" "tasks notes" "cal timer" "money money" "launch launch"!important}
-body[data-ej-template="minimal"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "core core" "clock sys" "tasks notes" "wx rem" "cal timer" "money money" "launch launch"!important}
-body[data-ej-template="deck"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "core core" "clock wx" "sys rem" "launch launch" "tasks notes" "cal timer" "money money"!important}
-body[data-ej-template="midnight"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "clock core" "wx core" "sys rem" "tasks tasks" "notes notes" "cal timer" "money money" "launch launch"!important}
 
-}
-@media(max-width:420px) and (orientation:portrait){
- #home .dash{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
- #home .dash>[data-widget="identity"]{grid-area:identity!important}
- #home .dash>[data-widget="briefing"]{grid-area:briefing!important}
- #home .dash>[data-widget="actions"]{grid-area:action!important}
- #home .dash>[data-widget="assistant"]{grid-area:core!important}
- #home .dash>[data-widget="clock"]{grid-area:clock!important}
- #home .dash>[data-widget="systems"]{grid-area:sys!important}
- #home .dash>[data-widget="weather"]{grid-area:wx!important}
- #home .dash>[data-widget="tasks"]{grid-area:tasks!important}
- #home .dash>[data-widget="notes"]{grid-area:notes!important}
- #home .dash>[data-widget="calendar"]{grid-area:cal!important}
- #home .dash>[data-widget="reminders"]{grid-area:rem!important}
- #home .dash>[data-widget="timers"]{grid-area:timer!important}
- #home .dash>[data-widget="money"]{grid-area:money!important}
- #home .dash>[data-widget="launch"]{grid-area:launch!important}
- body[data-ej-template] #home .dash{grid-template-areas:"identity" "briefing" "action" "core" "clock" "sys" "wx" "tasks" "notes" "cal" "rem" "timer" "money" "launch"!important}
-}
+
 </style>
 <script id="ej-chat-send-menu-hardening-v2">
 (()=> {
