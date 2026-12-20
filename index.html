@@ -1982,6 +1982,10 @@ function research(topic){
       if(researchStatus)researchStatus.textContent="Live Google Search is unavailable. Trying free reference sources…";
       const refs=await refsPromise;
       fallbackSources=refs.sources;
+      if(!fallbackSources.length){
+        if(researchStatus)researchStatus.textContent="Research stopped: no verifiable web or scholarly sources could be retrieved. Check your connection and try again. EJ Nexus will not present an unsourced AI guess as researched information.";
+        return;
+      }
       try{({r,j}=await call(false,refs.context))}catch(_){r={ok:false,status:0};j={error:{message:"The backup research request could not connect."}}}
       grounded=fallbackSources.length>0;
     }
