@@ -1723,7 +1723,7 @@ function ejCaptureExplicitMemory(text){
 }
 function log(who,text){{const tk=$("#ticker");if(tk)tk.textContent=text}
 ensureChatState();const now=Date.now(),session=data.chatSessions.find(x=>x.id===activeChatId);if(session){session.updated=now;if(who==="you"&&session.title==="New conversation")session.title=text.slice(0,42)+(text.length>42?"…":"")}
-data.conversations.push({id:uid(),sessionId:activeChatId,who,text,created:now});if(data.conversations.length>500)data.conversations.shift();renderHist();renderHomeChat();renderChatSessions();queueSave();if(who==="you")ejCaptureExplicitMemory(text)}
+const entry={id:uid(),sessionId:activeChatId,who,text,created:now};if(Array.isArray(attachments)&&attachments.length)Object.defineProperty(entry,"attachments",{value:attachments.map(f=>({name:f.name,mime:f.mime,data:f.data,bytes:f.bytes||0})),writable:true,configurable:true,enumerable:false});data.conversations.push(entry);if(data.conversations.length>500)data.conversations.shift();renderHist();renderHomeChat();renderChatSessions();queueSave();if(who==="you")ejCaptureExplicitMemory(text)}
 function renderHomeChat(){const h=$("#homeChatFeed");if(!h)return;const list=currentMessages().slice(-60);h.innerHTML=list.length?"":'<div class="mut">Your conversation with Jarvis will appear here. Start a message below.</div>';list.forEach(c=>{const d=document.createElement("div");d.className="chat-bubble "+(c.who==="you"?"you":"jarvis");if(c.text&&String(c.text).trim()){const body=document.createElement("div");body.className="chat-message-text";body.textContent=c.text;d.appendChild(body);}if(c.audioData){const audio=document.createElement("audio");audio.controls=true;audio.preload="none";audio.src="data:"+(c.audioType||"audio/webm")+";base64,"+c.audioData;audio.style.display="block";audio.style.width="min(100%,340px)";audio.style.marginTop="8px";d.appendChild(audio)}if(c.who!=="you"){const actions=document.createElement("div");actions.className="chat-message-actions";const iconButton=(label,svg,fn)=>{const button=document.createElement("button");button.type="button";button.className="chat-action-icon"+(c.reaction===label.toLowerCase()?" active":"");button.setAttribute("aria-label",label);button.title=label;button.innerHTML=svg;button.onclick=fn;actions.appendChild(button)};const copyMessage=()=>{const value=c.text||"";if(navigator.clipboard?.writeText)navigator.clipboard.writeText(value).then(()=>status("This message was copied.")).catch(()=>status("Copy was blocked by the browser."));else{const t=document.createElement("textarea");t.value=value;document.body.appendChild(t);t.select();try{document.execCommand("copy");status("This message was copied.")}catch(_){status("Copy was not available.")}t.remove()}};iconButton("Copy",'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>',copyMessage);iconButton("Like",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3Zm0 0 5-8c2 0 3 2 2 4l-1 4h6a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 2H7"/></svg>',()=>{c.reaction=c.reaction==="like"?"":"like";queueSave();renderHomeChat()});iconButton("Dislike",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14V3H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3Zm0 0 5 8c2 0 3-2 2-4l-1-4h6a2 2 0 0 0 2-2l-2-7a2 2 0 0 0-2-2H7"/></svg>',()=>{c.reaction=c.reaction==="dislike"?"":"dislike";queueSave();renderHomeChat()});iconButton("Read aloud",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3Z"/><path d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg>',()=>speak(c.text||""));iconButton("Share",'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.6 6.6-4.2m-6.6 9 6.6 4.2"/></svg>',async()=>{try{if(navigator.share)await navigator.share({text:c.text||""});else if(navigator.clipboard){await navigator.clipboard.writeText(c.text||"");status("Sharing is unavailable here; message copied instead.")}}catch(_){}});const more=document.createElement("button");more.type="button";more.className="chat-action-icon";more.setAttribute("aria-label","More message actions");more.title="More actions";more.textContent="⋮";more.onclick=()=>{const menu=document.createElement("div");menu.className="chat-more-menu";const option=document.createElement("button");option.type="button";option.textContent="Copy message";option.onclick=()=>{copyMessage();menu.remove()};const close=document.createElement("button");close.type="button";close.textContent="Close";close.onclick=()=>menu.remove();menu.append(option,close);d.querySelector(".chat-more-menu")?.remove();d.appendChild(menu)};actions.appendChild(more);d.appendChild(actions)}h.appendChild(d)});h.scrollTop=h.scrollHeight}
 function renderChatSessions(){
   const box=$("#chatHistoryList");if(!box)return;ensureChatState();
@@ -2889,7 +2889,7 @@ $("#homeVoice").onclick=()=>{closeChatMode();$("#homeVoicePanel").hidden=false;$
 $("#homeChat").onclick=openChatMode;
 $("#chatExit").onclick=()=>{closeChatMode();go("home")};
 $("#chatVoiceMode").onclick=()=>{$("#homeVoice").click();go("home")};
-function sendHomeChat(){const input=$("#homeChatInput"),q0=input.value.trim(),files=Array.isArray(chatAttachments)?chatAttachments.slice():[];if(!q0&&!files.length)return;if(files.some(f=>!f||!f.data||!f.mime)){status("One of the selected attachments is not ready. Please remove it and select it again.");return}input.value="";if(files.length){const q=q0||"Please analyse the attached file(s) and explain what they contain.";log("you",q);status("Sending "+files.length+" attachment"+(files.length===1?"":"s")+" with your message…");ask(q,files);return}log("you",q0);ejDispatchCommand(q0)}
+function sendHomeChat(){const input=$("#homeChatInput"),q0=input.value.trim(),files=Array.isArray(chatAttachments)?chatAttachments.slice():[];if(!q0&&!files.length)return;if(files.some(f=>!f||!f.data||!f.mime)){status("One of the selected attachments is not ready. Please remove it and select it again.");return}input.value="";if(files.length){const q=q0||"Please analyse the attached file(s) and explain what they contain.";log("you",q,files);status("Sending "+files.length+" attachment"+(files.length===1?"":"s")+" with your message…");ask(q,files);return}log("you",q0);ejDispatchCommand(q0)}
 $("#homeChatSend").onclick=sendHomeChat;$("#homeChatSend").setAttribute("aria-label","Send message");$("#homeChatSend").title="Send message (Enter)";
 $("#homeChatInput").addEventListener("keydown",e=>{if(e.key!=="Enter"||e.isComposing||e.keyCode===229)return;if(e.shiftKey)return;e.preventDefault();sendHomeChat()});
 
@@ -5307,6 +5307,107 @@ body.chat-fullscreen #appMenu{position:fixed!important;z-index:2147483001!import
 body.chat-fullscreen #menuToggle{position:fixed!important;z-index:2147483002!important;pointer-events:auto!important}
 body.chat-fullscreen #chatMenuTrigger{position:relative!important;z-index:2147482999!important;pointer-events:auto!important}
 </style>
+
+<style id="ej-chat-menu-attachments-longpress-v122">
+/* Keep the chat navigation and message actions above every fullscreen layer. */
+body.chat-fullscreen #homeChatPanel{z-index:50!important}
+body.chat-fullscreen #chatMenuTrigger{display:inline-flex!important;position:relative!important;z-index:2147483003!important;pointer-events:auto!important}
+body.chat-fullscreen #menuShade{position:fixed!important;inset:0!important;z-index:2147483000!important}
+body.chat-fullscreen #appMenu{position:fixed!important;z-index:2147483002!important;right:12px!important;left:auto!important;top:calc(62px + env(safe-area-inset-top))!important;bottom:auto!important;max-height:calc(100dvh - 86px)!important;overflow:auto!important;pointer-events:auto!important}
+.ej-message-context{position:fixed;z-index:2147483647;display:flex;gap:4px;min-width:150px;flex-direction:column;padding:7px;background:rgb(var(--bg2));color:var(--tx);border:1px solid var(--cy);border-radius:12px;box-shadow:0 12px 36px #000b}
+.ej-message-context button{border:0;border-radius:8px;padding:10px 13px;background:transparent;color:var(--tx);text-align:left;font:inherit}
+.ej-message-context button:active{background:rgba(var(--acc),.18)}
+.chat-bubble .ej-sent-attachments{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;max-width:min(100%,360px)}
+.chat-bubble .ej-sent-attachments img{display:block;max-width:min(100%,280px);max-height:260px;object-fit:contain;border-radius:12px}
+.chat-bubble .ej-sent-file{display:flex;align-items:center;gap:8px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.12);max-width:100%;overflow-wrap:anywhere}
+.chat-bubble .ej-sent-file video,.chat-bubble .ej-sent-file audio{max-width:240px}
+</style>
+<script id="ej-chat-menu-attachments-longpress-v122">
+(()=>{
+ const $=id=>document.getElementById(id);
+ const menu=$("appMenu"),shade=$("menuShade"),chatTrigger=$("chatMenuTrigger"),mainTrigger=$("menuToggle");
+ // Move the drawer and shade out of section/transform stacking contexts.
+ if(shade&&shade.parentElement!==document.body)document.body.appendChild(shade);
+ if(menu&&menu.parentElement!==document.body)document.body.appendChild(menu);
+ const closeMenu=()=>{
+   menu?.classList.remove("menu-open");
+   shade?.classList.remove("menu-visible");
+   document.body.classList.remove("menu-active");
+   chatTrigger?.setAttribute("aria-expanded","false");
+   mainTrigger?.setAttribute("aria-expanded","false");
+ };
+ const openMenu=()=>{
+   if(!menu||!shade)return;
+   menu.classList.add("menu-open");
+   shade.classList.add("menu-visible");
+   document.body.classList.add("menu-active");
+   chatTrigger?.setAttribute("aria-expanded","true");
+   mainTrigger?.setAttribute("aria-expanded","true");
+ };
+ const toggleMenu=e=>{e?.preventDefault?.();e?.stopPropagation?.();if(menu?.classList.contains("menu-open"))closeMenu();else openMenu()};
+ if(chatTrigger){chatTrigger.onclick=null;chatTrigger.addEventListener("click",toggleMenu,true)}
+ if(mainTrigger){mainTrigger.onclick=null;mainTrigger.addEventListener("click",toggleMenu,true)}
+ if(shade){shade.onclick=e=>{e.preventDefault();closeMenu()}}
+ menu?.querySelectorAll("button[data-s]").forEach(b=>b.addEventListener("click",closeMenu));
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu()});
+
+ // Message attachments remain associated with the visible sent bubble for this
+ // active session, while staying out of localStorage to avoid quota overflow.
+ const baseRender=window.renderHomeChat;
+ const showAttachment=(container,file)=>{
+   if(!file||!file.data||!file.mime)return;
+   const dataUrl="data:"+file.mime+";base64,"+file.data;
+   if(file.mime.startsWith("image/")){
+     const img=document.createElement("img");img.src=dataUrl;img.alt=file.name||"Sent image";img.loading="lazy";container.appendChild(img);
+   }else{
+     const card=document.createElement("div");card.className="ej-sent-file";
+     const label=document.createElement("span");label.textContent=(file.mime.startsWith("video/")?"▶ ":file.mime.startsWith("audio/")?"♫ ":file.mime==="application/pdf"?"PDF ":"▤ ")+(file.name||"Attachment");card.appendChild(label);
+     if(file.mime.startsWith("video/")||file.mime.startsWith("audio/")){
+       const media=document.createElement(file.mime.startsWith("video/")?"video":"audio");media.controls=true;media.preload="metadata";media.src=dataUrl;card.appendChild(media);
+     }
+     container.appendChild(card);
+   }
+ };
+ const closeContext=()=>document.querySelector(".ej-message-context")?.remove();
+ const copyText=async value=>{
+   try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(value);else{const t=document.createElement("textarea");t.value=value;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove()}}
+   catch(_){return false}return true;
+ };
+ const openContext=(bubble,message,x,y)=>{
+   closeContext();
+   const pop=document.createElement("div");pop.className="ej-message-context";pop.setAttribute("role","menu");
+   const copy=document.createElement("button");copy.type="button";copy.textContent="Copy";
+   copy.onclick=async()=>{const ok=await copyText(message.text||"");closeContext();if(typeof window.status==="function")window.status(ok?"Message copied.":"Could not copy this message.")};
+   const del=document.createElement("button");del.type="button";del.textContent="Delete";
+   del.onclick=()=>{const arr=window.data?.conversations;if(Array.isArray(arr)){const i=arr.findIndex(item=>item.id===message.id);if(i>=0)arr.splice(i,1)}closeContext();try{window.queueSave?.();window.renderHist?.();window.renderHomeChat?.();window.renderChatSessions?.()}catch(_){}};
+   pop.append(copy,del);document.body.appendChild(pop);
+   const left=Math.max(8,Math.min(x,innerWidth-170)),top=Math.max(8,Math.min(y,innerHeight-115));pop.style.left=left+"px";pop.style.top=top+"px";
+ };
+ window.renderHomeChat=function(){
+   if(typeof baseRender==="function")baseRender();
+   const feed=$("homeChatFeed");if(!feed)return;
+   const messages=(typeof window.currentMessages==="function"?window.currentMessages():[]).slice(-60);
+   const bubbles=[...feed.querySelectorAll(".chat-bubble")];
+   bubbles.forEach((bubble,index)=>{
+     const message=messages[index];if(!message)return;
+     if(Array.isArray(message.attachments)&&message.attachments.length&&!bubble.querySelector(".ej-sent-attachments")){
+       const wrap=document.createElement("div");wrap.className="ej-sent-attachments";
+       message.attachments.forEach(file=>showAttachment(wrap,file));bubble.appendChild(wrap);
+     }
+     if(bubble.dataset.ejLongPressBound==="1")return;
+     bubble.dataset.ejLongPressBound="1";
+     let timer=0,held=false,startX=0,startY=0;
+     bubble.addEventListener("pointerdown",e=>{if(e.target.closest("button,a,audio,video"))return;held=false;startX=e.clientX;startY=e.clientY;timer=setTimeout(()=>{held=true;openContext(bubble,message,startX,startY)},560)});
+     const cancel=()=>{clearTimeout(timer)};
+     bubble.addEventListener("pointerup",cancel);bubble.addEventListener("pointercancel",cancel);bubble.addEventListener("pointerleave",cancel);
+     bubble.addEventListener("pointermove",e=>{if(Math.abs(e.clientX-startX)>12||Math.abs(e.clientY-startY)>12)cancel()});
+     bubble.addEventListener("contextmenu",e=>{e.preventDefault();openContext(bubble,message,e.clientX||24,e.clientY||24)});
+   });
+ };
+ document.addEventListener("click",e=>{if(!e.target.closest(".ej-message-context"))closeContext()});
+})();
+</script>
+
 </body>
 </html>
 
