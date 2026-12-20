@@ -4007,7 +4007,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
 
   // In-chat voice recorder: stop, then send immediately with the composer send control.
   const recordBtn=$id("chatRecordVoice"),recordStatus=$id("chatRecordStatus"),sendAction=$id("chatComposerAction");
-  let recorder=null,recordedChunks=[],recordedBlob=null,recordTimer=null,recordStart=0,voiceSending=false;
+  let recorder=null,recordedChunks=[],recordedBlob=null,recordedUrl=null,recordTimer=null,recordStart=0,voiceSending=false;
   function setRecordStatus(s){if(recordStatus)recordStatus.textContent=s}
   function stopTracks(){try{recorder?.stream?.getTracks().forEach(t=>t.stop())}catch(_){}}
   function resetVoiceSend(){
