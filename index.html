@@ -1868,7 +1868,7 @@ async function ask(q){
   // Build the outgoing turn as a fresh user message. This guarantees that
   // previews are not merely decorative: every selected file is included in
   // the exact request sent to the multimodal gateway.
-  const outgoingAttachments=chatAttachments.slice();
+  const outgoingAttachments=Array.isArray(chatAttachments)?chatAttachments.slice():[];
   try{
     const extra=[];
     for(const f of outgoingAttachments){
@@ -1881,8 +1881,11 @@ async function ask(q){
       }
     }
     if(outgoingAttachments.length){
+      if(extra.length!==outgoingAttachments.length)throw new Error("Not every selected attachment could be prepared.");
       if(contents.length&&contents[contents.length-1].role==="user")contents.pop();
       contents.push({role:"user",parts:[{text:q},...extra]});
+      const finalUser=contents[contents.length-1];
+      if(finalUser.role!=="user"||finalUser.parts.length!==outgoingAttachments.length+1)throw new Error("Attachment payload validation failed. Nothing was sent.");
     }
   }catch(err){status("Could not prepare attachments: "+err.message);return}
   try{
@@ -2883,7 +2886,7 @@ $("#homeVoice").onclick=()=>{closeChatMode();$("#homeVoicePanel").hidden=false;$
 $("#homeChat").onclick=openChatMode;
 $("#chatExit").onclick=()=>{closeChatMode();go("home")};
 $("#chatVoiceMode").onclick=()=>{$("#homeVoice").click();go("home")};
-function sendHomeChat(){const input=$("#homeChatInput"),q0=input.value.trim();if(!q0&&!chatAttachments.length)return;input.value="";if(chatAttachments.length){const q=q0||"Please analyse the attached file(s) and explain what they contain.";log("you",q);ask(q);return}log("you",q0);ejDispatchCommand(q0)}
+function sendHomeChat(){const input=$("#homeChatInput"),q0=input.value.trim(),files=Array.isArray(chatAttachments)?chatAttachments.slice():[];if(!q0&&!files.length)return;input.value="";if(files.length){const q=q0||"Please analyse the attached file(s) and explain what they contain.";if(files.some(f=>!f||!f.data||!f.mime)){status("One of the selected attachments is not ready. Please remove it and select it again.");return}log("you",q);ask(q);return}log("you",q0);ejDispatchCommand(q0)}
 $("#homeChatSend").onclick=sendHomeChat;$("#homeChatSend").setAttribute("aria-label","Send message");$("#homeChatSend").title="Send message (Enter)";
 $("#homeChatInput").addEventListener("keydown",e=>{if(e.key!=="Enter"||e.isComposing||e.keyCode===229)return;if(e.shiftKey)return;e.preventDefault();sendHomeChat()});
 
