@@ -1865,21 +1865,26 @@ async function ask(q){
   currentMessages().slice(-8).forEach(c=>{const role=c.who==="you"?"user":"model";const l=contents[contents.length-1];if(l&&l.role===role)l.parts[0].text+="\n"+c.text;else contents.push({role,parts:[{text:c.text}]})});
   while(contents.length&&contents[0].role!=="user")contents.shift();
   if(!contents.length||contents[contents.length-1].role!=="user")contents.push({role:"user",parts:[{text:q}]});else contents[contents.length-1].parts[0].text=q;
-  if(chatAttachments.length){
-    const attached=chatAttachments.slice();
-    try{
-      const extra=[];
-      for(const f of attached){
-        if(f.mime==="text/plain"){
-          const bytes=Uint8Array.from(atob(f.data),c=>c.charCodeAt(0));
-          extra.push({text:"\\n\\nAttached text file ("+f.name+"):\\n"+new TextDecoder("utf-8").decode(bytes)});
-        }else{
-          extra.push({inlineData:{mimeType:f.mime,data:f.data}});
-        }
+  // Build the outgoing turn as a fresh user message. This guarantees that
+  // previews are not merely decorative: every selected file is included in
+  // the exact request sent to the multimodal gateway.
+  const outgoingAttachments=chatAttachments.slice();
+  try{
+    const extra=[];
+    for(const f of outgoingAttachments){
+      if(f.mime==="text/plain"){
+        const bytes=Uint8Array.from(atob(f.data),c=>c.charCodeAt(0));
+        extra.push({text:"\\n\\nAttached text file ("+f.name+"):\\n"+new TextDecoder("utf-8").decode(bytes)});
+      }else{
+        if(!f.data||!f.mime)throw new Error("Attachment data is missing for "+(f.name||"a selected file"));
+        extra.push({inlineData:{mimeType:f.mime,data:f.data}});
       }
-      contents[contents.length-1].parts.push(...extra);
-    }catch(err){status("Could not prepare attachments: "+err.message);return}
-  }
+    }
+    if(outgoingAttachments.length){
+      if(contents.length&&contents[contents.length-1].role==="user")contents.pop();
+      contents.push({role:"user",parts:[{text:q},...extra]});
+    }
+  }catch(err){status("Could not prepare attachments: "+err.message);return}
   try{
     const url="https://fuyhihdqzjydqdpzntkp.supabase.co/functions/v1/ej-ai";
     const web=forceWebSearch||/\b(latest|news|today|tonight|currently|price of|score|who won|right now|this week|recent|update on|exchange rate|trending|viral|breaking|gist|rumou?r|tiktok|instagram|snapchat|facebook|twitter|\bx\b|social media)\b/i.test(q);
@@ -5218,6 +5223,45 @@ body[data-ej-template="midnight"] #home .dash{grid-template-columns:1fr 1fr!impo
 </style>
 <script id="ej-chatgpt-attachment-picker-v1">
 (()=>{const plus=document.getElementById("chatAttach"),menu=document.getElementById("ejAttachMenu"),camera=document.getElementById("chatCameraInput"),photos=document.getElementById("chatPhotosInput"),files=document.getElementById("chatFiles");if(!plus||!menu||!camera||!photos||!files)return;const hide=()=>{menu.hidden=true;plus.setAttribute("aria-expanded","false")};plus.addEventListener("click",e=>{e.preventDefault();e.stopImmediatePropagation();menu.hidden=!menu.hidden;plus.setAttribute("aria-expanded",String(!menu.hidden))},true);menu.addEventListener("click",e=>{const choice=e.target.closest("[data-ej-attach]");if(!choice)return;hide();const type=choice.dataset.ejAttach;if(type==="camera")camera.click();else if(type==="photos")photos.click();else files.click()});const route=input=>{if(input.files&&input.files.length&&typeof files.onchange==="function")files.onchange({target:input})};camera.addEventListener("change",()=>route(camera));photos.addEventListener("change",()=>route(photos));document.addEventListener("click",e=>{if(!menu.hidden&&!menu.contains(e.target)&&e.target!==plus)hide()});document.addEventListener("keydown",e=>{if(e.key==="Escape")hide()})})();
+</script>
+<style id="ej-chat-transparent-composer-menu-fix-v2">
+/* Keep the chat composer transparent, matching the surrounding chat surface. */
+body.chat-fullscreen #chatComposer.whatsapp-compose,
+body.chat-fullscreen #chatComposer.whatsapp-compose:focus-within{
+ background:rgba(var(--bg2),.42)!important;
+ color:var(--tx)!important;
+ border:1px solid rgba(var(--cy),.28)!important;
+ box-shadow:0 8px 30px rgba(0,0,0,.16)!important;
+ -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+}
+body.chat-fullscreen #chatComposer #homeChatInput{background:transparent!important;color:var(--tx)!important}
+body.chat-fullscreen #chatComposer .ej-chat-file-name{color:var(--tx)!important}
+body.chat-fullscreen #chatComposer .ej-chat-file-preview{background:transparent!important}
+body.chat-fullscreen #menuToggle{z-index:2147483002!important;pointer-events:auto!important}
+body.chat-fullscreen #appMenu{z-index:2147483001!important;pointer-events:auto!important}
+body.chat-fullscreen #menuShade{z-index:2147483000!important;pointer-events:auto!important}
+body.chat-fullscreen #homeChatPanel .chat-topbar{position:relative;z-index:2147482999}
+body.chat-fullscreen #homeChatPanel .chat-menu-trigger{position:relative;z-index:2147483003!important;pointer-events:auto!important}
+</style>
+<script id="ej-chat-send-menu-hardening-v2">
+(()=> {
+ const trigger=document.getElementById("chatMenuTrigger");
+ const toggle=document.getElementById("menuToggle");
+ const menu=document.getElementById("appMenu");
+ const shade=document.getElementById("menuShade");
+ if(trigger&&toggle&&menu&&shade){
+   // Keep the global drawer at the document root so fullscreen chat cannot
+   // trap it inside a lower stacking context.
+   if(menu.parentElement!==document.body)document.body.appendChild(menu);
+   if(shade.parentElement!==document.body)document.body.appendChild(shade);
+   if(toggle.parentElement!==document.body)document.body.appendChild(toggle);
+   trigger.addEventListener("click",e=>{
+     e.preventDefault();e.stopPropagation();
+     if(typeof window.openAppMenu==="function")window.openAppMenu();
+     else toggle.click();
+   },true);
+ }
+})();
 </script>
 </body>
 </html>
