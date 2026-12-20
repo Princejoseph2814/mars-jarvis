@@ -3867,11 +3867,43 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
   tour?.addEventListener("touchend",e=>{if(touchX===null)return;const dx=e.changedTouches[0].clientX-touchX;touchX=null;if(Math.abs(dx)>55){pageIndex=Math.max(0,Math.min(3,pageIndex+(dx<0?1:-1)));drawTour()}},{passive:true});
   addEventListener("keydown",e=>{if(!tour||tour.hidden)return;if(e.key==="Escape")closeTour();if(e.key==="ArrowRight"){pageIndex=Math.min(3,pageIndex+1);drawTour()}if(e.key==="ArrowLeft"){pageIndex=Math.max(0,pageIndex-1);drawTour()}});
 
-  // In-chat voice recorder: preview, play/pause, delete, then send directly as a voice message.
-  const recordBtn=$id("chatRecordVoice"),recordStatus=$id("chatRecordStatus");
-  let recorder=null,recordedChunks=[],recordedBlob=null,recordedUrl=null,recordTimer=null,recordStart=0,preview=null;
+  // In-chat voice recorder: stop, then send immediately with the composer send control.
+  const recordBtn=$id("chatRecordVoice"),recordStatus=$id("chatRecordStatus"),sendAction=$id("chatComposerAction");
+  let recorder=null,recordedChunks=[],recordedBlob=null,recordTimer=null,recordStart=0,voiceSending=false;
   function setRecordStatus(s){if(recordStatus)recordStatus.textContent=s}
   function stopTracks(){try{recorder?.stream?.getTracks().forEach(t=>t.stop())}catch(_){}}
+  function resetVoiceSend(){
+    recordedBlob=null;voiceSending=false;
+    if(sendAction){sendAction.classList.remove("is-send");sendAction.setAttribute("aria-label","Record voice message");sendAction.title="Record voice message"}
+  }
+  // One capture handler: the recorded clip is attached and sent in the same action.
+  if(sendAction&&!sendAction.dataset.voiceDirectSend){
+    sendAction.dataset.voiceDirectSend="1";
+    sendAction.addEventListener("click",e=>{
+      if(!recordedBlob||voiceSending)return;
+      e.preventDefault();e.stopImmediatePropagation();voiceSending=true;
+      const blob=recordedBlob,ext=blob.type.includes("mp4")?"m4a":"webm";
+      const file=new File([blob],"EJ-Nexus-voice-message."+ext,{type:blob.type||"audio/webm"});
+      if(file.size>3*1024*1024){voiceSending=false;setRecordStatus("That recording is over 3 MB. Please record a shorter voice message.");return}
+      if(typeof chatAttachments==="undefined"){voiceSending=false;setRecordStatus("Voice attachment is unavailable. Please try again.");return}
+      const total=chatAttachments.reduce((n,f)=>n+(f.bytes||f.size||0),0);
+      if(chatAttachments.length>=5||total+file.size>12*1024*1024){voiceSending=false;setRecordStatus("Clear an attachment or shorten the recording first.");return}
+      const reader=new FileReader();
+      reader.onload=()=>{
+        const encoded=String(reader.result).split(",")[1]||"";
+        chatAttachments.push({name:file.name,mime:file.type,bytes:file.size,data:encoded});
+        const input=$id("homeChatInput");
+        if(input&&!input.value.trim())input.value="Please transcribe and respond to this voice message.";
+        if(typeof chatStatus==="function")chatStatus();
+        setRecordStatus("Sending voice message…");
+        try{sendHomeChat()}catch(err){voiceSending=false;setRecordStatus("Could not send the recording. Please try again.");return}
+        resetVoiceSend();setRecordStatus("");
+        if(recordedUrl){URL.revokeObjectURL(recordedUrl);recordedUrl=null}
+      };
+      reader.onerror=()=>{voiceSending=false;setRecordStatus("Could not prepare the recording. Please record again.")};
+      reader.readAsDataURL(file);
+    },true);
+  }
   function stopRecorder(){
     if(recordTimer){clearInterval(recordTimer);recordTimer=null}
     if(recorder&&recorder.state!=="inactive")try{recorder.stop()}catch(_){}
@@ -3884,41 +3916,14 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
     try{
       const stream=await navigator.mediaDevices.getUserMedia({audio:true});
       const mime=["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(t=>MediaRecorder.isTypeSupported?.(t))||"";
-      recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);recordedChunks=[];recordedBlob=null;if(preview){preview.remove();preview=null;}if(recordedUrl){URL.revokeObjectURL(recordedUrl);recordedUrl=null;}
+      recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);recordedChunks=[];recordedBlob=null;voiceSending=false;
+      if(recordedUrl){URL.revokeObjectURL(recordedUrl);recordedUrl=null}
       recorder.ondataavailable=e=>{if(e.data?.size)recordedChunks.push(e.data)};
       recorder.onstop=()=>{
         recordedBlob=new Blob(recordedChunks,{type:recorder.mimeType||"audio/webm"});
-        if(recordedUrl)URL.revokeObjectURL(recordedUrl);recordedUrl=URL.createObjectURL(recordedBlob);
-        if(preview)preview.remove();
-        preview=document.createElement("div");preview.className="card glass";preview.style.margin="8px 0";
-        const audio=document.createElement("audio");audio.controls=true;audio.src=recordedUrl;audio.style.width="100%";
-        const row=document.createElement("div");row.className="row";
-        const use=document.createElement("button");use.className="btn on";use.textContent="Send voice message";use.onclick=()=>{
-          const ext=recordedBlob.type.includes("mp4")?"m4a":"webm";
-          const file=new File([recordedBlob],"Jarvis-voice-message."+ext,{type:recordedBlob.type});
-          if(file.size>3*1024*1024){setRecordStatus("For reliable saved playback, keep a voice message under 3 MB. Please record a shorter message.");return}
-          if(typeof chatAttachments!=="undefined"){
-            const total=chatAttachments.reduce((n,f)=>n+(f.bytes||f.size||0),0);
-            if(chatAttachments.length>=5||total+file.size>12*1024*1024){setRecordStatus("Clear an attachment or shorten the recording first.");return}
-            // Match the attachment record format used by the existing chat uploader.
-            const reader=new FileReader();reader.onload=()=>{const encoded=String(reader.result).split(",")[1]||"";chatAttachments.push({name:file.name,mime:file.type,bytes:file.size,data:encoded});if(typeof chatStatus==="function")chatStatus();const input=$id("homeChatInput");if(input&&!input.value.trim())input.value="Please transcribe and respond to this voice message.";if(typeof sendHomeChat==="function")sendHomeChat();const sent=[...(data.conversations||[])].reverse().find(c=>c.sessionId===activeChatId&&c.who==="you");if(sent){sent.text="";sent.message="";sent.audioData=encoded;sent.audioType=file.type;try{queueSave()}catch(_){}renderHomeChat()}setRecordStatus("");if(preview){preview.remove();preview=null}recordedBlob=null;const arrow=$id("chatComposerAction");if(arrow){arrow.classList.remove("is-send");arrow.setAttribute("aria-label","Record voice message");arrow.title="Record voice message"}};reader.onerror=()=>setRecordStatus("Could not prepare the recording. Please record again.");reader.readAsDataURL(file);
-          }
-        };
-        const del=document.createElement("button");del.className="btn danger";del.textContent="Delete recording";del.onclick=()=>{preview.remove();preview=null;recordedBlob=null;if(recordedUrl)URL.revokeObjectURL(recordedUrl);recordedUrl=null;const arrow=$id("chatComposerAction");if(arrow){arrow.classList.remove("is-send");arrow.setAttribute("aria-label","Record voice message");arrow.title="Record voice message"}setRecordStatus("Recording deleted.")};
-        row.append(del);preview.append(audio,row);
-        const panel=$id("homeChatPanel"),composer=$id("chatComposer");
-        if(panel)panel.insertBefore(preview,composer||null);
-        const arrow=$id("chatComposerAction");
-        if(arrow){
-          arrow.classList.add("is-send");
-          arrow.setAttribute("aria-label","Send voice message");
-          arrow.title="Send voice message";
-          arrow.addEventListener("click",function sendVoiceFromArrow(e){
-            if(!recordedBlob)return;
-            e.preventDefault();e.stopImmediatePropagation();use.click();
-          },{capture:true});
-        }
-        setRecordStatus("Recording ready · "+Math.round(recordedBlob.size/1024)+" KB");
+        stopTracks();
+        if(sendAction){sendAction.classList.add("is-send");sendAction.setAttribute("aria-label","Send voice message");sendAction.title="Send voice message"}
+        setRecordStatus("Recording ready · "+Math.max(1,Math.round(recordedBlob.size/1024))+" KB · Tap Send to send now");
       };
       recorder.start();recordStart=Date.now();recordBtn.classList.add("recording");recordBtn.textContent="■ Stop recording";setRecordStatus("Recording · 00:00");
       recordTimer=setInterval(()=>{const sec=Math.floor((Date.now()-recordStart)/1000);setRecordStatus("Recording · "+String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0"))},500);
@@ -5355,8 +5360,14 @@ body.chat-fullscreen #appMenu{position:fixed!important;z-index:2147483002!import
    mainTrigger?.setAttribute("aria-expanded","true");
  };
  const toggleMenu=e=>{e?.preventDefault?.();e?.stopPropagation?.();if(menu?.classList.contains("menu-open"))closeMenu();else openMenu()};
- if(chatTrigger){chatTrigger.onclick=e=>{e.preventDefault();e.stopPropagation();if(mainTrigger)mainTrigger.click();else toggleMenu(e)}}
- if(shade){shade.onclick=e=>{e.preventDefault();closeMenu()}}
+ if(mainTrigger)mainTrigger.onclick=null;
+ if(chatTrigger)chatTrigger.onclick=null;
+ // Bind each visible menu control directly to the same single toggle handler.
+ if(mainTrigger){mainTrigger.addEventListener("click",toggleMenu,true);mainTrigger.style.pointerEvents="auto";}
+ if(chatTrigger){chatTrigger.addEventListener("click",toggleMenu,true);chatTrigger.style.pointerEvents="auto";}
+ if(menu){menu.style.position="fixed";menu.style.zIndex="2147483001";menu.style.pointerEvents="auto";}
+ if(shade){shade.style.position="fixed";shade.style.zIndex="2147483000";shade.onclick=e=>{e.preventDefault();closeMenu()}}
+ if(chatTrigger)chatTrigger.style.zIndex="2147483002";
  menu?.querySelectorAll("button[data-s]").forEach(b=>b.addEventListener("click",closeMenu));
  document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu()});
 
