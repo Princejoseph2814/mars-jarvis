@@ -1848,7 +1848,7 @@ async function ask(q,attachmentsOverride){
   if(isChatMode()&&/^(?:please\s+)?(?:read|speak|say)\s+(?:that\s+)?(?:aloud|out loud)|^(?:read it aloud|speak that|say that aloud)$/i.test(String(q||"").trim())){if(lastAns?.text){say(lastAns.text);return}status("There is no recent answer to read aloud.");return}
   // Only explicit camera commands may open the camera. Ordinary questions such as
   // "What is this?" must be sent to the AI, especially when an image is attached.
-  if(!chatAttachments.length&&/\b(?:open|launch|start|turn on|activate)\s+(?:the\s+)?(?:phone\s+)?camera\b|\b(?:take|capture|snap)\s+(?:a\s+)?(?:photo|picture|selfie)\b/i.test(String(q||""))){const cameraText=String(q||"");cameraCue(cameraText,{scan:false});return}
+  if(!requestAttachments.length&&/\b(?:open|launch|start|turn on|activate)\s+(?:the\s+)?(?:phone\s+)?camera\b|\b(?:take|capture|snap)\s+(?:a\s+)?(?:photo|picture|selfie)\b/i.test(String(q||""))){const cameraText=String(q||"");cameraCue(cameraText,{scan:false});return}
   showChatTyping();
   // Shared AI gateway: the Gemini secret stays in Supabase Function Secrets.
   const savedModel=localStorage.getItem("mj_model");
