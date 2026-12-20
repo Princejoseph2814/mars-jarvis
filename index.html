@@ -5060,7 +5060,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
 <style id="ej-distinct-template-layouts-v2">
 /* Each selectable EJ Nexus template gets its own dashboard composition.
    Every widget remains present; layouts adapt independently to portrait and landscape. */
-body.tpl-classic .dash{grid-template-columns:1.25fr 1fr 1fr;grid-template-areas:"core core clock" "core core sys" "tasks tasks wx" "notes notes rem" "launch launch launch"}
+
 body.tpl-stark .dash{grid-template-columns:1fr 1fr 1fr 1fr;grid-template-areas:"clock clock core core" "sys wx core core" "launch launch launch launch" "tasks tasks notes rem"}
 body.tpl-friday .dash{grid-template-columns:1fr 1fr 1fr;grid-template-areas:"core core core" "clock clock wx" "notes notes sys" "tasks tasks rem" "launch launch launch"}
 body.tpl-edith .dash{grid-template-columns:1.1fr 1fr 1fr;grid-template-areas:"sys core core" "wx core core" "tasks tasks rem" "notes notes notes" "launch launch launch"}
@@ -5083,11 +5083,11 @@ body.tpl-friday .w-core .hud{filter:drop-shadow(0 0 18px rgba(var(--acc),.5))}
 body.tpl-hologram .w-core .hud{opacity:.78;filter:drop-shadow(0 0 14px var(--cy))}
 @media(min-width:721px) and (orientation:landscape){
  body.tpl-deck .dash{grid-template-columns:1.5fr 1fr 1fr 1fr}
- body.tpl-classic .w-core{min-height:350px}
+
  body.tpl-terminal .dash{gap:8px}
 }
 @media(max-width:720px){
- body.tpl-classic .dash{grid-template-columns:1fr 1fr;grid-template-areas:"core core" "clock sys" "wx rem" "tasks tasks" "notes notes" "launch launch"}
+
  body.tpl-stark .dash{grid-template-columns:1fr 1fr;grid-template-areas:"clock clock" "core core" "sys wx" "launch launch" "tasks notes" "rem rem"}
  body.tpl-friday .dash{grid-template-columns:1fr 1fr;grid-template-areas:"core core" "clock wx" "notes notes" "sys rem" "tasks tasks" "launch launch"}
  body.tpl-edith .dash{grid-template-columns:1fr 1fr;grid-template-areas:"core core" "sys wx" "tasks rem" "notes notes" "launch launch"}
