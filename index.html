@@ -3578,12 +3578,12 @@ if(p.type==="confirmDelete"){
 /* ---------- Jarvis self-interface control ---------- */
 function ejControlInterface(raw){
   const t=String(raw||"").trim().toLowerCase()
-    .replace(/^(?:hey\\s+)?jarvis[\\s,.:!-]*/i,"")
+    .replace(/^(?:hey\s+)?jarvis[\s,.:!-]*/i,"")
     .replace(/[.!?]+$/,"").trim();
   const nav={home:"home",dashboard:"home","main screen":"home","home screen":"home",settings:"settings","app settings":"settings",study:"study","study hub":"study","study mode":"study",notes:"notes","my notes":"notes",tasks:"tasks","my tasks":"tasks",research:"research","research page":"research",devices:"devices","device link":"devices","command centre":"commands","command center":"commands",commands:"commands",memory:"memory","my memory":"memory"};
   let m;
-  if((m=t.match(/^(?:open|show|go to|take me to|switch to|navigate to)\\s+(?:the\\s+)?(.+)$/))){
-    const target=m[1].replace(/\\s+page$/,"").trim();
+  if((m=t.match(/^(?:open|show|go to|take me to|switch to|navigate to)\s+(?:the\s+)?(.+)$/))){
+    const target=m[1].replace(/\s+page$/,"").trim();
     if(nav[target]){go(nav[target]);return true}
   }
   if(/^(?:go )?back to (?:the )?(?:home|dashboard)$|^(?:show|open) (?:the )?dashboard$/.test(t)){go("home");return true}
@@ -3602,7 +3602,7 @@ function ejControlInterface(raw){
     return false;
   }
   if((m=t.match(/^(?:switch to|apply|use|set) (?:the )?(.+?) template$/))){
-    const wanted=m[1].replace(/\\s+/g," ").trim();
+    const wanted=m[1].replace(/\s+/g," ").trim();
     const found=TEMPLATES.find(x=>x.id.toLowerCase()===wanted||x.name.toLowerCase()===wanted||x.name.toLowerCase().replace(/[^a-z0-9]+/g," ")===wanted);
     if(found){applyTemplate(found.id);return true}
   }
