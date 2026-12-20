@@ -1908,7 +1908,7 @@ $("#chatHistorySearch").oninput=renderChatSessions;
 /* ---------- phase 2: brain (Gemini) ---------- */
 function showChatTyping(){}
 function hideChatTyping(){}
-async function ask(q,attachmentsOverride){
+async function ask(q,attachmentsOverride,requestOptions){
   const requestAttachments=Array.isArray(attachmentsOverride)?attachmentsOverride.slice():(Array.isArray(chatAttachments)?chatAttachments.slice():[]);
   if(isChatMode()&&/^(?:please\s+)?(?:read|speak|say)\s+(?:that\s+)?(?:aloud|out loud)|^(?:read it aloud|speak that|say that aloud)$/i.test(String(q||"").trim())){if(lastAns?.text){say(lastAns.text);return}status("There is no recent answer to read aloud.");return}
   // Only explicit camera commands may open the camera. Ordinary questions such as
@@ -2010,7 +2010,7 @@ async function ask(q,attachmentsOverride){
     const relevantGrounding=isTikTokQuery?liveSearchSources.map(x=>({title:x.title,uri:x.uri})):chatGrounding.map(x=>x.web).filter(x=>x?.uri&&/^https?:\/\//i.test(x.uri));const groundedLinks=[...new Map(relevantGrounding.map(x=>[x.uri,{title:x.title||x.uri,uri:x.uri}])).values()].slice(0,6);
     if(groundedLinks.length)full+="\n\nSources checked:\n"+groundedLinks.map(x=>"- "+x.title+" — "+x.uri).join("\n");else if(web)full+="\n\nLive-source note: I could not verify this answer against live web results in this response. Treat current or social-media claims as unverified until checked against accessible sources.";
     if(chatAttachments.length){chatAttachments=[];chatStatus()}
-    hideChatTyping();log("jarvis",full);lastAns={q:q,text:full};if(localStorage.getItem("mj_more")!=="0"&&voiceOutput){const f=["What else can I do for you?","Is there anything you would like me to do?"][Math.floor(Math.random()*2)];lastSpoken+=" "+f;sqPush(f)}followNext=true;sqFinish()
+    if(requestOptions?.transcribeToComposer){full=full.split("\n\nSources checked:")[0].split("\n\nLive-source note:")[0].trim();const field=$("#homeChatInput");if(field){field.value=full;field.dispatchEvent(new Event("input",{bubbles:true}));field.focus()}if(chatAttachments.length){chatAttachments=[];chatStatus()}hideChatTyping();status("Transcription ready. Review the words, then tap Send to send them as text.");return;}hideChatTyping();log("jarvis",full);lastAns={q:q,text:full};if(localStorage.getItem("mj_more")!=="0"&&voiceOutput){const f=["What else can I do for you?","Is there anything you would like me to do?"][Math.floor(Math.random()*2)];lastSpoken+=" "+f;sqPush(f)}followNext=true;sqFinish()
   }catch(e){hideChatTyping();status("AI error: "+e.message);speak("I could not connect. Check your internet.")}
 }
 $("#vSend").onclick=()=>{const t=$("#vIn").value.trim();if(!t)return;$("#vIn").value="";log("you",t);ejDispatchCommand(t.replace(new RegExp("^"+data.settings.wake+"[\\s,.:!]*","i"),""))};
@@ -2985,7 +2985,7 @@ $("#homeVoice").onclick=()=>{closeChatMode();$("#homeVoicePanel").hidden=false;$
 $("#homeChat").onclick=openChatMode;
 $("#chatExit").onclick=()=>{closeChatMode();go("home")};
 $("#chatVoiceMode").onclick=()=>{$("#homeVoice").click();go("home")};
-function sendHomeChat(){const input=$("#homeChatInput"),q0=input.value.trim(),files=Array.isArray(chatAttachments)?chatAttachments.slice():[];if(!q0&&!files.length)return;if(files.some(f=>!f||!f.data||!f.mime)){status("One of the selected attachments is not ready. Please remove it and select it again.");return}input.value="";if(files.length){const q=q0||"Please analyse the attached file(s) and explain what they contain.";log("you",q,files);try{const sent=currentMessages().slice(-1)[0];if(sent&&window.EJNChatMedia)window.EJNChatMedia.save(sent.id,files)}catch(_){}status("Sending "+files.length+" attachment"+(files.length===1?"":"s")+" with your message…");ask(q,files);return}log("you",q0);ejDispatchCommand(q0)}
+function sendHomeChat(){const input=$("#homeChatInput"),q0=input.value.trim(),files=Array.isArray(chatAttachments)?chatAttachments.slice():[];if(!q0&&!files.length)return;if(files.some(f=>!f||!f.data||!f.mime)){status("One of the selected attachments is not ready. Please remove it and select it again.");return}input.value="";if(files.length){const audioOnly=files.every(f=>String(f.mime||"").startsWith("audio/"));const q=q0||(audioOnly?"This is an audio message. Receive the original audio as sent. Do not transcribe, summarise, analyse, or describe it. Reply only with a brief acknowledgement that it was received.":"Please analyse the attached file(s) and explain what they contain.");log("you",q,files);try{const sent=currentMessages().slice(-1)[0];if(sent&&window.EJNChatMedia)window.EJNChatMedia.save(sent.id,files)}catch(_){}status("Sending "+files.length+" attachment"+(files.length===1?"":"s")+" with your message…");ask(q,files);return}log("you",q0);ejDispatchCommand(q0)}
 $("#homeChatSend").onclick=sendHomeChat;$("#homeChatSend").setAttribute("aria-label","Send message");$("#homeChatSend").title="Send message (Enter)";
 $("#homeChatInput").addEventListener("keydown",e=>{if(e.key!=="Enter"||e.isComposing||e.keyCode===229)return;if(e.shiftKey)return;e.preventDefault();sendHomeChat()});
 
@@ -3002,7 +3002,20 @@ $("#homeChatInput").addEventListener("input",e=>{const el=e.target;el.style.heig
  attach?.addEventListener("click",()=>{files.accept="image/*,application/pdf,audio/*,video/*,text/plain,.md,.csv";files.click()});
  image?.addEventListener("click",()=>{files.accept="image/*";files.click();files.accept="image/*,application/pdf,audio/*,video/mp4,video/webm,text/plain"});
  const st=$("#chatAttachmentStatus");if(st)new MutationObserver(update).observe(st,{childList:true,subtree:true,characterData:true});
- const ro=new MutationObserver(()=>action.classList.toggle("is-recording",record.classList.contains("recording")));
+ const 
+ const preview=document.getElementById("chatAttachmentPreview");
+ const addTranscribe=()=>{
+  if(!preview)return;
+  const audioFiles=(Array.isArray(chatAttachments)?chatAttachments:[]).filter(f=>String(f.mime||"").startsWith("audio/"));
+  let btn=preview.querySelector("#ejTranscribeAudio");
+  if(!audioFiles.length){btn?.remove();return}
+  if(btn)return;
+  btn=document.createElement("button");btn.type="button";btn.id="ejTranscribeAudio";btn.className="chip";btn.textContent="Transcribe audio to text";
+  btn.addEventListener("click",async()=>{const files=audioFiles.slice();if(!files.length)return;btn.disabled=true;btn.textContent="Transcribing…";try{await ask("Transcribe the attached audio verbatim. Write every spoken word in the original order. Do not summarise, explain, answer the speaker, or add commentary. If a word is unclear, mark it as [unclear].",files,{transcribeToComposer:true});}finally{if(btn.isConnected){btn.disabled=false;btn.textContent="Transcribe audio to text"}}});
+  preview.appendChild(btn);
+ };
+ if(preview){new MutationObserver(()=>addTranscribe()).observe(preview,{childList:true,subtree:true});addTranscribe();}
+ro=new MutationObserver(()=>action.classList.toggle("is-recording",record.classList.contains("recording")));
  ro.observe(record,{attributes:true,attributeFilter:["class"]});
  update();
 })();
@@ -4031,7 +4044,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
         const encoded=String(reader.result).split(",")[1]||"";
         chatAttachments.push({name:file.name,mime:file.type,bytes:file.size,data:encoded});
         const input=$id("homeChatInput");
-        if(input&&!input.value.trim())input.value="Please transcribe and respond to this voice message.";
+        if(input&&!input.value.trim())input.value="";
         if(typeof chatStatus==="function")chatStatus();
         setRecordStatus("Sending voice message…");
         try{sendHomeChat()}catch(err){voiceSending=false;setRecordStatus("Could not send the recording. Please try again.");return}
