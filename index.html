@@ -1106,11 +1106,30 @@ async function ejLinkPoll(){
     }
   }catch(e){
     const m=$("#ejLinkMessage");
-    if(m){
-      m.textContent=/Device authorization expired|not registered securely/i.test(e.message)
-        ?"This device's saved link credential has expired. Tap “Link this device” to refresh it. If you already installed the desktop companion using an exported setup file, export a fresh setup file afterward and replace the old one on that computer."
-        :e.message;
+    if(/Device authorization expired|not registered securely/i.test(String(e?.message||e))){
+      // Recover a stale browser credential automatically when this browser still
+      // has a valid Device Link Google identity. The backend rotates only this
+      // device's secret and preserves the account/device identity.
+      try{
+        const deviceKey=localStorage.getItem("ej_link_device_key")||("ej-"+crypto.randomUUID()+"-"+crypto.randomUUID().slice(0,8));
+        localStorage.setItem("ej_link_device_key",deviceKey);
+        const renewed=await ejLinkRequest("register",{
+          deviceKey,
+          deviceSecret:secret,
+          deviceName:ejLinkDeviceName(),
+          platform:ejLinkPlatform()
+        });
+        localStorage.setItem("ej_link_device_id",renewed.deviceId);
+        localStorage.setItem("ej_link_device_secret",renewed.deviceSecret);
+        if(m)m.textContent="Device Link repaired. This device has securely reconnected.";
+        await ejLinkPoll();
+        return;
+      }catch(relinkError){
+        if(m)m.textContent="Device Link needs reconnection: "+String(relinkError?.message||relinkError)+". Tap Connect Google account, then Link this device.";
+        return;
+      }
     }
+    if(m)m.textContent=e?.message||"Device connection failed. Please try again.";
   }
 }
 function ejLinkStartPolling(){if(ejLinkPollTimer)clearInterval(ejLinkPollTimer);ejLinkPollTimer=setInterval(ejLinkPoll,4000);ejLinkPoll()}
