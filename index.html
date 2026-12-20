@@ -304,6 +304,10 @@ body.menu-active #menuToggle{background:var(--cy);color:#001018}
 #homeVoiceStop{display:none!important}
 body.chat-fullscreen #menuToggle{display:flex!important;right:14px!important;bottom:14px!important;z-index:10001!important}body.chat-fullscreen #appMenu{z-index:10000!important;max-height:82dvh;overflow:auto}
 .tpl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tpl-section{margin:12px 0 18px;padding:12px;border:1px solid var(--line);border-radius:14px;background:rgba(var(--acc),.035)}
+.tpl-section-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 10px;color:var(--cy);font-size:13px;letter-spacing:1.2px;text-transform:uppercase}
+.tpl-section-title small{font-size:10px;letter-spacing:0;text-transform:none;color:var(--mut);font-weight:400}
+@media(max-width:420px){.tpl-section{padding:9px}.tpl-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.tpl-card{min-height:104px;padding:9px}.tpl-card b{font-size:12px}.tpl-card small{font-size:10px}}
 .tpl-card{position:relative;text-align:left;border:2px solid transparent;border-radius:14px;padding:12px;min-height:96px;cursor:pointer;color:#fff;font:inherit;overflow:hidden}
 .tpl-card b{display:block;font-size:14px;margin-bottom:3px}.tpl-card small{display:block;opacity:.85;font-size:11px;line-height:1.3}
 .tpl-card.on{border-color:#fff;box-shadow:0 0 16px rgba(255,255,255,.35)}
@@ -890,7 +894,9 @@ h2{margin:5px 0 10px}
 <h2>Smart notifications</h2>
 <div class="card glass"><label class="mut"><input type="checkbox" id="smartNotifEnabled" style="width:auto"> Enable daily briefing notification</label><div class="row"><label class="mut" for="smartNotifTime">Daily briefing time</label><input id="smartNotifTime" type="time" value="08:00" style="width:auto"></div><div class="row"><button class="btn" id="smartNotifEnable">Enable browser notifications</button><span class="mut" id="smartNotifStatus">Notifications are sent while EJ Nexus is open.</span></div><div class="mut">Scheduled reminders can arrive while EJ Nexus is closed after you enable Background push. Daily briefing notifications can arrive while EJ Nexus is closed after Background push is enabled and the daily briefing is switched on.</div></div>
 <h2 id="tplHead">Templates</h2>
-<div class="tpl-grid" id="tplGrid"></div>
+<div class="mut" style="margin:0 0 10px">Choose a layout made for how you hold your device. Each group contains six complete appearances.</div>
+<section class="tpl-section" aria-labelledby="portraitTplTitle"><h3 id="portraitTplTitle" class="tpl-section-title">Portrait templates <small>6 designs · phones held upright</small></h3><div class="tpl-grid" id="tplPortraitGrid"></div></section>
+<section class="tpl-section" aria-labelledby="landscapeTplTitle"><h3 id="landscapeTplTitle" class="tpl-section-title">Landscape templates <small>6 designs · wide screens</small></h3><div class="tpl-grid" id="tplLandscapeGrid"></div></section>
 <div class="mut" style="margin:6px 0 12px">Pick a complete look for Jarvis. You can still fine-tune colours below.</div>
 <h2>Themes</h2>
 <div class="card glass"><div class="swatches" id="swatches"></div><label class="mut">Custom accent colour</label><input id="accent" type="color" value="#5ab4ff" style="height:44px;padding:2px"><div class="row"><button class="btn" id="accentReset">Reset colour</button></div><label class="mut">Card style</label><select id="sStyle"><option value="glass">Glass</option><option value="solid">Solid</option><option value="outline">Outline</option></select><label class="mut">Corners</label><select id="sCorner"><option value="round">Round</option><option value="sharp">Sharp</option></select><label class="mut">Text size</label><select id="sFont"><option value="sm">Small</option><option value="md">Normal</option><option value="lg">Large</option></select><label class="mut"><input type="checkbox" id="fxCalm" style="width:auto"> Calm mode (no scanlines or animations)</label></div>
@@ -3511,7 +3517,7 @@ function applyTemplate(id){
   L.setItem("mj_style",t.style);L.setItem("mj_corner",t.corner);L.setItem("mj_font",t.font);L.setItem("mj_fx",t.fx);
   L.setItem("mj_tpl",id);["lay","bg","hud"].forEach(k=>L.setItem("mj_lk_"+k,t[k]));
   applyTheme();showAct(t.name+" template applied")}
-{const g=$("#tplGrid");TEMPLATES.forEach(t=>{const th=THEMES[t.theme]||THEMES.navy,acc=t.accent?hexRgb(t.accent):th.acc,c=document.createElement("button");c.className="tpl-card";c.dataset.id=t.id;c.type="button";
+{const portraitIds=new Set(["classic","stark","friday","edith","vision","ultron"]);const grids={portrait:$("#tplPortraitGrid"),landscape:$("#tplLandscapeGrid")};TEMPLATES.forEach(t=>{const orientation=portraitIds.has(t.id)?"portrait":"landscape",g=grids[orientation],th=THEMES[t.theme]||THEMES.navy,acc=t.accent?hexRgb(t.accent):th.acc,c=document.createElement("button");c.className="tpl-card";c.dataset.id=t.id;c.dataset.orientation=orientation;c.type="button";c.setAttribute("aria-label",t.name+" — "+orientation+" template");
   c.style.background="linear-gradient(135deg,rgb("+th.bg3+"),rgb("+th.bg1+") 70%),rgb("+th.bg1+")";c.style.boxShadow="inset 0 -4px 0 rgb("+acc+")";
   c.innerHTML="<b></b><small></small><span class=\"tpl-preview\" aria-hidden=\"true\"><i style=\"height:35%\"></i><i style=\"height:75%\"></i><i style=\"height:52%\"></i><i style=\"height:90%\"></i></span>";c.querySelector("b").textContent=t.name;c.querySelector("small").textContent=t.tag;c.onclick=()=>applyTemplate(t.id);g.appendChild(c)})}
 applyLook();
@@ -5504,35 +5510,50 @@ body[data-ej-template="midnight"] #home .dash{grid-template-areas:"identity iden
  #home .dash .w{min-width:0!important;max-width:100%!important}
 }
 </style>
-<script id="ej-menu-delegated-touch-repair-v1">
+<script id="ej-menu-delegated-touch-repair-v2">
 (()=>{
  const menu=document.getElementById("appMenu"),shade=document.getElementById("menuShade");
- if(!menu||!shade)return;
+ const main=document.getElementById("menuToggle"),chat=document.getElementById("chatMenuTrigger");
+ if(!menu||!shade||!main)return;
  if(menu.parentElement!==document.body)document.body.appendChild(menu);
  if(shade.parentElement!==document.body)document.body.appendChild(shade);
- const set=(el,k,v)=>el.style.setProperty(k,v,"important");
+ const important=(el,styles)=>Object.entries(styles).forEach(([k,v])=>el.style.setProperty(k,v,"important"));
  const close=()=>{
   menu.classList.remove("menu-open");shade.classList.remove("menu-visible");document.body.classList.remove("menu-active");
-  set(menu,"visibility","hidden");set(menu,"opacity","0");set(menu,"pointer-events","none");set(menu,"transform","translateY(14px) scale(.98)");
-  set(shade,"visibility","hidden");set(shade,"opacity","0");set(shade,"pointer-events","none");
-  document.getElementById("menuToggle")?.setAttribute("aria-expanded","false");
-  document.getElementById("chatMenuTrigger")?.setAttribute("aria-expanded","false");
+  important(menu,{display:"none",visibility:"hidden",opacity:"0","pointer-events":"none",transform:"translateY(14px) scale(.98)"});
+  important(shade,{display:"none",visibility:"hidden",opacity:"0","pointer-events":"none"});
+  main.setAttribute("aria-expanded","false");chat?.setAttribute("aria-expanded","false");
  };
  const open=()=>{
+  const inChat=document.body.classList.contains("chat-fullscreen");
   menu.classList.add("menu-open");shade.classList.add("menu-visible");document.body.classList.add("menu-active");
-  set(menu,"position","fixed");set(menu,"z-index","2147483001");set(menu,"visibility","visible");set(menu,"opacity","1");set(menu,"pointer-events","auto");set(menu,"transform","none");
-  set(shade,"position","fixed");set(shade,"inset","0");set(shade,"z-index","2147483000");set(shade,"visibility","visible");set(shade,"opacity","1");set(shade,"pointer-events","auto");
-  document.getElementById("menuToggle")?.setAttribute("aria-expanded","true");
-  document.getElementById("chatMenuTrigger")?.setAttribute("aria-expanded","true");
+  important(menu,{display:"flex",position:"fixed",top:inChat?"calc(62px + env(safe-area-inset-top))":"auto",right:"12px",bottom:inChat?"auto":"calc(76px + env(safe-area-inset-bottom))",left:"auto",width:"min(310px,calc(100vw - 24px)","max-height":"calc(100dvh - 104px)",overflow:"auto","z-index":"2147483001",visibility:"visible",opacity:"1","pointer-events":"auto",transform:"none"});
+  important(shade,{display:"block",position:"fixed",inset:"0","z-index":"2147483000",visibility:"visible",opacity:"1","pointer-events":"auto"});
+  main.setAttribute("aria-expanded","true");chat?.setAttribute("aria-expanded","true");
  };
  const toggle=()=>menu.classList.contains("menu-open")?close():open();
- document.addEventListener("click",e=>{
-  const trigger=e.target.closest?.("#menuToggle,#chatMenuTrigger");
-  if(trigger){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();toggle();return}
-  if(e.target===shade||e.target.closest?.("#menuShade")){e.preventDefault();e.stopPropagation();close();return}
-  if(menu.classList.contains("menu-open")&&e.target.closest?.("#appMenu button[data-s]"))close();
+ const findTrigger=e=>{
+  const path=typeof e.composedPath==="function"?e.composedPath():[e.target];
+  for(const node of path){if(node===main||node===chat)return node;if(node&&node.closest){const found=node.closest("#menuToggle,#chatMenuTrigger");if(found)return found}}
+  return null;
+ };
+ const activate=e=>{
+  const trigger=findTrigger(e);
+  if(trigger){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();toggle();return true}
+  if(e.target===shade||e.composedPath?.().includes(shade)){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();close();return true}
+  return false;
+ };
+ if("PointerEvent" in window){
+  document.addEventListener("pointerdown",activate,true);
+ }else{
+  document.addEventListener("touchstart",activate,{capture:true,passive:false});
+  document.addEventListener("mousedown",activate,true);
+ }
+ document.addEventListener("keydown",e=>{
+  if(e.key==="Escape")close();
+  if((e.key==="Enter"||e.key===" ")&&(document.activeElement===main||document.activeElement===chat)){e.preventDefault();toggle()}
  },true);
- document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
+ menu.addEventListener("click",e=>{if(e.target.closest("button[data-s]"))close()},true);
  close();
 })();
 </script>
