@@ -3002,7 +3002,6 @@ $("#homeChatInput").addEventListener("input",e=>{const el=e.target;el.style.heig
  attach?.addEventListener("click",()=>{files.accept="image/*,application/pdf,audio/*,video/*,text/plain,.md,.csv";files.click()});
  image?.addEventListener("click",()=>{files.accept="image/*";files.click();files.accept="image/*,application/pdf,audio/*,video/mp4,video/webm,text/plain"});
  const st=$("#chatAttachmentStatus");if(st)new MutationObserver(update).observe(st,{childList:true,subtree:true,characterData:true});
- const 
  const preview=document.getElementById("chatAttachmentPreview");
  const addTranscribe=()=>{
   if(!preview)return;
@@ -3015,7 +3014,7 @@ $("#homeChatInput").addEventListener("input",e=>{const el=e.target;el.style.heig
   preview.appendChild(btn);
  };
  if(preview){new MutationObserver(()=>addTranscribe()).observe(preview,{childList:true,subtree:true});addTranscribe();}
-ro=new MutationObserver(()=>action.classList.toggle("is-recording",record.classList.contains("recording")));
+const ro=new MutationObserver(()=>action.classList.toggle("is-recording",record.classList.contains("recording")));
  ro.observe(record,{attributes:true,attributeFilter:["class"]});
  update();
 })();
