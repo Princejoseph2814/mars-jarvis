@@ -5455,46 +5455,74 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
  #menuToggle{min-height:46px!important;min-width:92px!important;justify-content:center}
 }
 
+@media(max-width:720px) and (orientation:portrait){
+ #home .dash{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row!important;align-items:stretch!important;gap:9px!important}
+ #home .dash>[data-widget="identity"],#home .dash>[data-widget="briefing"],#home .dash>[data-widget="actions"]{grid-column:1/-1!important}
+ #home .dash>[data-widget="identity"]{grid-area:identity!important}
+ #home .dash>[data-widget="briefing"]{grid-area:briefing!important}
+ #home .dash>[data-widget="actions"]{grid-area:action!important}
+ #home .dash>[data-widget="assistant"]{grid-area:core!important;grid-column:1/-1!important}
+ #home .dash>[data-widget="clock"]{grid-area:clock!important}
+ #home .dash>[data-widget="systems"]{grid-area:sys!important}
+ #home .dash>[data-widget="weather"]{grid-area:wx!important}
+ #home .dash>[data-widget="tasks"]{grid-area:tasks!important}
+ #home .dash>[data-widget="notes"]{grid-area:notes!important}
+ #home .dash>[data-widget="calendar"]{grid-area:cal!important}
+ #home .dash>[data-widget="reminders"]{grid-area:rem!important}
+ #home .dash>[data-widget="timers"]{grid-area:timer!important}
+ #home .dash>[data-widget="money"]{grid-area:money!important}
+ #home .dash>[data-widget="launch"]{grid-area:launch!important;grid-column:1/-1!important}
+ body[data-ej-template="classic"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "core core" "clock sys" "wx rem" "tasks tasks" "notes notes" "cal cal" "timer timer" "money money" "launch launch"!important}
+body[data-ej-template="stark"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "clock clock" "core core" "sys wx" "launch launch" "tasks notes" "rem rem" "cal timer" "money money"!important}
+body[data-ej-template="friday"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "core core" "clock wx" "notes notes" "sys rem" "tasks tasks" "cal timer" "money money" "launch launch"!important}
+body[data-ej-template="edith"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "sys core" "wx core" "tasks rem" "notes notes" "cal timer" "money money" "launch launch"!important}
+body[data-ej-template="vision"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "core core" "clock clock" "wx sys" "notes tasks" "rem rem" "cal timer" "money money" "launch launch"!important}
+body[data-ej-template="ultron"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "core sys" "core wx" "clock clock" "launch launch" "tasks notes" "rem rem" "cal timer" "money money"!important}
+body[data-ej-template="hologram"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "core core" "clock sys" "wx rem" "tasks notes" "cal timer" "money money" "launch launch"!important}
+body[data-ej-template="neon"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "clock core" "wx core" "launch launch" "tasks notes" "rem sys" "cal timer" "money money"!important}
+body[data-ej-template="terminal"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "clock sys" "wx rem" "core core" "tasks notes" "cal timer" "money money" "launch launch"!important}
+body[data-ej-template="minimal"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "core core" "clock sys" "tasks notes" "wx rem" "cal timer" "money money" "launch launch"!important}
+body[data-ej-template="deck"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "core core" "clock wx" "sys rem" "launch launch" "tasks notes" "cal timer" "money money"!important}
+body[data-ej-template="midnight"] #home .dash{grid-template-areas:"identity identity" "briefing briefing" "action action" "clock core" "wx core" "sys rem" "tasks tasks" "notes notes" "cal timer" "money money" "launch launch"!important}
 
-
+}
+@media(max-width:420px) and (orientation:portrait){
+ #home .dash{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+ #home .dash>[data-widget="identity"]{grid-area:identity!important}
+ #home .dash>[data-widget="briefing"]{grid-area:briefing!important}
+ #home .dash>[data-widget="actions"]{grid-area:action!important}
+ #home .dash>[data-widget="assistant"]{grid-area:core!important}
+ #home .dash>[data-widget="clock"]{grid-area:clock!important}
+ #home .dash>[data-widget="systems"]{grid-area:sys!important}
+ #home .dash>[data-widget="weather"]{grid-area:wx!important}
+ #home .dash>[data-widget="tasks"]{grid-area:tasks!important}
+ #home .dash>[data-widget="notes"]{grid-area:notes!important}
+ #home .dash>[data-widget="calendar"]{grid-area:cal!important}
+ #home .dash>[data-widget="reminders"]{grid-area:rem!important}
+ #home .dash>[data-widget="timers"]{grid-area:timer!important}
+ #home .dash>[data-widget="money"]{grid-area:money!important}
+ #home .dash>[data-widget="launch"]{grid-area:launch!important}
+ body[data-ej-template] #home .dash{grid-template-areas:"identity" "briefing" "action" "core" "clock" "sys" "wx" "tasks" "notes" "cal" "rem" "timer" "money" "launch"!important}
+}
 </style>
-<script id="ej-menu-delegated-touch-repair-v3">
-(()=>{
- const menu=document.getElementById("appMenu"),shade=document.getElementById("menuShade");
- const main=document.getElementById("menuToggle"),chat=document.getElementById("chatMenuTrigger");
- if(!menu||!shade||!main)return;
- if(menu.parentElement!==document.body)document.body.appendChild(menu);
- if(shade.parentElement!==document.body)document.body.appendChild(shade);
- const important=(el,styles)=>Object.entries(styles).forEach(([k,v])=>el.style.setProperty(k,v,"important"));
- const close=()=>{
-  menu.classList.remove("menu-open");shade.classList.remove("menu-visible");document.body.classList.remove("menu-active");
-  important(menu,{display:"none",visibility:"hidden",opacity:"0","pointer-events":"none",transform:"translateY(14px) scale(.98)"});
-  important(shade,{display:"none",visibility:"hidden",opacity:"0","pointer-events":"none"});
-  main.setAttribute("aria-expanded","false");chat?.setAttribute("aria-expanded","false");
- };
- const open=()=>{
-  const inChat=document.body.classList.contains("chat-fullscreen");
-  menu.classList.add("menu-open");shade.classList.add("menu-visible");document.body.classList.add("menu-active");
-  important(menu,{display:"flex",position:"fixed",top:inChat?"calc(62px + env(safe-area-inset-top))":"auto",right:"12px",bottom:inChat?"auto":"calc(76px + env(safe-area-inset-bottom))",left:"auto",width:"min(310px,calc(100vw - 24px))","max-height":"calc(100dvh - 104px)",overflow:"auto","z-index":"2147483001",visibility:"visible",opacity:"1","pointer-events":"auto",transform:"none"});
-  important(shade,{display:"block",position:"fixed",inset:"0","z-index":"2147483000",visibility:"visible",opacity:"1","pointer-events":"auto"});
-  main.setAttribute("aria-expanded","true");chat?.setAttribute("aria-expanded","true");
- };
- const findTrigger=e=>{
-  const path=typeof e.composedPath==="function"?e.composedPath():[e.target];
-  for(const node of path){if(node===main||node===chat)return node;if(node&&node.closest){const found=node.closest("#menuToggle,#chatMenuTrigger");if(found)return found}}
-  return null;
- };
- const onClick=e=>{
-  const trigger=findTrigger(e);
-  if(trigger){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();menu.classList.contains("menu-open")?close():open();return}
-  const path=typeof e.composedPath==="function"?e.composedPath():[e.target];
-  if(path.includes(shade)||e.target===shade){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();close()}
- };
- // One click path only: this runs before the legacy button onclick handlers
- // and suppresses them, preventing the old double-toggle/instant-close bug.
- document.addEventListener("click",onClick,true);
- document.addEventListener("keydown",e=>{if(e.key==="Escape")close()},true);
- close();
+<script id="ej-chat-send-menu-hardening-v2">
+(()=> {
+ const trigger=document.getElementById("chatMenuTrigger");
+ const toggle=document.getElementById("menuToggle");
+ const menu=document.getElementById("appMenu");
+ const shade=document.getElementById("menuShade");
+ if(trigger&&toggle&&menu&&shade){
+   // Keep the global drawer at the document root so fullscreen chat cannot
+   // trap it inside a lower stacking context.
+   if(menu.parentElement!==document.body)document.body.appendChild(menu);
+   if(shade.parentElement!==document.body)document.body.appendChild(shade);
+   if(toggle.parentElement!==document.body)document.body.appendChild(toggle);
+   trigger.addEventListener("click",e=>{
+     e.preventDefault();e.stopImmediatePropagation();
+     if(typeof window.openAppMenu==="function")window.openAppMenu();
+     else toggle.click();
+   },true);
+ }
 })();
 </script>
 </body>
