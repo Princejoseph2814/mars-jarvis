@@ -1843,7 +1843,8 @@ $("#chatHistorySearch").oninput=renderChatSessions;
 /* ---------- phase 2: brain (Gemini) ---------- */
 function showChatTyping(){}
 function hideChatTyping(){}
-async function ask(q){
+async function ask(q,attachmentsOverride){
+  const requestAttachments=Array.isArray(attachmentsOverride)?attachmentsOverride.slice():(Array.isArray(chatAttachments)?chatAttachments.slice():[]);
   if(isChatMode()&&/^(?:please\s+)?(?:read|speak|say)\s+(?:that\s+)?(?:aloud|out loud)|^(?:read it aloud|speak that|say that aloud)$/i.test(String(q||"").trim())){if(lastAns?.text){say(lastAns.text);return}status("There is no recent answer to read aloud.");return}
   // Only explicit camera commands may open the camera. Ordinary questions such as
   // "What is this?" must be sent to the AI, especially when an image is attached.
@@ -1870,7 +1871,7 @@ async function ask(q){
   // Build the outgoing turn as a fresh user message. This guarantees that
   // previews are not merely decorative: every selected file is included in
   // the exact request sent to the multimodal gateway.
-  const outgoingAttachments=Array.isArray(chatAttachments)?chatAttachments.slice():[];
+  const outgoingAttachments=requestAttachments;
   try{
     const extra=[];
     for(const f of outgoingAttachments){
@@ -2888,7 +2889,7 @@ $("#homeVoice").onclick=()=>{closeChatMode();$("#homeVoicePanel").hidden=false;$
 $("#homeChat").onclick=openChatMode;
 $("#chatExit").onclick=()=>{closeChatMode();go("home")};
 $("#chatVoiceMode").onclick=()=>{$("#homeVoice").click();go("home")};
-function sendHomeChat(){const input=$("#homeChatInput"),q0=input.value.trim(),files=Array.isArray(chatAttachments)?chatAttachments.slice():[];if(!q0&&!files.length)return;input.value="";if(files.length){const q=q0||"Please analyse the attached file(s) and explain what they contain.";if(files.some(f=>!f||!f.data||!f.mime)){status("One of the selected attachments is not ready. Please remove it and select it again.");return}log("you",q);ask(q);return}log("you",q0);ejDispatchCommand(q0)}
+function sendHomeChat(){const input=$("#homeChatInput"),q0=input.value.trim(),files=Array.isArray(chatAttachments)?chatAttachments.slice():[];if(!q0&&!files.length)return;if(files.some(f=>!f||!f.data||!f.mime)){status("One of the selected attachments is not ready. Please remove it and select it again.");return}input.value="";if(files.length){const q=q0||"Please analyse the attached file(s) and explain what they contain.";log("you",q);status("Sending "+files.length+" attachment"+(files.length===1?"":"s")+" with your message…");ask(q,files);return}log("you",q0);ejDispatchCommand(q0)}
 $("#homeChatSend").onclick=sendHomeChat;$("#homeChatSend").setAttribute("aria-label","Send message");$("#homeChatSend").title="Send message (Enter)";
 $("#homeChatInput").addEventListener("keydown",e=>{if(e.key!=="Enter"||e.isComposing||e.keyCode===229)return;if(e.shiftKey)return;e.preventDefault();sendHomeChat()});
 
