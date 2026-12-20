@@ -1863,7 +1863,7 @@ async function ask(q){
   currentMessages().slice(-8).forEach(c=>{const role=c.who==="you"?"user":"model";const l=contents[contents.length-1];if(l&&l.role===role)l.parts[0].text+="\n"+c.text;else contents.push({role,parts:[{text:c.text}]})});
   while(contents.length&&contents[0].role!=="user")contents.shift();
   if(!contents.length||contents[contents.length-1].role!=="user")contents.push({role:"user",parts:[{text:q}]});else contents[contents.length-1].parts[0].text=q;
-  if(isChatMode()&&chatAttachments.length){
+  if(chatAttachments.length){
     const attached=chatAttachments.slice();
     try{
       const extra=[];
@@ -1900,7 +1900,7 @@ async function ask(q){
     full=full.trim();if(!full){full="I have no answer for that.";if(voiceOutput)sqPush(full)}
     const groundedLinks=[...new Map(chatGrounding.map(x=>x.web).filter(x=>x?.uri&&/^https?:\/\//i.test(x.uri)).map(x=>[x.uri,{title:x.title||x.uri,uri:x.uri}])).values()].slice(0,6);
     if(groundedLinks.length)full+="\n\nSources checked:\n"+groundedLinks.map(x=>"- "+x.title+" — "+x.uri).join("\n");
-    if(isChatMode()&&chatAttachments.length){chatAttachments=[];chatStatus()}
+    if(chatAttachments.length){chatAttachments=[];chatStatus()}
     hideChatTyping();log("jarvis",full);lastAns={q:q,text:full};if(localStorage.getItem("mj_more")!=="0"&&voiceOutput){const f=["What else can I do for you?","Is there anything you would like me to do?"][Math.floor(Math.random()*2)];lastSpoken+=" "+f;sqPush(f)}followNext=true;sqFinish()
   }catch(e){hideChatTyping();status("AI error: "+e.message);speak("I could not connect. Check your internet.")}
 }
@@ -2890,7 +2890,7 @@ $("#homeChatInput").addEventListener("input",e=>{const el=e.target;el.style.heig
  action.addEventListener("click",()=>{if(action.classList.contains("is-send"))send.click();else record.click()});
  send.addEventListener("click",()=>setTimeout(update,40));
  if(attach)attach.onclick=null;
- attach?.addEventListener("click",()=>{files.accept="image/*,application/pdf,audio/*,video/mp4,video/webm,text/plain";files.click()});
+ attach?.addEventListener("click",()=>{files.accept="image/*,application/pdf,audio/*,video/*,text/plain,.md,.csv";files.click()});
  image?.addEventListener("click",()=>{files.accept="image/*";files.click();files.accept="image/*,application/pdf,audio/*,video/mp4,video/webm,text/plain"});
  const st=$("#chatAttachmentStatus");if(st)new MutationObserver(update).observe(st,{childList:true,subtree:true,characterData:true});
  const ro=new MutationObserver(()=>action.classList.toggle("is-recording",record.classList.contains("recording")));
