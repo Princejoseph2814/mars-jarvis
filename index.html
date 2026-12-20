@@ -2891,8 +2891,8 @@ $("#homeChatInput").addEventListener("input",e=>{const el=e.target;el.style.heig
 (function(){
  const input=$("#homeChatInput"),action=$("#chatComposerAction"),send=$("#homeChatSend"),files=$("#chatFiles"),record=$("#chatRecordVoice"),attach=$("#chatAttach"),image=$("#chatImageAttach");
  if(!input||!action||!send||!files||!record)return;
- const hasFiles=()=>{const st=$("#chatAttachmentStatus");return !!(st&&/attached/i.test(st.textContent||""))};
- const update=()=>{const sending=!!input.value.trim()||hasFiles();action.classList.toggle("is-send",sending);action.setAttribute("aria-label",sending?"Send message":"Record voice message");action.title=sending?"Send message":"Record voice message"};const attachStatus=document.getElementById("chatAttachmentStatus");if(attachStatus){const observer=new MutationObserver(()=>attachStatus.classList.toggle("has-attachments",/attached/i.test(attachStatus.textContent||"")));observer.observe(attachStatus,{childList:true,subtree:true,characterData:true});}
+ const hasFiles=()=>Array.isArray(chatAttachments)&&chatAttachments.length>0;
+ const update=()=>{const sending=!!input.value.trim()||hasFiles();action.classList.toggle("is-send",sending);action.classList.toggle("is-recording",record.classList.contains("recording"));action.setAttribute("aria-label",sending?"Send message":"Record voice message");action.title=sending?"Send message":"Record voice message";action.style.display="grid";action.style.visibility="visible";action.style.opacity="1";attach.style.display="grid";attach.style.visibility="visible";attach.style.opacity="1"};const attachStatus=document.getElementById("chatAttachmentStatus");if(attachStatus){const observer=new MutationObserver(()=>attachStatus.classList.toggle("has-attachments",/attached/i.test(attachStatus.textContent||"")));observer.observe(attachStatus,{childList:true,subtree:true,characterData:true});}
  input.addEventListener("input",update);
  action.addEventListener("click",()=>{if(action.classList.contains("is-send"))send.click();else record.click()});
  send.addEventListener("click",()=>setTimeout(update,40));
@@ -5263,6 +5263,56 @@ body.chat-fullscreen #homeChatPanel .chat-menu-trigger{position:relative;z-index
  }
 })();
 </script>
+<style id="ej-chat-composer-layout-recovery-v3">
+/* Stable ChatGPT-like composer: plus and microphone are always visible. */
+body.chat-fullscreen #chatComposer.whatsapp-compose{
+ display:grid!important;
+ grid-template-columns:44px minmax(0,1fr) 50px!important;
+ grid-template-rows:auto auto!important;
+ align-items:end!important;
+ gap:5px 7px!important;
+ padding:9px 10px!important;
+ background:rgba(255,255,255,.035)!important;
+ border:1px solid rgba(255,255,255,.17)!important;
+ box-shadow:0 8px 30px rgba(0,0,0,.16)!important;
+ -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+}
+body.chat-fullscreen #chatComposer #chatAttachmentPreview{grid-column:1/-1!important;grid-row:1!important;min-width:0!important}
+body.chat-fullscreen #chatComposer #homeChatInput{
+ grid-column:2!important;grid-row:2!important;
+ width:100%!important;min-width:0!important;min-height:42px!important;
+ background:transparent!important;color:var(--tx)!important;
+ border:0!important;box-shadow:none!important;padding:9px 4px!important;
+}
+body.chat-fullscreen #chatComposer #chatAttach{
+ grid-column:1!important;grid-row:2!important;
+ display:grid!important;place-items:center!important;
+ width:42px!important;height:44px!important;min-width:42px!important;
+ padding:0!important;margin:0!important;
+ color:var(--tx)!important;background:transparent!important;
+ opacity:1!important;visibility:visible!important;
+ font-size:32px!important;line-height:1!important;z-index:2!important;
+}
+body.chat-fullscreen #chatComposer #chatComposerAction{
+ grid-column:3!important;grid-row:2!important;
+ display:grid!important;place-items:center!important;
+ width:48px!important;height:48px!important;min-width:48px!important;
+ padding:0!important;margin:0!important;border-radius:50%!important;
+ opacity:1!important;visibility:visible!important;
+ background:transparent!important;color:var(--tx)!important;
+ z-index:2!important;
+}
+body.chat-fullscreen #chatComposer #chatComposerAction .composer-mic{display:block!important;width:25px!important;height:25px!important}
+body.chat-fullscreen #chatComposer #chatComposerAction .composer-send{display:none!important;width:24px!important;height:24px!important}
+body.chat-fullscreen #chatComposer #chatComposerAction.is-send{background:#1677ed!important;color:#fff!important}
+body.chat-fullscreen #chatComposer #chatComposerAction.is-send .composer-mic{display:none!important}
+body.chat-fullscreen #chatComposer #chatComposerAction.is-send .composer-send{display:block!important}
+body.chat-fullscreen #chatComposer #chatComposerAction.is-recording{background:#d92d42!important;color:#fff!important}
+body.chat-fullscreen #chatComposer #chatComposerAction.is-recording .composer-mic{display:block!important}
+body.chat-fullscreen #chatComposer #chatComposerAction.is-recording .composer-send{display:none!important}
+body.chat-fullscreen #chatComposer #homeChatSend{display:none!important}
+body.chat-fullscreen #chatComposer .ej-chat-file-preview{background:transparent!important}
+</style>
 </body>
 </html>
 
