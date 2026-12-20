@@ -2972,8 +2972,8 @@ function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.o
 let ejLocalVisionPromise=null;
 async function ejLoadVisionModule(){
   const urls=[
-    "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2",
-    "https://unpkg.com/@xenova/transformers@2.17.2"
+    "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1",
+    "https://unpkg.com/@huggingface/transformers@3.8.1"
   ];
   let lastError=null;
   for(const url of urls){
@@ -2983,8 +2983,8 @@ async function ejLoadVisionModule(){
       mod.env.allowLocalModels=false;
       mod.env.allowRemoteModels=true;
       mod.env.useBrowserCache=true;
-      mod.env.backends.onnx.wasm.numThreads=1;
-      return await mod.pipeline("image-classification","Xenova/mobilenet_v2",{quantized:true});
+      if(mod.env.backends?.onnx?.wasm)mod.env.backends.onnx.wasm.numThreads=1;
+      return await mod.pipeline("image-classification","onnx-community/mobilenet_v2_1.0_224",{dtype:"q8"});
     }catch(err){
       lastError=err;
       console.warn("EJ vision model source failed:",url,err);
