@@ -1777,7 +1777,7 @@ function openEJInAppBrowser(address) {
 if (!window.__ejInAppLinkHandler) {
   window.__ejInAppLinkHandler = true;
   document.addEventListener("click", event => {
-    const link = event.target && event.target.closest ? event.target.closest("a[data-ej-inapp='1'], .chat-bubble a[href], #ejResearchResultsModal a[href], #rList a[href]") : null;
+    const link = event.target && event.target.closest ? event.target.closest("a[data-ej-inapp='1'], .chat-bubble a[href], #ejResearchResultsModal a[href], #rList a[href], #act a[href]") : null;
     if (!link) return;
     let targetUrl;
     try { targetUrl = new URL(link.href, window.location.href); } catch (_) { return; }
