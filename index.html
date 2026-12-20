@@ -5175,48 +5175,7 @@ body[data-ej-template="midnight"] #home .dash .w{border-radius:18px!important;ba
  #settings>h2{margin:8px 0 5px}
 }
 </style>
-<style id="ej-template-layout-enforcement-v4">
-/* Preserve the original JARVIS Classic dashboard composition. */
-#home .dash>[data-widget]{grid-column:auto!important;grid-row:auto!important;min-width:0}
-#home .dash>[data-widget="identity"]{grid-area:identity!important}
-#home .dash>[data-widget="briefing"]{grid-area:briefing!important}
-#home .dash>[data-widget="actions"]{grid-area:actions!important}
-#home .dash>[data-widget="assistant"]{grid-area:core!important}
-#home .dash>[data-widget="clock"]{grid-area:clock!important}
-#home .dash>[data-widget="systems"]{grid-area:sys!important}
-#home .dash>[data-widget="weather"]{grid-area:wx!important}
-#home .dash>[data-widget="tasks"]{grid-area:tasks!important}
-#home .dash>[data-widget="notes"]{grid-area:notes!important}
-#home .dash>[data-widget="calendar"]{grid-area:calendar!important}
-#home .dash>[data-widget="reminders"]{grid-area:rem!important}
-#home .dash>[data-widget="timers"]{grid-area:timers!important}
-#home .dash>[data-widget="money"]{grid-area:money!important}
-#home .dash>[data-widget="launch"]{grid-area:launch!important}
-/* The first/original template shows the original eight dashboard cards only. */
-body[data-ej-template="classic"] #home .dash{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-template-areas:"core core clock clock" "core core sys wx" "tasks tasks notes notes" "launch launch launch rem"!important;gap:12px!important}
-body[data-ej-template="classic"] #home .dash>[data-widget="identity"],
-body[data-ej-template="classic"] #home .dash>[data-widget="briefing"],
-body[data-ej-template="classic"] #home .dash>[data-widget="actions"],
-body[data-ej-template="classic"] #home .dash>[data-widget="calendar"],
-body[data-ej-template="classic"] #home .dash>[data-widget="timers"],
-body[data-ej-template="classic"] #home .dash>[data-widget="money"]{display:none!important}
-body[data-ej-template="stark"] #home .dash{grid-template-columns:1fr!important;grid-template-areas:"identity" "assistant" "actions" "briefing" "clock" "systems" "weather" "tasks" "notes" "reminders" "calendar" "timers" "money" "launch"!important}
-body[data-ej-template="friday"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"identity identity" "assistant assistant" "briefing briefing" "actions actions" "clock weather" "systems reminders" "notes notes" "tasks tasks" "calendar timers" "money launch"!important}
-body[data-ej-template="edith"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"identity identity" "assistant assistant" "actions actions" "briefing briefing" "systems weather" "clock reminders" "tasks notes" "calendar timers" "money launch"!important}
-body[data-ej-template="vision"] #home .dash{grid-template-columns:1fr!important;grid-template-areas:"identity" "assistant" "briefing" "actions" "clock" "weather" "systems" "notes" "tasks" "reminders" "calendar" "timers" "money" "launch"!important}
-body[data-ej-template="ultron"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"identity identity" "briefing briefing" "assistant systems" "assistant weather" "actions actions" "clock clock" "launch launch" "tasks notes" "reminders reminders" "calendar timers" "money money"!important}
-body[data-ej-template="hologram"] #home .dash{grid-template-columns:1fr!important;grid-template-areas:"identity" "assistant" "clock" "briefing" "actions" "systems" "weather" "tasks" "notes" "reminders" "calendar" "timers" "money" "launch"!important}
-body[data-ej-template="neon"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"identity identity" "briefing briefing" "assistant clock" "assistant weather" "actions actions" "launch launch" "tasks notes" "reminders systems" "calendar timers" "money money"!important}
-body[data-ej-template="terminal"] #home .dash{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-areas:"identity identity" "clock systems" "weather reminders" "assistant assistant" "actions actions" "briefing briefing" "tasks notes" "calendar timers" "money launch"!important}
-body[data-ej-template="minimal"] #home .dash{grid-template-columns:1fr!important;grid-template-areas:"identity" "assistant" "briefing" "actions" "clock" "tasks" "notes" "weather" "systems" "reminders" "calendar" "timers" "money" "launch"!important}
-body[data-ej-template="deck"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"identity identity" "assistant assistant" "clock clock" "systems weather" "actions actions" "launch launch" "tasks notes" "reminders reminders" "briefing briefing" "calendar timers" "money money"!important}
-body[data-ej-template="midnight"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"identity identity" "briefing briefing" "assistant assistant" "clock weather" "systems reminders" "actions actions" "notes notes" "tasks tasks" "calendar timers" "money launch"!important}
-@media(max-width:520px){
- body[data-ej-template="classic"] #home .dash{grid-template-columns:1fr 1fr!important;grid-template-areas:"core core" "clock clock" "sys wx" "tasks tasks" "notes notes" "launch launch" "rem rem"!important}
- body[data-ej-template="friday"] #home .dash,body[data-ej-template="edith"] #home .dash,body[data-ej-template="ultron"] #home .dash,body[data-ej-template="neon"] #home .dash,body[data-ej-template="terminal"] #home .dash,body[data-ej-template="deck"] #home .dash,body[data-ej-template="midnight"] #home .dash{grid-template-columns:1fr 1fr!important}
- body[data-ej-template="edith"] #home .dash{grid-template-areas:"identity identity" "assistant assistant" "actions actions" "briefing briefing" "systems weather" "clock reminders" "tasks notes" "calendar timers" "money launch"!important}
-}
-</style>
+
 \n<style id="ej-chat-attachments-polish">\n#chatAttachmentPreview{display:flex;flex-wrap:wrap;gap:8px;margin:7px 4px 2px}.ej-chat-file-preview{position:relative;display:flex;align-items:center;gap:7px;max-width:210px;min-width:0;padding:6px 25px 6px 7px;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}.ej-chat-file-preview img{width:48px;height:48px;object-fit:cover;border-radius:8px}.ej-chat-file-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:8px;background:rgba(var(--acc),.12);font-size:15px;font-weight:700}.ej-chat-file-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:125px;font-size:11px}.ej-chat-file-remove{position:absolute;right:4px;top:4px;width:20px;height:20px;border:0;border-radius:50%;background:rgba(120,120,120,.18);color:var(--tx);font-size:17px;line-height:18px;cursor:pointer}#chatAttachmentPreview:empty{display:none}\n</style>\n<style id="ej-chatgpt-attachment-composer-v1">
 /* ChatGPT-like attachment picker and inline attachment preview */
 #chatComposer.whatsapp-compose{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr) 52px;grid-template-rows:auto auto;align-items:end;gap:5px 7px;border-radius:26px!important;padding:9px 10px!important;background:rgba(255,255,255,.97)!important;color:#171717!important;border:1px solid rgba(0,0,0,.08)!important;box-shadow:0 8px 30px rgba(0,0,0,.13)!important}
