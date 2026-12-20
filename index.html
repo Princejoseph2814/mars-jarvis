@@ -5256,7 +5256,7 @@ body.chat-fullscreen #homeChatPanel .chat-menu-trigger{position:relative;z-index
    if(shade.parentElement!==document.body)document.body.appendChild(shade);
    if(toggle.parentElement!==document.body)document.body.appendChild(toggle);
    trigger.addEventListener("click",e=>{
-     e.preventDefault();e.stopPropagation();
+     e.preventDefault();e.stopImmediatePropagation();
      if(typeof window.openAppMenu==="function")window.openAppMenu();
      else toggle.click();
    },true);
