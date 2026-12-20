@@ -656,7 +656,7 @@ h2{margin:5px 0 10px}
 <div id="homeChatPanel" hidden>
 <div class="chat-topbar"><div class="chat-brand"><div class="chat-orb">✦</div><div><div class="chat-title">JARVIS <span class="mut">/ CHAT</span></div><div class="chat-subtitle">EJ Nexus AI assistant</div></div></div><div class="chat-actions"><button class="btn chat-menu-trigger" id="chatMenuTrigger" type="button" aria-label="Open menu" title="Open menu">☰</button><button class="btn" id="chatVoiceMode" title="Switch to voice">◉ Voice</button><button class="btn" id="chatStopSpeaking" title="Stop Jarvis speaking">■ Stop</button><button class="btn" id="chatExit" title="Exit full-screen chat">✕</button></div></div>
 <div class="chat-suggestions"><button class="chip" data-chat-prompt="Explain something to me simply">Explain something</button><button class="chip" data-chat-prompt="Help me plan my day">Plan my day</button><button class="chip" data-chat-prompt="Give me ideas for a project">Brainstorm</button><button class="chip" data-chat-prompt="Research the latest developments in artificial intelligence">Research</button></div>
-<div class="chat-tools"><button class="btn" id="chatWebMode" aria-pressed="false">⌕ Web search: auto</button><button class="btn" id="chatHistoryToggle">▤ History</button><button class="btn" id="chatNew">＋ New chat</button><button class="btn" id="chatClearFiles" hidden>Clear files</button><input id="chatFiles" type="file" accept="image/*,application/pdf,audio/*,video/*,text/plain,.md,.csv" multiple hidden><button class="btn" id="chatRecordVoice" type="button" hidden>🎙 Record voice</button></div><div id="chatHistoryPanel" class="card glass" hidden style="margin:8px 0;padding:10px"><div class="row"><input id="chatHistorySearch" placeholder="Search conversations..." style="flex:1"><button class="btn" id="chatHistoryClose">Close</button></div><div id="chatHistoryList" style="display:grid;gap:7px;margin-top:8px"></div></div><div class="chat-attachment-status" id="chatAttachmentStatus">Attach images, PDFs, audio, video or text files (up to 18 MB total).</div>
+<div class="chat-tools"><button class="btn" id="chatWebMode" aria-pressed="false">⌕ Web search: auto</button><button class="btn" id="chatHistoryToggle">▤ History</button><button class="btn" id="chatNew">＋ New chat</button><button class="btn" id="chatClearFiles" hidden>Clear files</button><input id="chatFiles" type="file" accept="image/*,application/pdf,audio/*,video/*,text/plain,.md,.csv" multiple hidden><button class="btn" id="chatRecordVoice" type="button" hidden>🎙 Record voice</button></div><div id="chatHistoryPanel" class="card glass" hidden style="margin:8px 0;padding:10px"><div class="row"><input id="chatHistorySearch" placeholder="Search conversations..." style="flex:1"><button class="btn" id="chatHistoryClose">Close</button></div><div id="chatHistoryList" style="display:grid;gap:7px;margin-top:8px"></div></div><div class="chat-attachment-status" id="chatAttachmentStatus">Attach images, PDFs, audio, video or text files (up to 12 MB total).</div>
 <div class="chat-attachment-preview" id="chatAttachmentPreview" aria-live="polite"></div>
 <div class="chat-feed" id="homeChatFeed"><div class="mut">Your conversation with Jarvis will appear here.</div></div>
 <div class="chat-compose whatsapp-compose" id="chatComposer">
@@ -1796,7 +1796,7 @@ const pb=$("#vPtt");pb.onmousedown=pttOn;pb.onmouseup=pttOff;pb.onmouseleave=()=
 let chatAttachments=[],forceWebSearch=false;
 const chatStatus=()=>{
   const el=$("#chatAttachmentStatus"),preview=$("#chatAttachmentPreview"),clear=$("#chatClearFiles");
-  if(el)el.textContent=chatAttachments.length?chatAttachments.length+" attachment"+(chatAttachments.length===1?"":"s")+" ready to send · "+(chatAttachments.reduce((n,f)=>n+(f.bytes||0),0)/1024/1024).toFixed(1)+" MB":"Attach photos, videos, PDFs, audio or documents (up to 18 MB total).";
+  if(el)el.textContent=chatAttachments.length?chatAttachments.length+" attachment"+(chatAttachments.length===1?"":"s")+" ready to send · "+(chatAttachments.reduce((n,f)=>n+(f.bytes||0),0)/1024/1024).toFixed(1)+" MB":"Attach photos, videos, PDFs, audio or documents (up to 12 MB total).";
   if(clear)clear.hidden=!chatAttachments.length;
   if(preview){
     preview.replaceChildren();
@@ -1821,7 +1821,7 @@ $("#chatFiles").onchange=async e=>{
     const pending=[];let total=chatAttachments.reduce((n,f)=>n+(f.bytes||0),0);
     for(const file of files){
       if(chatAttachments.length+pending.length>=5)throw new Error("Attach up to 5 files at a time.");
-      if(file.size>18*1024*1024||total+file.size>18*1024*1024)throw new Error("Keep all attachments under 18 MB total.");
+      if(file.size>12*1024*1024||total+file.size>12*1024*1024)throw new Error("Keep all attachments under 12 MB total.");
       const ext=file.name.split(".").pop().toLowerCase();
       const mime=file.type||({pdf:"application/pdf",txt:"text/plain",md:"text/plain",csv:"text/plain",mp3:"audio/mpeg",mp4:"video/mp4",webm:"video/webm",wav:"audio/wav",ogg:"audio/ogg",m4a:"audio/mp4",aac:"audio/aac",flac:"audio/flac"}[ext]||"");
       if(!/^(image\/(jpeg|png|webp|gif|heic|heif)|application\/pdf$|audio\/(mpeg|mp3|wav|ogg|webm|mp4|aac|flac)|video\/(mp4|webm)$|text\/plain$)/i.test(mime))
@@ -1899,7 +1899,7 @@ async function ask(q){
     if(voiceOutput)feed(true);
     full=full.trim();if(!full){full="I have no answer for that.";if(voiceOutput)sqPush(full)}
     const groundedLinks=[...new Map(chatGrounding.map(x=>x.web).filter(x=>x?.uri&&/^https?:\/\//i.test(x.uri)).map(x=>[x.uri,{title:x.title||x.uri,uri:x.uri}])).values()].slice(0,6);
-    if(groundedLinks.length)full+="\n\nSources checked:\n"+groundedLinks.map(x=>"- "+x.title+" — "+x.uri).join("\n");
+    if(groundedLinks.length)full+="\n\nSources checked:\n"+groundedLinks.map(x=>"- "+x.title+" — "+x.uri).join("\n");else if(web)full+="\n\nLive-source note: I could not verify this answer against live web results in this response. Treat current or social-media claims as unverified until checked against accessible sources.";
     if(chatAttachments.length){chatAttachments=[];chatStatus()}
     hideChatTyping();log("jarvis",full);lastAns={q:q,text:full};if(localStorage.getItem("mj_more")!=="0"&&voiceOutput){const f=["What else can I do for you?","Is there anything you would like me to do?"][Math.floor(Math.random()*2)];lastSpoken+=" "+f;sqPush(f)}followNext=true;sqFinish()
   }catch(e){hideChatTyping();status("AI error: "+e.message);speak("I could not connect. Check your internet.")}
@@ -2776,7 +2776,7 @@ $("#studyCamera").onchange=async e=>{
   const files=Array.from(window.__EJNCompressedStudyFiles||e.target.files||[]);window.__EJNCompressedStudyFiles=null;e.target.value="";if(!files.length)return;
   if(files.length>6){studyStatus("Choose up to 6 pages or files at a time.");return}
   if(files.some(f=>!(f.type.startsWith("image/")||f.type==="application/pdf"))){studyStatus("Choose image files or PDF documents only.");return}
-  if(files.reduce((n,f)=>n+f.size,0)>18*1024*1024){studyStatus("The combined file size must be below 18 MB.");return}
+  if(files.reduce((n,f)=>n+f.size,0)>12*1024*1024){studyStatus("The combined file size must be below 18 MB.");return}
   try{
     const attachments=[];
     for(const file of files){const dataUrl=await readDataUrl(file);attachments.push({name:file.name||"study-page",mime:file.type||"application/pdf",data:dataUrl.split(",")[1],bytes:file.size})}
@@ -3094,7 +3094,7 @@ async function ejAnalyzeImageWithSharedChatAI(file,question,visualSearch){
 }
 async function askImage(file,options={}){
   if(!file||!file.type?.startsWith("image/")){status("Please choose a supported image from your camera.");return false}
-  if(file.size>18*1024*1024){status("That photo is too large. Choose an image under 18 MB.");return false}
+  if(file.size>12*1024*1024){status("That photo is too large. Choose an image under 18 MB.");return false}
   const visualSearch=!!options.visualSearch;
   hud("speak","Looking");beep();const q=pendingQ||"Describe this image.";pendingQ="";
   try{
@@ -3886,7 +3886,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
           if(file.size>3*1024*1024){setRecordStatus("For reliable saved playback, keep a voice message under 3 MB. Please record a shorter message.");return}
           if(typeof chatAttachments!=="undefined"){
             const total=chatAttachments.reduce((n,f)=>n+(f.bytes||f.size||0),0);
-            if(chatAttachments.length>=5||total+file.size>18*1024*1024){setRecordStatus("Clear an attachment or shorten the recording first.");return}
+            if(chatAttachments.length>=5||total+file.size>12*1024*1024){setRecordStatus("Clear an attachment or shorten the recording first.");return}
             // Match the attachment record format used by the existing chat uploader.
             const reader=new FileReader();reader.onload=()=>{const encoded=String(reader.result).split(",")[1]||"";chatAttachments.push({name:file.name,mime:file.type,bytes:file.size,data:encoded});if(typeof chatStatus==="function")chatStatus();const input=$id("homeChatInput");if(input&&!input.value.trim())input.value="Please transcribe and respond to this voice message.";if(typeof sendHomeChat==="function")sendHomeChat();const sent=[...(data.conversations||[])].reverse().find(c=>c.sessionId===activeChatId&&c.who==="you");if(sent){sent.text="";sent.message="";sent.audioData=encoded;sent.audioType=file.type;try{queueSave()}catch(_){}renderHomeChat()}setRecordStatus("");if(preview){preview.remove();preview=null}recordedBlob=null;const arrow=$id("chatComposerAction");if(arrow){arrow.classList.remove("is-send");arrow.setAttribute("aria-label","Record voice message");arrow.title="Record voice message"}};reader.onerror=()=>setRecordStatus("Could not prepare the recording. Please record again.");reader.readAsDataURL(file);
           }
@@ -4804,7 +4804,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
  $("ejTestMic")?.addEventListener("click",()=>testMedia("microphone"));
  $("ejOpenFiles")?.addEventListener("click",()=>{
   if(typeof go==="function")go("home");
-  setTimeout(()=>{$("chatAttach")?.click();deviceStatus("Choose a file in Chat. EJ Nexus supports images, PDFs, supported audio/video and text files up to 18 MB total.");},120);
+  setTimeout(()=>{$("chatAttach")?.click();deviceStatus("Choose a file in Chat. EJ Nexus supports images, PDFs, supported audio/video and text files up to 12 MB total.");},120);
  });
  $("ejTvMode")?.addEventListener("click",()=>{
   const first=document.querySelector('section.on button:not([disabled]),section.on a[href],section.on input:not([disabled])');
