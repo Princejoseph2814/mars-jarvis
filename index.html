@@ -5425,11 +5425,22 @@ body.chat-fullscreen #appMenu{position:fixed!important;z-index:2147483002!import
    menu?.classList.remove("menu-open");
    shade?.classList.remove("menu-visible");
    document.body.classList.remove("menu-active");
+   menu?.style.removeProperty("display");
+   menu?.style.removeProperty("visibility");
+   menu?.style.removeProperty("opacity");
+   menu?.style.removeProperty("transform");
+   menu?.style.removeProperty("pointer-events");
    chatTrigger?.setAttribute("aria-expanded","false");
    mainTrigger?.setAttribute("aria-expanded","false");
  };
  const openMenu=()=>{
    if(!menu||!shade)return;
+   // Fullscreen Chat hides every nav; explicitly show this drawer when opened.
+   menu.style.setProperty("display","flex","important");
+   menu.style.setProperty("visibility","visible","important");
+   menu.style.setProperty("opacity","1","important");
+   menu.style.setProperty("transform","none","important");
+   menu.style.setProperty("pointer-events","auto","important");
    menu.classList.add("menu-open");
    shade.classList.add("menu-visible");
    document.body.classList.add("menu-active");
