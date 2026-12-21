@@ -2180,14 +2180,40 @@ async function ask(q,attachmentsOverride,requestOptions){
     const activeProvider=r.headers.get("X-EJ-AI-Provider")||"AI";
     status(activeProvider==="OpenRouter"?"Backup AI connected · OpenRouter free":"AI connected · Gemini");
     askFallback="";stopAudio();sqEnded=false;lastSpoken="";
-    const rd=r.body.getReader(),dec=new TextDecoder();let buf="",full="",pend="",chatGrounding=liveSearchSources.map(x=>({web:{title:x.title,uri:x.uri}}));
-     const readChatChunk=()=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("Jarvis did not finish the reply within 20 seconds. Please check your connection and try again.")),45000);rd.read().then(value=>{clearTimeout(timer);resolve(value)},error=>{clearTimeout(timer);reject(error)})});
+    let full="",pend="",chatGrounding=liveSearchSources.map(x=>({web:{title:x.title,uri:x.uri}}));
     const feed=fin=>{const[o,rest]=takeSentences(pend,fin);pend=rest;o.forEach(x=>{lastSpoken+=" "+x;sqPush(x)})};
-    for(;;){const{done,value}=await readChatChunk();if(done)break;buf+=dec.decode(value,{stream:true});let i;
-      while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(line.slice(0,5)!=="data:")continue;
-        try{const packet=JSON.parse(line.slice(5)),c=packet.candidates,p=c&&c[0]&&c[0].content&&c[0].content.parts,tx=p?p.map(x=>x.text||"").join("").replace(/[*#`_>]/g,""):"";if(c?.[0]?.groundingMetadata?.groundingChunks)chatGrounding.push(...c[0].groundingMetadata.groundingChunks);if(tx){full+=tx;pend+=tx;updateChatTyping(full);if(voiceOutput)feed(false)}}catch(e){}}}
+    const readChatResponse=async response=>{
+      const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="",answer="";
+      const consumeEvent=event=>{
+        const data=event.split(/\r?\n/).filter(line=>line.startsWith("data:")).map(line=>line.slice(5).trim()).join("\n");
+        if(!data||data==="[DONE]")return;
+        const packet=JSON.parse(data),candidate=packet.candidates?.[0],parts=candidate?.content?.parts||[];
+        const chunk=parts.map(part=>part.text||"").join("").replace(/[*#`_>]/g,"");
+        if(candidate?.groundingMetadata?.groundingChunks)chatGrounding.push(...candidate.groundingMetadata.groundingChunks);
+        if(chunk){answer+=chunk;pend+=chunk;updateChatTyping(answer);if(voiceOutput)feed(false)}
+      };
+      const deadline=Date.now()+45000;
+      for(;;){
+        const remaining=deadline-Date.now();if(remaining<=0)throw new Error("Jarvis did not finish the reply within 45 seconds. Please try again.");
+        const {done,value}=await Promise.race([reader.read(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Jarvis did not finish the reply within 45 seconds. Please try again.")),remaining))]);
+        if(done)break;
+        buffer+=decoder.decode(value,{stream:true}).replace(/\r\n/g,"\n");
+        let boundary;
+        while((boundary=buffer.indexOf("\n\n"))>=0){const event=buffer.slice(0,boundary);buffer=buffer.slice(boundary+2);try{consumeEvent(event)}catch(parseError){console.warn("Ignored malformed AI stream event",parseError)}}
+      }
+      buffer+=decoder.decode();
+      if(buffer.trim()){try{consumeEvent(buffer)}catch(parseError){console.warn("Ignored incomplete final AI stream event",parseError)}}
+      return answer.trim();
+    };
+    full=await readChatResponse(r);
+    if(!full){
+      status("The AI returned an empty response. Trying the backup route once…");
+      const retry=await go(false,false);
+      if(!retry.ok){const detail=await retry.json().catch(()=>({}));throw new Error(detail.error?.message||("AI retry failed with HTTP "+retry.status))}
+      full=await readChatResponse(retry);
+    }
+    if(!full)throw new Error("The AI providers returned an empty reply twice. Please try again shortly.");
     if(voiceOutput)feed(true);
-    full=full.trim();if(!full){full="I have no answer for that.";if(voiceOutput)sqPush(full)}
     const relevantGrounding=isTikTokTrendQuery?liveSearchSources.map(x=>({title:x.title,uri:x.uri})):chatGrounding.map(x=>x.web).filter(x=>x?.uri&&/^https?:\/\//i.test(x.uri));const groundedLinks=[...new Map(relevantGrounding.map(x=>[x.uri,{title:x.title||x.uri,uri:x.uri}])).values()].slice(0,6);
     if(groundedLinks.length)full+="\n\nSources checked:\n"+groundedLinks.map(x=>"- "+x.title+" — "+x.uri).join("\n");else if(web)full+="\n\nLive-source note: I could not verify this answer against live web results in this response. Treat current or social-media claims as unverified until checked against accessible sources.";
     if(chatAttachments.length){chatAttachments=[];chatStatus()}
