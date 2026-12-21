@@ -1,0 +1,35 @@
+name: Sync private EJ Nexus backup
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: private-backup-sync
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out complete Git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Push all branches and tags to private backup
+        env:
+          BACKUP_TOKEN: ${{ secrets.PRIVATE_BACKUP_TOKEN }}
+        run: |
+          if [ -z "$BACKUP_TOKEN" ]; then
+            echo "::error::Missing PRIVATE_BACKUP_TOKEN repository secret."
+            exit 1
+          fi
+
+          git remote add private-backup "https://x-access-token:${BACKUP_TOKEN}@github.com/Princejoseph2814/ej-nexus-private-backup.git"
+          git push --mirror private-backup
