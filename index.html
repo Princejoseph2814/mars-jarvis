@@ -636,6 +636,7 @@ h2{margin:5px 0 10px}
 <button data-i="☑" data-s="tasks"><span class="ic">☑</span>Tasks</button>
 <button data-i="▤" data-s="study"><span class="ic">▤</span>Study mode</button>
 <button data-i="⌕" data-s="research"><span class="ic">⌕</span>Research</button>
+<button data-i="◎" type="button" id="ejOpenBrowser"><span class="ic">◎</span>Browser</button>
 <button data-i="⌘" data-s="commands"><span class="ic">⌘</span>Command Centre</button>
 
 <button data-i="⇄" data-s="devices"><span class="ic">⇄</span>Device Link</button>
@@ -1796,15 +1797,20 @@ function openEJInAppBrowser(address) {
     modal = document.createElement("div");
     modal.id = "ejInAppBrowser";
     modal.hidden = true;
-    modal.innerHTML = '<div class="ej-browser-bar"><button type="button" class="btn" id="ejBrowserBack">← Back</button><div class="ej-browser-title" id="ejBrowserTitle"></div><button type="button" class="btn" id="ejBrowserReload">↻</button><button type="button" class="btn" id="ejBrowserExternal">↗</button><button type="button" class="btn" id="ejBrowserClose">✕</button></div><div class="ej-browser-note">Browsing inside EJ Nexus · Some sites block in-app viewing. Use ↗ only if you choose to leave EJ Nexus.</div><iframe class="ej-browser-frame" id="ejBrowserFrame" title="EJ Nexus in-app browser" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-forms allow-scripts allow-same-origin allow-downloads"></iframe>';
+    modal.innerHTML = '<div class="ej-browser-bar"><button type="button" class="btn" id="ejBrowserBack" aria-label="Back">←</button><input id="ejBrowserAddress" type="text" inputmode="url" autocomplete="url" placeholder="Enter a website or search the web" aria-label="Website address or search" style="min-width:0;flex:1;padding:9px;border-radius:9px;border:1px solid var(--line);background:#071326;color:#fff"><button type="button" class="btn" id="ejBrowserGo">Go</button><button type="button" class="btn" id="ejBrowserReload" aria-label="Reload">↻</button><button type="button" class="btn" id="ejBrowserExternal" aria-label="Open outside EJ Nexus">↗</button><button type="button" class="btn" id="ejBrowserClose" aria-label="Close browser">✕</button></div><div class="ej-browser-note">EJ Nexus Browser · Some websites block embedded viewing; use ↗ only when you choose to open externally.</div><iframe class="ej-browser-frame" id="ejBrowserFrame" title="EJ Nexus in-app browser" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-forms allow-scripts allow-same-origin allow-downloads"></iframe>';
     document.body.appendChild(modal);
     modal.querySelector("#ejBrowserClose").onclick = () => { modal.hidden = true; modal.querySelector("#ejBrowserFrame").src = "about:blank"; };
-    modal.querySelector("#ejBrowserBack").onclick = () => { try { modal.querySelector("#ejBrowserFrame").contentWindow.history.back(); } catch (_) {} };
-    modal.querySelector("#ejBrowserReload").onclick = () => { try { modal.querySelector("#ejBrowserFrame").contentWindow.location.reload(); } catch (_) { modal.querySelector("#ejBrowserFrame").src = modal.dataset.url || "about:blank"; } };
+    modal.querySelector("#ejBrowserBack").onclick = () => { const history = modal._ejHistory || []; if (history.length > 1) { history.pop(); const previous = history[history.length - 1]; modal.dataset.url = previous; modal.querySelector("#ejBrowserFrame").src = previous; modal.querySelector("#ejBrowserAddress").value = previous; } };
+    const navigate = value => { let target = String(value || "").trim(); if (!target) return; if (!/^https?:\/\//i.test(target)) { target = /^(?:localhost|[\w-]+\.)+[a-z]{2,}(?::\d+)?(?:\/.*)?$/i.test(target) ? "https://" + target : "https://www.google.com/search?q=" + encodeURIComponent(target); } try { const parsed = new URL(target); if (!/^https?:$/.test(parsed.protocol)) throw new Error("Only web addresses are supported."); modal.dataset.url = parsed.href; modal.querySelector("#ejBrowserAddress").value = parsed.href; modal.querySelector("#ejBrowserTitle").textContent = parsed.hostname + parsed.pathname; modal._ejHistory = modal._ejHistory || []; if (modal._ejHistory[modal._ejHistory.length - 1] !== parsed.href) modal._ejHistory.push(parsed.href); modal.querySelector("#ejBrowserFrame").src = parsed.href; } catch (_) { status("Enter a valid website address or search phrase."); } };
+    modal.querySelector("#ejBrowserGo").onclick = () => navigate(modal.querySelector("#ejBrowserAddress").value);
+    modal.querySelector("#ejBrowserAddress").addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); navigate(event.currentTarget.value); } });
+    modal.querySelector("#ejBrowserReload").onclick = () => { modal.querySelector("#ejBrowserFrame").src = modal.dataset.url || "about:blank"; };
     modal.querySelector("#ejBrowserExternal").onclick = () => { if (modal.dataset.url) window.open(modal.dataset.url, "_blank", "noopener"); };
   }
   modal.dataset.url = url.href;
   modal.querySelector("#ejBrowserTitle").textContent = url.hostname + url.pathname;
+  const addressBar = modal.querySelector("#ejBrowserAddress"); if (addressBar) addressBar.value = url.href;
+  modal._ejHistory = modal._ejHistory || []; if (modal._ejHistory[modal._ejHistory.length - 1] !== url.href) modal._ejHistory.push(url.href);
   modal.querySelector("#ejBrowserFrame").src = url.href;
   modal.hidden = false;
   status("Opening link inside EJ Nexus…");
@@ -1994,7 +2000,7 @@ async function ask(q,attachmentsOverride,requestOptions){
   try{
     const url="https://fuyhihdqzjydqdpzntkp.supabase.co/functions/v1/ej-ai";
     const isTikTokQuery=/\btik[\s-]?tok\b/i.test(q);
-    const explicitWebRequest=/\b(search(?: the)? web|web search|browse(?: the)? web|look up online|find online|search online|on the internet|from the web|using the web)\b/i.test(q);
+    const explicitWebRequest=/\b(search(?: the)? (?:web|internet)|web search|browse(?: the)? (?:web|internet|internet sites|online)|look up online|look up on (?:google|the internet|the web)|find online|search online|check online|check the web|google (?:for|search)|on the internet|from the web|using the web|internet search|search for (?:the )?(?:latest|current|recent|today)|find out (?:online|on the internet))\b/i.test(q);
     const web=forceWebSearch||explicitWebRequest||/\b(latest|news|today|tonight|currently|price of|score|who won|right now|this week|recent|update on|exchange rate|trending|viral|breaking|gist|rumou?r|tiktok|instagram|snapchat|facebook|twitter|\bx\b|social media)\b/i.test(q);
     const lowData=!!window.EJNDataSaver?.isLowData?.();
     let liveSearchSources=[],liveSearchContext="";
@@ -5501,6 +5507,8 @@ body.chat-fullscreen #appMenu{position:fixed!important;z-index:2147483002!import
  if(shade){shade.style.position="fixed";shade.style.zIndex="2147483000";shade.onclick=e=>{e.preventDefault();closeMenu()}}
  if(chatTrigger)chatTrigger.style.zIndex="2147483002";
  menu?.querySelectorAll("button[data-s]").forEach(b=>b.addEventListener("click",closeMenu));
+ const browserButton=document.getElementById("ejOpenBrowser");
+ if(browserButton){browserButton.addEventListener("click",()=>{closeMenu();openEJInAppBrowser("https://www.google.com");});}
  document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu()});
 
  // Message attachments remain associated with the visible sent bubble for this
