@@ -1709,6 +1709,7 @@ async function ejAIRequest(body,action="generate",model,fetchOptions={}){
   const endpoint="https://fuyhihdqzjydqdpzntkp.supabase.co/functions/v1/ej-ai";
   let chosen=model||localStorage.getItem("mj_model")||"gemini-3.8-flash";
   if(chosen==="gemini-3.5-flash-lite"||chosen==="gemini-2.5-flash")chosen="gemini-3.8-flash";
+  if(chosen==="gemini-3.5-flash-lite"||chosen==="gemini-2.5-flash")chosen="gemini-3.8-flash";
   const enriched={...body};
   const savedMemories=Array.isArray(window.ejAgentMemoryCache)?window.ejAgentMemoryCache.slice(0,25):[];
   if(savedMemories.length){
@@ -2095,7 +2096,7 @@ async function ask(q,attachmentsOverride,requestOptions){
   showChatTyping();
   // Shared AI gateway: the Gemini secret stays in Supabase Function Secrets.
   const savedModel=localStorage.getItem("mj_model");
-  const model=(!savedModel||savedModel==="gemini-2.5-flash"||savedModel==="gemini-3.5-flash-lite")?"gemini-3.8-flash":savedModel;
+  const model=(!savedModel||savedModel==="gemini-2.5-flash"||savedModel==="gemini-3.5-flash-lite"||savedModel==="gemini-3.8-flash")?"gemini-3.8-flash":savedModel;
   hud("speak","Thinking");cue();
   const voiceOutput=!data.settings.muted&&!isChatMode();
   const notes=data.notes.slice(-10).map(n=>"- "+n.text).join("\n")||"none";
