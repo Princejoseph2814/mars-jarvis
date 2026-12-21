@@ -75,3 +75,30 @@ Before a public release, test normal browser and installed-PWA use, mobile and l
 
 
 System diagnostics: The Settings system-health panel checks secure context, online/network quality, service-worker registration, notification permission, camera/microphone API availability (without opening either), audio support, local storage usage and shared AI gateway response time. It classifies warnings and failures and shows recovery suggestions; it never requests new permissions or claims that a browser capability guarantees device support. Linked-device security can be refreshed separately.
+
+INTELLECTUAL PROPERTY AND OWNERSHIP
+-----------------------------------
+Copyright © 2026 EJ Nexus project owner. All rights reserved in the original EJ Nexus
+software code, original interface and visual designs, original documentation, and
+other original materials to the extent owned by or lawfully controlled by the
+project owner.
+
+EJ Nexus is a proprietary project. No general permission is granted to copy,
+modify, redistribute, publish, sublicense, sell, or commercially exploit the
+original EJ Nexus materials. Written permission from the rights holder is required,
+except where applicable law or a platform's mandatory terms expressly allow an act.
+
+This notice does not claim ownership of third-party software, open-source
+dependencies, APIs, trademarks, fonts, media, or other materials belonging to
+their respective owners. Those materials remain subject to their own licences
+and terms. Contributions by other people may carry separate rights unless
+validly assigned or licensed to the project owner.
+
+The repository is currently public. GitHub's Terms of Service allow GitHub users
+to view and fork public repositories through GitHub. That platform permission
+does not grant a general licence to reuse the code outside those GitHub
+platform functions. For stronger source-code confidentiality, the repository
+would need to be made private and the public website hosted separately.
+
+For ownership enquiries or permission requests, contact the EJ Nexus project
+owner through the developer contact shown on the app's Google consent screen.
