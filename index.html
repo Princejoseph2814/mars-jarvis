@@ -2181,7 +2181,7 @@ async function ask(q,attachmentsOverride,requestOptions){
     status(activeProvider==="OpenRouter"?"Backup AI connected · OpenRouter free":"AI connected · Gemini");
     askFallback="";stopAudio();sqEnded=false;lastSpoken="";
     const rd=r.body.getReader(),dec=new TextDecoder();let buf="",full="",pend="",chatGrounding=liveSearchSources.map(x=>({web:{title:x.title,uri:x.uri}}));
-     const readChatChunk=()=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("Jarvis did not finish the reply within 45 seconds. Please check your connection and try again.")),45000);rd.read().then(value=>{clearTimeout(timer);resolve(value)},error=>{clearTimeout(timer);reject(error)})});
+     const readChatChunk=()=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("Jarvis did not finish the reply within 20 seconds. Please check your connection and try again.")),45000);rd.read().then(value=>{clearTimeout(timer);resolve(value)},error=>{clearTimeout(timer);reject(error)})});
     const feed=fin=>{const[o,rest]=takeSentences(pend,fin);pend=rest;o.forEach(x=>{lastSpoken+=" "+x;sqPush(x)})};
     for(;;){const{done,value}=await readChatChunk();if(done)break;buf+=dec.decode(value,{stream:true});let i;
       while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(line.slice(0,5)!=="data:")continue;
