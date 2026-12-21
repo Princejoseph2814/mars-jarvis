@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Fast safety checks for the EJ Nexus static PWA."""
+from __future__ import annotations
+
+import json
+import subprocess
+import tempfile
+from html.parser import HTMLParser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class InlineScripts(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.capture = False
+        self.external = False
+        self.current: list[str] = []
+        self.scripts: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() != "script":
+            return
+        attrs = dict(attrs)
+        self.external = bool(attrs.get("src"))
+        self.capture = not self.external
+        self.current = []
+
+    def handle_data(self, data):
+        if self.capture:
+            self.current.append(data)
+
+    def handle_endtag(self, tag):
+        if tag.lower() == "script" and self.capture:
+            source = "".join(self.current).strip()
+            if source:
+                self.scripts.append(source)
+            self.capture = False
+            self.current = []
+
+
+def check_js(source: str, label: str) -> None:
+    with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as handle:
+        handle.write(source)
+        handle.flush()
+        result = subprocess.run(
+            ["node", "--check", handle.name],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+    if result.returncode:
+        raise SystemExit(f"JavaScript syntax check failed ({label}):\n{result.stderr}")
+    print(f"PASS JavaScript syntax: {label}")
+
+
+def main() -> None:
+    html_path = ROOT / "index.html"
+    parser = InlineScripts()
+    parser.feed(html_path.read_text(encoding="utf-8"))
+    if not parser.scripts:
+        raise SystemExit("No inline JavaScript blocks were found in index.html")
+    for index, source in enumerate(parser.scripts, start=1):
+        check_js(source, f"index.html inline script #{index}")
+
+    check_js((ROOT / "sw.js").read_text(encoding="utf-8"), "sw.js")
+
+    with (ROOT / "manifest.webmanifest").open(encoding="utf-8") as handle:
+        manifest = json.load(handle)
+    if manifest.get("name") != "EJ Nexus":
+        raise SystemExit("manifest.webmanifest has an unexpected app name")
+    print(f"PASS manifest JSON: {manifest['name']}")
+    print(f"Validated {len(parser.scripts)} inline JavaScript block(s).")
+
+
+if __name__ == "__main__":
+    main()
