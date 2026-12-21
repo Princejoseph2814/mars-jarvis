@@ -1347,10 +1347,33 @@ async function ejEnsureAgentProfile(){
 }
 function ejAccountTokenForRequest(){
   if(localStorage.getItem("ej_account_linked")!=="1")return "";
-  const token=localStorage.getItem("ej_account_google_token")||"";
+  return localStorage.getItem("ej_account_google_token")||"";
+}
+let ejAccountTokenRefreshPromise=null;
+async function ejAccountFreshToken(){
+  if(localStorage.getItem("ej_account_linked")!=="1")return "";
+  const current=localStorage.getItem("ej_account_google_token")||"";
   const expiry=Number(localStorage.getItem("ej_account_google_exp")||0);
-  if(!token||expiry<=Date.now())throw new Error("Your Google-linked EJ Nexus account session expired. Tap Reconnect Google account in Settings to continue using your shared profile.");
-  return token;
+  if(current&&expiry>Date.now()+120000)return current;
+  if(ejAccountTokenRefreshPromise)return ejAccountTokenRefreshPromise;
+  ejAccountTokenRefreshPromise=(async()=>{
+    if(!cid())throw new Error("Reconnect your Google account in Settings to continue cloud sync.");
+    await loadGIS();
+    return await new Promise((resolve,reject)=>{
+      try{
+        const client=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:"openid email profile",callback:result=>{
+          if(result.error||!result.access_token){reject(new Error("Google could not refresh the EJ Nexus session. Tap Reconnect Google account in Settings and try again."));return}
+          localStorage.setItem("ej_account_google_token",result.access_token);
+          localStorage.setItem("ej_account_google_exp",String(Date.now()+(Number(result.expires_in||3600)-60)*1000));
+          ejAccountUpdateStatus();
+          resolve(result.access_token);
+        }});
+        client.requestAccessToken({prompt:""});
+      }catch(error){reject(error)}
+    });
+  })();
+  try{return await ejAccountTokenRefreshPromise}
+  finally{ejAccountTokenRefreshPromise=null}
 }
 function ejAccountUpdateStatus(){
   const status=$("#ejAccountStatus"),button=$("#ejAccountLink");
@@ -1499,7 +1522,7 @@ $("#ejAccountLink")?.addEventListener("click",ejAccountLinkGoogle);
 ejAccountUpdateStatus();
 async function ejAgentRequest(action,payload={}){
   const session=await ejEnsureAgentProfile();
-  const accountToken=action==="account_link"?"":ejAccountTokenForRequest();
+  const accountToken=action==="account_link"?"":await ejAccountFreshToken();
   const requestBody={action,...payload};
   if(accountToken)requestBody.googleToken=accountToken;
   const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-agent",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify(requestBody)});
@@ -2559,7 +2582,7 @@ function ejPushStatus(message,isError=false){const el=$("#ejPushStatus");if(el){
 function ejUrlBase64ToBytes(value){const pad="=".repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
 async function ejPushRequest(action,payload={}){
  const session=await ejEnsureAgentProfile();
- const accountToken=ejAccountTokenForRequest();
+ const accountToken=await ejAccountFreshToken();
  const requestBody={action,...payload};
  if(accountToken)requestBody.googleToken=accountToken;
  const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-push",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify(requestBody)});
@@ -2574,7 +2597,7 @@ async function ejRegisterNativePushToken(token){
  ejPushStatus("Android notification service detected. Linking this phone to your EJ Nexus profile…");
  try{
   const session=await ejEnsureAgentProfile();
-  const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-push",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({action:"register_fcm",token:window.EJNativePushToken,...(ejAccountTokenForRequest()?{googleToken:ejAccountTokenForRequest()}:{})})});
+  const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-push",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({action:"register_fcm",token:window.EJNativePushToken,...(await ejAccountFreshToken()?{googleToken:await ejAccountFreshToken()}:{})})});
   const result=await response.json().catch(()=>({error:"The Android push service returned an unreadable response."}));
   if(!response.ok)throw new Error(ejReadableError(result.error||result.message,"Android push registration failed."));
   window.EJNativePushRegistered=true;
@@ -2600,7 +2623,7 @@ async function ejEnableBackgroundPush(){
  try{
   if(window.EJNativePushToken){
    const session=await ejEnsureAgentProfile();
-   const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-push",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({action:"register_fcm",token:window.EJNativePushToken,...(ejAccountTokenForRequest()?{googleToken:ejAccountTokenForRequest()}:{})})});
+   const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-push",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({action:"register_fcm",token:window.EJNativePushToken,...(await ejAccountFreshToken()?{googleToken:await ejAccountFreshToken()}:{})})});
    const result=await response.json().catch(()=>({error:"The Android push service returned an unreadable response."}));
    if(!response.ok)throw new Error(ejReadableError(result.error||result.message,"Android push registration failed."));
    ejPushStatus(result.message||"Native Android notifications connected.");
