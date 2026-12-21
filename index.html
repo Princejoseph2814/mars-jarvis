@@ -1994,13 +1994,13 @@ async function ask(q,attachmentsOverride,requestOptions){
   try{
     const url="https://fuyhihdqzjydqdpzntkp.supabase.co/functions/v1/ej-ai";
     const isTikTokQuery=/\btik[\s-]?tok\b/i.test(q);
-    const web=forceWebSearch||/\b(latest|news|today|tonight|currently|price of|score|who won|right now|this week|recent|update on|exchange rate|trending|viral|breaking|gist|rumou?r|tiktok|instagram|snapchat|facebook|twitter|\bx\b|social media)\b/i.test(q);
+    const explicitWebRequest=/\b(search(?: the)? web|web search|browse(?: the)? web|look up online|find online|search online|on the internet|from the web|using the web)\b/i.test(q);\n    const web=forceWebSearch||explicitWebRequest||/\b(latest|news|today|tonight|currently|price of|score|who won|right now|this week|recent|update on|exchange rate|trending|viral|breaking|gist|rumou?r|tiktok|instagram|snapchat|facebook|twitter|\\bx\\b|social media)\b/i.test(q);
     const lowData=!!window.EJNDataSaver?.isLowData?.();
     let liveSearchSources=[],liveSearchContext="";
     if(web){
       status("Searching the live web for current information…");
       try{
-        const sr=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_tMujSlPno6v5MRvHScWBMw_YyvI_HjX"},body:JSON.stringify({action:"web-search",query:q})});
+        const sr=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_tMujSlPno6v5MRvHScWBMw_YyvI_HjX"},body:JSON.stringify({action:"web-search",query:q.replace(/^\\s*(?:(?:can|could|please)\\s+you\\s+)?(?:please\\s+)?(?:search(?: the)? web|browse(?: the)? web|web search|look up online|search online)\\s*(?:for\\s+)?/i,"").trim()||q})});
         const sj=await sr.json().catch(()=>({}));
         if(sr.ok&&Array.isArray(sj.results)&&sj.results.length){
           liveSearchSources=sj.results.map(x=>({title:x.title,uri:x.url,snippet:x.snippet,published:x.published}));
