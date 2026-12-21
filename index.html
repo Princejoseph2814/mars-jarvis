@@ -3709,7 +3709,12 @@ if(p.type==="confirmDelete"){
     speak("Reminder saved for "+new Date(due).toLocaleString([],{weekday:"long",hour:"numeric",minute:"2-digit"})+".");return true
   }
   if(p.type==="event"){
-    const w=parseWhen(reply),when=w?.ts||p.ts,what=(w?.text||p.text||(!w?reply:"")).replace(/^to\s+/i,"").trim();
+    // Do not let an abandoned calendar prompt hijack an unrelated conversation.
+    // Only consume a natural-language follow-up when it plausibly supplies event details.
+    const looksLikeNewRequest=/[?]$|^(?:what|why|how|who|where|when|can you|could you|would you|please|explain|tell me|read|summari[sz]e|define|help me)\\b/i.test(reply)||reply.split(/\\s+/).length>14;
+    const w=parseWhen(reply);
+    if(looksLikeNewRequest&&!w?.ts){ejPendingAction=null;return false}
+    const when=w?.ts||p.ts,what=(w?.text||p.text||(!w?reply:"")).replace(/^to\\s+/i,"").trim();
     if(w?.ts&&!w.text&&!p.text){p.ts=w.ts;speak("What is the event called?");return true}
     if(!when){p.text=what||p.text;speak("What date and time should I put it on your calendar?");return true}
     if(!what){p.ts=when;speak("What is the event called?");return true}
