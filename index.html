@@ -2179,8 +2179,9 @@ async function ask(q,attachmentsOverride,requestOptions){
     status(activeProvider==="OpenRouter"?"Backup AI connected · OpenRouter free":"AI connected · Gemini");
     askFallback="";stopAudio();sqEnded=false;lastSpoken="";
     const rd=r.body.getReader(),dec=new TextDecoder();let buf="",full="",pend="",chatGrounding=liveSearchSources.map(x=>({web:{title:x.title,uri:x.uri}}));
+     const readChatChunk=()=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("Jarvis did not finish the reply within 45 seconds. Please check your connection and try again.")),45000);rd.read().then(value=>{clearTimeout(timer);resolve(value)},error=>{clearTimeout(timer);reject(error)})});
     const feed=fin=>{const[o,rest]=takeSentences(pend,fin);pend=rest;o.forEach(x=>{lastSpoken+=" "+x;sqPush(x)})};
-    for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+    for(;;){const{done,value}=await readChatChunk();if(done)break;buf+=dec.decode(value,{stream:true});let i;
       while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(line.slice(0,5)!=="data:")continue;
         try{const packet=JSON.parse(line.slice(5)),c=packet.candidates,p=c&&c[0]&&c[0].content&&c[0].content.parts,tx=p?p.map(x=>x.text||"").join("").replace(/[*#`_>]/g,""):"";if(c?.[0]?.groundingMetadata?.groundingChunks)chatGrounding.push(...c[0].groundingMetadata.groundingChunks);if(tx){full+=tx;pend+=tx;updateChatTyping(full);if(voiceOutput)feed(false)}}catch(e){}}}
     if(voiceOutput)feed(true);
@@ -2189,7 +2190,7 @@ async function ask(q,attachmentsOverride,requestOptions){
     if(groundedLinks.length)full+="\n\nSources checked:\n"+groundedLinks.map(x=>"- "+x.title+" — "+x.uri).join("\n");else if(web)full+="\n\nLive-source note: I could not verify this answer against live web results in this response. Treat current or social-media claims as unverified until checked against accessible sources.";
     if(chatAttachments.length){chatAttachments=[];chatStatus()}
     if(requestOptions?.transcribeToComposer){full=full.split("\n\nSources checked:")[0].split("\n\nLive-source note:")[0].trim();const field=$("#homeChatInput");if(field){field.value=full;field.dispatchEvent(new Event("input",{bubbles:true}));field.focus()}if(chatAttachments.length){chatAttachments=[];chatStatus()}hideChatTyping();status("Transcription ready. Review the words, then tap Send to send them as text.");return;}hideChatTyping();log("jarvis",full);lastAns={q:q,text:full};if(localStorage.getItem("mj_more")!=="0"&&voiceOutput){const f=["What else can I do for you?","Is there anything you would like me to do?"][Math.floor(Math.random()*2)];lastSpoken+=" "+f;sqPush(f)}followNext=true;sqFinish()
-  }catch(e){hideChatTyping();status("AI error: "+e.message);speak("I could not connect. Check your internet.")}
+  }catch(e){hideChatTyping();const reason=String(e?.message||e||"Unknown error").slice(0,180);status("AI reply failed: "+reason);const message="I could not complete that reply: "+reason+". Please try sending it again.";if(isChatMode())log("jarvis",message);else speak(message)}
 }
 $("#vSend").onclick=()=>{const t=$("#vIn").value.trim();if(!t)return;$("#vIn").value="";log("you",t);ejDispatchCommand(t.replace(new RegExp("^"+data.settings.wake+"[\\s,.:!]*","i"),""))};
 $("#vIn").onkeydown=e=>{if(e.key==="Enter")$("#vSend").click()};
