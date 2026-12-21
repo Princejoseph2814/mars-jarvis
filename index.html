@@ -1994,7 +1994,8 @@ async function ask(q,attachmentsOverride,requestOptions){
   try{
     const url="https://fuyhihdqzjydqdpzntkp.supabase.co/functions/v1/ej-ai";
     const isTikTokQuery=/\btik[\s-]?tok\b/i.test(q);
-    const explicitWebRequest=/\b(search(?: the)? web|web search|browse(?: the)? web|look up online|find online|search online|on the internet|from the web|using the web)\b/i.test(q);\n    const web=forceWebSearch||explicitWebRequest||/\b(latest|news|today|tonight|currently|price of|score|who won|right now|this week|recent|update on|exchange rate|trending|viral|breaking|gist|rumou?r|tiktok|instagram|snapchat|facebook|twitter|\\bx\\b|social media)\b/i.test(q);
+    const explicitWebRequest=/\b(search(?: the)? web|web search|browse(?: the)? web|look up online|find online|search online|on the internet|from the web|using the web)\b/i.test(q);
+    const web=forceWebSearch||explicitWebRequest||/\b(latest|news|today|tonight|currently|price of|score|who won|right now|this week|recent|update on|exchange rate|trending|viral|breaking|gist|rumou?r|tiktok|instagram|snapchat|facebook|twitter|\\bx\\b|social media)\b/i.test(q);
     const lowData=!!window.EJNDataSaver?.isLowData?.();
     let liveSearchSources=[],liveSearchContext="";
     if(web){
