@@ -4146,12 +4146,15 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
       }
     };
   }
-  // Enter sends in Chat mode; Shift+Enter remains a native newline.
-  // Clear the persisted draft after the send handler has emptied the composer.
+  // Desktop chat: Enter sends; Shift+Enter inserts a newline.
+  // Mobile keeps native Enter-to-newline behaviour.
   chatInput?.addEventListener("keydown",e=>{
-    if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){
-      const hadText=!!chatInput.value.trim();
-      setTimeout(()=>{if(hadText&&chatInput.value===""){try{localStorage.removeItem(draftKey)}catch(_){}}},0);
+    if(e.key!=="Enter"||e.isComposing||e.keyCode===229)return;
+    const isDesktop=window.matchMedia("(min-width: 721px)").matches;
+    if(isDesktop&&!e.shiftKey){
+      e.preventDefault();
+      e.stopPropagation();
+      sendButton?.click();
     }
   },true);
 
