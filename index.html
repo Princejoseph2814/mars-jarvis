@@ -2070,6 +2070,13 @@ $("#chatHistoryClose").onclick=()=>$("#chatHistoryPanel").hidden=true;
 $("#chatHistorySearch").oninput=renderChatSessions;
 /* ---------- phase 2: brain (Gemini) ---------- */
 let ejChatTypingNode=null;
+function ejNeedsThinkingIndicator(question,attachments){
+  const q=String(question||"").trim();
+  const words=q.split(/\\s+/).filter(Boolean).length;
+  const questions=(q.match(/\\?/g)||[]).length;
+  const complex=/\\b(analy[sz]e|analysis|compare|contrast|evaluate|reason|prove|derive|design|architect|debug|troubleshoot|step[- ]by[- ]step|in depth|comprehensive|detailed plan|strategy|multiple parts|pros and cons|calculate|solve|work out|research|summari[sz]e this document)\\b/i.test(q);
+  return !!(complex||questions>=2||words>=38||q.length>=220||(Array.isArray(attachments)&&attachments.length>0));
+}
 function showChatTyping(){
   if(!isChatMode())return;
   const feed=$("#homeChatFeed");if(!feed)return;
@@ -2093,11 +2100,13 @@ async function ask(q,attachmentsOverride,requestOptions){
   // Only explicit camera commands may open the camera. Ordinary questions such as
   // "What is this?" must be sent to the AI, especially when an image is attached.
   if(!requestAttachments.length&&/\b(?:open|launch|start|turn on|activate)\s+(?:the\s+)?(?:phone\s+)?camera\b|\b(?:take|capture|snap)\s+(?:a\s+)?(?:photo|picture|selfie)\b/i.test(String(q||""))){const cameraText=String(q||"");cameraCue(cameraText,{scan:false});return}
-  showChatTyping();
+  const showThinking=ejNeedsThinkingIndicator(q,requestAttachments);
+  if(showThinking)showChatTyping();else hideChatTyping();
   // Shared AI gateway: the Gemini secret stays in Supabase Function Secrets.
   const savedModel=localStorage.getItem("mj_model");
   const model=(!savedModel||savedModel==="gemini-2.5-flash"||savedModel==="gemini-3.5-flash-lite"||savedModel==="gemini-3.8-flash")?"gemini-3.8-flash":savedModel;
-  hud("speak","Thinking");cue();
+  if(showThinking)hud("speak","Thinking");
+  cue();
   const voiceOutput=!data.settings.muted&&!isChatMode();
   const notes=data.notes.slice(-10).map(n=>"- "+n.text).join("\n")||"none";
   const tasks=data.tasks.filter(t=>!t.done).map(t=>"- ["+t.priority+"] "+t.text).join("\n")||"none";
