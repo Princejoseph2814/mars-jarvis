@@ -2007,7 +2007,7 @@ async function ask(q,attachmentsOverride,requestOptions){
     if(web){
       status("Searching the live web for current information…");
       try{
-        const sr=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_tMujSlPno6v5MRvHScWBMw_YyvI_HjX"},body:JSON.stringify({action:"web-search",query:q.replace(/^\s*(?:(?:can|could|please)\s+you\s+)?(?:please\s+)?(?:search(?: the)? (?:web|internet)|browse(?: the)? (?:web|internet|online)|web search|look up online|look up on (?:google|the internet|the web)|search online|check online|check the web|google (?:for|search))\s*(?:for\s+)?/i,"").trim()||q})});
+        const sr=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_tMujSlPno6v5MRvHScWBMw_YyvI_HjX"},body:JSON.stringify({action:"web-search",query:q.replace(/^\s*(?:(?:can|could|please)\s+you\s+)?(?:please\s+)?(?:search(?: the)? (?:web|internet)|browse(?: the)? (?:web|internet|online)|web search|look up online|look up on (?:google|the internet|the web)|search online|check online|check the web|google (?:for|search))\s*(?:for\s+)?/i,"").trim()||q}),signal:AbortSignal.timeout(16000)});
         const sj=await sr.json().catch(()=>({}));
         if(sr.ok&&Array.isArray(sj.results)&&sj.results.length){
           liveSearchSources=sj.results.map(x=>({title:x.title,uri:x.url,snippet:x.snippet,published:x.published}));
@@ -2047,6 +2047,7 @@ async function ask(q,attachmentsOverride,requestOptions){
     for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
       while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(line.slice(0,5)!=="data:")continue;
         try{const packet=JSON.parse(line.slice(5)),c=packet.candidates,p=c&&c[0]&&c[0].content&&c[0].content.parts,tx=p?p.map(x=>x.text||"").join("").replace(/[*#`_>]/g,""):"";if(c?.[0]?.groundingMetadata?.groundingChunks)chatGrounding.push(...c[0].groundingMetadata.groundingChunks);if(tx){full+=tx;pend+=tx;if(voiceOutput)feed(false)}}catch(e){}}}
+    if(web&&!liveSearchSources.length&&!chatGrounding.some(x=>x?.web?.uri&&/^https?:\/\//i.test(x.web.uri))){hideChatTyping();const answer="I could not retrieve verifiable live web results for that request just now. I will not guess or pretend I searched. Please try a more specific search in a moment.";log("jarvis",answer);status("Live web search did not return verifiable sources.");if(voiceOutput)speak(answer);return;}
     if(voiceOutput)feed(true);
     full=full.trim();if(!full){full="I have no answer for that.";if(voiceOutput)sqPush(full)}
     const relevantGrounding=isTikTokQuery?liveSearchSources.map(x=>({title:x.title,uri:x.uri})):chatGrounding.map(x=>x.web).filter(x=>x?.uri&&/^https?:\/\//i.test(x.uri));const groundedLinks=[...new Map(relevantGrounding.map(x=>[x.uri,{title:x.title||x.uri,uri:x.uri}])).values()].slice(0,6);
