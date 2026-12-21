@@ -5530,22 +5530,18 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
 
 </style>
 <script id="ej-chat-send-menu-hardening-v2">
-(()=> {
- const trigger=document.getElementById("chatMenuTrigger");
+(()=>{
  const toggle=document.getElementById("menuToggle");
  const menu=document.getElementById("appMenu");
  const shade=document.getElementById("menuShade");
- if(trigger&&toggle&&menu&&shade){
-   // Keep the global drawer at the document root so fullscreen chat cannot
-   // trap it inside a lower stacking context.
+ if(toggle&&menu&&shade){
+   // Keep the global drawer and its main toggle at the document root so
+   // fullscreen chat cannot trap them inside a lower stacking context.
    if(menu.parentElement!==document.body)document.body.appendChild(menu);
    if(shade.parentElement!==document.body)document.body.appendChild(shade);
    if(toggle.parentElement!==document.body)document.body.appendChild(toggle);
-   trigger.addEventListener("click",e=>{
-     e.preventDefault();e.stopImmediatePropagation();
-     if(typeof window.openAppMenu==="function")window.openAppMenu();
-     else toggle.click();
-   },true);
+   // The shared menu controller already owns the chat trigger's single
+   // toggle handler. Do not add a second handler that forces the drawer open.
  }
 })();
 </script>
