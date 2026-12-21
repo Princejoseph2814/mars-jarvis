@@ -2163,7 +2163,7 @@ async function ask(q,attachmentsOverride,requestOptions){
     if(r.status===429&&r.headers.get("X-EJ-AI-Provider")==="Gemini"){status("Gemini is rate-limited. Trying the free backup again…");await new Promise(x=>setTimeout(x,2500));r=await go(false,false)}
     if(!r.ok){hideChatTyping();const j=await r.json().catch(()=>({})),m=(j.error&&j.error.message)||("HTTP "+r.status);status("AI error: "+m);
       {const fb=askFallback;askFallback="";if(r.status===429&&fb)return speak("Gemini is busy right now, so here is your briefing without AI. "+fb)}
-      return speak(r.status===429?"The free AI providers are busy right now. Please try again shortly.":r.status===404?"The AI gateway or requested Gemini model returned 404: "+m+". Check that the ej-ai function is deployed and the model is available.":/API key/i.test(m)?"The EJ Nexus AI service needs its private key configured by the owner.":"I could not reach my brain. Check the status on Home.")}
+      return speak(r.status===429?"The free AI providers are busy right now. Please try again shortly.":r.status===404?"The AI gateway or requested Gemini model returned 404: "+m+". Check that the ej-ai function is deployed and the model is available.":/API key/i.test(m)?"The EJ Nexus AI service needs its private key configured by the owner.":"Jarvis could not connect to the AI providers. Details: "+m)}
     const activeProvider=r.headers.get("X-EJ-AI-Provider")||"AI";
     status(activeProvider==="OpenRouter"?"Backup AI connected · OpenRouter free":"AI connected · Gemini");
     askFallback="";stopAudio();sqEnded=false;lastSpoken="";
