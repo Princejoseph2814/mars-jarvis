@@ -2069,43 +2069,21 @@ $("#chatHistoryToggle").onclick=()=>{$("#chatHistoryPanel").hidden=!$("#chatHist
 $("#chatHistoryClose").onclick=()=>$("#chatHistoryPanel").hidden=true;
 $("#chatHistorySearch").oninput=renderChatSessions;
 /* ---------- phase 2: brain (Gemini) ---------- */
-let ejChatTypingNode=null;
-function ejNeedsThinkingIndicator(question,attachments){
-  const q=String(question||"").trim();
-  const words=q.split(/\\s+/).filter(Boolean).length;
-  const questions=(q.match(/\\?/g)||[]).length;
-  const complex=/\\b(analy[sz]e|analysis|compare|contrast|evaluate|reason|prove|derive|design|architect|debug|troubleshoot|step[- ]by[- ]step|in depth|comprehensive|detailed plan|strategy|multiple parts|pros and cons|calculate|solve|work out|research|summari[sz]e this document)\\b/i.test(q);
-  return !!(complex||questions>=2||words>=38||q.length>=220||(Array.isArray(attachments)&&attachments.length>0));
-}
-function showChatTyping(){
-  if(!isChatMode())return;
-  const feed=$("#homeChatFeed");if(!feed)return;
-  hideChatTyping();
-  const bubble=document.createElement("div");bubble.className="chat-bubble jarvis ej-chat-generating";bubble.setAttribute("role","status");bubble.setAttribute("aria-live","polite");
-  const label=document.createElement("div");label.className="ej-chat-thinking-label";label.textContent="Jarvis is thinking";
-  const dots=document.createElement("span");dots.className="ej-chat-thinking-dots";dots.innerHTML="<i></i><i></i><i></i>";
-  const content=document.createElement("div");content.className="ej-chat-live-content";content.hidden=true;
-  bubble.append(label,dots,content);feed.appendChild(bubble);ejChatTypingNode=bubble;feed.scrollTop=feed.scrollHeight;
-}
-function updateChatTyping(value){
-  const node=ejChatTypingNode;if(!node?.isConnected)return;
-  const label=node.querySelector(".ej-chat-thinking-label"),dots=node.querySelector(".ej-chat-thinking-dots"),content=node.querySelector(".ej-chat-live-content");
-  const text=String(value||"");
-  if(text.trim()){if(label)label.textContent="Jarvis is replying";if(dots)dots.hidden=true;if(content){content.hidden=false;content.textContent=text}const feed=$("#homeChatFeed");if(feed)feed.scrollTop=feed.scrollHeight}
-}
-function hideChatTyping(){if(ejChatTypingNode?.isConnected)ejChatTypingNode.remove();ejChatTypingNode=null;}
+// Chat thinking/typing bubble intentionally disabled at the user's request.
+function showChatTyping(){}
+function updateChatTyping(){}
+function hideChatTyping(){}
 async function ask(q,attachmentsOverride,requestOptions){
   const requestAttachments=Array.isArray(attachmentsOverride)?attachmentsOverride.slice():(Array.isArray(chatAttachments)?chatAttachments.slice():[]);
   if(isChatMode()&&/^(?:please\s+)?(?:read|speak|say)\s+(?:that\s+)?(?:aloud|out loud)|^(?:read it aloud|speak that|say that aloud)$/i.test(String(q||"").trim())){if(lastAns?.text){say(lastAns.text);return}status("There is no recent answer to read aloud.");return}
   // Only explicit camera commands may open the camera. Ordinary questions such as
   // "What is this?" must be sent to the AI, especially when an image is attached.
   if(!requestAttachments.length&&/\b(?:open|launch|start|turn on|activate)\s+(?:the\s+)?(?:phone\s+)?camera\b|\b(?:take|capture|snap)\s+(?:a\s+)?(?:photo|picture|selfie)\b/i.test(String(q||""))){const cameraText=String(q||"");cameraCue(cameraText,{scan:false});return}
-  const showThinking=ejNeedsThinkingIndicator(q,requestAttachments);
-  if(showThinking)showChatTyping();else hideChatTyping();
+  hideChatTyping();
   // Shared AI gateway: the Gemini secret stays in Supabase Function Secrets.
   const savedModel=localStorage.getItem("mj_model");
   const model=(!savedModel||savedModel==="gemini-2.5-flash"||savedModel==="gemini-3.5-flash-lite"||savedModel==="gemini-3.8-flash")?"gemini-3.8-flash":savedModel;
-  if(showThinking)hud("speak","Thinking");
+  // No thinking HUD or chat indicator.
   cue();
   const voiceOutput=!data.settings.muted&&!isChatMode();
   const notes=data.notes.slice(-10).map(n=>"- "+n.text).join("\n")||"none";
