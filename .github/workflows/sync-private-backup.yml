@@ -22,14 +22,22 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Push all branches and tags to private backup
+      - name: Verify backup credentials and destination
         env:
           BACKUP_TOKEN: ${{ secrets.PRIVATE_BACKUP_TOKEN }}
         run: |
           if [ -z "$BACKUP_TOKEN" ]; then
-            echo "::error::Missing PRIVATE_BACKUP_TOKEN repository secret."
+            echo "::error::Missing PRIVATE_BACKUP_TOKEN. Add a fine-grained personal access token with Contents: Read and write access to Princejoseph2814/ej-nexus-private-backup."
             exit 1
           fi
 
           git remote add private-backup "https://x-access-token:${BACKUP_TOKEN}@github.com/Princejoseph2814/ej-nexus-private-backup.git"
-          git push --mirror private-backup
+          if ! git ls-remote private-backup HEAD >/dev/null 2>&1; then
+            echo "::error::PRIVATE_BACKUP_TOKEN cannot access Princejoseph2814/ej-nexus-private-backup. Update that Actions secret with a token that has access to the private backup repository."
+            exit 1
+          fi
+
+      - name: Update backup branches and tags without deleting extra backup branches
+        run: |
+          git push --force private-backup 'refs/heads/*:refs/heads/*'
+          git push --force private-backup --tags
