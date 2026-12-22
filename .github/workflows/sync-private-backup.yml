@@ -27,13 +27,13 @@ jobs:
           BACKUP_TOKEN: ${{ secrets.PRIVATE_BACKUP_TOKEN }}
         run: |
           if [ -z "$BACKUP_TOKEN" ]; then
-            echo "::error::Missing PRIVATE_BACKUP_TOKEN. Add a fine-grained personal access token with Contents: Read and write access to Princejoseph2814/ej-nexus-private-backup."
+            echo "::error::Missing PRIVATE_BACKUP_TOKEN. Add a fine-grained personal access token with Contents: Read and write access to Princejoseph2814/ej-nexus-backup-2026."
             exit 1
           fi
 
-          git remote add private-backup "https://x-access-token:${BACKUP_TOKEN}@github.com/Princejoseph2814/ej-nexus-private-backup.git"
+          git remote add private-backup "https://x-access-token:${BACKUP_TOKEN}@github.com/Princejoseph2814/ej-nexus-backup-2026.git"
           if ! git ls-remote private-backup HEAD >/dev/null 2>&1; then
-            echo "::error::PRIVATE_BACKUP_TOKEN cannot access Princejoseph2814/ej-nexus-private-backup. Update that Actions secret with a token that has access to the private backup repository."
+            echo "::error::PRIVATE_BACKUP_TOKEN cannot access Princejoseph2814/ej-nexus-backup-2026. Update that Actions secret with a token that has access to the new private backup repository."
             exit 1
           fi
 
