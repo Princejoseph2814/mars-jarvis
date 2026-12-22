@@ -71,6 +71,22 @@ def main() -> None:
     if manifest.get("name") != "EJ Nexus":
         raise SystemExit("manifest.webmanifest has an unexpected app name")
     print(f"PASS manifest JSON: {manifest['name']}")
+
+    app_source = html_path.read_text(encoding="utf-8")
+    privacy_source = (ROOT / "privacy.html").read_text(encoding="utf-8")
+    if "Desktop chat: Enter sends" in app_source:
+        raise SystemExit("Desktop chat must keep Enter as a newline, not send.")
+    if 'sendButton?.click();' in app_source and 'chatInput?.addEventListener("keydown"' in app_source:
+        raise SystemExit("A chat key handler still appears to send on Enter.")
+    if 'x.key=localStorage.getItem("mj_key")' in app_source or 'key:localStorage.getItem("mj_key")' in app_source:
+        raise SystemExit("Legacy provider keys must not be copied into per-account browser storage.")
+    if "Ordinary frontend AI requests still use the Gemini key configured in the browser." in privacy_source:
+        raise SystemExit("Privacy notice still contains the obsolete browser-key description.")
+    if "Ordinary AI requests are sent to the EJ Nexus Supabase Edge Function gateway." not in privacy_source:
+        raise SystemExit("Privacy notice is missing the current shared AI gateway description.")
+    if "ej-nexus-shell-v151" not in (ROOT / "sw.js").read_text(encoding="utf-8"):
+        raise SystemExit("Service-worker cache version was not refreshed.")
+    print("PASS desktop chat newline, provider-key cleanup, privacy notice and cache checks.")
     print(f"Validated {len(parser.scripts)} inline JavaScript block(s).")
 
 
