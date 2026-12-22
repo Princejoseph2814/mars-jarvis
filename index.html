@@ -634,25 +634,6 @@ h2{margin:5px 0 10px}
 #ejAgentPanel input,#ejAgentPanel select,#ejAgentPanel textarea,#ejCallTriggerPanel input,#ejCallTriggerPanel select,#ejCallTriggerPanel textarea{font-size:13px!important}
 @media(max-width:420px){.agent-core-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}.agent-core-tab{min-height:42px!important}}
 </style>
-<style id="ej-minimal-home-style">
-/* Minimal home: preserve existing feature markup and logic, but keep it off the landing screen. */
-#ej-minimal-home-v1{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:16px 14px;margin:0 0 10px;border:1px solid rgba(var(--acc),.32);border-radius:0 0 20px 20px;background:linear-gradient(120deg,rgba(5,16,52,.98),rgba(3,10,35,.96));box-shadow:0 8px 26px rgba(0,0,0,.32),0 0 18px rgba(var(--acc),.14)}
-.ej-minimal-brand{display:flex;flex-direction:column;gap:3px;min-width:0}
-.ej-minimal-brand strong{font-size:20px;font-style:italic;font-weight:800;letter-spacing:-.6px;color:#f2f7ff}
-.ej-minimal-brand span{font-size:13px;font-style:italic;color:#c4d2ec}
-.ej-minimal-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
-.ej-mic-state{padding:12px 13px;border:1px solid rgba(var(--acc),.4);border-radius:999px;color:#dceaff;font-size:12px;letter-spacing:1px;white-space:nowrap}
-#ej-drive-slot #signin{display:inline-flex!important;align-items:center;justify-content:center;margin:0!important;padding:12px 14px!important;border:1px solid var(--cy)!important;border-radius:999px!important;background:rgba(var(--acc),.12)!important;color:#eaf7ff!important;white-space:nowrap}
-body>#menuToggle{position:fixed!important;left:12px!important;right:auto!important;top:92px!important;bottom:auto!important;width:58px;height:58px;justify-content:center;padding:8px!important;border-radius:16px!important;background:rgba(3,18,48,.96)!important;border:1px solid var(--cy)!important}
-#menuToggle small{display:none!important}#menuToggle span{font-size:29px!important}
-body main{height:calc(100dvh - 112px)!important;padding:8px 10px 16px!important;overflow:auto}
-#home .dash{display:flex!important;flex-direction:column!important;gap:0!important;min-height:100%;padding:8px 4px!important}
-#home .dash>:not(.w-clock){display:none!important}
-#home .w-clock{display:block!important;grid-area:auto!important;margin:0!important;padding:22px 12px!important;border:0!important;background:transparent!important;box-shadow:none!important;text-align:center!important;animation:none!important}
-#home .w-clock #clk,#home .w-clock #dte{display:none!important}
-#home .w-clock #greet{display:block!important;margin:0!important;text-align:center!important;font-size:clamp(25px,7vw,36px)!important;font-weight:800!important;letter-spacing:5px!important;line-height:1.25!important;color:var(--cy)!important;text-shadow:0 0 18px rgba(var(--acc),.35)}
-@media(max-width:480px){#ej-minimal-home-v1{padding:14px 10px 14px 76px;min-height:88px}.ej-minimal-brand strong{font-size:18px}.ej-minimal-brand span{font-size:12px}.ej-minimal-actions{gap:5px}.ej-mic-state{font-size:10px;padding:10px 8px}#ej-drive-slot #signin{font-size:11px!important;padding:10px 9px!important}body>#menuToggle{top:92px!important;left:10px!important;width:54px;height:54px}}
-</style>
 </head>
 <body>
 <div id="menuShade" aria-hidden="true"></div><button id="menuToggle" class="menu-toggle" aria-label="Open Jarvis menu" aria-expanded="false"><span>☰</span><small>MENU</small></button>
@@ -673,10 +654,6 @@ body main{height:calc(100dvh - 112px)!important;padding:8px 10px 16px!important;
 </nav>
 <main>
 <section id="home" class="on">
-<header id="ej-minimal-home-v1" aria-label="EJ Nexus header">
-  <div class="ej-minimal-brand"><strong>EJ Nexus</strong><span>Your AI Companion</span></div>
-  <div class="ej-minimal-actions"><span class="ej-mic-state">MIC OFF</span><span id="ej-drive-slot"></span></div>
-</header>
 <div class="dash">
 <div class="w glass" data-widget="identity" style="grid-column:1/-1;padding:14px 16px"><div style="display:flex;align-items:center;gap:10px"><div class="chat-orb">✦</div><div><div style="font-weight:750;letter-spacing:1.5px;color:var(--cy)">JARVIS</div><div class="mut">Your personal AI assistant · EJ Nexus</div></div></div><div class="mut" style="margin-top:8px">Calm, capable and ready to help. Ask a question, give a command, or let Jarvis organise your day.</div></div>
 <div class="w glass" data-widget="briefing" style="grid-column:1/-1"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Your daily briefing</h3><button class="btn on" id="dailyBriefBtn">Give me my briefing</button></div><div class="mut" id="dailyBriefSummary" style="margin-top:8px">Your tasks and reminders for today will appear here.</div></div>
@@ -4073,12 +4050,6 @@ function closeAppMenu(){menuEl.classList.remove("menu-open");menuShade.classList
 function openAppMenu(){const chatMode=document.body.classList.contains("chat-fullscreen");menuEl.classList.add("menu-open");menuShade.classList.add("menu-visible");document.body.classList.add("menu-active");const force=(el,props)=>Object.entries(props).forEach(([k,v])=>el.style.setProperty(k,v,"important"));force(menuShade,{"position":"fixed","inset":"0","z-index":"2147483644","visibility":"visible","opacity":"1","pointer-events":"auto"});force(menuEl,{"position":"fixed","z-index":"2147483646","display":"flex","visibility":"visible","opacity":"1","transform":"none","pointer-events":"auto","top":chatMode?"calc(62px + env(safe-area-inset-top))":"auto","right":"12px","left":"auto","bottom":chatMode?"auto":"78px","max-height":chatMode?"calc(100dvh - 86px)":"min(72vh, 650px)","overflow":"auto","background":"rgb(var(--bg2))"});menuToggle.setAttribute("aria-expanded","true");menuToggle.setAttribute("aria-label","Close Jarvis menu")}
 menuToggle.onclick=e=>{e?.preventDefault?.();menuEl.classList.contains("menu-open")?closeAppMenu():openAppMenu()};menuShade.onclick=closeAppMenu;const chatMenuTrigger=document.getElementById("chatMenuTrigger");if(chatMenuTrigger)chatMenuTrigger.onclick=e=>{e.preventDefault();e.stopPropagation();if(menuEl.classList.contains("menu-open"))closeAppMenu();else openAppMenu()};
 menuEl.querySelectorAll("button[data-s]").forEach(b=>b.addEventListener("click",closeAppMenu));
-/* EJ Nexus minimal landing screen wiring: keep feature panels in the DOM for their existing routes. */
-const ejDriveSlot=document.getElementById("ej-drive-slot"),ejDriveButton=document.getElementById("signin");
-if(ejDriveSlot&&ejDriveButton)ejDriveSlot.appendChild(ejDriveButton);
-menuToggle.onclick=e=>{e?.preventDefault?.();closeAppMenu();if(typeof go==="function")go("settings");else{const settingsNav=menuEl.querySelector('[data-s="settings"]');if(settingsNav)settingsNav.click();}};
-menuToggle.setAttribute("aria-label","Open Settings");
-
 // Personal dashboard visibility preferences
 const DASH_KEYS=["identity","briefing","actions","assistant","clock","systems","weather","tasks","notes","calendar","reminders","timers","money","launch"];
 function getDashPrefs(){const defaults={identity:false,briefing:false,actions:false,money:false};try{return {...defaults,...JSON.parse(localStorage.getItem("ej_dashboard_v1")||"{}")}}catch(e){return defaults}}
