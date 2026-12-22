@@ -86,7 +86,7 @@ def main() -> None:
     if "Ordinary AI requests are sent to the EJ Nexus Supabase Edge Function gateway." not in privacy_source:
         raise SystemExit("Privacy notice is missing the current shared AI gateway description.")
     service_worker = (ROOT / "sw.js").read_text(encoding="utf-8")
-    cache_match = re.search(r'const CACHE_NAME = "ej-nexus-shell-v(\\d+)";', service_worker)
+    cache_match = re.search(r'const CACHE_NAME = "ej-nexus-shell-v(\d+)";', service_worker)
     if not cache_match or int(cache_match.group(1)) < 1:
         raise SystemExit("Service-worker cache name must contain a positive version number.")
     print("PASS desktop chat newline, provider-key cleanup, privacy notice and cache checks.")
