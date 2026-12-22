@@ -1868,6 +1868,27 @@ function openEJInAppBrowser(address) {
         const summary = document.createElement("p");
         summary.textContent = "Checked " + new Date(data.checkedAt || Date.now()).toLocaleString() + " · " + (data.provider || "Live search");
         resultsBox.appendChild(summary);
+        if (typeof data.answer === "string" && data.answer.trim()) {
+          const answer = document.createElement("p");
+          answer.className = "ej-browser-answer";
+          answer.textContent = data.answer;
+          answer.style.cssText = "white-space:pre-wrap;line-height:1.6;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(7,19,38,.55)";
+          resultsBox.appendChild(answer);
+        }
+        if (typeof data.searchEntryPoint === "string" && data.searchEntryPoint.trim()) {
+          const suggestions = document.createElement("iframe");
+          suggestions.title = "Google Search suggestions";
+          suggestions.setAttribute("sandbox", "allow-scripts");
+          suggestions.style.cssText = "display:block;width:100%;min-height:72px;border:0;margin:8px 0";
+          suggestions.srcdoc = data.searchEntryPoint;
+          resultsBox.appendChild(suggestions);
+        }
+        if (Array.isArray(data.searchQueries) && data.searchQueries.length) {
+          const queryNote = document.createElement("p");
+          queryNote.textContent = "Searches used: " + data.searchQueries.slice(0, 4).join(" · ");
+          queryNote.style.cssText = "font-size:11px;opacity:.75";
+          resultsBox.appendChild(queryNote);
+        }
         data.results.forEach(item => {
           if (!item || !/^https?:\/\//i.test(String(item.url || ""))) return;
           const button = document.createElement("button");
