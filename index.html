@@ -1851,7 +1851,7 @@ function openEJInAppBrowser(address) {
           method: "POST",
           headers: { "Content-Type": "application/json", "apikey": "sb_publishable_tMujSlPno6v5MRvHScWBMw_YyvI_HjX" },
           body: JSON.stringify({ action: "web-search", query: ejCleanWebQuery(clean) }),
-          signal: AbortSignal.timeout(16000)
+          signal: AbortSignal.timeout(35000)
         });
         const data = await response.json().catch(() => ({}));
         resultsBox.replaceChildren();
