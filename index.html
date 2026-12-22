@@ -3467,7 +3467,7 @@ async function askImage(file,options={}){
   }catch(error){
     console.warn("EJ shared image understanding failed:",error);
     const message="Image analysis is temporarily unavailable: "+String(error?.message||error).slice(0,180)+". Please try again shortly. I won't substitute an unreliable object-classifier guess.";
-    status(message);speak(message);return false;
+    status(message);hud("idle","Ready");return false;
   }
 }
 async function ejFetchVisualImageResults(query){
