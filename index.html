@@ -2577,12 +2577,13 @@ let sq=[],sqRun=0,sqGen=0,sqEnded=true;
 let interruptRec=null,interruptArmed=false;
 function stopInterruptListener(){interruptArmed=false;try{interruptRec&&interruptRec.abort()}catch(e){}interruptRec=null}
 function startInterruptListener(){
-  if(!SR||isChatMode()||data.settings.muted||interruptArmed)return;
+  if(!SR||isChatMode()||data.settings.muted||interruptArmed||!speaking)return;
   try{
-    const r=new SR();interruptRec=r;interruptArmed=true;r.continuous=true;r.interimResults=true;r.maxAlternatives=1;r.lang=localStorage.getItem("mj_lang")||"en-NG";
-    r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const heard=(e.results[i][0].transcript||"").trim();if(e.results[i].isFinal&&/^(?:hey\s+)?jarvis\s+(?:stop|wait|hold on)|^(?:stop speaking|jarvis stop|wait jarvis|hold on jarvis)$/i.test(heard)){stopInterruptListener();stopAudio();hud("listen","Interrupted — listening to you");setTimeout(()=>listenOnce(),180);return}}};
-    r.onerror=()=>stopInterruptListener();r.onend=()=>{if(interruptRec===r){interruptRec=null;interruptArmed=false}};r.start();
-  }catch(e){stopInterruptListener()}
+    const r=new SR();interruptRec=r;interruptArmed=true;r.continuous=true;r.interimResults=false;r.maxAlternatives=1;r.lang=localStorage.getItem("mj_lang")||"en-NG";
+    r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const heard=(e.results[i][0].transcript||"").trim();if(e.results[i].isFinal&&/(?:^|\\b)(?:hey\\s+)?jarvis[\\s,]+(?:stop|wait|hold on)\\b|^(?:stop speaking|wait jarvis|hold on jarvis)$/i.test(heard)){stopInterruptListener();stopAudio();hud("listen","Interrupted — listening to you");setTimeout(()=>listenOnce(),180);return}}};
+    const recover=()=>{if(interruptRec!==r)return;interruptRec=null;interruptArmed=false;if(speaking&&!isChatMode()&&!data.settings.muted)setTimeout(()=>{if(speaking&&!interruptArmed)startInterruptListener()},350)};
+    r.onerror=recover;r.onend=recover;r.start();
+  }catch(e){stopInterruptListener();if(speaking&&!isChatMode()&&!data.settings.muted)setTimeout(()=>{if(speaking&&!interruptArmed)startInterruptListener()},500)}
 }
 let gemMsg="";const diag=m=>{const d=$("#vDiag");if(d)d.textContent=m};
 function stopAudio(){stopInterruptListener();ttsSeq++;sqGen++;sqRun=0;sq.length=0;sqEnded=true;try{curSrc&&curSrc.stop()}catch(e){}curSrc=null;if(window.speechSynthesis)speechSynthesis.cancel();speaking=false}
