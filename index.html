@@ -654,8 +654,6 @@ h2{margin:5px 0 10px}
 </nav>
 <main>
 <section id="home" class="on">
-<div class="ej-home-header"><div class="ej-home-brand"><div class="ej-home-mark">✦</div><div><div class="ej-home-name">EJ NEXUS</div><div class="ej-home-subtitle">Your AI Companion</div></div></div><div class="ej-home-status"><span class="ej-mic-status">MIC OFF</span><button class="btn ej-drive-button" id="signin">Connect Drive</button></div></div>
-<div class="ej-home-greeting" id="greet"></div>
 <div class="dash">
 <div class="w glass" data-widget="identity" style="grid-column:1/-1;padding:14px 16px"><div style="display:flex;align-items:center;gap:10px"><div class="chat-orb">✦</div><div><div style="font-weight:750;letter-spacing:1.5px;color:var(--cy)">JARVIS</div><div class="mut">Your personal AI assistant · EJ Nexus</div></div></div><div class="mut" style="margin-top:8px">Calm, capable and ready to help. Ask a question, give a command, or let Jarvis organise your day.</div></div>
 <div class="w glass" data-widget="briefing" style="grid-column:1/-1"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Your daily briefing</h3><button class="btn on" id="dailyBriefBtn">Give me my briefing</button></div><div class="mut" id="dailyBriefSummary" style="margin-top:8px">Your tasks and reminders for today will appear here.</div></div>
@@ -686,8 +684,8 @@ h2{margin:5px 0 10px}
 </div>
 <div class="chips" style="justify-content:center;margin:8px 0 0"><button class="chip" data-cmd="good morning">Briefing</button><button class="chip" data-cmd="show tasks">Tasks</button><button class="chip" data-cmd="show notes">Notes</button><button class="chip" data-cmd="weather">Weather</button></div>
 </div>
-<div class="w w-clock" data-widget="clock"><div id="clk" class="clock">--:--</div><div id="dte" class="mut"></div></div>
-<div class="w w-sys" data-widget="systems"><h3>Systems</h3><div class="gauges"><div class="gauge"><svg viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15.9"/><circle class="fg" id="batArc" cx="18" cy="18" r="15.9" pathLength="100" style="stroke-dasharray:0 100"/></svg><span id="batTxt">--</span><small>Battery</small></div><div class="gauge"><svg viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15.9"/><circle class="fg" id="netArc" cx="18" cy="18" r="15.9" pathLength="100" style="stroke-dasharray:0 100"/></svg><span id="netTxt">--</span><small>Network</small></div></div><div class="mut">Drive: <b id="stDrive">Offline</b></div><button class="btn" id="installBtn" hidden>Install app</button><div id="status" class="mut"></div></div>
+<div class="w w-clock" data-widget="clock"><div id="clk" class="clock">--:--</div><div id="dte" class="mut"></div><div id="greet" class="greet"></div></div>
+<div class="w w-sys" data-widget="systems"><h3>Systems</h3><div class="gauges"><div class="gauge"><svg viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15.9"/><circle class="fg" id="batArc" cx="18" cy="18" r="15.9" pathLength="100" style="stroke-dasharray:0 100"/></svg><span id="batTxt">--</span><small>Battery</small></div><div class="gauge"><svg viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15.9"/><circle class="fg" id="netArc" cx="18" cy="18" r="15.9" pathLength="100" style="stroke-dasharray:0 100"/></svg><span id="netTxt">--</span><small>Network</small></div></div><div class="mut">Drive: <b id="stDrive">Offline</b></div><button class="btn" id="signin">Connect Google Drive</button><button class="btn" id="installBtn" hidden>Install app</button><div id="status" class="mut"></div></div>
 <div class="w w-wx" data-widget="weather"><h3>Weather</h3><div id="wx" class="big2">--</div><div id="wxT" class="mut"></div><button class="btn" id="wxBtn">Enable</button></div>
 <div class="w w-tasks" data-widget="tasks"><h3 data-go="tasks">Tasks <em id="cT">0</em></h3><div id="wTasks"></div></div>
 <div class="w w-notes" data-widget="notes"><h3 data-go="notes">Notes <em id="cN">0</em></h3><div id="wNotes"></div><div class="row"><input id="qNote" placeholder="Quick note"><button class="btn" id="qNoteB" aria-label="Add note">+</button></div></div>
@@ -4050,7 +4048,7 @@ const oldMemoryPanel=$("#memory");if(oldMemoryPanel){const details=document.crea
 const menuEl=$("#appMenu"),menuShade=$("#menuShade"),menuToggle=$("#menuToggle");
 function closeAppMenu(){menuEl.classList.remove("menu-open");menuShade.classList.remove("menu-visible");document.body.classList.remove("menu-active");["position","z-index","visibility","opacity","transform","pointer-events","display","top","right","left","bottom","max-height","overflow","background"].forEach(k=>menuEl.style.removeProperty(k));["position","z-index","visibility","opacity","pointer-events"].forEach(k=>menuShade.style.removeProperty(k));menuToggle.setAttribute("aria-expanded","false");menuToggle.setAttribute("aria-label","Open Jarvis menu")}
 function openAppMenu(){const chatMode=document.body.classList.contains("chat-fullscreen");menuEl.classList.add("menu-open");menuShade.classList.add("menu-visible");document.body.classList.add("menu-active");const force=(el,props)=>Object.entries(props).forEach(([k,v])=>el.style.setProperty(k,v,"important"));force(menuShade,{"position":"fixed","inset":"0","z-index":"2147483644","visibility":"visible","opacity":"1","pointer-events":"auto"});force(menuEl,{"position":"fixed","z-index":"2147483646","display":"flex","visibility":"visible","opacity":"1","transform":"none","pointer-events":"auto","top":chatMode?"calc(62px + env(safe-area-inset-top))":"auto","right":"12px","left":"auto","bottom":chatMode?"auto":"78px","max-height":chatMode?"calc(100dvh - 86px)":"min(72vh, 650px)","overflow":"auto","background":"rgb(var(--bg2))"});menuToggle.setAttribute("aria-expanded","true");menuToggle.setAttribute("aria-label","Close Jarvis menu")}
-menuToggle.onclick=e=>{e?.preventDefault?.();closeAppMenu();go("settings")};menuShade.onclick=closeAppMenu;const chatMenuTrigger=document.getElementById("chatMenuTrigger");if(chatMenuTrigger)chatMenuTrigger.onclick=e=>{e.preventDefault();e.stopPropagation();if(menuEl.classList.contains("menu-open"))closeAppMenu();else openAppMenu()};
+menuToggle.onclick=e=>{e?.preventDefault?.();menuEl.classList.contains("menu-open")?closeAppMenu():openAppMenu()};menuShade.onclick=closeAppMenu;const chatMenuTrigger=document.getElementById("chatMenuTrigger");if(chatMenuTrigger)chatMenuTrigger.onclick=e=>{e.preventDefault();e.stopPropagation();if(menuEl.classList.contains("menu-open"))closeAppMenu();else openAppMenu()};
 menuEl.querySelectorAll("button[data-s]").forEach(b=>b.addEventListener("click",closeAppMenu));
 // Personal dashboard visibility preferences
 const DASH_KEYS=["identity","briefing","actions","assistant","clock","systems","weather","tasks","notes","calendar","reminders","timers","money","launch"];
@@ -5827,18 +5825,4 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
 .chat-history-actions{display:flex;align-items:center;gap:5px;flex:none}.chat-history-action{font-size:10px!important;line-height:1.2!important;padding:5px 8px!important;min-height:28px;border-radius:8px!important;white-space:nowrap;box-shadow:none!important;transform:none!important}
 .chat-history-delete{color:var(--red)!important}
 @media(max-width:480px){.chat-history-row{gap:7px;padding:9px}.chat-history-actions{gap:4px}.chat-history-action{font-size:9px!important;padding:5px 6px!important;min-height:26px}.chat-history-title{font-size:12px}}
-</style>
-
-<style id="ej-requested-home-header-v1">
-#home .ej-home-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;margin:0 0 12px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,rgba(var(--bg3),.88),rgba(var(--bg1),.68));box-shadow:var(--glow)}
-#home .ej-home-brand{display:flex;align-items:center;gap:10px;min-width:0}
-#home .ej-home-mark{width:38px;height:38px;display:grid;place-items:center;flex:none;border:1px solid rgba(var(--acc),.45);border-radius:12px;color:var(--cy);font-size:23px;background:rgba(var(--acc),.10);text-shadow:0 0 14px var(--cy)}
-#home .ej-home-name{font-weight:850;letter-spacing:1.6px;color:var(--cy);font-size:15px}
-#home .ej-home-subtitle{font-size:11px;color:var(--mut);margin-top:2px}
-#home .ej-home-status{display:flex;align-items:center;gap:8px;flex:none}
-#home .ej-mic-status{font-size:9px;font-weight:800;letter-spacing:1px;color:var(--mut);border:1px solid var(--line);border-radius:20px;padding:7px 8px;white-space:nowrap}
-#home .ej-drive-button{font-size:11px!important;padding:8px 10px!important;white-space:nowrap}
-#home .ej-home-greeting{font-size:clamp(19px,4vw,25px);font-weight:750;letter-spacing:.2px;color:var(--tx);padding:5px 3px 13px}
-#home .dash>[data-widget="identity"],#home .dash>[data-widget="briefing"],#home .dash>[data-widget="actions"]{display:none!important}
-@media(max-width:390px){#home .ej-home-header{padding:10px;gap:7px}#home .ej-home-mark{width:32px;height:32px}#home .ej-home-name{font-size:13px}#home .ej-home-subtitle{font-size:10px}#home .ej-mic-status{font-size:8px;padding:6px}#home .ej-drive-button{font-size:10px!important;padding:7px 8px!important}}
 </style>
