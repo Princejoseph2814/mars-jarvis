@@ -40,6 +40,42 @@ function geminiMessages(payload: Record<string, unknown>) {
   return messages;
 }
 
+function openRouterVisionMessages(payload: Record<string, unknown>) {
+  const messages: Array<{role: string; content: unknown}> = [];
+  const system = payload.systemInstruction as { parts?: Array<{text?: string}> } | undefined;
+  const systemText = Array.isArray(system?.parts) ? system.parts.map(p => p?.text || "").join("\n") : "";
+  const englishOnly = "MANDATORY LANGUAGE RULE: Respond in English only. All generated text and spoken-response text must be in clear, natural English. Never switch languages or produce non-English output, even if the user writes or speaks another language. Understand other languages when possible, but always answer in English.";
+  messages.push({ role: "system", content: [systemText, englishOnly].filter(Boolean).join("\n\n") });
+  const contents = payload.contents as Array<{role?: string; parts?: Array<Record<string, unknown>>}> | undefined;
+  for (const item of contents || []) {
+    const parts: Array<Record<string, unknown>> = [];
+    for (const part of item.parts || []) {
+      if (typeof part.text === "string" && part.text) {
+        parts.push({ type: "text", text: part.text });
+        continue;
+      }
+      const image = part.inlineData as {mimeType?: string; data?: string} | undefined;
+      if (image) {
+        const mime = String(image.mimeType || "image/jpeg").toLowerCase();
+        const data = typeof image.data === "string" ? image.data : "";
+        if (!/^image\/(jpeg|png|webp|gif)$/.test(mime) || !data) {
+          throw new Error("The image format could not be prepared for the free vision backup.");
+        }
+        parts.push({ type: "image_url", image_url: { url: "data:" + mime + ";base64," + data } });
+      } else if (part.fileData) {
+        throw new Error("This image attachment format is not supported by the free vision backup yet.");
+      }
+    }
+    if (parts.length) {
+      messages.push({
+        role: item.role === "model" ? "assistant" : "user",
+        content: parts.some(part => part.type === "image_url") ? parts : parts.map(part => part.text).join("\n"),
+      });
+    }
+  }
+  return messages;
+}
+
 function geminiJson(openrouter: any) {
   const choice = openrouter?.choices?.[0];
   const content = choice?.message?.content;
@@ -120,14 +156,23 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
   if (action === "audio") return jsonError("Audio generation is not supported by the free text backup. Gemini audio remains the audio provider.", 503, cors);
   const contents = payload.contents as Array<{parts?: Array<Record<string, unknown>>}> | undefined;
   const hasImageInput = (contents || []).some(item => (item.parts || []).some(part => Boolean(part.inlineData || part.fileData)));
-  if (hasImageInput) return jsonError("Image understanding is temporarily unavailable because the backup provider cannot process camera images. Please retry when the primary visual AI is available.", 503, cors);
-  const messages = geminiMessages(payload);
-  if (!messages.length) return jsonError("A valid text conversation is required for the free AI backup.", 400, cors);
+  let messages: Array<{role: string; content: unknown}>;
+  try {
+    messages = hasImageInput ? openRouterVisionMessages(payload) : geminiMessages(payload);
+  } catch (error) {
+    return jsonError(String(error instanceof Error ? error.message : error), 400, cors);
+  }
+  if (!messages.length) return jsonError("A valid text or image conversation is required for the free AI backup.", 400, cors);
   const generation = (payload.generationConfig || {}) as Record<string, unknown>;
-  // Every candidate below is verified as a $0 :free model in OpenRouter's live model catalogue.
-  // OpenRouter performs provider failover and then model-level failover inside this single request.
-  // Never add a paid model here: the EJ Nexus backup must remain strictly free.
-  const body: Record<string, unknown> = {
+  // Keep text requests on the existing free-only model rotation. Images use the dedicated free vision model.
+  // No paid model is ever selected by this route.
+  const body: Record<string, unknown> = hasImageInput ? {
+    model: "nvidia/nemotron-3.5-super-vl:free",
+    messages,
+    stream: action === "stream",
+    provider: { allow_fallbacks: true },
+    max_tokens: typeof generation.maxOutputTokens === "number" ? generation.maxOutputTokens : 1200,
+  } : {
     models: [
       "google/gemma-4-26b-a4b-it:free",
       "nvidia/nemotron-3-ultra-550b-a55b:free",
@@ -288,7 +333,7 @@ Deno.serve(async (req: Request) => {
       service: "ej-ai",
       providers: { gemini: Boolean(geminiKey), openrouterFree: Boolean(openrouterKey), eistFreeVoice: Boolean(Deno.env.get("EIST_API_KEY")), grok: false },
       routing: "Gemini primary; OpenRouter free-only multi-model fallback",
-      openrouterFallbackModels: ["google/gemma-4-26b-a4b-it:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "meta/muse-ember-1.1:free"],
+      openrouterFallbackModels: ["google/gemma-4-26b-a4b-it:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "meta/muse-ember-1.1:free"],\n      openrouterVisionModel: "nvidia/nemotron-3.5-super-vl:free",
       openrouterDailyLimit: 45,
       openrouterPerMinuteLimit: 18,
       grok: false,
