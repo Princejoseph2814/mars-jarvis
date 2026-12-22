@@ -3233,7 +3233,7 @@ $("#homeChatInput").addEventListener("input",e=>{const el=e.target;el.style.heig
  const hasFiles=()=>Array.isArray(chatAttachments)&&chatAttachments.length>0;
  const update=()=>{const sending=!!input.value.trim()||hasFiles();action.classList.toggle("is-send",sending);action.classList.toggle("is-recording",record.classList.contains("recording"));action.setAttribute("aria-label",sending?"Send message":"Record voice message");action.title=sending?"Send message":"Record voice message";action.style.display="grid";action.style.visibility="visible";action.style.opacity="1";attach.style.display="grid";attach.style.visibility="visible";attach.style.opacity="1"};const attachStatus=document.getElementById("chatAttachmentStatus");if(attachStatus){const observer=new MutationObserver(()=>attachStatus.classList.toggle("has-attachments",/attached/i.test(attachStatus.textContent||"")));observer.observe(attachStatus,{childList:true,subtree:true,characterData:true});}
  input.addEventListener("input",update);
- action.addEventListener("click",()=>{if(action.classList.contains("is-send"))send.click();else record.click()});
+ action.addEventListener("click",()=>{if(action.classList.contains("is-send")){sendHomeChat();try{localStorage.removeItem("ej_nexus_chat_draft_v1")}catch(_){}}else record.click()});
  send.addEventListener("click",()=>setTimeout(update,40));
  if(attach)attach.onclick=null;
  attach?.addEventListener("click",()=>{files.accept="image/*,application/pdf,audio/*,video/*,text/plain,.md,.csv";files.click()});
