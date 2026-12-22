@@ -2972,7 +2972,7 @@ async function createStudy(kind,exam=false){
 }
 function finishStudyExam(){
   const items=studyData?.items||[],score=items.filter((x,i)=>studyAnswered[i]?.correct).length;
-  recordStudyResult();
+  recordStudyResult();studyStore.activeActivity=null;saveStudyStore();
   const box=$("#studyWorkspace");
   if(box)box.innerHTML='<div class="study-card"><h3>Time is up</h3><div style="font-size:26px;font-weight:800">'+score+' / '+items.length+'</div><p>Your exam has ended.</p></div>';
 }
@@ -3019,7 +3019,7 @@ function renderStudyActivity(){
     $("#studyKnow")?.addEventListener("click",()=>{studyAnswered[studyIndex]={revealed:true,known:true};studyIndex=Math.min(studyIndex+1,items.length-1);renderStudyActivity()});
     $("#studyMiss")?.addEventListener("click",()=>{studyAnswered[studyIndex]={revealed:true,known:false};studyIndex=Math.min(studyIndex+1,items.length-1);renderStudyActivity()});
     $("#studyPrev").onclick=()=>{studyIndex=Math.max(0,studyIndex-1);renderStudyActivity()};
-    $("#studyNext").onclick=()=>{if(studyIndex===items.length-1){const known=Object.values(studyAnswered).filter(x=>x.known).length;box.innerHTML='<div class="study-card"><h3>Flashcards complete</h3><p>You marked '+known+' of '+items.length+' as known.</p><button class="btn on" id="studyRestart">Review again</button><button class="btn" id="studySaveDeck">Save deck</button></div>';$("#studyRestart").onclick=()=>{studyIndex=0;studyAnswered={};studySelected={};renderStudyActivity()};$("#studySaveDeck").onclick=saveCurrentDeck}else{studyIndex++;renderStudyActivity()}};
+    $("#studyNext").onclick=()=>{if(studyIndex===items.length-1){const known=Object.values(studyAnswered).filter(x=>x.known).length;studyStore.activeActivity=null;saveStudyStore();box.innerHTML='<div class="study-card"><h3>Flashcards complete</h3><p>You marked '+known+' of '+items.length+' as known.</p><button class="btn on" id="studyRestart">Review again</button><button class="btn" id="studySaveDeck">Save deck</button></div>';$("#studyRestart").onclick=()=>{studyIndex=0;studyAnswered={};studySelected={};renderStudyActivity()};$("#studySaveDeck").onclick=saveCurrentDeck}else{studyIndex++;renderStudyActivity()}};
     $("#studySaveDeck").onclick=saveCurrentDeck;
     return;
   }
