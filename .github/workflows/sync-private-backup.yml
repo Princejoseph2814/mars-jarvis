@@ -26,57 +26,56 @@ jobs:
         env:
           BACKUP_TOKEN: ${{ secrets.PRIVATE_BACKUP_TOKEN }}
         run: |
+          set -euo pipefail
           if [ -z "$BACKUP_TOKEN" ]; then
             echo "::error::PRIVATE_BACKUP_TOKEN is missing or empty in this repository's Actions secrets."
             exit 1
           fi
 
-          status=$(curl --silent --show-error --output /tmp/backup-repo-check.json --write-out '%{http_code}' \
-            --header "Authorization: Bearer $BACKUP_TOKEN" \
-            --header "Accept: application/vnd.github+json" \
-            --header "X-GitHub-Api-Version: 2022-11-28" \
+          api_headers=(
+            --header "Authorization: Bearer $BACKUP_TOKEN"
+            --header "Accept: application/vnd.github+json"
+            --header "X-GitHub-Api-Version: 2022-11-28"
+          )
+
+          status=$(curl --silent --show-error --output /tmp/backup-repo-check.json --write-out '%{http_code}' "${api_headers[@]}" \
             https://api.github.com/repos/Princejoseph2814/ej-nexus-private-backup)
+          if [ "$status" != "200" ]; then
+            echo "::error::Private backup repository metadata check failed (HTTP $status)."
+            cat /tmp/backup-repo-check.json
+            exit 1
+          fi
+          echo "Token can read the private backup repository metadata."
 
-          case "$status" in
-            200)
-              echo "Token can read the private backup repository metadata."
-              ;;
-            401)
-              echo "::error::GitHub rejected PRIVATE_BACKUP_TOKEN (HTTP 401). The saved secret is invalid, expired, revoked, or was copied incorrectly."
-              cat /tmp/backup-repo-check.json
-              exit 1
-              ;;
-            403)
-              echo "::error::GitHub recognized the token but denied access (HTTP 403). Check token approval or repository access restrictions."
-              cat /tmp/backup-repo-check.json
-              exit 1
-              ;;
-            404)
-              echo "::error::GitHub cannot see the private backup repository with this token (HTTP 404). The saved token does not have access to this exact repository, or the token belongs to a different account."
-              cat /tmp/backup-repo-check.json
-              exit 1
-              ;;
-            *)
-              echo "::error::GitHub API credential check returned HTTP $status."
-              cat /tmp/backup-repo-check.json
-              exit 1
-              ;;
-          esac
+          status=$(curl --silent --show-error --output /tmp/backup-ref-check.json --write-out '%{http_code}' "${api_headers[@]}" \
+            https://api.github.com/repos/Princejoseph2814/ej-nexus-private-backup/git/ref/heads/main)
+          if [ "$status" != "200" ]; then
+            echo "::error::Token cannot read the private repository's main branch ref through the Git Data API (HTTP $status). Check the token's Contents permission and repository access."
+            cat /tmp/backup-ref-check.json
+            exit 1
+          fi
+          echo "Token can read the private backup repository's main branch ref."
 
-          git remote add private-backup "https://x-access-token:${BACKUP_TOKEN}@github.com/Princejoseph2814/ej-nexus-private-backup.git"
-          if ! git ls-remote private-backup HEAD >/tmp/backup-ls-remote.out 2>/tmp/backup-ls-remote.err; then
-            echo "::error::The token can read repository metadata but Git cannot read its Git refs. Git reported:"
+          git remote add private-backup "https://github.com/Princejoseph2814/ej-nexus-private-backup.git"
+          auth=$(printf '%s' "Princejoseph2814:$BACKUP_TOKEN" | base64 -w0)
+          if ! git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" ls-remote private-backup HEAD >/tmp/backup-ls-remote.out 2>/tmp/backup-ls-remote.err; then
+            echo "::error::Git smart-HTTP ref access failed even though the API checks passed. Git reported:"
             cat /tmp/backup-ls-remote.err
             exit 1
           fi
+          echo "Git can read refs from the private backup repository."
 
       - name: Update backup branches and tags without deleting extra backup branches
+        env:
+          BACKUP_TOKEN: ${{ secrets.PRIVATE_BACKUP_TOKEN }}
         run: |
-          if ! git push --force private-backup 'refs/heads/*:refs/heads/*'; then
-            echo "::error::Backup push failed. The token may lack Contents: Read and write permission, or a repository ruleset may block the push."
+          set -euo pipefail
+          auth=$(printf '%s' "Princejoseph2814:$BACKUP_TOKEN" | base64 -w0)
+          if ! git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push --force private-backup 'refs/heads/*:refs/heads/*'; then
+            echo "::error::Backup branch push failed. Check Contents: Read and write permission and repository rulesets."
             exit 1
           fi
-          if ! git push --force private-backup --tags; then
+          if ! git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push --force private-backup --tags; then
             echo "::error::Branch backup succeeded, but tag backup failed. Check tag rulesets and token permissions."
             exit 1
           fi
