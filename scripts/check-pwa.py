@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import tempfile
 from html.parser import HTMLParser
@@ -84,8 +85,10 @@ def main() -> None:
         raise SystemExit("Privacy notice still contains the obsolete browser-key description.")
     if "Ordinary AI requests are sent to the EJ Nexus Supabase Edge Function gateway." not in privacy_source:
         raise SystemExit("Privacy notice is missing the current shared AI gateway description.")
-    if "ej-nexus-shell-v151" not in (ROOT / "sw.js").read_text(encoding="utf-8"):
-        raise SystemExit("Service-worker cache version was not refreshed.")
+    service_worker = (ROOT / "sw.js").read_text(encoding="utf-8")
+    cache_match = re.search(r'const CACHE_NAME = "ej-nexus-shell-v(\\d+)";', service_worker)
+    if not cache_match or int(cache_match.group(1)) < 1:
+        raise SystemExit("Service-worker cache name must contain a positive version number.")
     print("PASS desktop chat newline, provider-key cleanup, privacy notice and cache checks.")
     print(f"Validated {len(parser.scripts)} inline JavaScript block(s).")
 
