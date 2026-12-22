@@ -35,7 +35,7 @@ jobs:
             --header "Authorization: Bearer $BACKUP_TOKEN" \
             --header "Accept: application/vnd.github+json" \
             --header "X-GitHub-Api-Version: 2022-11-28" \
-            https://api.github.com/repos/Princejoseph2814/ej-nexus-backup-2026)
+            https://api.github.com/repos/Princejoseph2814/ej-nexus-private-backup)
 
           case "$status" in
             200)
@@ -63,7 +63,7 @@ jobs:
               ;;
           esac
 
-          git remote add private-backup "https://x-access-token:${BACKUP_TOKEN}@github.com/Princejoseph2814/ej-nexus-backup-2026.git"
+          git remote add private-backup "https://x-access-token:${BACKUP_TOKEN}@github.com/Princejoseph2814/ej-nexus-private-backup.git"
           if ! git ls-remote private-backup HEAD >/tmp/backup-ls-remote.out 2>/tmp/backup-ls-remote.err; then
             echo "::error::The token can read repository metadata but Git cannot read its Git refs. Git reported:"
             cat /tmp/backup-ls-remote.err
