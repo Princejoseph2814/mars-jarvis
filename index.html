@@ -1690,7 +1690,7 @@ if($("#ejAgentPanel")){
   ejAgentPoll=setInterval(()=>{if(!document.hidden&&$("#tasks")?.classList.contains("on"))ejRefreshAgentJobs()},45000);
 }
 
-async function testGeminiKey(key, statusEl){
+async function testSharedAIService(statusEl){
   const out=$(statusEl);
   if(out)out.textContent="Testing the shared EJ Nexus AI service…";
   try{
@@ -1701,7 +1701,7 @@ async function testGeminiKey(key, statusEl){
     return true;
   }catch(e){if(out)out.textContent="Connection failed: "+e.message;return false}
 }
-if($("#sKeyTest"))$("#sKeyTest").onclick=()=>testGeminiKey($("#sKey").value.trim(),"#keyStatus");
+if($("#sKeyTest"))$("#sKeyTest").onclick=()=>testSharedAIService("#keyStatus");
 
 /* ---------- memory view, settings, home ---------- */
 try{localStorage.removeItem("mj_key")}catch(_){} // Remove the obsolete browser-stored provider key.
@@ -2160,7 +2160,7 @@ async function ask(q,attachmentsOverride,requestOptions){
     const go=async(low,w,forceBackup=false)=>{const opts={method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_tMujSlPno6v5MRvHScWBMw_YyvI_HjX"},body:JSON.stringify({action:"stream",forceBackup:!!forceBackup,model,systemInstruction:{parts:[{text:coreSystem+liveSearchContext+(lowData?"\nData-saving preference: answer directly and concisely; avoid unnecessary detail.":"")}]},contents,...(w&&!lowData?{tools:[{google_search:{}}]}:{}),...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"},maxOutputTokens:lowData?600:1400}}:{})})};for(let attempt=0;attempt<2;attempt++){try{const response=await fetch(url,opts);if(attempt===0&&[500,502,503,504].includes(response.status)){status("AI service is temporarily busy. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900));continue}return response}catch(err){if(attempt===1)throw err;status("Connection interrupted. Retrying once...");await new Promise(resolve=>setTimeout(resolve,900))}}};
     const useGoogleGrounding=web&&!isTikTokTrendQuery;
     let r=await go(true,useGoogleGrounding);if(r.status===400)r=await go(false,useGoogleGrounding);if(r.status===400&&web&&!isTikTokTrendQuery)r=await go(false,false);
-    if(r.status===429&&r.headers.get("X-EJ-AI-Provider")==="Gemini"){status("Gemini is rate-limited. Trying the free backup again…");await new Promise(x=>setTimeout(x,2500));r=await go(false,false)}
+    if(r.status===429&&r.headers.get("X-EJ-AI-Provider")==="Gemini"){status("Gemini is rate-limited. Trying the free backup now…");r=await go(false,false)}
     if(!r.ok){hideChatTyping();const j=await r.json().catch(()=>({})),m=(j.error&&j.error.message)||("HTTP "+r.status);status("AI error: "+m);
       {const fb=askFallback;askFallback="";if(r.status===429&&fb)return speak("Gemini is busy right now, so here is your briefing without AI. "+fb)}
       return speak(r.status===429?"The free AI providers are busy right now. Please try again shortly.":r.status===404?"The AI gateway or requested Gemini model returned 404: "+m+". Check that the ej-ai function is deployed and the model is available.":/API key/i.test(m)?"The EJ Nexus AI service needs its private key configured by the owner.":"Jarvis could not connect to the AI providers. Details: "+m)}
@@ -2182,7 +2182,9 @@ async function ask(q,attachmentsOverride,requestOptions){
       const deadline=Date.now()+45000;
       for(;;){
         const remaining=deadline-Date.now();if(remaining<=0)throw new Error("Jarvis did not finish the reply within 45 seconds. Please try again.");
-        const {done,value}=await Promise.race([reader.read(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Jarvis did not finish the reply within 45 seconds. Please try again.")),remaining))]);
+        let idleTimer;let next;
+        try{next=await Promise.race([reader.read(),new Promise((_,reject)=>{idleTimer=setTimeout(()=>reject(new Error("The AI stream stopped sending data for 20 seconds. Please try again.")),Math.min(20000,remaining))})])}finally{clearTimeout(idleTimer)}
+        const {done,value}=next;
         if(done)break;
         buffer+=decoder.decode(value,{stream:true}).replace(/\r\n/g,"\n");
         let boundary;
@@ -3223,17 +3225,19 @@ ensureChatState();renderHomeChat();renderChatSessions();
 /* ---------- accounts + themes ---------- */
 const getAccts=()=>{try{return JSON.parse(localStorage.getItem("mj_accts")||"[]")}catch(e){return[]}};
 const setAccts=a=>localStorage.setItem("mj_accts",JSON.stringify(a));
+// Remove obsolete provider keys from legacy per-account browser records.
+try{const accounts=getAccts();let changed=false;for(const account of accounts){if(account&&Object.prototype.hasOwnProperty.call(account,"key")){delete account.key;changed=true}}if(changed)setAccts(accounts)}catch(_){}
 const activeEmail=()=>localStorage.getItem("mj_active")||"";
 function acctLabel(){const a=getAccts().find(x=>x.email===activeEmail());return a?(a.name||a.email):"Drive connected"}
 async function whoami(t){const r=await fetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)",{headers:{Authorization:"Bearer "+t}});if(!r.ok)return null;const j=await r.json();return j.user?{email:j.user.emailAddress,name:j.user.displayName}:null}
-function stashPrefs(){const a=getAccts(),x=a.find(y=>y.email===activeEmail());if(x){x.key=localStorage.getItem("mj_key")||"";x.cal=localStorage.getItem("mj_cal")||"";setAccts(a)}}
-function applyPrefs(email){const x=getAccts().find(y=>y.email===email),set=(k,v)=>v?localStorage.setItem(k,v):localStorage.removeItem(k);set("mj_key",x&&x.key);set("mj_cal",x&&x.cal)}
-function upsertAcct(u,tok){const a=getAccts();let x=a.find(y=>y.email===u.email);if(!x){x={email:u.email};a.push(x)}Object.assign(x,{name:u.name||"",tok,key:localStorage.getItem("mj_key")||x.key||"",cal:localStorage.getItem("mj_cal")||x.cal||""});setAccts(a);localStorage.setItem("mj_active",u.email);if(token)$("#who").textContent=acctLabel();renderAccts()}
+function stashPrefs(){const a=getAccts(),x=a.find(y=>y.email===activeEmail());if(x){delete x.key;x.cal=localStorage.getItem("mj_cal")||"";setAccts(a)}}
+function applyPrefs(email){const x=getAccts().find(y=>y.email===email),set=(k,v)=>v?localStorage.setItem(k,v):localStorage.removeItem(k);set("mj_cal",x&&x.cal);localStorage.removeItem("mj_key")}
+function upsertAcct(u,tok){const a=getAccts();let x=a.find(y=>y.email===u.email);if(!x){x={email:u.email};a.push(x)}delete x.key;Object.assign(x,{name:u.name||"",tok,cal:localStorage.getItem("mj_cal")||x.cal||""});setAccts(a);localStorage.setItem("mj_active",u.email);if(token)$("#who").textContent=acctLabel();renderAccts()}
 async function identify(){try{const u=await whoami(token);if(u&&(!activeEmail()||activeEmail()===u.email))upsertAcct(u,JSON.parse(localStorage.getItem("mj_tok")))}catch(e){}}
 async function flushSave(){clearTimeout(saveT);if(token&&fileId){try{await saveMemory()}catch(e){}}}
 async function signOutLocal(){
   await flushSave();clearTimeout(rt);
-  const a=getAccts(),x=a.find(y=>y.email===activeEmail());if(x){x.tok=null;x.key=localStorage.getItem("mj_key")||"";x.cal=localStorage.getItem("mj_cal")||"";setAccts(a)}
+  const a=getAccts(),x=a.find(y=>y.email===activeEmail());if(x){x.tok=null;delete x.key;x.cal=localStorage.getItem("mj_cal")||"";setAccts(a)}
   ["mj_tok","mj_active","mj_key","mj_cal"].forEach(k=>localStorage.removeItem(k));
   token=null;fileId=null;data=blank();setOffline();render();showLogin()}
 async function switchTo(a){
@@ -4310,17 +4314,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
       }
     };
   }
-  // Desktop chat: Enter sends; Shift+Enter inserts a newline.
-  // Mobile keeps native Enter-to-newline behaviour.
-  chatInput?.addEventListener("keydown",e=>{
-    if(e.key!=="Enter"||e.isComposing||e.keyCode===229)return;
-    const isDesktop=window.matchMedia("(min-width: 721px)").matches;
-    if(isDesktop&&!e.shiftKey){
-      e.preventDefault();
-      e.stopPropagation();
-      sendButton?.click();
-    }
-  },true);
+  // Keep native textarea keyboard behaviour on every device: Enter inserts a newline.
+  // Sending is explicit through the send button, avoiding accidental sends on desktop.
 
   // Smart app resume: remember the current section and restore it without reviving live media.
   const activeSection=()=>document.querySelector("section.on")?.id||"home";
