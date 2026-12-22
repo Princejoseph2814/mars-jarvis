@@ -4227,6 +4227,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
   function stopTracks(){try{recorder?.stream?.getTracks().forEach(t=>t.stop())}catch(_){}}
   function resetVoiceSend(){
     recordedBlob=null;voiceSending=false;
+    const preview=$id("ejVoiceRecordingPreview");if(preview)preview.remove();
+    if(recordedUrl){URL.revokeObjectURL(recordedUrl);recordedUrl=null}
     if(sendAction){sendAction.classList.remove("is-send");sendAction.setAttribute("aria-label","Record voice message");sendAction.title="Record voice message"}
   }
   // One capture handler: the recorded clip is attached and sent in the same action.
@@ -4260,7 +4262,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
   function stopRecorder(){
     if(recordTimer){clearInterval(recordTimer);recordTimer=null}
     if(recorder&&recorder.state!=="inactive")try{recorder.stop()}catch(_){}
-    stopTracks();recordBtn?.classList.remove("recording");if(recordBtn)recordBtn.textContent="🎙 Record voice";
+    recordBtn?.classList.remove("recording");if(recordBtn)recordBtn.textContent="🎙 Record voice";
   }
   recordBtn?.addEventListener("click",async()=>{
     if(recorder&&recorder.state==="recording"){stopRecorder();return}
@@ -4275,8 +4277,20 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
       recorder.onstop=()=>{
         recordedBlob=new Blob(recordedChunks,{type:recorder.mimeType||"audio/webm"});
         stopTracks();
+        const previewBox=$id("chatAttachmentPreview");
+        if(previewBox&&recordedBlob.size){
+          $id("ejVoiceRecordingPreview")?.remove();
+          recordedUrl=URL.createObjectURL(recordedBlob);
+          const card=document.createElement("div");card.id="ejVoiceRecordingPreview";card.className="ej-chat-file-preview ej-voice-recording-preview";
+          const label=document.createElement("span");label.textContent="Voice message preview";label.style.fontSize="12px";label.style.fontWeight="600";
+          const audio=document.createElement("audio");audio.controls=true;audio.preload="metadata";audio.src=recordedUrl;audio.setAttribute("aria-label","Play recorded voice message");audio.style.width="min(100%,260px)";
+          const discard=document.createElement("button");discard.type="button";discard.textContent="Discard";discard.className="chip";discard.setAttribute("aria-label","Discard voice recording");
+          discard.addEventListener("click",()=>{recordedBlob=null;resetVoiceSend();setRecordStatus("Recording discarded.")});
+          card.style.display="flex";card.style.flexDirection="column";card.style.alignItems="stretch";card.style.gap="6px";card.style.maxWidth="min(100%,300px)";card.style.padding="9px";
+          card.append(label,audio,discard);previewBox.appendChild(card);
+        }
         if(sendAction){sendAction.classList.add("is-send");sendAction.setAttribute("aria-label","Send voice message");sendAction.title="Send voice message"}
-        setRecordStatus("Recording ready · "+Math.max(1,Math.round(recordedBlob.size/1024))+" KB · Tap Send to send now");
+        setRecordStatus("Recording ready · "+Math.max(1,Math.round(recordedBlob.size/1024))+" KB · Play it back, then tap Send");
       };
       recorder.start();recordStart=Date.now();recordBtn.classList.add("recording");recordBtn.textContent="■ Stop recording";setRecordStatus("Recording · 00:00");
       recordTimer=setInterval(()=>{const sec=Math.floor((Date.now()-recordStart)/1000);setRecordStatus("Recording · "+String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0"))},500);
