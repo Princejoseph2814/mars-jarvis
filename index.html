@@ -3006,6 +3006,7 @@ async function markStudyResponse(index){
 
 function renderStudyActivity(){
   const box=$("#studyWorkspace");if(!studyData||!box)return;
+  try{studyStore.activeActivity={data:JSON.parse(JSON.stringify(studyData)),index:studyIndex,answered:studyAnswered,selected:studySelected,subject:studyCurrentSubject,topic:studyCurrentTopic,savedAt:Date.now()};saveStudyStore()}catch(_){}
   const d=studyData,items=d.items||[];
   if(d.kind==="notes"){
     box.innerHTML='<div class="study-card"><h3>'+studyEsc(d.title||"Study notes")+'</h3>'+d.sections.map(x=>'<h3>'+studyEsc(x.heading)+'</h3><div style="white-space:pre-wrap;line-height:1.65">'+studyEsc(x.body)+'</div>').join("")+'</div>';return;
@@ -3032,8 +3033,17 @@ function renderStudyActivity(){
   $("#studyExplainBtn")?.addEventListener("click",()=>explainStudyMistake(studyIndex));
   $("#studyCheckAnswer")?.addEventListener("click",()=>markStudyResponse(studyIndex));
   $("#studyPrev").onclick=()=>{studyIndex=Math.max(0,studyIndex-1);renderStudyActivity()};
-  $("#studyNext").onclick=()=>{if(studyIndex===items.length-1){if(studyTimerHandle){clearInterval(studyTimerHandle);studyTimerHandle=null}recordStudyResult();const score=items.filter((x,i)=>studyAnswered[i]?.correct).length;box.innerHTML='<div class="study-card"><h3>Activity complete</h3><div style="font-size:26px;font-weight:800">'+score+' / '+items.length+'</div><p>'+Math.round(score/items.length*100)+'% score</p><button class="btn on" id="studyRestart">Try again</button></div>';$("#studyRestart").onclick=()=>{studyIndex=0;studyAnswered={};renderStudyActivity()}}else{studyIndex++;renderStudyActivity()}};
+  $("#studyNext").onclick=()=>{if(studyIndex===items.length-1){if(studyTimerHandle){clearInterval(studyTimerHandle);studyTimerHandle=null}recordStudyResult();studyStore.activeActivity=null;saveStudyStore();const score=items.filter((x,i)=>studyAnswered[i]?.correct).length;box.innerHTML='<div class="study-card"><h3>Activity complete</h3><div style="font-size:26px;font-weight:800">'+score+' / '+items.length+'</div><p>'+Math.round(score/items.length*100)+'% score</p><button class="btn on" id="studyRestart">Try again</button></div>';$("#studyRestart").onclick=()=>{studyIndex=0;studyAnswered={};renderStudyActivity()}}else{studyIndex++;renderStudyActivity()}};
 }
+function restoreStudyActivity(){
+  const saved=studyStore.activeActivity;if(!saved||!saved.data||!Array.isArray(saved.data.items))return;
+  if(Date.now()-Number(saved.savedAt||0)>7*86400000){studyStore.activeActivity=null;saveStudyStore();return}
+  studyData=saved.data;studyIndex=Math.max(0,Math.min(Number(saved.index)||0,studyData.items.length-1));studyAnswered=saved.answered||{};studySelected=saved.selected||{};studyCurrentSubject=saved.subject||studyData.subject||"";studyCurrentTopic=saved.topic||studyData.topic||"";
+  if(studyTimerHandle){clearInterval(studyTimerHandle);studyTimerHandle=null}
+  if(studyData.exam&&studyData.deadline){if(studyData.deadline<=Date.now()){finishStudyExam();return}studyTimerHandle=setInterval(()=>{if(!studyData?.exam)return;const left=Math.max(0,Math.ceil((studyData.deadline-Date.now())/1000)),el=$("#studyTimer");if(el)el.textContent="Time left: "+Math.floor(left/60)+":"+String(left%60).padStart(2,"0");if(left<=0){clearInterval(studyTimerHandle);studyTimerHandle=null;finishStudyExam()}},1000)}
+  renderStudyActivity();studyStatus("Your unfinished study activity has been restored.");
+}
+restoreStudyActivity();
 function saveCurrentDeck(){
   if(!studyData||studyData.kind!=="flashcards")return;
   const deck=JSON.parse(JSON.stringify(studyData));deck.savedAt=Date.now();
