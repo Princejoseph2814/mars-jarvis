@@ -655,10 +655,6 @@ body main{height:calc(100dvh - 112px)!important;padding:8px 10px 16px!important;
 </style>
 </head>
 <body>
-<header id="ej-minimal-home-v1" aria-label="EJ Nexus header">
-  <div class="ej-minimal-brand"><strong>EJ Nexus</strong><span>Your AI Companion</span></div>
-  <div class="ej-minimal-actions"><span class="ej-mic-state">MIC OFF</span><span id="ej-drive-slot"></span></div>
-</header>
 <div id="menuShade" aria-hidden="true"></div><button id="menuToggle" class="menu-toggle" aria-label="Open Jarvis menu" aria-expanded="false"><span>☰</span><small>MENU</small></button>
 <nav class="glass" id="appMenu" aria-label="Main menu">
 <h1>EJ NEXUS</h1>
@@ -677,6 +673,10 @@ body main{height:calc(100dvh - 112px)!important;padding:8px 10px 16px!important;
 </nav>
 <main>
 <section id="home" class="on">
+<header id="ej-minimal-home-v1" aria-label="EJ Nexus header">
+  <div class="ej-minimal-brand"><strong>EJ Nexus</strong><span>Your AI Companion</span></div>
+  <div class="ej-minimal-actions"><span class="ej-mic-state">MIC OFF</span><span id="ej-drive-slot"></span></div>
+</header>
 <div class="dash">
 <div class="w glass" data-widget="identity" style="grid-column:1/-1;padding:14px 16px"><div style="display:flex;align-items:center;gap:10px"><div class="chat-orb">✦</div><div><div style="font-weight:750;letter-spacing:1.5px;color:var(--cy)">JARVIS</div><div class="mut">Your personal AI assistant · EJ Nexus</div></div></div><div class="mut" style="margin-top:8px">Calm, capable and ready to help. Ask a question, give a command, or let Jarvis organise your day.</div></div>
 <div class="w glass" data-widget="briefing" style="grid-column:1/-1"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Your daily briefing</h3><button class="btn on" id="dailyBriefBtn">Give me my briefing</button></div><div class="mut" id="dailyBriefSummary" style="margin-top:8px">Your tasks and reminders for today will appear here.</div></div>
