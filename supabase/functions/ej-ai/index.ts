@@ -167,7 +167,12 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
   // Keep text requests on the existing free-only model rotation. Images use the dedicated free vision model.
   // No paid model is ever selected by this route.
   const body: Record<string, unknown> = hasImageInput ? {
-    model: "nvidia/nemotron-3.5-super-vl:free",
+    // OpenRouter tries these free multimodal endpoints in order when one provider is rate-limited or unavailable.
+    models: [
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "google/gemma-4-31b-it:free",
+      "nvidia/nemotron-3.5-super-vl:free",
+    ],
     messages,
     stream: action === "stream",
     provider: { allow_fallbacks: true },
