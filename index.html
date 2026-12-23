@@ -2703,7 +2703,7 @@ async function sayP(t){
   diag(message);status(message);
 }
 async function sqPump(){
-  if(sqRun)return;const gen=sqGen;sqRun=1;speaking=true;hud("speak","Speaking");startInterruptListener();
+  if(sqRun)return;const gen=sqGen;sqRun=1;speaking=true;hud("speak","Speaking");
   while(sq.length&&gen===sqGen){if(sq[1]&&useGem(sq[1]))gemAudio(sq[1]).catch(()=>{});await sayP(sq.shift())}
   if(gen!==sqGen)return;
   sqRun=0;stopInterruptListener();if(sqEnded&&!sq.length)endSpeak()}
