@@ -184,7 +184,7 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
       method: "POST",
       headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey, "Content-Type": "application/json" },
       body: "{}",
-      signal: AbortSignal.timeout(1500),
+      signal: AbortSignal.timeout(1000),
     });
     if (!quota.ok) {
       console.error("OpenRouter quota guard failed", quota.status, (await quota.text()).slice(0, 500));
@@ -211,7 +211,7 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
           "X-Title": "EJ Nexus",
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(5000),
       });
       networkFailure = "";
       if (upstream.ok || ![429, 502, 503, 504].includes(upstream.status) || attempt === 1) break;
@@ -473,7 +473,7 @@ Deno.serve(async (req: Request) => {
       headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
       body: JSON.stringify(upstreamBody),
       // Bound provider wait time so a stalled Gemini request can reach the free backup.
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(4000),
     });
     if ([403, 404, 429, 500, 502, 503, 504].includes(upstream.status) && (openrouterKey || Deno.env.get("APINEX_API_KEY")) && action !== "audio") {
       console.warn("Gemini unavailable; trying configured free backup providers", upstream.status);
