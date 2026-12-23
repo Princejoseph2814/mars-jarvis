@@ -475,8 +475,8 @@ Deno.serve(async (req: Request) => {
       // Bound provider wait time so a stalled Gemini request can reach the free backup.
       signal: AbortSignal.timeout(45000),
     });
-    if ([403, 429, 500, 502, 503, 504].includes(upstream.status) && openrouterKey && action !== "audio") {
-      console.warn("Gemini unavailable; using OpenRouter free fallback", upstream.status);
+    if ([403, 429, 500, 502, 503, 504].includes(upstream.status) && (openrouterKey || Deno.env.get("APINEX_API_KEY")) && action !== "audio") {
+      console.warn("Gemini unavailable; trying configured free backup providers", upstream.status);
       return await callBackupProviders(payload, action, cors);
     }
     const headers = new Headers(cors);
