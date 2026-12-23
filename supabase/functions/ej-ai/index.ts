@@ -171,7 +171,7 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
   const body: Record<string, unknown> = {
     model: "openrouter/free",
     messages,
-    stream: action === "stream",
+    stream: false,
     max_tokens: typeof generation.maxOutputTokens === "number" ? generation.maxOutputTokens : 1200,
   };
   if (typeof generation.temperature === "number") body.temperature = generation.temperature;
@@ -214,7 +214,7 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
         signal: AbortSignal.timeout(12000),
       });
       networkFailure = "";
-      if (upstream.ok || ![429, 502, 503, 504].includes(upstream.status) || attempt === 2) break;
+      if (upstream.ok || ![429, 502, 503, 504].includes(upstream.status) || attempt === 1) break;
       const retryAfter = Number(upstream.headers.get("Retry-After") || 0);
       const waitMs = Math.min(2000, Math.max(retryAfter > 0 ? retryAfter * 1000 : 0, 350 * (attempt + 1)));
       console.warn("OpenRouter transient upstream response; retrying", upstream.status, "attempt", attempt + 1);
@@ -246,9 +246,21 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
       headers: { ...Object.fromEntries(new Headers(cors)), "Content-Type": "application/json", "Cache-Control": "no-store", "X-EJ-AI-Provider": "OpenRouter" },
     });
   }
-  if (action === "stream") return geminiStream(upstream, cors);
+  // Avoid hanging SSE responses from free routed models. Fetch one bounded
+  // completion, then adapt it to the Gemini SSE format expected by EJ Nexus.
   const result = await upstream.json();
-  return new Response(JSON.stringify(geminiJson(result)), {
+  const normalized = geminiJson(result);
+  if (action === "stream") {
+    const headers = new Headers(cors);
+    headers.set("Content-Type", "text/event-stream; charset=utf-8");
+    headers.set("Cache-Control", "no-cache, no-store");
+    headers.set("X-EJ-AI-Provider", "OpenRouter");
+    return new Response("data: " + JSON.stringify(normalized) + "\n\ndata: [DONE]\n\n", {
+      status: 200,
+      headers,
+    });
+  }
+  return new Response(JSON.stringify(normalized), {
     status: 200,
     headers: { ...Object.fromEntries(new Headers(cors)), "Content-Type": "application/json", "Cache-Control": "no-store", "X-EJ-AI-Provider": "OpenRouter" },
   });
