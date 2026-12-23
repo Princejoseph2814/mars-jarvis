@@ -10,9 +10,9 @@ const ALLOWED_ORIGINS = new Set([
 const corsHeaders = (origin: string | null) => ({
   // Public browser endpoint; no cookies are used. Echo the requesting origin to
   // prevent preflight failures on GitHub Pages, installed PWAs and preview hosts.
-  "Access-Control-Allow-Origin": origin || "*",
+  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type, x-supabase-api-version, x-requested-with",
+  "Access-Control-Allow-Headers": "*",
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin",
   "X-Content-Type-Options": "nosniff",
@@ -404,7 +404,7 @@ Deno.serve(async (req: Request) => {
       ok: true,
       service: "ej-ai",
       providers: { gemini: Boolean(geminiKey), openrouterFree: Boolean(openrouterKey), apinexFree: Boolean(Deno.env.get("APINEX_API_KEY")), eistFreeVoice: Boolean(Deno.env.get("EIST_API_KEY")), grok: false },
-      routing: "Gemini primary; OpenRouter dynamic free-model router; APInex free vision-capable fallback",
+      routing: "Gemini primary; OpenRouter dynamic free-model router",
       openrouterFallbackModel: "openrouter/free",
       openrouterVisionModel: "openrouter/free (vision-capable routing)",
       openrouterDailyLimit: 45,
