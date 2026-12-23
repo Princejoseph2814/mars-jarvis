@@ -2707,7 +2707,13 @@ async function sqPump(){
   while(sq.length&&gen===sqGen){if(sq[1]&&useGem(sq[1]))gemAudio(sq[1]).catch(()=>{});await sayP(sq.shift())}
   if(gen!==sqGen)return;
   sqRun=0;stopInterruptListener();if(sqEnded&&!sq.length)endSpeak()}
-function ejSpeechText(t){let s=String(t??"");try{s=s.replace(/[\\p{Extended_Pictographic}\\p{Regional_Indicator}\\uFE0F\\u200D\\u20E3]/gu," ")}catch(_){s=s.replace(/[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}\\u{1F1E6}-\\u{1F1FF}]/gu," ")}return s.replace(/\\s+/g," ").trim()}\nfunction sqPush(t){const clean=ejSpeechText(t);if(clean){sq.push(clean);sqPump()}}
+function ejSpeechText(t){
+  let s=String(t??"");
+  try{s=s.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D\u20E3]/gu," ")}
+  catch(_){s=s.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/gu," ")}
+  return s.replace(/\s+/g," ").trim();
+}
+function sqPush(t){const clean=ejSpeechText(t);if(clean){sq.push(clean);sqPump()}}
 function sqFinish(){sqEnded=true;if(!sqRun&&!sq.length)endSpeak()}
 function say(t){const spoken=String(t??"").replace(/[*#]/g,"").replace(/^\s*[-•]\s+/gm,"").replace(/\s+/g," ").trim();if(!spoken)return;stopAudio();sqEnded=false;sqPush(spoken);sqFinish()}
 function takeSentences(p,final){const out=[];let m;while((m=p.match(/^([\s\S]{35,}?[.!?])\s+([\s\S]*)$/))){out.push(m[1]);p=m[2]}if(final&&p.trim()){out.push(p.trim());p=""}return[out,p]}
