@@ -209,22 +209,39 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
     console.error("OpenRouter quota guard unavailable", String(error).slice(0, 300));
     return jsonError("The free AI usage guard is temporarily unavailable. Please try again shortly.", 503, cors);
   }
-  let upstream: Response;
-  try {
-    upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + key,
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://princejoseph2814.github.io/mars-jarvis/",
-        "X-Title": "EJ Nexus",
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(45000),
-    });
-  } catch (error) {
-    console.error("OpenRouter fallback request timed out or failed", String(error).slice(0, 300));
-    return jsonError("The free AI backup timed out or could not be reached. Please try again shortly.", 502, cors);
+  let upstream: Response | null = null;
+  let networkFailure = "";
+  // Retry transient upstream/provider failures. The model list above is free-only;
+  // OpenRouter can try the next listed multimodal model before this short retry cycle.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + key,
+          "Content-Type": "application/json",
+          "HTTP-Referer": "https://princejoseph2814.github.io/mars-jarvis/",
+          "X-Title": "EJ Nexus",
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(45000),
+      });
+      networkFailure = "";
+      if (upstream.ok || ![429, 502, 503, 504].includes(upstream.status) || attempt === 2) break;
+      const retryAfter = Number(upstream.headers.get("Retry-After") || 0);
+      const waitMs = Math.min(2000, Math.max(retryAfter > 0 ? retryAfter * 1000 : 0, 550 * (attempt + 1)));
+      console.warn("OpenRouter transient upstream response; retrying", upstream.status, "attempt", attempt + 1);
+      await upstream.text(); // Release the response body before retrying.
+      await new Promise(resolve => setTimeout(resolve, waitMs));
+    } catch (error) {
+      networkFailure = String(error).slice(0, 300);
+      console.warn("OpenRouter fallback request failed; retrying", networkFailure, "attempt", attempt + 1);
+      if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 550 * (attempt + 1)));
+    }
+  }
+  if (!upstream) {
+    console.error("OpenRouter fallback unavailable after retries", networkFailure);
+    return jsonError("The free AI backup could not be reached after several attempts. Please try again shortly.", 502, cors);
   }
   if (!upstream.ok) {
     const detail = await upstream.text();
