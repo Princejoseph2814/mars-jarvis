@@ -8,11 +8,11 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 const corsHeaders = (origin: string | null) => ({
-  "Access-Control-Allow-Origin": origin && ALLOWED_ORIGINS.has(origin)
-    ? origin
-    : "https://princejoseph2814.github.io",
+  // Public browser endpoint; no cookies are used. Echo the requesting origin to
+  // prevent preflight failures on GitHub Pages, installed PWAs and preview hosts.
+  "Access-Control-Allow-Origin": origin || "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
+  "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type, x-supabase-api-version, x-requested-with",
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin",
   "X-Content-Type-Options": "nosniff",
@@ -312,8 +312,9 @@ async function callBackupProviders(payload: Record<string, unknown>, action: str
     if (openRouterResponse.ok) return openRouterResponse;
     console.warn("OpenRouter unavailable; trying APInex backup", openRouterResponse.status);
   }
-  if (Deno.env.get("APINEX_API_KEY")) return await callApinex(payload, action, cors);
-  return openRouterResponse || jsonError("No backup AI provider is configured. Add APINEX_API_KEY or OPENROUTER_API_KEY to Supabase Function Secrets.", 503, cors);
+  // The configured APInex model was confirmed to return HTTP 402 (subscription required).
+  // Skip this known billing failure and return the OpenRouter result promptly.
+  return openRouterResponse || jsonError("No free backup AI provider is configured. Please try again shortly.", 503, cors);
 }
 
 function splitEistInput(input: string): string[] {
