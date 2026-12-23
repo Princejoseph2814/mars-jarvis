@@ -2005,7 +2005,7 @@ function startMicWatchdog(){clearInterval(micWatchdog);micLastActivity=Date.now(
 function stopMicWatchdog(){clearInterval(micWatchdog);micWatchdog=null}
 function makeRec(){
   if(!SR){hud("off","Voice input is unavailable in this browser. Please use chat or open EJ Nexus in Chrome.");status("Voice recognition is not supported here. Chat remains available.");return null}
-  const r=new SR();r.continuous=true;r.interimResults=true;r.lang=localStorage.getItem("mj_lang")||"en-NG";
+  const r=new SR();r.continuous=true;r.interimResults=true;r.lang=localStorage.getItem("mj_lang")||"en-US";
   const handle=(t,res)=>{
     const w=data.settings.wake.toLowerCase(),re=new RegExp(w==="jarvis"?"jarvis|jarvas|jervis|harvis|travis":w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"g");
     const m=[...t.toLowerCase().matchAll(re)].pop();
@@ -2600,7 +2600,7 @@ function stopInterruptListener(){interruptArmed=false;try{interruptRec&&interrup
 function startInterruptListener(){
   if(!SR||isChatMode()||data.settings.muted||interruptArmed||!speaking)return;
   try{
-    const r=new SR();interruptRec=r;interruptArmed=true;r.continuous=true;r.interimResults=false;r.maxAlternatives=1;r.lang=localStorage.getItem("mj_lang")||"en-NG";
+    const r=new SR();interruptRec=r;interruptArmed=true;r.continuous=true;r.interimResults=false;r.maxAlternatives=1;r.lang=localStorage.getItem("mj_lang")||"en-US";
     r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const heard=(e.results[i][0].transcript||"").trim();if(e.results[i].isFinal&&/(?:^|\\b)(?:hey\\s+)?jarvis[\\s,]+(?:stop|wait|hold on)\\b|^(?:stop speaking|wait jarvis|hold on jarvis)$/i.test(heard)){stopInterruptListener();stopAudio();hud("listen","Interrupted — listening to you");setTimeout(()=>listenOnce(),180);return}}};
     const recover=()=>{if(interruptRec!==r)return;interruptRec=null;interruptArmed=false;if(speaking&&!isChatMode()&&!data.settings.muted)setTimeout(()=>{if(speaking&&!interruptArmed)startInterruptListener()},350)};
     r.onerror=recover;r.onend=recover;r.start();
@@ -3339,7 +3339,7 @@ function setAlarm(h,mi,label){
   const url="intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR="+h+";i.android.intent.extra.alarm.MINUTES="+mi+";S.android.intent.extra.alarm.MESSAGE="+encodeURIComponent(label||"Jarvis")+";B.android.intent.extra.alarm.SKIP_UI=true;end";
   showAct("Alarm "+pad2(h)+":"+pad2(mi)+(label?" "+label:""),url,null,CLOCK_URL)}
 $("#alBtn").onclick=()=>{const v=$("#alTime").value;if(!v)return showAct("Pick a time first.");const[h,m]=v.split(":").map(Number);setAlarm(h,m,"")};
-{const sl=$("#sLang");sl.value=localStorage.getItem("mj_lang")||"en-NG";sl.onchange=e=>{localStorage.setItem("mj_lang",e.target.value);const was=listening;if(rec){stopListen();rec=null;if(was)setTimeout(startListen,400)}}}
+{const sl=$("#sLang");sl.value=localStorage.getItem("mj_lang")||"en-US";sl.onchange=e=>{localStorage.setItem("mj_lang",e.target.value);const was=listening;if(rec){stopListen();rec=null;if(was)setTimeout(startListen,400)}}}
 {const sc=$("#sCur");sc.value=localStorage.getItem("mj_cur")||"\u20A6";sc.onchange=e=>{localStorage.setItem("mj_cur",e.target.value.trim()||"\u20A6");renderMoney()}}
 function recall(topic){
   const stop=["the","and","about","for","that","with","what","did","save","saved","have","you","anything"];
@@ -3770,12 +3770,12 @@ function listenOnce(lang){
     const finish=t=>{if(done)return;done=true;nativeSpeechActive=false;listening=false;updateVoiceUI();t=(t||"").trim();if(!t){hud("off","I did not hear anything. Tap and try again");return}const cmd=t.replace(/^\W*(?:hey |ok |okay )?(?:jarvis|jarvas|jervis|harvis|travis)\b[\s,.:!]*/i,"");log("you",t);if(!cmd){followNext=true;speak("Yes?");return}ejDispatchCommand(cmd)};
     window.EJNativeSpeech={onResult:(text,isFinal)=>{last=String(text||"");const tk=$("#ticker");if(tk)tk.textContent="You: "+last;if(isFinal)finish(last)},onEvent:(type,detail)=>{if(type==="end")finish(last);else if(type==="error"){nativeSpeechActive=false;done=true;listening=false;updateVoiceUI();if(/permission|not allowed|denied/i.test(String(detail)))showAct("Microphone access was blocked. Allow microphone permission in Android settings.");hud("off",String(detail||"Voice input failed."))}}};
     nativeSpeechActive=true;listening=true;updateVoiceUI();hud("listen","Listening... speak now");
-    window.EJNative.postMessage(JSON.stringify({action:"startSpeech",lang:lang||localStorage.getItem("mj_lang")||"en-NG"}));
+    window.EJNative.postMessage(JSON.stringify({action:"startSpeech",lang:lang||localStorage.getItem("mj_lang")||"en-US"}));
     return;
   }
   if(!SR){speak("Speech recognition is not supported in this browser. Use Chrome.");return}
   stopAudio();try{rec&&rec.abort()}catch(e){}try{rec1&&rec1.abort()}catch(e){}
-  const r=new SR();rec1=r;r.continuous=false;r.interimResults=true;r.maxAlternatives=1;r.lang=lang||localStorage.getItem("mj_lang")||"en-NG";
+  const r=new SR();rec1=r;r.continuous=false;r.interimResults=true;r.maxAlternatives=1;r.lang=lang||localStorage.getItem("mj_lang")||"en-US";
   let last="",done=false;
   const finish=t=>{if(done)return;done=true;listening=false;updateVoiceUI();t=(t||"").trim();
     if(!t){hud("off","I did not hear anything. Tap and try again");return}
