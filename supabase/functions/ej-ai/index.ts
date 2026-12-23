@@ -172,10 +172,10 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
     model: "openrouter/free",
     messages,
     stream: false,
-    max_tokens: typeof generation.maxOutputTokens === "number" ? generation.maxOutputTokens : 1200,
+    max_tokens: typeof generation.maxOutputTokens === "number" ? Math.min(generation.maxOutputTokens, 900) : 900,
   };
   if (typeof generation.temperature === "number") body.temperature = generation.temperature;
-  if (typeof generation.maxOutputTokens === "number") body.max_tokens = generation.maxOutputTokens;
+  if (typeof generation.maxOutputTokens === "number") body.max_tokens = Math.min(generation.maxOutputTokens, 900);
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   if (!serviceKey || !supabaseUrl) return jsonError("The free AI usage guard is not configured.", 503, cors);
@@ -184,7 +184,7 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
       method: "POST",
       headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey, "Content-Type": "application/json" },
       body: "{}",
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(1500),
     });
     if (!quota.ok) {
       console.error("OpenRouter quota guard failed", quota.status, (await quota.text()).slice(0, 500));
@@ -211,7 +211,7 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
           "X-Title": "EJ Nexus",
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(12000),
+        signal: AbortSignal.timeout(8000),
       });
       networkFailure = "";
       if (upstream.ok || ![429, 502, 503, 504].includes(upstream.status) || attempt === 1) break;
@@ -223,7 +223,7 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
     } catch (error) {
       networkFailure = String(error).slice(0, 300);
       console.warn("OpenRouter fallback request failed; retrying", networkFailure, "attempt", attempt + 1);
-      if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 550 * (attempt + 1)));
+      break;
     }
   }
   if (!upstream) {
@@ -473,7 +473,7 @@ Deno.serve(async (req: Request) => {
       headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
       body: JSON.stringify(upstreamBody),
       // Bound provider wait time so a stalled Gemini request can reach the free backup.
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(6000),
     });
     if ([403, 404, 429, 500, 502, 503, 504].includes(upstream.status) && (openrouterKey || Deno.env.get("APINEX_API_KEY")) && action !== "audio") {
       console.warn("Gemini unavailable; trying configured free backup providers", upstream.status);
