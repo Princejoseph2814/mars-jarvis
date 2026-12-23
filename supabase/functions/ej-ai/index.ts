@@ -184,7 +184,7 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
       method: "POST",
       headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey, "Content-Type": "application/json" },
       body: "{}",
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(3000),
     });
     if (!quota.ok) {
       console.error("OpenRouter quota guard failed", quota.status, (await quota.text()).slice(0, 500));
@@ -200,7 +200,7 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
   let networkFailure = "";
   // Retry transient upstream/provider failures. The model list above is free-only;
   // OpenRouter can try the next listed multimodal model before this short retry cycle.
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 2; attempt++) {
     try {
       upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
@@ -211,12 +211,12 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
           "X-Title": "EJ Nexus",
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(45000),
+        signal: AbortSignal.timeout(12000),
       });
       networkFailure = "";
       if (upstream.ok || ![429, 502, 503, 504].includes(upstream.status) || attempt === 2) break;
       const retryAfter = Number(upstream.headers.get("Retry-After") || 0);
-      const waitMs = Math.min(2000, Math.max(retryAfter > 0 ? retryAfter * 1000 : 0, 550 * (attempt + 1)));
+      const waitMs = Math.min(2000, Math.max(retryAfter > 0 ? retryAfter * 1000 : 0, 350 * (attempt + 1)));
       console.warn("OpenRouter transient upstream response; retrying", upstream.status, "attempt", attempt + 1);
       await upstream.text(); // Release the response body before retrying.
       await new Promise(resolve => setTimeout(resolve, waitMs));
@@ -281,7 +281,7 @@ async function callApinex(payload: Record<string, unknown>, action: string, cors
       method: "POST",
       headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(45000),
+      signal: AbortSignal.timeout(12000),
     });
     if (!upstream.ok) {
       const detail = await upstream.text();
@@ -460,7 +460,7 @@ Deno.serve(async (req: Request) => {
       headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
       body: JSON.stringify(upstreamBody),
       // Bound provider wait time so a stalled Gemini request can reach the free backup.
-      signal: AbortSignal.timeout(45000),
+      signal: AbortSignal.timeout(12000),
     });
     if ([403, 404, 429, 500, 502, 503, 504].includes(upstream.status) && (openrouterKey || Deno.env.get("APINEX_API_KEY")) && action !== "audio") {
       console.warn("Gemini unavailable; trying configured free backup providers", upstream.status);
