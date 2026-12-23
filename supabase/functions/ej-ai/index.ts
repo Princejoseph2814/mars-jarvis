@@ -94,7 +94,7 @@ function geminiJson(openrouter: any) {
   };
 }
 
-function geminiStream(upstream: Response, cors: HeadersInit) {
+function geminiStream(upstream: Response, cors: HeadersInit, provider = "OpenRouter") {
   const reader = upstream.body!.getReader();
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
@@ -146,7 +146,7 @@ function geminiStream(upstream: Response, cors: HeadersInit) {
   headers.set("Content-Type", "text/event-stream; charset=utf-8");
   headers.set("Cache-Control", "no-cache, no-store");
   headers.set("X-Accel-Buffering", "no");
-  headers.set("X-EJ-AI-Provider", "OpenRouter");
+  headers.set("X-EJ-AI-Provider", provider);
   return new Response(body, { status: 200, headers });
 }
 
@@ -267,6 +267,68 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
   });
 }
 
+
+async function callApinex(payload: Record<string, unknown>, action: string, cors: HeadersInit) {
+  const key = Deno.env.get("APINEX_API_KEY");
+  if (!key) return jsonError("APInex backup is not configured yet. The owner must add APINEX_API_KEY to Supabase Function Secrets.", 503, cors);
+  if (action === "audio") return jsonError("APInex text/vision fallback does not handle Gemini audio generation.", 503, cors);
+  const contents = payload.contents as Array<{parts?: Array<Record<string, unknown>>}> | undefined;
+  const hasImageInput = (contents || []).some(item => (item.parts || []).some(part => Boolean(part.inlineData || part.fileData)));
+  let messages: Array<{role: string; content: unknown}>;
+  try {
+    messages = hasImageInput ? openRouterVisionMessages(payload) : geminiMessages(payload);
+  } catch (error) {
+    return jsonError(String(error instanceof Error ? error.message : error), 400, cors);
+  }
+  if (!messages.length) return jsonError("A valid text or image conversation is required for the APInex backup.", 400, cors);
+  const generation = (payload.generationConfig || {}) as Record<string, unknown>;
+  const body: Record<string, unknown> = {
+    model: "free/gemini-3.8-flash",
+    messages,
+    stream: action === "stream",
+    max_tokens: typeof generation.maxOutputTokens === "number" ? generation.maxOutputTokens : 1200,
+  };
+  if (typeof generation.temperature === "number") body.temperature = generation.temperature;
+  try {
+    const upstream = await fetch("https://api.apinex.bond/v1/chat/completions", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(45000),
+    });
+    if (!upstream.ok) {
+      const detail = await upstream.text();
+      console.error("APInex fallback failed", upstream.status, detail.slice(0, 1000));
+      const message = upstream.status === 429
+        ? "APInex free-model capacity is temporarily busy. Please try again shortly."
+        : upstream.status === 401 || upstream.status === 403
+          ? "APInex authentication or account access needs attention."
+          : "The APInex backup is temporarily unavailable. Please try again later.";
+      return jsonError(message, upstream.status === 429 ? 429 : 502, cors);
+    }
+    if (action === "stream") return geminiStream(upstream, cors, "APInex");
+    const result = await upstream.json();
+    return new Response(JSON.stringify(geminiJson(result)), {
+      status: 200,
+      headers: { ...Object.fromEntries(new Headers(cors)), "Content-Type": "application/json", "Cache-Control": "no-store", "X-EJ-AI-Provider": "APInex" },
+    });
+  } catch (error) {
+    console.error("APInex fallback request failed", String(error).slice(0, 400));
+    return jsonError("Could not reach the APInex backup. Please try again shortly.", 502, cors);
+  }
+}
+
+async function callBackupProviders(payload: Record<string, unknown>, action: string, cors: HeadersInit) {
+  let openRouterResponse: Response | null = null;
+  if (Deno.env.get("OPENROUTER_API_KEY")) {
+    openRouterResponse = await callOpenRouter(payload, action, cors);
+    if (openRouterResponse.ok) return openRouterResponse;
+    console.warn("OpenRouter unavailable; trying APInex backup", openRouterResponse.status);
+  }
+  if (Deno.env.get("APINEX_API_KEY")) return await callApinex(payload, action, cors);
+  return openRouterResponse || jsonError("No backup AI provider is configured. Add APINEX_API_KEY or OPENROUTER_API_KEY to Supabase Function Secrets.", 503, cors);
+}
+
 function splitEistInput(input: string): string[] {
   const sentences = input.match(/[^.!?]+[.!?]+["'”’)]*|[^.!?]+$/g) || [input];
   const chunks: string[] = []; let current = ""; let count = 0;
@@ -353,8 +415,8 @@ Deno.serve(async (req: Request) => {
     return new Response(JSON.stringify({
       ok: true,
       service: "ej-ai",
-      providers: { gemini: Boolean(geminiKey), openrouterFree: Boolean(openrouterKey), eistFreeVoice: Boolean(Deno.env.get("EIST_API_KEY")), grok: false },
-      routing: "Gemini primary; OpenRouter free-only multi-model fallback",
+      providers: { gemini: Boolean(geminiKey), openrouterFree: Boolean(openrouterKey), apinexFree: Boolean(Deno.env.get("APINEX_API_KEY")), eistFreeVoice: Boolean(Deno.env.get("EIST_API_KEY")), grok: false },
+      routing: "Gemini primary; OpenRouter free-only fallback; APInex free Gemini fallback",
       openrouterFallbackModels: ["google/gemma-4-26b-a4b-it:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "meta/muse-ember-1.1:free"],
       openrouterVisionModel: "nvidia/nemotron-3.5-super-vl:free",
       openrouterDailyLimit: 45,
@@ -388,7 +450,7 @@ Deno.serve(async (req: Request) => {
   if (action === "eist-usage") return await eistGet("usage", cors);
   if (action === "eist-status") return await eistGet("status", cors);
 
-  if (!geminiKey) return await callOpenRouter(payload, action, cors);
+  if (!geminiKey) return await callBackupProviders(payload, action, cors);
 
   const upstreamBody = { ...payload };
   if (action !== "audio") {
@@ -415,7 +477,7 @@ Deno.serve(async (req: Request) => {
     });
     if ([403, 429, 500, 502, 503, 504].includes(upstream.status) && openrouterKey && action !== "audio") {
       console.warn("Gemini unavailable; using OpenRouter free fallback", upstream.status);
-      return await callOpenRouter(payload, action, cors);
+      return await callBackupProviders(payload, action, cors);
     }
     const headers = new Headers(cors);
     headers.set("Content-Type", upstream.headers.get("content-type") || "application/json");
@@ -424,7 +486,7 @@ Deno.serve(async (req: Request) => {
     headers.set("X-EJ-AI-Provider", "Gemini");
     return new Response(upstream.body, { status: upstream.status, headers });
   } catch {
-    if (openrouterKey && action !== "audio") return await callOpenRouter(payload, action, cors);
+    if ((openrouterKey || Deno.env.get("APINEX_API_KEY")) && action !== "audio") return await callBackupProviders(payload, action, cors);
     return jsonError("Unable to contact the AI provider. Please try again.", 502, cors);
   }
 });
