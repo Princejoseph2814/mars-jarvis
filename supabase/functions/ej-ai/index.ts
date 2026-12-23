@@ -166,26 +166,13 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
   const generation = (payload.generationConfig || {}) as Record<string, unknown>;
   // Keep text requests on the existing free-only model rotation. Images use the dedicated free vision model.
   // No paid model is ever selected by this route.
-  const body: Record<string, unknown> = hasImageInput ? {
-    // OpenRouter tries these free multimodal endpoints in order when one provider is rate-limited or unavailable.
-    models: [
-      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-      "google/gemma-4-31b-it:free",
-      "nvidia/nemotron-3.5-super-vl:free",
-    ],
+  // Let OpenRouter choose from its currently healthy free models. Its free router
+  // automatically filters for image support when the request contains image input.
+  const body: Record<string, unknown> = {
+    model: "openrouter/free",
     messages,
     stream: action === "stream",
-    provider: { allow_fallbacks: true },
     max_tokens: typeof generation.maxOutputTokens === "number" ? generation.maxOutputTokens : 1200,
-  } : {
-    models: [
-      "google/gemma-4-26b-a4b-it:free",
-      "nvidia/nemotron-3-ultra-550b-a55b:free",
-      "meta/muse-ember-1.1:free",
-    ],
-    messages,
-    stream: action === "stream",
-    provider: { allow_fallbacks: true },
   };
   if (typeof generation.temperature === "number") body.temperature = generation.temperature;
   if (typeof generation.maxOutputTokens === "number") body.max_tokens = generation.maxOutputTokens;
@@ -283,7 +270,7 @@ async function callApinex(payload: Record<string, unknown>, action: string, cors
   if (!messages.length) return jsonError("A valid text or image conversation is required for the APInex backup.", 400, cors);
   const generation = (payload.generationConfig || {}) as Record<string, unknown>;
   const body: Record<string, unknown> = {
-    model: "free/gemini-3.8-flash",
+    model: "free/deepseek-v4.1-flash",
     messages,
     stream: action === "stream",
     max_tokens: typeof generation.maxOutputTokens === "number" ? generation.maxOutputTokens : 1200,
@@ -416,9 +403,9 @@ Deno.serve(async (req: Request) => {
       ok: true,
       service: "ej-ai",
       providers: { gemini: Boolean(geminiKey), openrouterFree: Boolean(openrouterKey), apinexFree: Boolean(Deno.env.get("APINEX_API_KEY")), eistFreeVoice: Boolean(Deno.env.get("EIST_API_KEY")), grok: false },
-      routing: "Gemini primary; OpenRouter free-only fallback; APInex free Gemini fallback",
-      openrouterFallbackModels: ["google/gemma-4-26b-a4b-it:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "meta/muse-ember-1.1:free"],
-      openrouterVisionModel: "nvidia/nemotron-3.5-super-vl:free",
+      routing: "Gemini primary; OpenRouter dynamic free-model router; APInex free vision-capable fallback",
+      openrouterFallbackModel: "openrouter/free",
+      openrouterVisionModel: "openrouter/free (vision-capable routing)",
       openrouterDailyLimit: 45,
       openrouterPerMinuteLimit: 18,
       grok: false,
@@ -475,7 +462,7 @@ Deno.serve(async (req: Request) => {
       // Bound provider wait time so a stalled Gemini request can reach the free backup.
       signal: AbortSignal.timeout(45000),
     });
-    if ([403, 429, 500, 502, 503, 504].includes(upstream.status) && (openrouterKey || Deno.env.get("APINEX_API_KEY")) && action !== "audio") {
+    if ([403, 404, 429, 500, 502, 503, 504].includes(upstream.status) && (openrouterKey || Deno.env.get("APINEX_API_KEY")) && action !== "audio") {
       console.warn("Gemini unavailable; trying configured free backup providers", upstream.status);
       return await callBackupProviders(payload, action, cors);
     }
