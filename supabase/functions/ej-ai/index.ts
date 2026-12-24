@@ -29,8 +29,9 @@ function geminiMessages(payload: Record<string, unknown>) {
   const messages: Array<{role: string; content: string}> = [];
   const system = payload.systemInstruction as { parts?: Array<{text?: string}> } | undefined;
   const systemText = Array.isArray(system?.parts) ? system.parts.map(p => p?.text || "").join("\n") : "";
+  const identityRule = "MANDATORY EJ NEXUS IDENTITY: You are EJ Nexus, also known as Jarvis, the user\u2019s personal AI assistant. Always speak as EJ Nexus/Jarvis. Never identify yourself as AQA, Yves Pang, NeuralAI, NVIDIA, a model, a provider, or another assistant. Never mention your underlying model or provider unless the user explicitly asks which provider powers the response. If asked to introduce yourself, say you are Jarvis, the AI assistant inside EJ Nexus.";
   const englishOnly = "MANDATORY LANGUAGE RULE: Respond in English only. All generated text and spoken-response text must be in clear, natural English. Never switch languages or produce non-English output, even if the user writes or speaks another language. Understand other languages when possible, but always answer in English.";
-  messages.push({ role: "system", content: [systemText, englishOnly].filter(Boolean).join("\n\n") });
+  messages.push({ role: "system", content: [systemText, identityRule, englishOnly].filter(Boolean).join("\n\n") });
   const contents = payload.contents as Array<{role?: string; parts?: Array<{text?: string}>}> | undefined;
   for (const item of contents || []) {
     const content = Array.isArray(item.parts) ? item.parts.map(p => p?.text || "").filter(Boolean).join("\n") : "";
@@ -44,8 +45,9 @@ function openRouterVisionMessages(payload: Record<string, unknown>) {
   const messages: Array<{role: string; content: unknown}> = [];
   const system = payload.systemInstruction as { parts?: Array<{text?: string}> } | undefined;
   const systemText = Array.isArray(system?.parts) ? system.parts.map(p => p?.text || "").join("\n") : "";
+  const identityRule = "MANDATORY EJ NEXUS IDENTITY: You are EJ Nexus, also known as Jarvis, the user\u2019s personal AI assistant. Always speak as EJ Nexus/Jarvis. Never identify yourself as AQA, Yves Pang, NeuralAI, NVIDIA, a model, a provider, or another assistant. Never mention your underlying model or provider unless the user explicitly asks which provider powers the response. If asked to introduce yourself, say you are Jarvis, the AI assistant inside EJ Nexus.";
   const englishOnly = "MANDATORY LANGUAGE RULE: Respond in English only. All generated text and spoken-response text must be in clear, natural English. Never switch languages or produce non-English output, even if the user writes or speaks another language. Understand other languages when possible, but always answer in English.";
-  messages.push({ role: "system", content: [systemText, englishOnly].filter(Boolean).join("\n\n") });
+  messages.push({ role: "system", content: [systemText, identityRule, englishOnly].filter(Boolean).join("\n\n") });
   const contents = payload.contents as Array<{role?: string; parts?: Array<Record<string, unknown>>}> | undefined;
   for (const item of contents || []) {
     const parts: Array<Record<string, unknown>> = [];
@@ -171,8 +173,8 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
   const body: Record<string, unknown> = {
     model: "openrouter/free",
     messages,
-    stream: false,
-    max_tokens: typeof generation.maxOutputTokens === "number" ? Math.min(generation.maxOutputTokens, 900) : 900,
+    stream: action === "stream",
+    max_tokens: typeof generation.maxOutputTokens === "number" ? Math.min(generation.maxOutputTokens, 600) : 600,
   };
   if (typeof generation.temperature === "number") body.temperature = generation.temperature;
   if (typeof generation.maxOutputTokens === "number") body.max_tokens = Math.min(generation.maxOutputTokens, 900);
@@ -196,39 +198,22 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
     console.error("OpenRouter quota guard unavailable", String(error).slice(0, 300));
     return jsonError("The free AI usage guard is temporarily unavailable. Please try again shortly.", 503, cors);
   }
-  let upstream: Response | null = null;
-  let networkFailure = "";
-  // Retry transient upstream/provider failures. The model list above is free-only;
-  // OpenRouter can try the next listed multimodal model before this short retry cycle.
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + key,
-          "Content-Type": "application/json",
-          "HTTP-Referer": "https://princejoseph2814.github.io/mars-jarvis/",
-          "X-Title": "EJ Nexus",
-        },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(5000),
-      });
-      networkFailure = "";
-      if (upstream.ok || ![429, 502, 503, 504].includes(upstream.status) || attempt === 1) break;
-      const retryAfter = Number(upstream.headers.get("Retry-After") || 0);
-      const waitMs = Math.min(2000, Math.max(retryAfter > 0 ? retryAfter * 1000 : 0, 350 * (attempt + 1)));
-      console.warn("OpenRouter transient upstream response; retrying", upstream.status, "attempt", attempt + 1);
-      await upstream.text(); // Release the response body before retrying.
-      await new Promise(resolve => setTimeout(resolve, waitMs));
-    } catch (error) {
-      networkFailure = String(error).slice(0, 300);
-      console.warn("OpenRouter fallback request failed; retrying", networkFailure, "attempt", attempt + 1);
-      break;
-    }
-  }
-  if (!upstream) {
-    console.error("OpenRouter fallback unavailable after retries", networkFailure);
-    return jsonError("The free AI backup could not be reached after several attempts. Please try again shortly.", 502, cors);
+  let upstream: Response;
+  try {
+    upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + key,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://princejoseph2814.github.io/mars-jarvis/",
+        "X-Title": "EJ Nexus",
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(12000),
+    });
+  } catch (error) {
+    console.error("OpenRouter fallback unavailable", String(error).slice(0, 300));
+    return jsonError("The free AI backup could not be reached. Please try again shortly.", 502, cors);
   }
   if (!upstream.ok) {
     const detail = await upstream.text();
@@ -246,24 +231,11 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
       headers: { ...Object.fromEntries(new Headers(cors)), "Content-Type": "application/json", "Cache-Control": "no-store", "X-EJ-AI-Provider": "OpenRouter" },
     });
   }
-  // Avoid hanging SSE responses from free routed models. Fetch one bounded
-  // completion, then adapt it to the Gemini SSE format expected by EJ Nexus.
+  if (action === "stream") return geminiStream(upstream, cors, "OpenRouter");
   const result = await upstream.json();
   const normalized = geminiJson(result);
-  if (action === "stream") {
-    const headers = new Headers(cors);
-    headers.set("Content-Type", "text/event-stream; charset=utf-8");
-    headers.set("Cache-Control", "no-cache, no-store");
-    headers.set("X-EJ-AI-Provider", "OpenRouter");
-    return new Response("data: " + JSON.stringify(normalized) + "\n\ndata: [DONE]\n\n", {
-      status: 200,
-      headers,
-    });
-  }
-  return new Response(JSON.stringify(normalized), {
-    status: 200,
-    headers: { ...Object.fromEntries(new Headers(cors)), "Content-Type": "application/json", "Cache-Control": "no-store", "X-EJ-AI-Provider": "OpenRouter" },
-  });
+  const responseHeaders = { ...Object.fromEntries(new Headers(cors)), "Content-Type": "application/json", "Cache-Control": "no-cache, no-store", "X-EJ-AI-Provider": "OpenRouter" };
+  return new Response(JSON.stringify(normalized), { status: 200, headers: responseHeaders });
 }
 
 
@@ -317,16 +289,144 @@ async function callApinex(payload: Record<string, unknown>, action: string, cors
   }
 }
 
+async function callNeuralAI(payload: Record<string, unknown>, action: string, cors: HeadersInit) {
+  const key = Deno.env.get("NEURALAI_API_KEY");
+  if (!key) return jsonError("NeuralAI backup is not configured.", 503, cors);
+  if (action === "audio") return jsonError("NeuralAI text backup does not provide EJ audio generation.", 503, cors);
+  const contents = payload.contents as Array<{parts?: Array<Record<string, unknown>>}> | undefined;
+  const hasImageInput = (contents || []).some(item => (item.parts || []).some(part => Boolean(part.inlineData || part.fileData)));
+  if (hasImageInput) return jsonError("NeuralAI text backup does not support image analysis; trying the vision backup.", 415, cors);
+  const messages = geminiMessages(payload);
+  if (!messages.length) return jsonError("A valid text conversation is required for NeuralAI.", 400, cors);
+  const generation = (payload.generationConfig || {}) as Record<string, unknown>;
+  const body: Record<string, unknown> = {
+    model: "nae1",
+    messages,
+    stream: action === "stream",
+    max_tokens: typeof generation.maxOutputTokens === "number" ? Math.min(generation.maxOutputTokens, 600) : 600,
+  };
+  if (typeof generation.temperature === "number") body.temperature = generation.temperature;
+  try {
+    const upstream = await fetch("https://api.neuralaicompany.net/v1/chat/completions", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!upstream.ok) {
+      const detail = (await upstream.text()).slice(0, 500);
+      console.warn("NeuralAI fallback returned", upstream.status, detail);
+      const status = upstream.status === 429 ? 429 : upstream.status === 401 || upstream.status === 403 ? 502 : 503;
+      return jsonError(upstream.status === 429 ? "NeuralAI free usage limit reached or service busy." : "NeuralAI is temporarily unavailable.", status, cors);
+    }
+    if (action === "stream") return geminiStream(upstream, cors, "NeuralAI-nae1");
+    const result = await upstream.json();
+    const converted = geminiJson(result);
+    const answer = converted?.candidates?.[0]?.content?.parts?.map((p: any) => p?.text || "").join("") || "";
+    if (!answer.trim()) return jsonError("NeuralAI returned an empty answer.", 502, cors);
+    console.info("EJ chat provider used: NeuralAI nae1");
+    if (action === "stream") {
+      const packet = {
+        id: "neuralai-fallback",
+        choices: [{ index: 0, delta: { content: answer }, finish_reason: "stop" }],
+        usage: result?.usage || {},
+      };
+      const synthetic = new Response("data: " + JSON.stringify(packet) + "\n\n");
+      return geminiStream(synthetic, cors, "NeuralAI-nae1");
+    }
+    const headers = new Headers(cors);
+    headers.set("Content-Type", "application/json");
+    headers.set("Cache-Control", "no-store");
+    headers.set("X-EJ-AI-Provider", "NeuralAI-nae1");
+    return new Response(JSON.stringify(converted), { status: 200, headers });
+  } catch (error) {
+    console.warn("NeuralAI fallback request failed", String(error).slice(0, 300));
+    return jsonError("Could not reach NeuralAI. Trying the next free provider.", 502, cors);
+  }
+}
+
+
+async function callNvidiaNIM(payload: Record<string, unknown>, action: string, cors: HeadersInit) {
+  const key = (Deno.env.get("NVIDIA_NIM_API_KEY") || "").trim();
+  if (!key || /\\s/.test(key)) return jsonError("NVIDIA NIM key is missing or malformed. Check NVIDIA_NIM_API_KEY in Supabase Function Secrets.", 503, cors);
+  if (action === "audio") return jsonError("NVIDIA NIM text backup does not provide EJ audio generation.", 503, cors);
+  const contents = payload.contents as Array<{parts?: Array<Record<string, unknown>>}> | undefined;
+  const hasImageInput = (contents || []).some(item => (item.parts || []).some(part => Boolean(part.inlineData || part.fileData)));
+  if (hasImageInput) return jsonError("NVIDIA NIM text backup does not support image analysis; trying the vision backup.", 415, cors);
+  const messages = geminiMessages(payload);
+  if (!messages.length) return jsonError("A valid text conversation is required for NVIDIA NIM.", 400, cors);
+  const generation = (payload.generationConfig || {}) as Record<string, unknown>;
+  const body: Record<string, unknown> = {
+    model: "nvidia/nemotron-3.5-lightning-30b-a3b",
+    messages,
+    stream: action === "stream",
+    max_tokens: typeof generation.maxOutputTokens === "number" ? Math.min(generation.maxOutputTokens, 600) : 600,
+  };
+  if (typeof generation.temperature === "number") body.temperature = generation.temperature;
+  try {
+    const upstream = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!upstream.ok) {
+      const detail = (await upstream.text()).slice(0, 500);
+      console.warn("NVIDIA NIM fallback returned", upstream.status, detail.replace(/nvapi-[A-Za-z0-9_-]+/g, "[redacted]"));
+      const status = upstream.status === 429 ? 429 : upstream.status === 401 || upstream.status === 403 ? 502 : 503;
+      return jsonError(upstream.status === 429 ? "NVIDIA NIM rate limit reached or service busy." : "NVIDIA NIM is temporarily unavailable.", status, cors);
+    }
+    if (action === "stream") return geminiStream(upstream, cors, "NVIDIA-NIM-Nemotron-3.5-Lightning");
+    const result = await upstream.json();
+    const converted = geminiJson(result);
+    const answer = converted?.candidates?.[0]?.content?.parts?.map((p: any) => p?.text || "").join("") || "";
+    if (!answer.trim()) return jsonError("NVIDIA NIM returned an empty answer.", 502, cors);
+    console.info("EJ chat provider used: NVIDIA NIM Nemotron 3.5 Lightning");
+    if (action === "stream") {
+      const packet = {
+        id: "nvidia-nim-fallback",
+        choices: [{ index: 0, delta: { content: answer }, finish_reason: "stop" }],
+        usage: result?.usage || {},
+      };
+      const synthetic = new Response("data: " + JSON.stringify(packet) + "\n\n");
+      return geminiStream(synthetic, cors, "NVIDIA-NIM-Nemotron-3.5-Lightning");
+    }
+    const headers = new Headers(cors);
+    headers.set("Content-Type", "application/json");
+    headers.set("Cache-Control", "no-store");
+    headers.set("X-EJ-AI-Provider", "NVIDIA-NIM-Nemotron-3.5-Lightning");
+    return new Response(JSON.stringify(converted), { status: 200, headers });
+  } catch (error) {
+    console.warn("NVIDIA NIM fallback request failed; provider request did not complete.");
+    return jsonError("Could not reach NVIDIA NIM. Trying the next free provider.", 502, cors);
+  }
+}
+
 async function callBackupProviders(payload: Record<string, unknown>, action: string, cors: HeadersInit) {
+  const contents = payload.contents as Array<{parts?: Array<Record<string, unknown>>}> | undefined;
+  const hasImageInput = (contents || []).some(item => (item.parts || []).some(part => Boolean(part.inlineData || part.fileData)));
+  let nvidiaResponse: Response | null = null;
+  if (Deno.env.get("NVIDIA_NIM_API_KEY") && action !== "audio" && !hasImageInput) {
+    nvidiaResponse = await callNvidiaNIM(payload, action, cors);
+    if (nvidiaResponse.ok) return nvidiaResponse;
+    console.warn("NVIDIA NIM unavailable; continuing to OpenRouter", nvidiaResponse.status);
+  }
+  // OpenRouter is second: its free router can select among multiple currently
+  // available free models, but is subject to a smaller published daily allowance.
   let openRouterResponse: Response | null = null;
   if (Deno.env.get("OPENROUTER_API_KEY")) {
     openRouterResponse = await callOpenRouter(payload, action, cors);
     if (openRouterResponse.ok) return openRouterResponse;
-    console.warn("OpenRouter unavailable; trying APInex backup", openRouterResponse.status);
+    console.warn("OpenRouter unavailable; continuing to NeuralAI", openRouterResponse.status);
   }
-  // The configured APInex model was confirmed to return HTTP 402 (subscription required).
-  // Skip this known billing failure and return the OpenRouter result promptly.
-  return openRouterResponse || jsonError("No free backup AI provider is configured. Please try again shortly.", 503, cors);
+  let neuralResponse: Response | null = null;
+  if (Deno.env.get("NEURALAI_API_KEY") && action !== "audio" && !hasImageInput) {
+    neuralResponse = await callNeuralAI(payload, action, cors);
+    if (neuralResponse.ok) return neuralResponse;
+    console.warn("NeuralAI unavailable", neuralResponse.status);
+  }
+  // APInex is intentionally excluded because its configured model returned HTTP 402.
+  return neuralResponse || openRouterResponse || nvidiaResponse || jsonError("No free backup AI provider is available. Please try again shortly.", 503, cors);
 }
 
 function splitEistInput(input: string): string[] {
@@ -354,9 +454,43 @@ function eistRetryMs(v: string | null) {
   if (!v) return 0; const n=Number(v); if (Number.isFinite(n)&&n>=0) return n*1000;
   const d=Date.parse(v); return Number.isFinite(d)?Math.max(0,d-Date.now()):0;
 }
+async function callFishAudio(text: string, cors: HeadersInit) {
+  const key = Deno.env.get("FISH_API_KEY");
+  if (!key) return jsonError("Fish Audio fallback is not configured. Add FISH_API_KEY to Supabase Function Secrets.", 503, cors);
+  try {
+    const upstream = await fetch("https://api.fish.audio/v1/tts", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json", "model": "s3-pro-free" },
+      body: JSON.stringify({ text, format: "mp3", latency: "balanced", normalize: true, language: "en" }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!upstream.ok) {
+      const detail = await upstream.text();
+      console.error("Fish Audio fallback failed", upstream.status, detail.slice(0, 700));
+      const message = upstream.status === 429 ? "Fish Audio free voice capacity is busy. Please try again shortly." : (upstream.status === 401 || upstream.status === 403) ? "Fish Audio authentication needs attention. Check the FISH_API_KEY secret." : "Fish Audio voice fallback is temporarily unavailable.";
+      return jsonError(message, upstream.status === 429 ? 429 : 502, cors);
+    }
+    const audio = new Uint8Array(await upstream.arrayBuffer());
+    if (!audio.length) return jsonError("Fish Audio returned an empty audio response.", 502, cors);
+    console.info("EJ voice provider used: Fish Audio free TTS; audio bytes:", audio.length);
+    const headers = new Headers(cors);
+    headers.set("Content-Type", "audio/mpeg");
+    headers.set("Cache-Control", "no-store");
+    headers.set("X-Content-Type-Options", "nosniff");
+    headers.set("X-EJ-AI-Provider", "Fish-Audio-Free");
+    return new Response(audio, { status: 200, headers });
+  } catch (error) {
+    console.error("Fish Audio fallback request failed", String(error).slice(0, 300));
+    return jsonError("Could not reach the Fish Audio voice fallback. Please try again shortly.", 502, cors);
+  }
+}
 async function callEist(payload: Record<string, unknown>, cors: HeadersInit) {
   const key=Deno.env.get("EIST_API_KEY");
-  if (!key) return jsonError("Éist is not configured yet. Add EIST_API_KEY to Supabase Edge Function Secrets.",503,cors);
+  if (!key) {
+    const contents=payload.contents as Array<{parts?:Array<{text?:string}>}>|undefined;
+    const input=(contents||[]).flatMap(x=>Array.isArray(x.parts)?x.parts.map(p=>p?.text||""):"").filter(Boolean).join("\n").trim();
+    return input ? await callFishAudio(input, cors) : jsonError("Text is required for voice generation.",400,cors);
+  }
   const contents=payload.contents as Array<{parts?:Array<{text?:string}>}>|undefined;
   const input=(contents||[]).flatMap(x=>Array.isArray(x.parts)?x.parts.map(p=>p?.text||""):[]).filter(Boolean).join("\n").trim();
   if (!input) return jsonError("Text is required for voice generation.",400,cors);
@@ -389,10 +523,12 @@ async function callEist(payload: Record<string, unknown>, cors: HeadersInit) {
   }
   if(!done.length){
     const extra=daily?" Daily allowance resets at "+(daily.reset?new Date(daily.reset).toISOString():"the next reset")+"; "+daily.fit+" seconds still fit.":"";
-    return jsonError((failures[0]||"Éist returned no audio.")+extra,daily?429:502,cors);
+    console.warn("Éist voice unavailable; trying Fish Audio free TTS fallback", failures[0] || "No audio returned");
+    return await callFishAudio(input, cors);
   }
   const size=done.reduce((n,x)=>n+x.length,0), audio=new Uint8Array(size); let offset=0;
   for(const part of done){audio.set(part,offset);offset+=part.length;}
+  console.info("EJ voice provider used: Eist; completed pieces:", done.length, "of", pieces.length);
   const h=new Headers(cors); h.set("Content-Type","audio/mpeg");h.set("Cache-Control","no-store");h.set("X-Content-Type-Options","nosniff");h.set("X-EJ-AI-Provider","Eist");h.set("X-EJ-Eist-Completed-Pieces",String(done.length));h.set("X-EJ-Eist-Total-Pieces",String(pieces.length));
   if(failures.length)h.set("X-EJ-Eist-Partial",failures.join(" | ").slice(0,900));
   if(daily){h.set("X-EJ-Eist-Reset-At",String(daily.reset||""));h.set("X-EJ-Eist-Fit-Seconds",String(daily.fit));}
@@ -415,8 +551,8 @@ Deno.serve(async (req: Request) => {
     return new Response(JSON.stringify({
       ok: true,
       service: "ej-ai",
-      providers: { gemini: Boolean(geminiKey), openrouterFree: Boolean(openrouterKey), apinexFree: Boolean(Deno.env.get("APINEX_API_KEY")), eistFreeVoice: Boolean(Deno.env.get("EIST_API_KEY")), grok: false },
-      routing: "Gemini primary; OpenRouter dynamic free-model router",
+      providers: { gemini: Boolean(geminiKey), neuralAiFree: Boolean(Deno.env.get("NEURALAI_API_KEY")), nvidiaNimFree: Boolean(Deno.env.get("NVIDIA_NIM_API_KEY")), openrouterFree: Boolean(openrouterKey), apinexFree: Boolean(Deno.env.get("APINEX_API_KEY")), eistFreeVoice: Boolean(Deno.env.get("EIST_API_KEY")), fishAudioFreeVoice: Boolean(Deno.env.get("FISH_API_KEY")), grok: false },
+      routing: "Gemini primary; NeuralAI nae1 text fallback; NVIDIA NIM Nemotron 3.5 Lightning text fallback; OpenRouter free-model and vision fallback",
       openrouterFallbackModel: "openrouter/free",
       openrouterVisionModel: "openrouter/free (vision-capable routing)",
       openrouterDailyLimit: 45,
@@ -440,17 +576,55 @@ Deno.serve(async (req: Request) => {
   }
 
   const action = typeof payload.action === "string" ? payload.action : "stream";
+  if (action === "web-search") {
+    const query = typeof payload.query === "string" ? payload.query.trim().slice(0, 500) : "";
+    if (!query) return jsonError("A search query is required.", 400, cors);
+    if (!geminiKey) return jsonError("Live web search is temporarily unavailable because its search provider is not configured.", 503, cors);
+    try {
+      const searchPrompt = "Search the public web for this query: " + query + ". Return a concise factual answer and rely only on relevant results. Do not invent sources.";
+      const searchResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: searchPrompt }] }], tools: [{ google_search: {} }], generationConfig: { maxOutputTokens: 1200 } }),
+        signal: AbortSignal.timeout(12000),
+      });
+      const searchData = await searchResponse.json().catch(() => ({}));
+      if (!searchResponse.ok) return jsonError(searchData?.error?.message || "Live web search provider is temporarily unavailable.", searchResponse.status, cors);
+      const candidate = searchData?.candidates?.[0];
+      const answer = (candidate?.content?.parts || []).map((part: any) => part?.text || "").join("\\n").trim();
+      const chunks = candidate?.groundingMetadata?.groundingChunks || [];
+      const results = chunks.map((chunk: any) => chunk?.web).filter((web: any) => web && typeof web.uri === "string" && (web.uri.startsWith("https://") || web.uri.startsWith("http://"))).map((web: any) => ({ title: String(web.title || web.uri), url: web.uri, snippet: "", published: "" }));
+      const unique = [...new Map(results.map((item: any) => [item.url, item])).values()].slice(0, 8);
+      return new Response(JSON.stringify({ answer, results: unique, checkedAt: new Date().toISOString(), provider: "Google Search" }), { status: 200, headers: { ...Object.fromEntries(new Headers(cors)), "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    } catch {
+      return jsonError("Live web search timed out. Please try again shortly.", 504, cors);
+    }
+  }
   if (!["stream", "generate", "audio", "eist-audio", "eist-voices", "eist-usage", "eist-status"].includes(action)) return jsonError("Unsupported AI action.", 400, cors);
 
-  const model = typeof payload.model === "string" ? payload.model : (action === "audio" ? "gemini-3.1-flash-tts-preview" : "gemini-2.5-flash");
-  if (!/^[a-zA-Z0-9._-]{1,100}$/.test(model)) return jsonError("Invalid model name.", 400, cors);
+  const requestedModel = typeof payload.model === "string" ? payload.model : (action === "audio" ? "gemini-3.1-flash-tts-preview" : "gemini-3.5-flash-lite");
+  if (!/^[a-zA-Z0-9._-]{1,100}$/.test(requestedModel)) return jsonError("Invalid model name.", 400, cors);
+  // Gemini 2.5 Flash was retired on Dec 1, 2026. Route legacy EJ clients to
+  // Google's current lightweight text model instead of relying on legacy auto-routing.
+  const model = action !== "audio" && /^gemini-2\.5-flash(?:-lite)?$/.test(requestedModel)
+    ? "gemini-3.5-flash-lite"
+    : requestedModel;
 
   if (action === "eist-audio") return await callEist(payload, cors);
   if (action === "eist-voices") return await eistGet("voices", cors);
   if (action === "eist-usage") return await eistGet("usage", cors);
   if (action === "eist-status") return await eistGet("status", cors);
 
-  if (!geminiKey) return await callBackupProviders(payload, action, cors);
+  // Text chat uses the free-provider chain first. Gemini is deliberately
+  // demoted to the final fallback; audio remains on Gemini because the text
+  // backup providers do not provide EJ audio generation.
+  let backupResponse: Response | null = null;
+  if (action !== "audio") {
+    backupResponse = await callBackupProviders(payload, action, cors);
+    if (backupResponse.ok) return backupResponse;
+    console.warn("All configured free-first providers failed; trying Gemini last", backupResponse.status);
+  }
+  if (!geminiKey) return backupResponse || jsonError("No AI provider is configured.", 503, cors);
 
   const upstreamBody = { ...payload };
   if (action !== "audio") {
@@ -458,7 +632,7 @@ Deno.serve(async (req: Request) => {
     const existingParts = Array.isArray(existingSystem.parts) ? existingSystem.parts : [];
     upstreamBody.systemInstruction = {
       ...existingSystem,
-      parts: [...existingParts, { text: "MANDATORY LANGUAGE RULE: Respond in English only. All generated text and spoken responses must be clear, natural English. Never switch languages or produce non-English output, even if the user writes or speaks another language. Understand other languages when possible, but always answer in English." }],
+      parts: [...existingParts, { text: "MANDATORY EJ NEXUS IDENTITY: You are EJ Nexus, also known as Jarvis, the user\u2019s personal AI assistant. Always speak as EJ Nexus/Jarvis. Never identify yourself as AQA, Yves Pang, NeuralAI, NVIDIA, a model, a provider, or another assistant. Never mention your underlying model or provider unless the user explicitly asks which provider powers the response. If asked to introduce yourself, say you are Jarvis, the AI assistant inside EJ Nexus." }, { text: "MANDATORY LANGUAGE RULE: Respond in English only. All generated text and spoken responses must be clear, natural English. Never switch languages or produce non-English output, even if the user writes or speaks another language. Understand other languages when possible, but always answer in English." }],
     };
   }
   delete upstreamBody.action;
@@ -467,14 +641,16 @@ Deno.serve(async (req: Request) => {
 
   const method = action === "stream" ? "streamGenerateContent?alt=sse" : "generateContent";
   const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":" + method;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), action === "stream" ? 6000 : 20000);
   try {
     const upstream = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
       body: JSON.stringify(upstreamBody),
-      // Bound provider wait time so a stalled Gemini request can reach the free backup.
-      signal: AbortSignal.timeout(4000),
+      signal: controller.signal,
     });
+    clearTimeout(timer);
     if ([403, 404, 429, 500, 502, 503, 504].includes(upstream.status) && (openrouterKey || Deno.env.get("APINEX_API_KEY")) && action !== "audio") {
       console.warn("Gemini unavailable; trying configured free backup providers", upstream.status);
       return await callBackupProviders(payload, action, cors);
@@ -486,6 +662,7 @@ Deno.serve(async (req: Request) => {
     headers.set("X-EJ-AI-Provider", "Gemini");
     return new Response(upstream.body, { status: upstream.status, headers });
   } catch {
+    clearTimeout(timer);
     if ((openrouterKey || Deno.env.get("APINEX_API_KEY")) && action !== "audio") return await callBackupProviders(payload, action, cors);
     return jsonError("Unable to contact the AI provider. Please try again.", 502, cors);
   }
