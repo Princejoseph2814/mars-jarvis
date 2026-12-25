@@ -46,9 +46,11 @@ Required safety controls:
   authentication apps.
 - Never read, transmit, or type into password, PIN, OTP, card-number or
   payment fields. Redact sensitive text before any AI request.
-- Require an explicit confirmation for sending, posting, purchasing,
-  deleting, installing, calling, or other externally visible/destructive
-  actions. No confirmation may be inferred from a prior unrelated approval.
+- Require an explicit confirmation for sending, posting, deleting, installing,
+  calling, or other externally visible/destructive actions. No confirmation
+  may be inferred from a prior unrelated approval.
+- Purchases are permanently out of scope: no product buying, checkout, order
+  submission, payment authorization, or purchase option, even with confirmation.
 - Restrict actions to typed operations such as inspect visible controls,
   tap a selected visible control, scroll, and type ordinary non-sensitive
   text into a user-selected field. No arbitrary shell or unrestricted
