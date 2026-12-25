@@ -5841,10 +5841,22 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
   const $id=id=>document.getElementById(id), profileKey="ej_device_class";
   const visibilityStyle=document.createElement("style");visibilityStyle.textContent="#ejGestureNav[hidden],#gesture[hidden]{display:none!important}";document.head.appendChild(visibilityStyle);
   let landmarker=null,stream=null,raf=0,lastFrame=-1,lastClick=0,wasPinching=false,cursor=null,smoothX=innerWidth/2,smoothY=innerHeight/2;
-  const wideScreen=()=>Number(screen.width||innerWidth)>=960&&innerWidth>=960;
+  // Gesture Control requires a genuinely usable wide layout: at least 1024 x 600 CSS pixels.
+  // innerWidth/innerHeight measure the actual browser viewport, while screen dimensions
+  // prevent a narrow phone viewport from qualifying just because of a stored preference.
+  const wideScreen=()=>{
+    const width=Math.min(Number(innerWidth)||0,Number(window.visualViewport?.width)||Number(innerWidth)||0);
+    const height=Math.min(Number(innerHeight)||0,Number(window.visualViewport?.height)||Number(innerHeight)||0);
+    return width>=1024&&height>=600&&Number(screen.width||0)>=1024&&Number(screen.height||0)>=600;
+  };
   const eligible=()=>localStorage.getItem(profileKey)==="wide"&&wideScreen()&&!!navigator.mediaDevices?.getUserMedia&&!!window.isSecureContext;
+  function syncDeviceStep(){
+    const saved=localStorage.getItem(profileKey),step=$id("wDeviceStep");
+    if(step)step.hidden=!!saved;
+  }
   function setChoice(value){
     localStorage.setItem(profileKey,value);
+    syncDeviceStep();
     const phone=$id("wDevicePhone"),wide=$id("wDeviceWide"),status=$id("wDeviceStatus");
     if(phone)phone.classList.toggle("on",value==="phone");if(wide)wide.classList.toggle("on",value==="wide");
     if(status)status.textContent=value==="wide"?(wideScreen()?"Wide-screen profile saved. Gesture Control will be available on this display.":"Wide-screen profile saved. Open EJ Nexus on a wide display to use Gesture Control."):"Phone profile saved. Gesture Control is disabled on this device.";
@@ -5920,7 +5932,10 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
   }
   $id("ejGestureStart")?.addEventListener("click",startGesture);$id("ejGestureStop")?.addEventListener("click",stopGesture);
   window.addEventListener("resize",updateAvailability);window.addEventListener("orientationchange",()=>setTimeout(updateAvailability,250));
-  updateAvailability();if(!localStorage.getItem(profileKey)){try{if(typeof showWelcome==="function")showWelcome()}catch(_){}}else setChoice(localStorage.getItem(profileKey));
+  syncDeviceStep();
+  updateAvailability();
+  if(!localStorage.getItem(profileKey)){try{if(typeof showWelcome==="function")showWelcome()}catch(_){}}
+  else setChoice(localStorage.getItem(profileKey));
 })();
 </script>
 
