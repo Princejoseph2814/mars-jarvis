@@ -645,6 +645,7 @@ h2{margin:5px 0 10px}
 <button data-i="▤" data-s="study"><span class="ic">▤</span>Study mode</button>
 <button data-i="⌕" data-s="research"><span class="ic">⌕</span>Research</button>
 <button data-i="◎" type="button" id="ejOpenBrowser"><span class="ic">◎</span>Browser</button>
+<button data-i="✋" data-s="gesture" id="ejGestureNav" hidden><span class="ic">✋</span>Gesture Control</button>
 <button data-i="⌘" data-s="commands"><span class="ic">⌘</span>Command Centre</button>
 
 <button data-i="⇄" data-s="devices"><span class="ic">⇄</span>Device Link</button>
@@ -821,6 +822,19 @@ h2{margin:5px 0 10px}
 <div id="rList"></div>
 </section>
 
+<section id="gesture" hidden>
+<h2>Gesture Control</h2>
+<div class="card glass">
+  <div class="mut" style="margin-bottom:10px">Use your webcam to control the EJ Nexus screen with your hand. Your camera stream stays in this browser and is not uploaded.</div>
+  <div class="row"><button class="btn on" id="ejGestureStart" type="button">Start hand control</button><button class="btn" id="ejGestureStop" type="button" disabled>Stop</button><span class="mut" id="ejGestureStatus" aria-live="polite">Ready. Camera access is requested only when you press Start.</span></div>
+  <div id="ejGestureCameraPanel" hidden style="position:relative;max-width:560px;margin:12px auto;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#020817">
+    <video id="ejGestureVideo" playsinline muted autoplay style="display:block;width:100%;max-height:320px;object-fit:cover;transform:scaleX(-1)"></video>
+    <canvas id="ejGestureCanvas" width="640" height="480" style="position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);pointer-events:none"></canvas>
+    <div style="position:absolute;left:10px;bottom:10px;padding:5px 9px;border-radius:8px;background:#00152acc;color:#9be7ff;font-size:11px">LOCAL CAMERA · HAND TRACKING</div>
+  </div>
+  <div class="mut" style="line-height:1.7;margin-top:10px"><b>Controls:</b> Move your index finger to move the pointer. Pinch your thumb and index finger together to click. Keep your hand in view of the webcam. Press Stop to release the camera.</div>
+</div>
+</section>
 <section id="commands">
 <h2>Jarvis Command Centre</h2>
 <div class="card glass" style="margin-bottom:12px"><div style="font-weight:700;color:var(--cy);font-size:16px">Your assistant, at a glance</div><div class="mut" style="margin-top:4px">A quick overview of your assistant and the services available on this device.</div><div class="grid" id="commandStatusGrid" style="margin-top:12px">
@@ -873,6 +887,7 @@ h2{margin:5px 0 10px}
  <div class="mut" id="ejAccountStatus" aria-live="polite" style="margin-top:7px">Not linked. Your Agent Core profile is currently device-specific.</div>
 </div>
 <div class="card glass"><div id="acctList"></div><div class="row"><button class="btn" id="acctAdd">Add another account</button><a class="btn" href="https://accounts.google.com/signup" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Create a Google account</a></div><div class="mut">Google Drive is an optional extra backup. EJ Nexus account sync is separate and can keep your saved app data available across devices.</div></div>
+<div class="card glass" id="ejDeviceProfileSettings"><b>Device type</b><div class="mut">Choose Phone or Wide-screen. Gesture Control is shown only for a wide-screen profile on a physically wide display.</div><div class="row"><button class="btn" id="ejProfilePhone" type="button">Phone</button><button class="btn" id="ejProfileWide" type="button">Laptop / Wide-screen</button><span class="mut" id="ejProfileStatus"></span></div></div>
 <h2>Features</h2>
 <div class="card glass"><label class="mut"><input type="checkbox" id="fMoney" style="width:auto"> Money tracker</label><label class="mut"><input type="checkbox" id="fWeather" style="width:auto"> Weather widget</label><label class="mut"><input type="checkbox" id="fCal" style="width:auto"> Calendar and schedule</label><div class="mut">Turn off what you do not use. Hidden features also stop answering voice commands.</div>
 <div class="ej-demigod-setting" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
@@ -953,7 +968,8 @@ h2{margin:5px 0 10px}
 
 <div id="welcome"><div class="card glass" style="max-width:500px;width:100%">
 <h2>Welcome to EJ Nexus ✨</h2>
-<div class="mut" style="margin-bottom:10px">How may I be of assistance to you today? I'm Jarvis, your personal assistant.</div><div class="mut" id="welWarn" style="color:var(--amb);margin-bottom:6px"></div>
+<div class="mut" style="margin-bottom:10px">How may I be of assistance to you today? I'm Jarvis, your personal assistant.</div><div class="wstep" id="wDeviceStep"><b>Choose your device type</b><div class="mut">This helps EJ Nexus show the right controls for your screen. Choose Phone for a phone, or Wide-screen for a laptop, desktop monitor, or another wide display.</div><div class="row" style="margin-top:8px"><button class="btn" id="wDevicePhone" type="button">Phone</button><button class="btn" id="wDeviceWide" type="button">Laptop / Wide-screen</button></div><div class="mut" id="wDeviceStatus" aria-live="polite">Please choose one to continue.</div></div>
+<div class="mut" id="welWarn" style="color:var(--amb);margin-bottom:6px"></div>
 <div class="wstep" id="wNameStep"><b>First, what should I call you?</b><div class="mut">Choose the name you would like Jarvis to use. You can change it anytime in Settings.</div><div class="row" style="margin-top:8px"><input id="wPreferredName" maxlength="40" autocomplete="given-name" placeholder="Your preferred name" style="flex:1"><button class="btn on" id="wNameSave">Save name</button></div><div class="mut" id="wNameStatus" aria-live="polite"></div></div>
 <div class="wstep ok" id="wk"><b>1. AI service</b><div class="mut">EJ Nexus connects to its secure AI service automatically. You do not need to create, paste or manage an API key.</div></div>
 <div class="wstep" id="wd"><b>2. Connect Google Drive (optional)</b><div class="mut">Connect your Google Drive to keep your notes, tasks and memory in your own Drive.</div><button class="btn" id="wDrive" style="margin-top:6px">Connect Google Drive</button></div>
@@ -5819,6 +5835,94 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
  }
 })();
 </script>
+
+<script>
+(function(){
+  const $id=id=>document.getElementById(id), profileKey="ej_device_class";
+  let landmarker=null,stream=null,raf=0,lastFrame=-1,lastClick=0,wasPinching=false,cursor=null,smoothX=innerWidth/2,smoothY=innerHeight/2;
+  const wideScreen=()=>Number(screen.width||innerWidth)>=960&&innerWidth>=960;
+  const eligible=()=>localStorage.getItem(profileKey)==="wide"&&wideScreen()&&!!navigator.mediaDevices?.getUserMedia&&!!window.isSecureContext;
+  function setChoice(value){
+    localStorage.setItem(profileKey,value);
+    const phone=$id("wDevicePhone"),wide=$id("wDeviceWide"),status=$id("wDeviceStatus");
+    if(phone)phone.classList.toggle("on",value==="phone");if(wide)wide.classList.toggle("on",value==="wide");
+    if(status)status.textContent=value==="wide"?(wideScreen()?"Wide-screen profile saved. Gesture Control will be available on this display.":"Wide-screen profile saved. Open EJ Nexus on a wide display to use Gesture Control."):"Phone profile saved. Gesture Control is disabled on this device.";
+    updateAvailability();
+    const p=$id("ejProfileStatus");if(p)p.textContent=value==="wide"?"Wide-screen selected":"Phone selected";
+    const pb=$id("ejProfilePhone"),wb=$id("ejProfileWide");if(pb)pb.classList.toggle("on",value==="phone");if(wb)wb.classList.toggle("on",value==="wide");
+  }
+  function updateAvailability(){
+    const ok=eligible(),nav=$id("ejGestureNav"),section=$id("gesture");
+    if(nav)nav.hidden=!ok;if(section){section.hidden=!ok;if(!ok)section.classList.remove("on")}
+    if(!ok&&document.body.classList.contains("ej-gesture-active"))stopGesture();
+  }
+  $id("wDevicePhone")?.addEventListener("click",()=>setChoice("phone"));$id("wDeviceWide")?.addEventListener("click",()=>setChoice("wide"));
+  $id("ejProfilePhone")?.addEventListener("click",()=>setChoice("phone"));$id("ejProfileWide")?.addEventListener("click",()=>setChoice("wide"));
+  ["wDone","wSkip","wChat","wMic"].forEach(id=>$id(id)?.addEventListener("click",event=>{
+    if(!localStorage.getItem(profileKey)){event.preventDefault();event.stopImmediatePropagation();const message=$id("wDeviceStatus");if(message)message.textContent="Choose Phone or Laptop / Wide-screen before continuing."}
+  },true));
+  function ensureCursor(){
+    if(cursor)return cursor;cursor=document.createElement("div");cursor.id="ejGestureCursor";
+    cursor.style.cssText="position:fixed;z-index:2147483000;width:22px;height:22px;border:2px solid #65e7ff;border-radius:50%;box-shadow:0 0 16px #25cfff;background:#25cfff33;pointer-events:none;transform:translate(-50%,-50%);display:none";
+    document.body.appendChild(cursor);return cursor;
+  }
+  function setStatus(message){const el=$id("ejGestureStatus");if(el)el.textContent=message}
+  function drawHand(points){
+    const canvas=$id("ejGestureCanvas");if(!canvas)return;const ctx=canvas.getContext("2d");ctx.clearRect(0,0,canvas.width,canvas.height);if(!points)return;
+    const edges=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+    ctx.lineWidth=5;ctx.strokeStyle="#53e8ff";ctx.fillStyle="#fff";
+    for(const [a,b] of edges){ctx.beginPath();ctx.moveTo(points[a].x*canvas.width,points[a].y*canvas.height);ctx.lineTo(points[b].x*canvas.width,points[b].y*canvas.height);ctx.stroke()}
+    for(const p of points){ctx.beginPath();ctx.arc(p.x*canvas.width,p.y*canvas.height,5,0,Math.PI*2);ctx.fill()}
+  }
+  function clickAt(x,y){
+    const now=Date.now();if(now-lastClick<650)return;lastClick=now;
+    const target=document.elementFromPoint(x,y);if(!target||target.closest("#ejGestureCameraPanel")||target.closest("#ejGestureCursor"))return;
+    const clickable=target.closest("button,a,input,textarea,select,[role=button],[data-cmd]")||target;
+    try{clickable.click()}catch(_){}
+    const c=ensureCursor();c.style.width="34px";c.style.height="34px";setTimeout(()=>{if(cursor){cursor.style.width="22px";cursor.style.height="22px"}},160);
+  }
+  async function startGesture(){
+    if(!eligible()){setStatus("Gesture Control is available only on a selected wide-screen device.");return}
+    const start=$id("ejGestureStart"),stop=$id("ejGestureStop"),panel=$id("ejGestureCameraPanel"),video=$id("ejGestureVideo");
+    if(start)start.disabled=true;setStatus("Requesting webcam permission…");
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1280},height:{ideal:720}},audio:false});
+      video.srcObject=stream;await video.play();if(panel)panel.hidden=false;setStatus("Loading local hand-tracking model…");
+      const mp=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/vision_bundle.mjs");
+      const vision=await mp.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/wasm");
+      const model="https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+      try{landmarker=await mp.HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:model,delegate:"GPU"},runningMode:"VIDEO",numHands:1,minHandDetectionConfidence:.55,minHandPresenceConfidence:.5,minTrackingConfidence:.5})}
+      catch(_){landmarker=await mp.HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:model,delegate:"CPU"},runningMode:"VIDEO",numHands:1,minHandDetectionConfidence:.55,minHandPresenceConfidence:.5,minTrackingConfidence:.5})}
+      document.body.classList.add("ej-gesture-active");const c=ensureCursor();c.style.display="block";if(stop)stop.disabled=false;
+      setStatus("Hand tracking is active. Point with your index finger; pinch thumb and index finger to click.");
+      const loop=()=>{
+        if(!stream||!landmarker||video.readyState<2){raf=requestAnimationFrame(loop);return}
+        const stamp=performance.now();
+        if(stamp-lastFrame>45){lastFrame=stamp;try{
+          const result=landmarker.detectForVideo(video,stamp),hand=result.landmarks?.[0];drawHand(hand);
+          if(hand){const tip=hand[8],thumb=hand[4],x=Math.max(0,Math.min(innerWidth,(1-tip.x)*innerWidth)),y=Math.max(0,Math.min(innerHeight,tip.y*innerHeight));
+            smoothX=smoothX*.55+x*.45;smoothY=smoothY*.55+y*.45;c.style.left=smoothX+"px";c.style.top=smoothY+"px";
+            const pinch=Math.hypot(tip.x-thumb.x,tip.y-thumb.y)<.052;if(pinch&&!wasPinching)clickAt(smoothX,smoothY);wasPinching=pinch;setStatus(pinch?"Pinch detected · click":"Hand detected · move to point");
+          }else{wasPinching=false;setStatus("Show one hand to the webcam.")}
+        }catch(error){setStatus("Hand tracking paused: "+String(error?.message||error).slice(0,120))}}
+        raf=requestAnimationFrame(loop);
+      };raf=requestAnimationFrame(loop);
+    }catch(error){stopGesture();setStatus(/NotAllowedError|Permission denied/i.test(String(error))?"Camera permission was denied. Allow camera access and try again.":"Could not start hand control: "+String(error?.message||error).slice(0,180));if(start)start.disabled=false}
+  }
+  function stopGesture(){
+    if(raf)cancelAnimationFrame(raf);raf=0;if(stream){stream.getTracks().forEach(track=>track.stop());stream=null}
+    const video=$id("ejGestureVideo");if(video)video.srcObject=null;if(landmarker){try{landmarker.close()}catch(_){}landmarker=null}
+    const panel=$id("ejGestureCameraPanel");if(panel)panel.hidden=true;const start=$id("ejGestureStart"),stop=$id("ejGestureStop");
+    if(start)start.disabled=false;if(stop)stop.disabled=true;if(cursor)cursor.style.display="none";
+    const canvas=$id("ejGestureCanvas");if(canvas)canvas.getContext("2d").clearRect(0,0,canvas.width,canvas.height);
+    document.body.classList.remove("ej-gesture-active");wasPinching=false;setStatus("Hand control stopped. Webcam released.");
+  }
+  $id("ejGestureStart")?.addEventListener("click",startGesture);$id("ejGestureStop")?.addEventListener("click",stopGesture);
+  window.addEventListener("resize",updateAvailability);window.addEventListener("orientationchange",()=>setTimeout(updateAvailability,250));
+  updateAvailability();if(!localStorage.getItem(profileKey)){try{if(typeof showWelcome==="function")showWelcome()}catch(_){}}else setChoice(localStorage.getItem(profileKey));
+})();
+</script>
+
 </body>
 </html>
 
