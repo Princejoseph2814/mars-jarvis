@@ -45,7 +45,7 @@ class PilotService : AccessibilityService() {
     @Volatile private var active = false
     private const val CHANNEL = "ej_pilot_control"
     private const val NOTIFICATION_ID = 7319
-    private val blocked = listOf("bank", "wallet", "payment", "paytm", "paypal", "password", "authenticator", "1password", "bitwarden")
+    private val blocked = listOf("bank", "finance", "fintech", "wallet", "payment", "paytm", "paypal", "pay", "cash", "crypto", "trading", "invest", "password", "authenticator", "vault", "1password", "bitwarden")
 
     fun isEnabled(context: Context): Boolean {
       val expected = context.packageName + "/" + PilotService::class.java.name
@@ -107,9 +107,10 @@ class PilotService : AccessibilityService() {
   private fun isSensitive(node: AccessibilityNodeInfo): Boolean {
     val input = node.inputType
     val passwordFlag = input and 0x00000080 != 0 || input and 0x00000010 != 0 || input and 0x000000E0 != 0
-    val hint = (if (Build.VERSION.SDK_INT >= 26) node.hintText?.toString() ?: "" else "") + " " + (node.contentDescription?.toString() ?: "")
+    val hint = (if (Build.VERSION.SDK_INT >= 26) node.hintText?.toString() ?: "" else "") + " " + (node.contentDescription?.toString() ?: "") + " " + (node.text?.toString() ?: "")
     val sensitiveWords = listOf("password", "passcode", "pin", "otp", "one-time", "verification code", "card number", "cvv", "security code")
-    return node.isPassword || passwordFlag || sensitiveWords.any { hint.contains(it, true) }
+    val looksLikeCredential = Regex("""(?<!\\d)(?:\\d[ -]?){4,19}(?!\\d)""").containsMatchIn(hint)
+    return node.isPassword || passwordFlag || looksLikeCredential || sensitiveWords.any { hint.contains(it, true) }
   }
   private fun showStopNotification() {
     val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
