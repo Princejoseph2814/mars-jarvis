@@ -89,7 +89,32 @@ class PilotService : AccessibilityService() {
     fun scrollForward(): Boolean {
       val service = instance ?: return false
       if (!active || service.isBlockedForeground()) return false
-      return service.rootInActiveWindow?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) ?: false
+      val root = service.rootInActiveWindow ?: return false
+      try {
+        // WebView and native screens often expose the scrollable child rather
+        // than the window root. Try visible scrollable nodes first.
+        val candidates = mutableListOf<AccessibilityNodeInfo>()
+        fun collect(node: AccessibilityNodeInfo?, depth: Int) {
+          if (node == null || depth > 14 || candidates.size >= 40) return
+          if (node.isScrollable) candidates.add(node)
+          for (i in 0 until node.childCount) collect(node.getChild(i), depth + 1)
+        }
+        collect(root, 0)
+        for (node in candidates) {
+          if (node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) {
+            root.recycle()
+            return true
+          }
+        }
+        // Some accessibility trees omit isScrollable; make one root-level
+        // attempt as a safe fallback.
+        val moved = root.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+        root.recycle()
+        return moved
+      } catch (_: Exception) {
+        try { root.recycle() } catch (_: Exception) {}
+        return false
+      }
     }
   }
 
