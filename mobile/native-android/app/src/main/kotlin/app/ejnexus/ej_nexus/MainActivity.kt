@@ -1,0 +1,130 @@
+package app.ejnexus.ej_nexus
+
+import android.accessibilityservice.AccessibilityService
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.app.KeyguardManager
+import android.os.Build
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import android.provider.Settings
+
+class MainActivity : io.flutter.embedding.android.FlutterActivity() {
+  private val channelName = "ej_nexus/pilot"
+  override fun configureFlutterEngine(flutterEngine: io.flutter.embedding.engine.FlutterEngine) {
+    super.configureFlutterEngine(flutterEngine)
+    io.flutter.plugin.common.MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
+      .setMethodCallHandler { call, result ->
+        when (call.method) {
+          "openAccessibilitySettings" -> {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            result.success(true)
+          }
+          "isEnabled" -> result.success(PilotService.isEnabled(this))
+          "start" -> result.success(PilotService.startSession())
+          "stop" -> { PilotService.stopSession(); result.success(true) }
+          "inspect" -> result.success(PilotService.inspectVisible())
+          "scroll" -> result.success(PilotService.scrollForward())
+          else -> result.notImplemented()
+        }
+      }
+  }
+  override fun onPause() {
+    PilotService.stopSession()
+    super.onPause()
+  }
+}
+
+class PilotService : AccessibilityService() {
+  companion object {
+    @Volatile private var instance: PilotService? = null
+    @Volatile private var active = false
+    private const val CHANNEL = "ej_pilot_control"
+    private const val NOTIFICATION_ID = 7319
+    private val blocked = listOf("bank", "wallet", "payment", "paytm", "paypal", "password", "authenticator", "1password", "bitwarden")
+
+    fun isEnabled(context: Context): Boolean {
+      val expected = context.packageName + "/" + PilotService::class.java.name
+      val enabled = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
+      return enabled.split(':').any { it.equals(expected, true) }
+    }
+    fun startSession(): Boolean {
+      val service = instance ?: return false
+      val keyguard = service.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+      if (keyguard.isKeyguardLocked) return false
+      active = true
+      service.showStopNotification()
+      return true
+    }
+    fun stopSession() {
+      active = false
+      instance?.let { service ->
+        (service.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTIFICATION_ID)
+      }
+    }
+    fun inspectVisible(): List<Map<String, Any?>> {
+      val service = instance ?: return emptyList()
+      if (!active || service.isBlockedForeground()) return emptyList()
+      val root = service.rootInActiveWindow ?: return emptyList()
+      val output = mutableListOf<Map<String, Any?>>()
+      fun walk(node: AccessibilityNodeInfo?, depth: Int) {
+        if (node == null || depth > 12 || output.size >= 80) return
+        val sensitive = service.isSensitive(node)
+        val label = if (sensitive) "[REDACTED]" else (node.contentDescription ?: node.text)?.toString()?.take(160)
+        if (!label.isNullOrBlank() || node.isClickable || node.isScrollable) {
+          output.add(mapOf("label" to (label ?: ""), "clickable" to node.isClickable, "scrollable" to node.isScrollable, "class" to node.className?.toString()?.substringAfterLast('.')?.take(48)))
+        }
+        for (i in 0 until node.childCount) walk(node.getChild(i), depth + 1)
+      }
+      walk(root, 0)
+      root.recycle()
+      return output
+    }
+    fun scrollForward(): Boolean {
+      val service = instance ?: return false
+      if (!active || service.isBlockedForeground()) return false
+      return service.rootInActiveWindow?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) ?: false
+    }
+  }
+
+  override fun onServiceConnected() { super.onServiceConnected(); instance = this }
+  override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+    if (!active) return
+    val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+    if (keyguard.isKeyguardLocked || isBlockedForeground()) stopSession()
+  }
+  override fun onInterrupt() { stopSession() }
+  override fun onUnbind(intent: Intent?): Boolean { stopSession(); instance = null; return super.onUnbind(intent) }
+
+  private fun isBlockedForeground(): Boolean {
+    val pkg = rootInActiveWindow?.packageName?.toString()?.lowercase() ?: return false
+    return blocked.any { pkg.contains(it) }
+  }
+  private fun isSensitive(node: AccessibilityNodeInfo): Boolean {
+    val input = node.inputType
+    val passwordFlag = input and 0x00000080 != 0 || input and 0x00000010 != 0 || input and 0x000000E0 != 0
+    val hint = (node.hintText?.toString() ?: "") + " " + (node.contentDescription?.toString() ?: "")
+    val sensitiveWords = listOf("password", "passcode", "pin", "otp", "one-time", "verification code", "card number", "cvv", "security code")
+    return passwordFlag || sensitiveWords.any { hint.contains(it, true) }
+  }
+  private fun showStopNotification() {
+    val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(CHANNEL, "EJ Nexus Pilot", NotificationManager.IMPORTANCE_LOW))
+    val stop = Intent(this, PilotStopReceiver::class.java)
+    val pending = PendingIntent.getBroadcast(this, 7319, stop, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    val notification = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else Notification.Builder(this)
+    notification.setSmallIcon(android.R.drawable.ic_media_pause)
+      .setContentTitle("EJ Nexus Pilot is active")
+      .setContentText("Tap STOP to end device assistance.")
+      .setOngoing(true)
+      .addAction(Notification.Action.Builder(android.R.drawable.ic_media_pause, "STOP", pending).build())
+    manager.notify(NOTIFICATION_ID, notification.build())
+  }
+}
+class PilotStopReceiver : android.content.BroadcastReceiver() {
+  override fun onReceive(context: Context, intent: Intent?) { PilotService.stopSession() }
+}
