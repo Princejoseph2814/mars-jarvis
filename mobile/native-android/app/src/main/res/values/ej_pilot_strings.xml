@@ -1,0 +1,3 @@
+<resources>
+    <string name="ej_pilot_accessibility_description">Allows EJ Nexus Pilot to inspect visible, non-sensitive screen controls during an explicitly started session. It does not enter credentials or perform payments.</string>
+</resources>
