@@ -582,43 +582,16 @@ Deno.serve(async (req: Request) => {
     const cleanText = (value: string) => value.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#x([0-9a-f]+);/gi, (_m, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\d+);/g, (_m, n) => String.fromCodePoint(Number(n))).replace(/\s+/g, " ").trim();
     const parseDuckDuckGo = (html: string) => {
       const found: Array<{title:string;url:string;snippet:string;published:string}> = [];
-      const anchors = html.match(/<a\b[^>]*class=["'][^"']*result__a[^"']*["'][^>]*>[\s\S]*?<\/a>/gi) || [];
-      for (const anchor of anchors) {
-        const hrefMatch = anchor.match(/href=["']([^"']+)["']/i);
+      const anchors = [...html.matchAll(/<a\b[^>]*class=["'][^"']*result__a[^"']*["'][^>]*>[\s\S]*?<\/a>/gi)];
+      for (const match of anchors) {
+        const anchor = match[0], hrefMatch = anchor.match(/href=["']([^"']+)["']/i);
         if (!hrefMatch) continue;
         let target = hrefMatch[1].replace(/&amp;/g, "&");
-        try {
-          const parsed = new URL(target, "https://duckduckgo.com");
-          target = parsed.searchParams.get("uddg") || parsed.href;
-        } catch { continue; }
+        try { const parsed = new URL(target, "https://duckduckgo.com"); target = parsed.searchParams.get("uddg") || parsed.href; } catch { continue; }
         if (!/^https?:\/\//i.test(target)) continue;
-        const title = cleanText(anchor);
-        if (!title) continue;
-        const escapedTitle = title.replace(/[.*+?^${}()|[\]\\]/g, "\\  if (action === "web-search") {
-    const query = typeof payload.query === "string" ? payload.query.trim().slice(0, 500) : "";
-    if (!query) return jsonError("A search query is required.", 400, cors);
-    if (!geminiKey) return jsonError("Live web search is temporarily unavailable because its search provider is not configured.", 503, cors);
-    try {
-      const searchPrompt = "Search the public web for this query: " + query + ". Return a concise factual answer and rely only on relevant results. Do not invent sources.";
-      const searchResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
-        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: searchPrompt }] }], tools: [{ google_search: {} }], generationConfig: { maxOutputTokens: 1200 } }),
-        signal: AbortSignal.timeout(12000),
-      });
-      const searchData = await searchResponse.json().catch(() => ({}));
-      if (!searchResponse.ok) return jsonError(searchData?.error?.message || "Live web search provider is temporarily unavailable.", searchResponse.status, cors);
-      const candidate = searchData?.candidates?.[0];
-      const answer = (candidate?.content?.parts || []).map((part: any) => part?.text || "").join("\\n").trim();
-      const chunks = candidate?.groundingMetadata?.groundingChunks || [];
-      const results = chunks.map((chunk: any) => chunk?.web).filter((web: any) => web && typeof web.uri === "string" && (web.uri.startsWith("https://") || web.uri.startsWith("http://"))).map((web: any) => ({ title: String(web.title || web.uri), url: web.uri, snippet: "", published: "" }));
-      const unique = [...new Map(results.map((item: any) => [item.url, item])).values()].slice(0, 8);
-      return new Response(JSON.stringify({ answer, results: unique, checkedAt: new Date().toISOString(), provider: "Google Search" }), { status: 200, headers: { ...Object.fromEntries(new Headers(cors)), "Content-Type": "application/json", "Cache-Control": "no-store" } });
-    } catch {
-      return jsonError("Live web search timed out. Please try again shortly.", 504, cors);
-    }
-  }");
-        const snippetMatch = html.match(new RegExp("<(?:a|div|td)[^>]*class=[\"'][^\"']*result__snippet[^\"']*[\"'][^>]*>([\\s\\S]*?)<\\/(?:a|div|td)>", "i"));
+        const title = cleanText(anchor); if (!title) continue;
+        const nearby = html.slice((match.index || 0), (match.index || 0) + 1800);
+        const snippetMatch = nearby.match(/class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\/(?:a|div|td)>/i);
         const snippet = snippetMatch ? cleanText(snippetMatch[1]) : "";
         found.push({title,url:target,snippet,published:""});
       }
@@ -630,35 +603,25 @@ Deno.serve(async (req: Request) => {
         signal: AbortSignal.timeout(9000),
       });
       if (ddg.ok) {
-        const html = await ddg.text();
-        let results = parseDuckDuckGo(html);
-        const isTikTok = /tiktok/i.test(query);
-        if (isTikTok) results = results.filter(item => /tiktok/i.test(item.title + " " + item.snippet + " " + item.url));
-        if (results.length) {
-          return new Response(JSON.stringify({ answer:"", results, checkedAt:new Date().toISOString(), provider:"DuckDuckGo public web index" }), {
-            status:200, headers:{...Object.fromEntries(new Headers(cors)), "Content-Type":"application/json", "Cache-Control":"no-store"}
-          });
-        }
+        let results = parseDuckDuckGo(await ddg.text());
+        if (/tiktok/i.test(query)) results = results.filter(item => /tiktok/i.test(item.title + " " + item.snippet + " " + item.url));
+        if (results.length) return new Response(JSON.stringify({answer:"",results,checkedAt:new Date().toISOString(),provider:"DuckDuckGo public web index"}), {status:200,headers:{...Object.fromEntries(new Headers(cors)),"Content-Type":"application/json","Cache-Control":"no-store"}});
       }
-    } catch (error) {
-      console.warn("DuckDuckGo live search unavailable:", String(error));
-    }
-    // Optional Google Search grounding fallback. Web search no longer depends on Gemini being configured or available.
+    } catch (error) { console.warn("DuckDuckGo live search unavailable:", String(error)); }
     if (geminiKey) {
       try {
         const searchResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
-          method:"POST", headers:{"Content-Type":"application/json","x-goog-api-key":geminiKey},
+          method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":geminiKey},
           body:JSON.stringify({contents:[{role:"user",parts:[{text:"Search the public web for: "+query+". Return a concise factual answer and relevant source links only."}]}],tools:[{google_search:{}}],generationConfig:{maxOutputTokens:900}}),
           signal:AbortSignal.timeout(9000),
         });
         const data = await searchResponse.json().catch(()=>({}));
         if (searchResponse.ok) {
-          const candidate=data?.candidates?.[0], answer=(candidate?.content?.parts||[]).map((part:any)=>part?.text||"").join("\\n").trim();
-          const chunks=candidate?.groundingMetadata?.groundingChunks||[];
-          let results=chunks.map((chunk:any)=>chunk?.web).filter((item:any)=>item&&/^https?:\/\//i.test(String(item.uri||""))).map((item:any)=>({title:String(item.title||item.uri),url:item.uri,snippet:"",published:""}));
+          const candidate=data?.candidates?.[0], answer=(candidate?.content?.parts||[]).map((part:any)=>part?.text||"").join("\n").trim();
+          let results=(candidate?.groundingMetadata?.groundingChunks||[]).map((chunk:any)=>chunk?.web).filter((item:any)=>item&&/^https?:\/\//i.test(String(item.uri||""))).map((item:any)=>({title:String(item.title||item.uri),url:item.uri,snippet:"",published:""}));
           if (/tiktok/i.test(query)) results=results.filter((item:any)=>/tiktok/i.test(item.title+" "+item.url));
           results=[...new Map(results.map((item:any)=>[item.url,item])).values()].slice(0,8);
-          if(results.length)return new Response(JSON.stringify({answer,results,checkedAt:new Date().toISOString(),provider:"Google Search fallback"}),{status:200,headers:{...Object.fromEntries(new Headers(cors)),"Content-Type":"application/json","Cache-Control":"no-store"}});
+          if(results.length) return new Response(JSON.stringify({answer,results,checkedAt:new Date().toISOString(),provider:"Google Search fallback"}),{status:200,headers:{...Object.fromEntries(new Headers(cors)),"Content-Type":"application/json","Cache-Control":"no-store"}});
         }
       } catch (error) { console.warn("Google Search fallback unavailable:",String(error)); }
     }
