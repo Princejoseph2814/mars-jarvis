@@ -39,6 +39,8 @@ class MainActivity : io.flutter.embedding.android.FlutterActivity() {
   }
 }
 
+// SECURITY POLICY: Pilot has no purchase, checkout, order-submission, or payment
+// authorization operation. Do not add one, even behind a confirmation prompt.
 class PilotService : AccessibilityService() {
   companion object {
     @Volatile private var instance: PilotService? = null
