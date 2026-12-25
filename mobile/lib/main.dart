@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -316,7 +317,34 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
   Future<void> _handleNativeMessage(String raw) async {
     try {
       final message = jsonDecode(raw) as Map<String, dynamic>;
+      // Native Pilot commands are accepted only from the official EJ Nexus origin.
+      final current = Uri.tryParse(await _controller.currentUrl() ?? '');
+      if (current?.host != 'princejoseph2814.github.io') return;
+      const pilot = MethodChannel('ej_nexus/pilot');
       switch (message['action']) {
+        case 'pilotEnable':
+          await pilot.invokeMethod('openAccessibilitySettings');
+          break;
+        case 'pilotStatus':
+          final enabled = await pilot.invokeMethod<bool>('isEnabled') ?? false;
+          await _sendPilotEvent('status', {'enabled': enabled, 'active': false});
+          break;
+        case 'pilotStart':
+          final started = await pilot.invokeMethod<bool>('start') ?? false;
+          await _sendPilotEvent('status', {'enabled': await pilot.invokeMethod<bool>('isEnabled') ?? false, 'active': started});
+          break;
+        case 'pilotStop':
+          await pilot.invokeMethod('stop');
+          await _sendPilotEvent('status', {'enabled': await pilot.invokeMethod<bool>('isEnabled') ?? false, 'active': false});
+          break;
+        case 'pilotInspect':
+          final controls = await pilot.invokeMethod<List<dynamic>>('inspect') ?? <dynamic>[];
+          await _sendPilotEvent('inspection', {'controls': controls});
+          break;
+        case 'pilotScroll':
+          final moved = await pilot.invokeMethod<bool>('scroll') ?? false;
+          await _sendPilotEvent('scroll', {'moved': moved});
+          break;
         case 'startSpeech':
           await _startNativeSpeech((message['lang'] ?? 'en-NG').toString());
           break;
@@ -327,6 +355,15 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
     } catch (_) {
       await _sendSpeechEvent('error', 'The native voice request could not be processed.');
     }
+  }
+
+  Future<void> _sendPilotEvent(String type, Map<String, dynamic> detail) async {
+    final encoded = jsonEncode(detail);
+    try {
+      await _controller.runJavaScript(
+        "window.dispatchEvent(new CustomEvent('ej-native-pilot', {detail: {type: ${jsonEncode(type)}, data: $encoded}}));",
+      );
+    } catch (_) {}
   }
 
   Future<void> _startNativeSpeech(String language) async {
