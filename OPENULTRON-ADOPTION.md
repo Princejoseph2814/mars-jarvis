@@ -103,8 +103,8 @@ with explicit confirmation, a stop mechanism, device revocation and tests.
 - OpenUltron's UI, orb, visual identity or product naming.
 - Its standalone backend, memory database or model router.
 - A requirement for public users to supply API keys.
-- Unrestricted device control, shell execution, credential entry or silent
-  posting/purchasing/deletion.
+- Unrestricted device control, shell execution, credential entry, purchasing,
+  checkout/payment automation, or silent posting/deletion.
 - Its large on-device model as a mandatory install.
 
 ## Licensing and attribution
