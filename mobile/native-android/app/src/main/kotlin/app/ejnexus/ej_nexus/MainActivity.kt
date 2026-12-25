@@ -107,9 +107,9 @@ class PilotService : AccessibilityService() {
   private fun isSensitive(node: AccessibilityNodeInfo): Boolean {
     val input = node.inputType
     val passwordFlag = input and 0x00000080 != 0 || input and 0x00000010 != 0 || input and 0x000000E0 != 0
-    val hint = (node.hintText?.toString() ?: "") + " " + (node.contentDescription?.toString() ?: "")
+    val hint = (if (Build.VERSION.SDK_INT >= 26) node.hintText?.toString() ?: "" else "") + " " + (node.contentDescription?.toString() ?: "")
     val sensitiveWords = listOf("password", "passcode", "pin", "otp", "one-time", "verification code", "card number", "cvv", "security code")
-    return passwordFlag || sensitiveWords.any { hint.contains(it, true) }
+    return node.isPassword || passwordFlag || sensitiveWords.any { hint.contains(it, true) }
   }
   private fun showStopNotification() {
     val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
