@@ -25,6 +25,43 @@ jobs:
       - name: Generate Android platform project
         working-directory: mobile
         run: flutter create --platforms=android --org app.ejnexus --project-name ej_nexus .
+      - name: Install EJ Nexus native Pilot source
+        working-directory: mobile
+        shell: bash
+        run: |
+          mkdir -p android/app/src/main/kotlin/app/ejnexus/ej_nexus
+          mkdir -p android/app/src/main/res/xml android/app/src/main/res/values
+          cp native-android/app/src/main/kotlin/app/ejnexus/ej_nexus/MainActivity.kt android/app/src/main/kotlin/app/ejnexus/ej_nexus/MainActivity.kt
+          cp native-android/app/src/main/res/xml/ej_pilot_accessibility.xml android/app/src/main/res/xml/ej_pilot_accessibility.xml
+          cp native-android/app/src/main/res/values/ej_pilot_strings.xml android/app/src/main/res/values/ej_pilot_strings.xml
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          content = path.read_text()
+          marker = "        </application>"
+          service = '''
+                  <service
+                      android:name=".PilotService"
+                      android:label="EJ Nexus Pilot"
+                      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+                      android:exported="false">
+                      <intent-filter>
+                          <action android:name="android.accessibilityservice.AccessibilityService" />
+                      </intent-filter>
+                      <meta-data
+                          android:name="android.accessibilityservice"
+                          android:resource="@xml/ej_pilot_accessibility" />
+                  </service>
+                  <receiver
+                      android:name=".PilotStopReceiver"
+                      android:exported="false" />
+          '''
+          if "android:name=\".PilotService\"" not in content:
+              if marker not in content:
+                  raise SystemExit("Android manifest application block not found.")
+              content = content.replace(marker, service + "\\n" + marker, 1)
+          path.write_text(content)
+          PY
       - name: Restore optional Firebase Android configuration
         working-directory: mobile
         env:
