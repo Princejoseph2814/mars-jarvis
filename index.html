@@ -879,6 +879,20 @@ h2{margin:5px 0 10px}
 </section>
 
 <section id="settings">
+<div class="card glass" id="ejPilotCard" hidden style="margin-bottom:14px">
+ <h3 style="margin:0 0 6px">Android Pilot</h3>
+ <div class="mut">Optional on-device assistance. Pilot can inspect visible controls and scroll during an active session. It does not type passwords, read credentials, or make payments.</div>
+ <div class="row" style="margin-top:10px;gap:7px;flex-wrap:wrap">
+  <button class="btn" id="ejPilotPermission" type="button">Enable accessibility</button>
+  <button class="btn" id="ejPilotCheck" type="button">Check permission</button>
+  <button class="btn on" id="ejPilotStart" type="button">Start Pilot</button>
+  <button class="btn" id="ejPilotInspect" type="button">Inspect screen</button>
+  <button class="btn" id="ejPilotScroll" type="button">Scroll down</button>
+  <button class="btn" id="ejPilotStop" type="button">STOP</button>
+ </div>
+ <div class="mut" id="ejPilotStatus" aria-live="polite" style="margin-top:8px">Pilot is off.</div>
+ <pre id="ejPilotInspection" class="mut" hidden style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;margin-top:8px"></pre>
+</div>
 <h2>Accounts</h2>
 <div class="card glass" id="ejCloudAccountCard">
  <h3 style="margin:0 0 6px">EJ Nexus account</h3>
@@ -5936,6 +5950,36 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
   updateAvailability();
   if(!localStorage.getItem(profileKey)){try{if(typeof showWelcome==="function")showWelcome()}catch(_){}}
   else setChoice(localStorage.getItem(profileKey));
+})();
+</script>
+
+<script id="ej-native-pilot-ui">
+(()=>{
+ const card=document.getElementById('ejPilotCard');
+ if(!card || !window.EJNative || typeof window.EJNative.postMessage!=='function') return;
+ card.hidden=false;
+ const status=document.getElementById('ejPilotStatus');
+ const output=document.getElementById('ejPilotInspection');
+ const send=(action)=>window.EJNative.postMessage(JSON.stringify({action}));
+ document.getElementById('ejPilotPermission')?.addEventListener('click',()=>send('pilotEnable'));
+ document.getElementById('ejPilotCheck')?.addEventListener('click',()=>send('pilotStatus'));
+ document.getElementById('ejPilotStart')?.addEventListener('click',()=>send('pilotStart'));
+ document.getElementById('ejPilotInspect')?.addEventListener('click',()=>send('pilotInspect'));
+ document.getElementById('ejPilotScroll')?.addEventListener('click',()=>send('pilotScroll'));
+ document.getElementById('ejPilotStop')?.addEventListener('click',()=>send('pilotStop'));
+ window.addEventListener('ej-native-pilot',(event)=>{
+  const d=event.detail||{}, data=d.data||{};
+  if(d.type==='status'){
+   status.textContent=data.active?'Pilot active. Use the persistent Android notification STOP action or the button below.':(data.enabled?'Accessibility is enabled. Pilot is currently off.':'Accessibility permission is not enabled. Pilot is off.');
+  } else if(d.type==='inspection'){
+   const rows=Array.isArray(data.controls)?data.controls:[];
+   output.hidden=false;
+   output.textContent=rows.length?rows.map((x,i)=>(i+1)+'. '+(x.label||'(unlabelled control)')+' · '+(x.clickable?'clickable':'')+' '+(x.scrollable?'scrollable':'')).join('\n'):'No visible controls were returned. Pilot may be off or the current app may be blocked.';
+  } else if(d.type==='scroll'){
+   status.textContent=data.moved?'Scrolled the current screen.':'Could not scroll. Start Pilot and check the current screen.';
+  }
+ });
+ send('pilotStatus');
 })();
 </script>
 
