@@ -2208,7 +2208,7 @@ async function ask(q,attachmentsOverride,requestOptions){
         status("The direct search route is unavailable. Trying Google Search grounding…");
       }
     }
-    const go=async(low,w,forceBackup=false)=>{const opts={method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_tMujSlPno6v5MRvHScWBMw_YyvI_HjX"},body:JSON.stringify({action:"stream",model,systemInstruction:{parts:[{text:coreSystem+liveSearchContext+(lowData?"\nData-saving preference: answer directly and concisely; avoid unnecessary detail.":"")}]},contents,...(w&&!lowData?{tools:[{google_search:{}}]}:{}),...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"},maxOutputTokens:lowData?500:900}}:{})}),signal:AbortSignal.timeout(60000)};for(let attempt=0;attempt<2;attempt++){try{const response=await fetch(url,opts);if(attempt===0&&[500,502,503,504].includes(response.status)){status("AI service is temporarily busy. Retrying once...");await new Promise(resolve=>setTimeout(resolve,250));continue}return response}catch(err){if(attempt===1)throw err;status("Connection interrupted. Retrying once...");await new Promise(resolve=>setTimeout(resolve,250))}}};
+    const go=async(low,w,forceBackup=false,action="stream")=>{const opts={method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_tMujSlPno6v5MRvHScWBMw_YyvI_HjX"},body:JSON.stringify({action,model,systemInstruction:{parts:[{text:coreSystem+liveSearchContext+(lowData?"\nData-saving preference: answer directly and concisely; avoid unnecessary detail.":"")}]},contents,...(w&&!lowData?{tools:[{google_search:{}}]}:{}),...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"},maxOutputTokens:lowData?500:900}}:{})}),signal:AbortSignal.timeout(60000)};for(let attempt=0;attempt<2;attempt++){try{const response=await fetch(url,opts);if(attempt===0&&[500,502,503,504].includes(response.status)){status("AI service is temporarily busy. Retrying once...");await new Promise(resolve=>setTimeout(resolve,250));continue}return response}catch(err){if(attempt===1)throw err;status("Connection interrupted. Retrying once...");await new Promise(resolve=>setTimeout(resolve,250))}}};
     const useGoogleGrounding=web&&!isTikTokTrendQuery;
     let r=await go(true,useGoogleGrounding);if(r.status===400)r=await go(false,useGoogleGrounding);if(r.status===400&&web&&!isTikTokTrendQuery)r=await go(false,false);
     if(r.status===429&&r.headers.get("X-EJ-AI-Provider")==="Gemini"){status("Gemini is rate-limited. Trying the free backup now…");r=await go(false,false)}
@@ -2221,6 +2221,9 @@ async function ask(q,attachmentsOverride,requestOptions){
     let full="",pend="",chatGrounding=liveSearchSources.map(x=>({web:{title:x.title,uri:x.uri}}));
     const feed=fin=>{const[o,rest]=takeSentences(pend,fin);pend=rest;o.forEach(x=>{lastSpoken+=" "+x;sqPush(x)})};
     const readChatResponse=async response=>{
+      const contentType=response.headers.get("content-type")||"";
+      if(contentType.includes("application/json")){const packet=await response.json();const parts=packet.candidates?.[0]?.content?.parts||[];const answer=parts.map(part=>part.text||"").join("").trim();if(!answer)throw new Error(packet.error?.message||"The AI returned an empty standard response.");return answer;}
+      if(!response.body)throw new Error("The AI response had no readable body.");
       const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="",answer="";
       const consumeEvent=event=>{
         const data=event.split(/\r?\n/).filter(line=>line.startsWith("data:")).map(line=>line.slice(5).trim()).join("\n");
@@ -2245,11 +2248,12 @@ async function ask(q,attachmentsOverride,requestOptions){
       if(buffer.trim()){try{consumeEvent(buffer)}catch(parseError){console.warn("Ignored incomplete final AI stream event",parseError)}}
       return answer.trim();
     };
-    full=await readChatResponse(r);
+    let streamFailure=null;
+    try{full=await readChatResponse(r)}catch(streamError){streamFailure=streamError;console.warn("EJ streaming reply failed; switching to standard response:",streamError)}
     if(!full){
-      status("The AI returned an empty response. Trying the backup route once…");
-      const retry=await go(false,false,true);
-      if(!retry.ok){const detail=await retry.json().catch(()=>({}));throw new Error(detail.error?.message||("AI retry failed with HTTP "+retry.status))}
+      status("The live reply stream failed. Switching to the standard reply route…");
+      const retry=await go(false,false,true,"generate");
+      if(!retry.ok){const detail=await retry.json().catch(()=>({}));throw new Error(detail.error?.message||("Standard reply failed with HTTP "+retry.status)+(streamFailure?"; stream error: "+String(streamFailure.message||streamFailure):""))}
       full=await readChatResponse(retry);
     }
     if(!full)throw new Error("The AI providers returned an empty reply twice. Please try again shortly.");
