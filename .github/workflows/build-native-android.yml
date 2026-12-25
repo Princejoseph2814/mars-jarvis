@@ -59,7 +59,7 @@ jobs:
           if "android:name=\".PilotService\"" not in content:
               if marker not in content:
                   raise SystemExit("Android manifest application block not found.")
-              content = content.replace(marker, service + "\\n" + marker, 1)
+              content = content.replace(marker, service + "\n" + marker, 1)
           path.write_text(content)
           PY
       - name: Restore optional Firebase Android configuration
