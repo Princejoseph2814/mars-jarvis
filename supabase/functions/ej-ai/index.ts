@@ -540,7 +540,13 @@ async function eistGet(path:"voices"|"usage"|"status",cors:HeadersInit){
     return new Response(body,{status:200,headers:{...Object.fromEntries(new Headers(cors)),"Content-Type":"application/json","Cache-Control":"no-store"}});
   }catch{return jsonError("Could not reach Éist "+path+" endpoint.",502,cors);}
 }
+function userOwnKey(req: Request): string {
+  const key = (req.headers.get("x-ej-own-key") || "").trim();
+  return /^AIza[0-9A-Za-z_\-]{30,80}$/.test(key) ? key : "";
+}
+
 async function checkAIQuota(req: Request, cors: HeadersInit): Promise<Response | null> {
+  if (userOwnKey(req)) return null;
   const url = Deno.env.get("SUPABASE_URL");
   const anon = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -579,9 +585,10 @@ async function checkAIQuota(req: Request, cors: HeadersInit): Promise<Response |
     }
     const allowed = await rpc.json();
     if (allowed !== true) {
-      return jsonError(limit === 50
-        ? "You have reached today's chat limit. Please try again tomorrow."
-        : "You have reached today's free chat limit. Sign in to your EJ Nexus profile for more, or try again tomorrow.", 429, cors);
+      return new Response(JSON.stringify({ error: { code: "daily_limit", message: "You have reached today's free chat limit. Add your own free Gemini API key to keep chatting, or try again tomorrow." } }), {
+        status: 429,
+        headers: { ...Object.fromEntries(new Headers(cors)), "Content-Type": "application/json", "Cache-Control": "no-store" },
+      });
     }
     return null;
   } catch (error) {
@@ -734,12 +741,12 @@ Deno.serve(async (req: Request) => {
   try {
     const upstream = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": (action !== "audio" ? userOwnKey(req) : "") || geminiKey },
       body: JSON.stringify(upstreamBody),
       signal: controller.signal,
     });
     clearTimeout(timer);
-    if ([403, 404, 429, 500, 502, 503, 504].includes(upstream.status) && (openrouterKey || Deno.env.get("APINEX_API_KEY")) && action !== "audio") {
+    if ([403, 404, 429, 500, 502, 503, 504].includes(upstream.status) && (openrouterKey || Deno.env.get("APINEX_API_KEY")) && action !== "audio" && !userOwnKey(req)) {
       console.warn("Gemini unavailable; trying configured free backup providers", upstream.status);
       return await callBackupProviders(payload, action, cors);
     }
@@ -751,7 +758,7 @@ Deno.serve(async (req: Request) => {
     return new Response(upstream.body, { status: upstream.status, headers });
   } catch {
     clearTimeout(timer);
-    if ((openrouterKey || Deno.env.get("APINEX_API_KEY")) && action !== "audio") return await callBackupProviders(payload, action, cors);
+    if ((openrouterKey || Deno.env.get("APINEX_API_KEY")) && action !== "audio" && !userOwnKey(req)) return await callBackupProviders(payload, action, cors);
     return jsonError("Unable to contact the AI provider. Please try again.", 502, cors);
   }
 });
