@@ -647,7 +647,12 @@ Deno.serve(async (req: Request) => {
   // backup providers do not provide EJ audio generation.
   let backupResponse: Response | null = null;
   if (action !== "audio") {
-    backupResponse = await callBackupProviders(payload, action, cors);
+    try {
+      backupResponse = await callBackupProviders(payload, action, cors);
+    } catch (error) {
+      console.error("Free provider chain crashed; falling back to Gemini", String(error).slice(0, 300));
+      backupResponse = jsonError("The free AI providers failed. Trying Gemini.", 502, cors);
+    }
     if (backupResponse.ok) return backupResponse;
     console.warn("All configured free-first providers failed; trying Gemini last", backupResponse.status);
   }
