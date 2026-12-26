@@ -73,6 +73,24 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true });
     }
 
+    // Renew a device that still holds its valid secret. This avoids needing a fresh Google sign-in token.
+    if (action === "register" && String(body?.deviceSecret || "").length >= 32) {
+      const renewKey = String(body?.deviceKey || "");
+      if (/^[a-zA-Z0-9-]{16,80}$/.test(renewKey)) {
+        const { data: rows } = await admin.from("ej_link_devices")
+          .select("id,owner_email,secret_hash").eq("device_key", renewKey).is("revoked_at", null).limit(5);
+        const givenHash = await sha256(String(body.deviceSecret));
+        const known = (rows || []).find((row: any) => row.secret_hash === givenHash);
+        if (known) {
+          const newSecret = crypto.randomUUID() + crypto.randomUUID();
+          const { error: renewError } = await admin.from("ej_link_devices")
+            .update({ secret_hash: await sha256(newSecret), last_seen_at: new Date().toISOString() }).eq("id", known.id);
+          if (renewError) throw renewError;
+          return json({ ok: true, deviceId: known.id, deviceSecret: newSecret, email: known.owner_email });
+        }
+      }
+    }
+
     const identity = await googleIdentity(String(body?.googleToken || ""));
     if (action === "list") {
       const { data, error } = await admin.from("ej_link_devices")
