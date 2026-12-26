@@ -2257,6 +2257,9 @@ async function ask(q,attachmentsOverride,requestOptions){
       full=await readChatResponse(retry);
     }
     if(!full)throw new Error("The AI providers returned an empty reply twice. Please try again shortly.");
+    // The normal JSON route returns the complete answer without SSE chunks.
+    // Queue that answer for TTS when no streamed text was already queued.
+    if(voiceOutput&&!pend.trim()&&!lastSpoken.trim())pend=full;
     if(voiceOutput)feed(true);
     const relevantGrounding=isTikTokTrendQuery?liveSearchSources.map(x=>({title:x.title,uri:x.uri})):chatGrounding.map(x=>x.web).filter(x=>x?.uri&&/^https?:\/\//i.test(x.uri));const groundedLinks=[...new Map(relevantGrounding.map(x=>[x.uri,{title:x.title||x.uri,uri:x.uri}])).values()].slice(0,6);
     if(groundedLinks.length)full+="\n\nSources checked:\n"+groundedLinks.map(x=>"- "+x.title+" — "+x.uri).join("\n");else if(web)full+="\n\nLive-source note: I could not verify this answer against live web results in this response. Treat current or social-media claims as unverified until checked against accessible sources.";
