@@ -627,6 +627,8 @@ Deno.serve(async (req: Request) => {
 
   const action = typeof payload.action === "string" ? payload.action : "stream";
   if (action === "web-search") {
+    const searchQuota = await checkAIQuota(req, cors);
+    if (searchQuota) return searchQuota;
     const query = typeof payload.query === "string" ? payload.query.trim().slice(0, 500) : "";
     if (!query) return jsonError("A search query is required.", 400, cors);
     const cleanText = (value: string) => value.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#x([0-9a-f]+);/gi, (_m, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\d+);/g, (_m, n) => String.fromCodePoint(Number(n))).replace(/\s+/g, " ").trim();
