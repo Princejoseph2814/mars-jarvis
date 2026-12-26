@@ -1496,7 +1496,7 @@ async function ejAccountCloudSyncRestore(mergeLocal=false){
         const saved=await ejAgentRequest("account_data_save",{data});
         localStorage.setItem("ej_account_cloud_revision",String(saved.revision||1));
       }else{
-        data=ejMergeAccountData({deletedItems:localSnapshot.deletedItems},remote.data);
+        data=ejMergeAccountData({deletedItems:data.deletedItems},remote.data);
         data.settings={...blank().settings,...data.settings};
         render();
         localStorage.setItem("ej_local_data",JSON.stringify(data));
