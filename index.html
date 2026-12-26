@@ -1735,8 +1735,25 @@ if($("#sKeyTest"))$("#sKeyTest").onclick=()=>testSharedAIService("#keyStatus");
 
 /* ---------- memory view, settings, home ---------- */
 try{localStorage.removeItem("mj_key")}catch(_){} // Remove the obsolete browser-stored provider key.
+function showOwnKeyPrompt(){
+  let box=document.getElementById("ejOwnKeyPrompt");
+  if(!box){
+    box=document.createElement("div");box.id="ejOwnKeyPrompt";
+    box.style.cssText="position:fixed;inset:0;z-index:2147483600;background:rgba(0,5,18,.92);display:grid;place-items:center;padding:16px";
+    box.innerHTML='<div style="max-width:420px;background:#0b1630;color:#e8f1ff;border:1px solid #2a4a7a;border-radius:14px;padding:18px;line-height:1.45"><h3 style="margin:0 0 8px">Keep chatting with your own free key</h3><p style="margin:0 0 10px">You have used today\'s free messages. The steps below take about two minutes.</p><ol style="padding-left:20px;margin:0 0 12px"><li>Open <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="color:#7fd1ff">Google AI Studio</a> and sign in with your Google account.</li><li>Tap <b>Create API key</b>, then copy the key. It starts with <b>AIza</b>.</li><li>Paste it below and tap <b>Save key</b>.</li></ol><input id="ejOwnKeyInput" type="password" autocomplete="off" placeholder="Paste your API key" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #2a4a7a;background:#06101f;color:#e8f1ff"><div id="ejOwnKeyMsg" style="min-height:20px;margin:6px 0;color:#ffb3b3;font-size:13px"></div><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button id="ejOwnKeyRemove" type="button" style="padding:9px 12px;border-radius:8px;border:1px solid #2a4a7a;background:transparent;color:#e8f1ff">Remove saved key</button><button id="ejOwnKeyCancel" type="button" style="padding:9px 12px;border-radius:8px;border:1px solid #2a4a7a;background:transparent;color:#e8f1ff">Later</button><button id="ejOwnKeySave" type="button" style="padding:9px 12px;border-radius:8px;border:0;background:#2b7fff;color:#fff;font-weight:600">Save key</button></div><p style="margin:10px 0 0;font-size:12px;opacity:.8">Your key is saved only on this device. Do not share it with anyone.</p></div>';
+    document.body.appendChild(box);
+    box.querySelector("#ejOwnKeyCancel").onclick=()=>{box.hidden=true};
+    box.querySelector("#ejOwnKeyRemove").onclick=()=>{localStorage.removeItem("ej_own_gemini_key");box.querySelector("#ejOwnKeyInput").value="";box.querySelector("#ejOwnKeyMsg").textContent="Saved key removed."};
+    box.querySelector("#ejOwnKeySave").onclick=()=>{
+      const v=box.querySelector("#ejOwnKeyInput").value.trim();
+      if(!/^AIza[0-9A-Za-z_\-]{30,80}$/.test(v)){box.querySelector("#ejOwnKeyMsg").textContent="That does not look like a Gemini key. It should start with AIza.";return}
+      localStorage.setItem("ej_own_gemini_key",v);box.hidden=true;status("Key saved. Send your message again.");
+    };
+  }
+  box.hidden=false;
+}
 function ejDeviceId(){let id=localStorage.getItem("ej_device_id");if(!id){id=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2));localStorage.setItem("ej_device_id",id)}return id}
-async function ejChatAuthHeaders(){const headers={"x-ej-device":ejDeviceId()};try{if(ejAgentClient){const {data}=await ejAgentClient.auth.getSession();if(data?.session?.access_token)headers.Authorization="Bearer "+data.session.access_token}}catch(e){}return headers}
+async function ejChatAuthHeaders(){const headers={"x-ej-device":ejDeviceId()};const ownKey=localStorage.getItem("ej_own_gemini_key");if(ownKey)headers["x-ej-own-key"]=ownKey;try{if(ejAgentClient){const {data}=await ejAgentClient.auth.getSession();if(data?.session?.access_token)headers.Authorization="Bearer "+data.session.access_token}}catch(e){}return headers}
 async function ejAIRequest(body,action="generate",model,fetchOptions={}){
   const endpoint="https://fuyhihdqzjydqdpzntkp.supabase.co/functions/v1/ej-ai";
   let chosen=model||localStorage.getItem("mj_model")||"gemini-3.8-flash";
@@ -2218,7 +2235,7 @@ function replyNotice(t){if(isChatMode()){log("jarvis",t)}else speak(t)}
     const useGoogleGrounding=web&&!isTikTokTrendQuery;
     let r=await go(true,useGoogleGrounding,false,"generate");if(r.status===400)r=await go(false,useGoogleGrounding);if(r.status===400&&web&&!isTikTokTrendQuery)r=await go(false,false);
     if(r.status===429&&r.headers.get("X-EJ-AI-Provider")==="Gemini"){status("Gemini is rate-limited. Trying the free backup now…");r=await go(false,false)}
-    if(!r.ok){hideChatTyping();const j=await r.json().catch(()=>({})),m=(j.error&&j.error.message)||("HTTP "+r.status);status("AI error: "+m);
+    if(!r.ok){hideChatTyping();const j=await r.json().catch(()=>({})),m=(j.error&&j.error.message)||("HTTP "+r.status);status("AI error: "+m);if(j.error&&j.error.code==="daily_limit"){hideChatTyping();replyNotice("You have used today's free messages. Add your own free Gemini key to keep chatting. The steps are on screen.");showOwnKeyPrompt();return}
       {const fb=askFallback;askFallback="";if(r.status===429&&fb)return replyNotice("Gemini is busy right now, so here is your briefing without AI. "+fb)}
       return replyNotice(r.status===429?"The free AI providers are busy right now. Please try again shortly.":r.status===404?"The AI gateway or requested Gemini model returned 404: "+m+". Check that the ej-ai function is deployed and the model is available.":/API key/i.test(m)?"The EJ Nexus AI service needs its private key configured by the owner.":"Jarvis could not connect to the AI providers. Details: "+m)}
     const activeProvider=r.headers.get("X-EJ-AI-Provider")||"AI";
