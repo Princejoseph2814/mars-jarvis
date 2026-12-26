@@ -656,6 +656,22 @@ Deno.serve(async (req: Request) => {
       }
       return [...new Map(found.map(item => [item.url,item])).values()].slice(0,10);
     };
+    const tavilyKey = Deno.env.get("TAVILY_API_KEY") || "";
+    if (tavilyKey) {
+      try {
+        const tv = await fetch("https://api.tavily.com/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tavilyKey },
+          body: JSON.stringify({ query, max_results: 8, search_depth: "basic", include_answer: true }),
+          signal: AbortSignal.timeout(12000),
+        });
+        if (tv.ok) {
+          const tj = await tv.json().catch(() => ({}));
+          const results = (tj.results || []).filter((x: any) => x && /^https?:\/\//i.test(String(x.url || ""))).slice(0, 8).map((x: any) => ({ title: String(x.title || x.url), url: String(x.url), snippet: String(x.content || "").slice(0, 1200), published: String(x.published_date || "") }));
+          if (results.length) return new Response(JSON.stringify({ answer: String(tj.answer || ""), results, checkedAt: new Date().toISOString(), provider: "Tavily" }), { status: 200, headers: { ...Object.fromEntries(new Headers(cors)), "Content-Type": "application/json", "Cache-Control": "no-store" } });
+        }
+      } catch (error) { console.warn("Tavily search unavailable:", String(error)); }
+    }
     try {
       const ddg = await fetch("https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query), {
         headers: { "Accept": "text/html,application/xhtml+xml", "User-Agent": "Mozilla/5.0 EJ-Nexus/1.0" },
@@ -677,7 +693,8 @@ Deno.serve(async (req: Request) => {
         const data = await searchResponse.json().catch(()=>({}));
         if (searchResponse.ok) {
           const candidate=data?.candidates?.[0], answer=(candidate?.content?.parts||[]).map((part:any)=>part?.text||"").join("\n").trim();
-          let results=(candidate?.groundingMetadata?.groundingChunks||[]).map((chunk:any)=>chunk?.web).filter((item:any)=>item&&/^https?:\/\//i.test(String(item.uri||""))).map((item:any)=>({title:String(item.title||item.uri),url:item.uri,snippet:"",published:""}));
+          let results=(candidate?.groundingMetadata?.groundingChunks||[]).map((chunk:any)=>chunk?.web).filter((item:any)=>item&&/^https?:\/\//i.test(String(item.uri||""))).map((item:any)=>({title:String(item.title||""),url:item.uri,snippet:"",published:""}));
+          results=await Promise.all(results.map(async (item:any)=>{ let target=item.url; try { const head=await fetch(target,{method:"GET",redirect:"follow",headers:{"User-Agent":"Mozilla/5.0 EJ-Nexus/1.0"},signal:AbortSignal.timeout(4000)}); if(head.url && !/vertexaisearch/i.test(head.url)) target=head.url; try{await head.body?.cancel()}catch{} } catch {} return {...item,url:target,title:(item.title && !/\./.test(item.title)) ? item.title : (new URL(target).hostname.replace(/^www\./,""))}; }));
           if (/tiktok/i.test(query)) results=results.filter((item:any)=>/tiktok/i.test(item.title+" "+item.url));
           results=[...new Map(results.map((item:any)=>[item.url,item])).values()].slice(0,8);
           if(results.length) return new Response(JSON.stringify({answer,results,checkedAt:new Date().toISOString(),provider:"Google Search fallback"}),{status:200,headers:{...Object.fromEntries(new Headers(cors)),"Content-Type":"application/json","Cache-Control":"no-store"}});
