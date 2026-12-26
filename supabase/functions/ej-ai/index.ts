@@ -754,7 +754,7 @@ Deno.serve(async (req: Request) => {
   const method = action === "stream" ? "streamGenerateContent?alt=sse" : "generateContent";
   const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":" + method;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), action === "stream" ? 12000 : 15000);
+  const timer = setTimeout(() => controller.abort(), ((((payload.contents as any[]) || []).some((c: any) => ((c.parts || []) as any[]).some((p: any) => Boolean(p.inlineData || p.fileData))))) ? 25000 : (action === "stream" ? 12000 : 15000));
   try {
     const upstream = await fetch(endpoint, {
       method: "POST",
