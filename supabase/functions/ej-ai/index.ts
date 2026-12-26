@@ -540,6 +540,56 @@ async function eistGet(path:"voices"|"usage"|"status",cors:HeadersInit){
     return new Response(body,{status:200,headers:{...Object.fromEntries(new Headers(cors)),"Content-Type":"application/json","Cache-Control":"no-store"}});
   }catch{return jsonError("Could not reach Éist "+path+" endpoint.",502,cors);}
 }
+async function checkAIQuota(req: Request, cors: HeadersInit): Promise<Response | null> {
+  const url = Deno.env.get("SUPABASE_URL");
+  const anon = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !anon || !serviceKey) return jsonError("The AI usage guard is not configured.", 503, cors);
+  let key = "";
+  let limit = 10;
+  const authorization = req.headers.get("authorization") || "";
+  if (authorization.startsWith("Bearer ")) {
+    try {
+      const identity = await fetch(url + "/auth/v1/user", { headers: { apikey: anon, Authorization: authorization }, signal: AbortSignal.timeout(5000) });
+      if (identity.ok) {
+        const user = await identity.json();
+        if (user?.id) { key = "u:" + String(user.id); limit = 50; }
+      }
+    } catch (error) {
+      console.warn("Identity check for AI quota failed", String(error).slice(0, 200));
+    }
+  }
+  if (!key) {
+    const device = (req.headers.get("x-ej-device") || "").trim();
+    const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
+    const id = /^[A-Za-z0-9_-]{8,80}$/.test(device) ? device : (ip || "anonymous");
+    key = "d:" + id;
+    limit = 10;
+  }
+  try {
+    const rpc = await fetch(url + "/rest/v1/rpc/ej_consume_ai_quota", {
+      method: "POST",
+      headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_key: key, p_limit: limit }),
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!rpc.ok) {
+      console.error("AI quota check failed", rpc.status);
+      return jsonError("The AI usage guard is temporarily unavailable. Please try again shortly.", 503, cors);
+    }
+    const allowed = await rpc.json();
+    if (allowed !== true) {
+      return jsonError(limit === 50
+        ? "You have reached today's chat limit. Please try again tomorrow."
+        : "You have reached today's free chat limit. Sign in to your EJ Nexus profile for more, or try again tomorrow.", 429, cors);
+    }
+    return null;
+  } catch (error) {
+    console.error("AI quota check unavailable", String(error).slice(0, 200));
+    return jsonError("The AI usage guard is temporarily unavailable. Please try again shortly.", 503, cors);
+  }
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   const cors = corsHeaders(origin);
@@ -642,6 +692,10 @@ Deno.serve(async (req: Request) => {
   if (action === "eist-usage") return await eistGet("usage", cors);
   if (action === "eist-status") return await eistGet("status", cors);
 
+  if (action === "generate" || action === "stream") {
+    const quotaBlock = await checkAIQuota(req, cors);
+    if (quotaBlock) return quotaBlock;
+  }
   // Text chat uses the free-provider chain first. Gemini is deliberately
   // demoted to the final fallback; audio remains on Gemini because the text
   // backup providers do not provide EJ audio generation.
