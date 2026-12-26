@@ -633,7 +633,7 @@ Deno.serve(async (req: Request) => {
   if (!/^[a-zA-Z0-9._-]{1,100}$/.test(requestedModel)) return jsonError("Invalid model name.", 400, cors);
   // Gemini 2.5 Flash was retired on Dec 1, 2026. Route legacy EJ clients to
   // Google's current lightweight text model instead of relying on legacy auto-routing.
-  const model = action !== "audio" && /^gemini-2\.5-flash(?:-lite)?$/.test(requestedModel)
+  const model = action !== "audio" && /^gemini-(2\.5-flash(?:-lite)?|3\.8-flash|3\.5-flash|3\.1-flash)$/.test(requestedModel)
     ? "gemini-3.5-flash-lite"
     : requestedModel;
 
@@ -646,7 +646,7 @@ Deno.serve(async (req: Request) => {
   // demoted to the final fallback; audio remains on Gemini because the text
   // backup providers do not provide EJ audio generation.
   let backupResponse: Response | null = null;
-  if (action !== "audio") {
+  if (action !== "audio" && !geminiKey) {
     try {
       backupResponse = await callBackupProviders(payload, action, cors);
     } catch (error) {
