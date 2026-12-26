@@ -1844,6 +1844,24 @@ function appendEJRichText(container, value) {
   }
   if (cursor < text.length) container.appendChild(document.createTextNode(text.slice(cursor)));
 }
+function ejNeedsWebSearch(text){
+  const q=String(text||"").trim();
+  if(q.length<4) return false;
+  const strong=[
+    /\b(breaking news|latest news|the news|news (?:today|now|this morning|tonight)|headlines)\b/i,
+    /\b(?:price|prices|exchange rate|stock price|share price|cost) (?:of|for) .{1,40}\b(?:today|now|right now|currently|this week)\b/i,
+    /\b(?:price|exchange rate|stock price|share price)\b.*\b(?:today|now|right now|currently)\b/i,
+    /\bweather\b.*\b(?:today|tomorrow|this week|right now|now|tonight)\b/i,
+    /\b(?:live scores?|scores? (?:today|last night|tonight)|who won (?:the )?(?:match|game|race|fight|election)s? (?:today|last night|yesterday|this week)|election results?)\b/i,
+    /\b(?:right now|this week|tonight|as of today|today'?s|currently (?:the|a)\s)\b/i,
+    /\bwho is (?:the )?(?:current )?(?:president|prime minister|ceo|governor|king|leader|chairman|head) of\b/i,
+    /\blatest (?:version|release|news|update|price|model|episode|season|result|report)s?\b/i,
+    /\b(?:release date|just (?:announced|released|launched))\b/i,
+    /\b(?:trending (?:now|today|on)|what'?s happening|tiktok (?:trend|trends|drama|gist))\b/i,
+    /\bis .{1,60} still\b/i
+  ];
+  return strong.some(re=>re.test(q));
+}
 function ejCleanWebQuery(value) {
   const original = String(value || "").trim();
   const cleaned = original.replace(/^\s*(?:(?:hey\s+)?(?:jarvis|ej)\s*[,.:!]?)?\s*(?:(?:please\s+)?(?:can|could|would)\s+you\s+)?(?:please\s+)?(?:search(?: on| the)? (?:web|internet)|search for|web search|browse(?: the)? (?:web|internet|online)|look(?: this| that| it)? up(?: online| on (?:google|the internet|the web))?|find online|search online|check online|check the web|google (?:for|search)|look online)\s*(?:for\s+)?/i, "").replace(/\s+/g, " ").trim();
@@ -2199,7 +2217,7 @@ async function ask(q,attachmentsOverride,requestOptions){
     const url="https://fuyhihdqzjydqdpzntkp.supabase.co/functions/v1/ej-ai";
     const isTikTokTrendQuery=/\btik[\s-]?tok\b/i.test(q)&&/\b(trend(?:ing)?|viral|drama|gist|latest|recent|today|what.?s happening|what is happening)\b/i.test(q);
     const explicitWebRequest=/\b(search(?: on| the)? (?:web|internet)|search for|web search|browse(?: the)? (?:web|internet|internet sites|online)|look(?: this| that| it)? up(?: online| on (?:google|the internet|the web))?|find online|search online|check online|check the web|google (?:for|search)|on the internet|from the web|using the web|internet search|find out (?:online|on the internet))\b/i.test(q);
-    const web=forceWebSearch||explicitWebRequest||/\b(latest|news|today|tonight|currently|price of|score|who won|right now|this week|recent|update on|exchange rate|trending|viral|breaking|gist|rumou?r|tiktok|instagram|snapchat|facebook|twitter|\bx\b|social media)\b/i.test(q);
+    const web=forceWebSearch||explicitWebRequest||ejNeedsWebSearch(q);
     const lowData=!!window.EJNDataSaver?.isLowData?.();
     let liveSearchSources=[],liveSearchContext="";
     if(web){
