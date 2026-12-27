@@ -2280,7 +2280,32 @@ $("#chatHistorySearch").oninput=renderChatSessions;
 function showChatTyping(){}
 function updateChatTyping(){}
 function hideChatTyping(){}
+function ejParseRepeatTask(q){
+  const text=String(q||"").trim();
+  if(!/\b(every\s+(day|morning|evening|night|week|weekday|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|daily|weekly)\b/i.test(text))return null;
+  if(!/\b(remind|reminder|task|check|send|tell|briefing|summary|update|review)\b/i.test(text))return null;
+  const weekly=/\bweekly\b|\bevery\s+(week|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i.test(text);
+  const tm=text.match(/\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+  let hour=8,minute=0;
+  if(tm){hour=Number(tm[1])%12;minute=Number(tm[2]||0);if(/pm/i.test(tm[3]||""))hour+=12;if(hour>23||minute>59)return null}
+  const lagos=new Date(Date.now()+3600000);
+  let due=Date.UTC(lagos.getUTCFullYear(),lagos.getUTCMonth(),lagos.getUTCDate(),hour-1,minute);
+  if(due<=Date.now())due+=86400000;
+  return {title:text.slice(0,120),instructions:text,repeat_rule:weekly?"weekly":"daily",due_at:new Date(due).toISOString()};
+}
+async function ejTryRepeatTask(q){
+  const job=ejParseRepeatTask(q);
+  if(!job)return false;
+  log("you",q);
+  try{
+    await ejAgentRequest("create",{title:job.title,instructions:job.instructions,job_type:"task",due_at:job.due_at,repeat_rule:job.repeat_rule});
+    const when=new Date(job.due_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",weekday:"short",hour:"numeric",minute:"2-digit"});
+    replyNotice("Saved. I will run this "+job.repeat_rule+", starting "+when+".");
+  }catch(e){replyNotice("I could not save that repeating task. "+String(e.message||e).slice(0,160))}
+  return true;
+}
 async function ask(q,attachmentsOverride,requestOptions){
+  if(await ejTryRepeatTask(q))return;
   const requestAttachments=Array.isArray(attachmentsOverride)?attachmentsOverride.slice():(Array.isArray(chatAttachments)?chatAttachments.slice():[]);
   if(isChatMode()&&/^(?:please\s+)?(?:read|speak|say)\s+(?:that\s+)?(?:aloud|out loud)|^(?:read it aloud|speak that|say that aloud)$/i.test(String(q||"").trim())){if(lastAns?.text){say(lastAns.text);return}status("There is no recent answer to read aloud.");return}
   // Only explicit camera commands may open the camera. Ordinary questions such as
