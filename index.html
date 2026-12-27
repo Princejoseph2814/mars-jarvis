@@ -6154,6 +6154,7 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
 })();
 </script>
 
+<button class="nx-return" id="nxReturn" type="button" aria-label="Back to orb home">✦ Orb home</button>
 <script id="nx-script">
 (function(){
   var $=function(id){return document.getElementById(id)};
@@ -6166,7 +6167,7 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
   $("nxMic").addEventListener("click",goVoice);
   $("nxMenu").addEventListener("click",function(){var m=$("menuToggle");if(m)m.click()});
   $("appMenu").addEventListener("click",function(e){if(e.target.closest("button"))appClassic()});
-  $("nxReturn").addEventListener("click",function(){document.body.classList.add("nx-on")});
+  var rb=$("nxReturn");if(rb)rb.addEventListener("click",function(){document.body.classList.add("nx-on")});
   $("nxPlus").addEventListener("click",function(){goChat("",true)});
   $("nxPillSee").addEventListener("click",function(){goChat("",true)});
   $("nxPillSearch").addEventListener("click",function(){goChat("Search the web for ")});
@@ -6299,7 +6300,6 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
   if(navigator.getBattery)navigator.getBattery().then(function(b){var s=function(){$("nx-batt").textContent=Math.round(b.level*100)+"%"+(b.charging?" ⚡":"");$("nx-bring").setAttribute("stroke-dashoffset",126*(1-b.level))};s();b.addEventListener("levelchange",s)});
 })();
 </script>
-<button class="nx-return" id="nxReturn" type="button" aria-label="Back to orb home">✦ Orb home</button>
 </body>
 </html>
 
