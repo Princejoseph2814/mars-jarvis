@@ -1869,6 +1869,13 @@ function showOwnKeyPrompt(){
 }
 function ejDeviceId(){let id=localStorage.getItem("ej_device_id");if(!id){id=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2));localStorage.setItem("ej_device_id",id)}return id}
 async function ejChatAuthHeaders(){const headers={"x-ej-device":ejDeviceId()};const ownKey=localStorage.getItem("ej_own_gemini_key");if(ownKey)headers["x-ej-own-key"]=ownKey;try{if(ejAgentClient){const {data}=await ejAgentClient.auth.getSession();if(data?.session?.access_token)headers.Authorization="Bearer "+data.session.access_token}}catch(e){}return headers}
+async function ejFeatureUnlockRequest(payload){
+  const headers={"Content-Type":"application/json","apikey":"sb_publishable_tMujSlPno6v5MRvHScWBMw_YyvI_HjX",...(await ejChatAuthHeaders())};
+  const response=await fetch("https://fuyhihdqzjydqdpzntkp.supabase.co/functions/v1/ej-feature-unlock",{method:"POST",headers,body:JSON.stringify(payload||{})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||("Access check failed (HTTP "+response.status+")."));
+  return data;
+}
 async function ejAIRequest(body,action="generate",model,fetchOptions={}){
   const endpoint="https://fuyhihdqzjydqdpzntkp.supabase.co/functions/v1/ej-ai";
   let chosen=model||localStorage.getItem("mj_model")||"gemini-3.8-flash";
