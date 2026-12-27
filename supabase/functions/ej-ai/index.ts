@@ -3,8 +3,7 @@
 // Secrets are read only from Supabase Function Secrets; never returned to clients.
 
 const ALLOWED_ORIGINS = new Set([
-  "https://princejoseph2814.github.io",
-  "https://mars-jarvis-7hbk.netlify.app",
+  "https://princejoseph2814.github.io"
 ]);
 
 const corsHeaders = (origin: string | null) => ({
