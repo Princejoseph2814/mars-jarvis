@@ -2876,6 +2876,7 @@ async function sayP(t){
   if(engine==="device"){add("device","Device voice",device);add("gemini","Gemini AI voice",gemini);add("eist","Éist AI voice",eist)}
   else if(engine==="gemini"||engine==="gemini-all"){add("gemini","Gemini AI voice",()=>{gemOff=0;return gemPlay(t)});add("device","Device voice",device);add("eist","Éist AI voice",eist)}
   else{add("eist","Éist AI voice",eist);add("device","Device voice",device);add("gemini","Gemini AI voice",gemini)}
+  if(navigator.onLine===false){const d=attempts.findIndex(x=>x.id==="device");if(d>0){const [dev]=attempts.splice(d,1);attempts.unshift(dev)}}
   const failures=[];
   for(let i=0;i<attempts.length;i++){
     const item=attempts[i];
