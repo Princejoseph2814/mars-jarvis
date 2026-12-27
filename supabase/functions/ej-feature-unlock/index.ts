@@ -92,16 +92,7 @@ Deno.serve(async (req: Request) => {
       return reply({ error: "Too many attempts. Please try again later." }, 429);
     }
 
-    const supplied = String(body.code || "");
-    // The access code is kept on the server and is never shipped in the website bundle.
-    const expected = "2814";
-    if (supplied !== expected) {
-      state.count++;
-      if (state.count >= MAX_ATTEMPTS) state.blockedUntil = now + LOCK_MS;
-      return reply({ ok: false, error: state.count >= MAX_ATTEMPTS
-        ? "Too many incorrect attempts. Access is temporarily locked."
-        : "Incorrect access code." }, 403);
-    }
+    // The access code has been removed; signed-in users are unlocked directly.
     attempts.delete(key);
     await markUserUnlocked(data.user);
     if (googleSubject) await saveAccountEntitlement(googleSubject, data.user.id);

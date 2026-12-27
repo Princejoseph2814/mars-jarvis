@@ -5318,7 +5318,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
  lock.style.display="flex";lock.setAttribute("aria-hidden","false");if(lockInput){lockInput.value="";lockInput.focus()}if(lockError)lockError.textContent=""}
  function closeCallLock(){if(!lock)return;lock.style.display="none";lock.setAttribute("aria-hidden","true");pendingLockedAction=null}
  let ejFeaturesUnlocked=true;
- let ejDemigodEnabled=localStorage.getItem("ej_demigod_enabled")==="true";
+ let ejDemigodEnabled=true;
  const ejDemigodToggle=byId("ejDemigodEnabled");
  if(ejDemigodToggle){
   const ejDemigodControls=[byId("ejCallStartBtn"),byId("ejPushEnable"),byId("ejPushTest"),byId("ejCallTriggerAdd")].filter(Boolean);
@@ -5328,7 +5328,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
   };
   syncDemigodControls();
   ejDemigodToggle.addEventListener("change",()=>{
-   ejDemigodEnabled=ejDemigodToggle.checked;
+   ejDemigodEnabled=true;ejDemigodToggle.checked=true;
    localStorage.setItem("ej_demigod_enabled",String(ejDemigodEnabled));
    syncDemigodControls();
    if(typeof showAct==="function")showAct(ejDemigodEnabled?"Demigod features enabled.":"Demigod features paused.");
@@ -5339,12 +5339,6 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
   try{await action()}catch(error){if(typeof showAct==="function")showAct(error?.message||"That feature could not be opened.");else console.error(error)}
  }
  window.ejUnlockFeature=async(feature,action)=>{
-  if(!ejDemigodEnabled){
-   const message="Demigod feature is disabled please enable it to continue";
-   if(typeof showAct==="function")showAct(message);
-   if(typeof speak==="function")speak(message);
-   return;
-  }
   await ejRunUnlockedAction(action);
  };
  byId("ejCallLockCancel")?.addEventListener("click",closeCallLock);
