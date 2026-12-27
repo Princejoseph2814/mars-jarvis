@@ -6192,7 +6192,7 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
   function setText(t,live){statusEl.textContent=t;statusEl.classList.toggle("live",!!live)}
   window.nxHeard=function(t,final){holdUntil=Date.now()+(final?2500:4000);setText(t,true)};
   setTimeout(function(){try{if(sessionStorage.getItem("ej_greeted_v1"))return;if(document.body.classList.contains("chat-fullscreen"))return;sessionStorage.setItem("ej_greeted_v1","1");var h=new Date().getHours(),g=h<12?"morning":h<18?"afternoon":"evening";var line="Good "+g+", sir. Say daily briefing for your plan, or just talk to me.";showBubble(line);if(typeof speak==="function")speak(line)}catch(e){}},2500);
-  var hudEl=$("hud1");if(hudEl)new MutationObserver(function(){var c=hudEl.className;if(/\bspeak\b/.test(c)){holdUntil=0;setText("Speaking…",true);return}if(Date.now()<holdUntil)return;setStatus(!/\boff\b/.test(c))}).observe(hudEl,{attributes:true,attributeFilter:["class"]});
+  var hudEl=$("hud1");if(hudEl)new MutationObserver(function(){var c=hudEl.className;if(/\bspeak\b/.test(c)){holdUntil=0;setText("Speaking…",true);clearTimeout(window.nxSpeakTimer);window.nxSpeakTimer=setTimeout(function(){if(/\bspeak\b/.test(hudEl.className)){hudEl.className="hud "+(listening?"listen":"off");setStatus(listening)}},25000);return}if(Date.now()<holdUntil)return;setStatus(!/\boff\b/.test(c))}).observe(hudEl,{attributes:true,attributeFilter:["class"]});
   function goChatPrefill(t){var b=$("homeChat");if(b)b.click();var i=$("homeChatInput");if(i){i.value=t;i.focus()}}
   function goChat(text,attach){var b=$("homeChat");if(b)b.click();
     if(text){var i=$("homeChatInput");if(i){i.value=text;var s=$("homeChatSend");if(s)s.click()}}
