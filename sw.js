@@ -1,6 +1,6 @@
 /* EJ Nexus offline app-shell cache.
    Bump the version whenever the app shell or cached assets change. */
-const CACHE_NAME = "ej-nexus-shell-v204";
+const CACHE_NAME = "ej-nexus-shell-v205";
 const APP_SHELL = [
   "./",
   "./index.html",
