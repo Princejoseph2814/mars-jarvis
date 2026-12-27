@@ -35,6 +35,25 @@ function nextDailyRun(timeZone: string, localTime: string, after = new Date()) {
 }
 
 
+async function requeueRepeatJob(url: string, service: string, jobId: string) {
+  try {
+    const rowResponse = await fetch(url + "/rest/v1/ej_agent_jobs?select=repeat_rule,due_at,title,instructions,job_type,owner_id&id=eq." + encodeURIComponent(jobId) + "&limit=1", {
+      headers: { apikey: service, Authorization: "Bearer " + service },
+    });
+    const row = ((rowResponse.ok ? await rowResponse.json().catch(() => []) : []) || [])[0];
+    if (!row?.repeat_rule) return;
+    const step = row.repeat_rule === "weekly" ? 7 : 1;
+    const base = Math.max(Date.now(), new Date(row.due_at).getTime());
+    await fetch(url + "/rest/v1/ej_agent_jobs", {
+      method: "POST",
+      headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify({ owner_id: row.owner_id, job_type: row.job_type, title: row.title, instructions: row.instructions, due_at: new Date(base + step * 86400000).toISOString(), repeat_rule: row.repeat_rule }),
+    });
+  } catch (requeueError) {
+    console.error("[ej-agent-worker] Could not re-queue repeating task", String(requeueError).slice(0, 300));
+  }
+}
+
 Deno.serve(async (req: Request) => {
   const secret = Deno.env.get("EJ_AGENT_WORKER_SECRET");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -151,6 +170,7 @@ Deno.serve(async (req: Request) => {
         body: JSON.stringify({ status: "failed", last_error: String(error).slice(0, 500), updated_at: new Date().toISOString() }),
       });
       failed++;
+      await requeueRepeatJob(url, service, job.id);
     }
   }
   // Deliver due EJ Nexus reminders through Web Push. Failure is isolated from Agent Core jobs.
@@ -314,11 +334,11 @@ Deno.serve(async (req: Request) => {
         const prefResponse = await fetch(url + "/rest/v1/ej_agent_preferences?select=calling_preference,autonomous_enabled&owner_id=eq." + encodeURIComponent(trigger.owner_id) + "&limit=1", { headers: { apikey: service, Authorization: "Bearer " + service } });
         const pref = (prefResponse.ok ? await prefResponse.json() : [])[0];
         const allowed = pref?.autonomous_enabled !== false && (pref?.calling_preference === "anytime" || (pref?.calling_preference === "scheduled" && trigger.trigger_type === "scheduled_checkin") || (pref?.calling_preference === "important" && ["urgent_alert","follow_up"].includes(trigger.trigger_type)));
-        if (!allowed) { await fetch(url + "/rest/v1/ej_agent_call_events", { method:"POST", headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"}, body:JSON.stringify({owner_id:trigger.owner_id,source_kind:"user_call_trigger",source_id:trigger.id,decision:"blocked",reason:"Saved calling preference does not permit this trigger.",delivery_status:"skipped"}) }); continue; }
+        if (!allowed) { await fetch(url + "/rest/v1/ej_call_triggers?id=eq." + encodeURIComponent(trigger.id), {method:"PATCH",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({enabled:true,trigger_at:new Date(Date.now()+360*60*1000).toISOString(),updated_at:new Date().toISOString()})}); await fetch(url + "/rest/v1/ej_agent_call_events", { method:"POST", headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"}, body:JSON.stringify({owner_id:trigger.owner_id,source_kind:"user_call_trigger",source_id:trigger.id,decision:"blocked",reason:"Saved calling preference does not permit this trigger.",delivery_status:"skipped"}) }); continue; }
         const cutoff=encodeURIComponent(new Date(Date.now()-4*60*60*1000).toISOString());
         const recent=await fetch(url+"/rest/v1/ej_agent_call_events?select=id&owner_id=eq."+encodeURIComponent(trigger.owner_id)+"&delivery_status=in.(pending,delivered)&created_at=gte."+cutoff+"&limit=1",{headers:{apikey:service,Authorization:"Bearer "+service}});
         if(!recent.ok)throw new Error("Could not verify call cooldown.");
-        if((await recent.json()).length){await fetch(url+"/rest/v1/ej_agent_call_events",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({owner_id:trigger.owner_id,source_kind:"user_call_trigger",source_id:trigger.id,decision:"blocked",reason:"Four-hour call cooldown is active.",delivery_status:"skipped"})});continue;}
+        if((await recent.json()).length){await fetch(url+"/rest/v1/ej_call_triggers?id=eq."+encodeURIComponent(trigger.id), {method:"PATCH",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({enabled:true,trigger_at:new Date(Date.now()+30*60*1000).toISOString(),updated_at:new Date().toISOString()})}); await fetch(url+"/rest/v1/ej_agent_call_events",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({owner_id:trigger.owner_id,source_kind:"user_call_trigger",source_id:trigger.id,decision:"blocked",reason:"Four-hour call cooldown is active.",delivery_status:"skipped"})});continue;}
         const push=await fetch(url+"/functions/v1/ej-push",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({action:"agent_notify",user_id:trigger.owner_id,call:true,title:"Incoming call from Jarvis",body:"Jarvis is calling about: "+String(trigger.title||"your check-in").slice(0,180)})});
         const payload=await push.json().catch(()=>({}));if(!push.ok||!(payload?.acceptedByPushService>0))throw new Error(payload?.error||"No registered device accepted the call invitation.");
         await fetch(url+"/rest/v1/ej_agent_call_events",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({owner_id:trigger.owner_id,source_kind:"user_call_trigger",source_id:trigger.id,decision:"call",reason:String(trigger.condition_text||"User-created scheduled call trigger.").slice(0,400),delivery_status:"delivered",call_id:payload.callId,delivered_at:new Date().toISOString()})});
