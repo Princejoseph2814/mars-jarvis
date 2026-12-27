@@ -1,9 +1,9 @@
 /* EJ Nexus offline app-shell cache.
    Bump the version whenever the app shell or cached assets change. */
 <<<<<<< HEAD
-const CACHE_NAME = "ej-nexus-shell-v177";
+const CACHE_NAME = "ej-nexus-shell-v178";
 =======
-const CACHE_NAME = "ej-nexus-shell-v177";
+const CACHE_NAME = "ej-nexus-shell-v178";
 >>>>>>> parent of ceb6560 (Remove Orb home button from classic view)
 const APP_SHELL = [
   "./",
