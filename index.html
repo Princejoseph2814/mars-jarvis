@@ -6161,7 +6161,7 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
   var $=function(id){return document.getElementById(id)};
   var classicChosen=false;
   var appClassic=function(){classicChosen=true;document.body.classList.remove("nx-on")};
-  function goVoice(){appClassic();var b=$("homeVoice");if(b)b.click()}
+  function goVoice(){var h=$("hud1");if(h)h.click()}
   function goChat(text,attach){appClassic();var b=$("homeChat");if(b)b.click();
     if(text){var i=$("homeChatInput");if(i){i.value=text;var s=$("homeChatSend");if(s)s.click()}}
     if(attach){var a=$("chatAttach");if(a)a.click()}}
