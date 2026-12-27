@@ -689,6 +689,7 @@ body.nx-on .nx-root{display:block}
 </style>
 <style id="nx-return-style">.nx-return{display:none;position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:60;border:1px solid rgba(140,196,255,.45);background:rgba(11,29,63,.92);color:#8cc4ff;border-radius:999px;padding:7px 12px;font:600 12px system-ui,sans-serif;letter-spacing:.04em;cursor:pointer}.nx-return:hover{border-color:#ff8a3d;color:#ffb36b}body:not(.nx-on) .nx-return{display:block}</style>
 <style id="nx-menu-style">body.nx-on #menuToggle{display:none!important}body.nx-on #appMenu{background:rgba(6,18,42,.94)!important;-webkit-backdrop-filter:blur(14px) saturate(120%)!important;backdrop-filter:blur(14px) saturate(120%)!important;border:1px solid rgba(140,196,255,.35)!important;color:#e8f0ff!important}body.nx-on #appMenu button{color:#e8f0ff!important;background:rgba(11,29,63,.6)!important;border-color:rgba(140,196,255,.25)!important}body.nx-on #appMenu h1,body.nx-on #appMenu #who{color:#e8f0ff!important}body.nx-on #menuShade{background:rgba(3,10,24,.55)!important}</style>
+<style id="nx-chat-style">body.nx-on #homeChatPanel:not([hidden]){position:fixed!important;inset:0!important;z-index:60!important;background:#06122a!important;overflow:auto;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))!important;margin:0!important}</style>
 </head>
 <body class="nx-on">
 <div class="nx-root" id="nxRoot">
@@ -4040,6 +4041,7 @@ function weeklyReview(){
 /* ---------- look & feel templates, device actions, battery ---------- */
 let askFallback="";
 const TEMPLATES=[
+ {id:"orb",name:"Orb Home",tag:"Glowing orb with radar, widgets and voice on one screen",theme:"navy",accent:"",style:"glass",corner:"round",font:"md",fx:"",lay:"",bg:"grid",hud:"orb"},
  {id:"classic",name:"JARVIS Classic",tag:"Cinematic blue holographic command deck",theme:"navy",accent:"",style:"glass",corner:"round",font:"md",fx:"",lay:"",bg:"grid",hud:"radar"},
  {id:"stark",name:"Crimson Circuit",tag:"Red and gold cinematic command interface",theme:"stark",accent:"",style:"glass",corner:"sharp",font:"md",fx:"",lay:"",bg:"grid",hud:"radar"},
  {id:"friday",name:"Aurora",tag:"Warm atmospheric gradients and soft glow",theme:"mars",accent:"#ff9a5c",style:"glass",corner:"round",font:"md",fx:"",lay:"",bg:"aurora",hud:"orb"},
@@ -4053,7 +4055,7 @@ const TEMPLATES=[
  {id:"deck",name:"Command Centre",tag:"Big reactor, made for landscape",theme:"navy",accent:"",style:"glass",corner:"round",font:"md",fx:"",lay:"deck",bg:"grid",hud:"radar"},
  {id:"midnight",name:"Light",tag:"Silver and white-inspired appearance",theme:"graphite",accent:"#e6b450",style:"glass",corner:"round",font:"md",fx:"calm",lay:"",bg:"aurora",hud:"orb"}];
 function applyLook(){
-  const L=localStorage,b=document.body.classList,t=L.getItem("mj_tpl")||"classic";
+  const L=localStorage,b=document.body.classList,t=L.getItem("mj_tpl")||"orb";
   [...b].filter(c=>/^(lk-|tpl-)/.test(c)).forEach(c=>b.remove(c));
   b.add("tpl-"+t);
   document.body.dataset.ejTemplate=t;
@@ -6159,18 +6161,21 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
 <script id="nx-script">
 (function(){
   var $=function(id){return document.getElementById(id)};
-  var classicChosen=false;
-  var appClassic=function(){classicChosen=true;document.body.classList.remove("nx-on")};
+  var classicChosen=false,lastOrb=null;
+  function syncNx(){var orb=document.body.classList.contains("tpl-orb");if(orb!==lastOrb){lastOrb=orb;if(orb)classicChosen=false}
+    var want=orb&&!classicChosen;if(document.body.classList.contains("nx-on")!==want)document.body.classList.toggle("nx-on",want)}
+  var appClassic=function(){classicChosen=true;syncNx()};
   function goVoice(){var h=$("hud1");if(h)h.click()}
-  function goChat(text,attach){appClassic();var b=$("homeChat");if(b)b.click();
+  function goChat(text,attach){var b=$("homeChat");if(b)b.click();
     if(text){var i=$("homeChatInput");if(i){i.value=text;var s=$("homeChatSend");if(s)s.click()}}
     if(attach){var a=$("chatAttach");if(a)a.click()}}
   $("nx-orb").addEventListener("click",goVoice);
   $("nxMic").addEventListener("click",goVoice);
   $("nxMenu").addEventListener("click",function(){var m=$("menuToggle");if(m)m.click()});
   $("appMenu").addEventListener("click",function(e){if(e.isTrusted&&e.target.closest("button"))appClassic()});
-  new MutationObserver(function(){if(!classicChosen&&!document.body.classList.contains("nx-on"))document.body.classList.add("nx-on")}).observe(document.body,{attributes:true,attributeFilter:["class"]});
-  var rb=$("nxReturn");if(rb)rb.addEventListener("click",function(){classicChosen=false;document.body.classList.add("nx-on")});
+  new MutationObserver(syncNx).observe(document.body,{attributes:true,attributeFilter:["class"]});
+  syncNx();
+  var rb=$("nxReturn");if(rb)rb.addEventListener("click",function(){classicChosen=false;syncNx()});
   $("nxPlus").addEventListener("click",function(){goChat("",true)});
   $("nxPillSee").addEventListener("click",function(){goChat("",true)});
   $("nxPillSearch").addEventListener("click",function(){goChat("Search the web for ")});
