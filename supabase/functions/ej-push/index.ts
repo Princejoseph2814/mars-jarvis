@@ -270,6 +270,9 @@ Deno.serve(async (req: Request) => {
     if (action === "subscribe") {
       const subscription = body.subscription;
       if (!subscription?.endpoint || !String(subscription.endpoint).startsWith("https://") || !subscription?.keys?.p256dh || !subscription?.keys?.auth) return reply({ error: "Invalid browser push subscription." }, 400);
+      // A device endpoint belongs to whoever signed in last; drop any other account's copy first.
+      const { error: releaseError } = await admin.from("ej_push_subscriptions").delete().eq("endpoint", subscription.endpoint).neq("user_id", user.id);
+      if (releaseError) throw releaseError;
       const { error } = await admin.from("ej_push_subscriptions").upsert({
         user_id: user.id, endpoint: subscription.endpoint, subscription, updated_at: new Date().toISOString()
       }, { onConflict: "endpoint" });
