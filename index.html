@@ -6158,7 +6158,8 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
 <script id="nx-script">
 (function(){
   var $=function(id){return document.getElementById(id)};
-  var appClassic=function(){document.body.classList.remove("nx-on")};
+  var classicChosen=false;
+  var appClassic=function(){classicChosen=true;document.body.classList.remove("nx-on")};
   function goVoice(){appClassic();var b=$("homeVoice");if(b)b.click()}
   function goChat(text,attach){appClassic();var b=$("homeChat");if(b)b.click();
     if(text){var i=$("homeChatInput");if(i){i.value=text;var s=$("homeChatSend");if(s)s.click()}}
@@ -6166,8 +6167,9 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
   $("nx-orb").addEventListener("click",goVoice);
   $("nxMic").addEventListener("click",goVoice);
   $("nxMenu").addEventListener("click",function(){var m=$("menuToggle");if(m)m.click()});
-  $("appMenu").addEventListener("click",function(e){if(e.target.closest("button"))appClassic()});
-  var rb=$("nxReturn");if(rb)rb.addEventListener("click",function(){document.body.classList.add("nx-on")});
+  $("appMenu").addEventListener("click",function(e){if(e.isTrusted&&e.target.closest("button"))appClassic()});
+  new MutationObserver(function(){if(!classicChosen&&!document.body.classList.contains("nx-on"))document.body.classList.add("nx-on")}).observe(document.body,{attributes:true,attributeFilter:["class"]});
+  var rb=$("nxReturn");if(rb)rb.addEventListener("click",function(){classicChosen=false;document.body.classList.add("nx-on")});
   $("nxPlus").addEventListener("click",function(){goChat("",true)});
   $("nxPillSee").addEventListener("click",function(){goChat("",true)});
   $("nxPillSearch").addEventListener("click",function(){goChat("Search the web for ")});
