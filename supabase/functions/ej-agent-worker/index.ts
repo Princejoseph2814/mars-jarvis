@@ -106,8 +106,26 @@ Deno.serve(async (req: Request) => {
       });
       if (!saved.ok) throw new Error("Could not save the completed task.");
       completed++;
-      // Send a quiet push update for completed reminder tasks when proactive work is enabled and the user allows useful/important alerts. This is a notification, not a live voice call.
-      if (job.job_type === "reminder" && job.owner_id) {
+      // Re-queue repeating tasks (daily or weekly) for their next run.
+      try {
+        const rowResponse = await fetch(url + "/rest/v1/ej_agent_jobs?select=repeat_rule,due_at,title,instructions,job_type,owner_id&id=eq." + encodeURIComponent(job.id) + "&limit=1", {
+          headers: { apikey: service, Authorization: "Bearer " + service },
+        });
+        const row = ((rowResponse.ok ? await rowResponse.json().catch(() => []) : []) || [])[0];
+        if (row?.repeat_rule) {
+          const step = row.repeat_rule === "weekly" ? 7 : 1;
+          const base = Math.max(Date.now(), new Date(row.due_at).getTime());
+          await fetch(url + "/rest/v1/ej_agent_jobs", {
+            method: "POST",
+            headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json", Prefer: "return=minimal" },
+            body: JSON.stringify({ owner_id: row.owner_id, job_type: row.job_type, title: row.title, instructions: row.instructions, due_at: new Date(base + step * 86400000).toISOString(), repeat_rule: row.repeat_rule }),
+          });
+        }
+      } catch (repeatError) {
+        console.error("[ej-agent-worker] Could not schedule the next repeat", String(repeatError).slice(0, 500));
+      }
+      // Send a quiet push update for completed tasks when proactive work is enabled and the user allows useful/important alerts. This is a notification, not a live voice call.
+      if (job.owner_id) {
         try {
           const prefResponse = await fetch(url + "/rest/v1/ej_agent_preferences?select=independence,calling_preference,autonomous_enabled&owner_id=eq." + encodeURIComponent(job.owner_id) + "&limit=1", {
             headers: { apikey: service, Authorization: "Bearer " + service },
@@ -118,7 +136,7 @@ Deno.serve(async (req: Request) => {
             const notify = await fetch(url + "/functions/v1/ej-push", {
               method: "POST",
               headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
-              body: JSON.stringify({ action: "agent_notify", user_id: job.owner_id, title: "EJ Nexus · Jarvis has an update", body: "Your reminder task is ready: " + String(job.title || "Scheduled reminder").slice(0, 180), tag: "ej-agent-job-" + job.id }),
+              body: JSON.stringify({ action: "agent_notify", user_id: job.owner_id, title: "EJ Nexus · Jarvis has an update", body: "Your task is ready: " + String(job.title || "Scheduled reminder").slice(0, 180), tag: "ej-agent-job-" + job.id }),
             });
             if (!notify.ok) console.error("[ej-agent-worker] Could not send reminder completion notification", (await notify.text()).slice(0, 500));
           }
