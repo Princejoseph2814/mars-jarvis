@@ -878,7 +878,7 @@ body.nx-on .nx-root{display:block}
     <div class="mut" id="ejAgentPrefsStatus" aria-live="polite"></div>
   </div>
   <div id="ejAgentCaptchaWrap" hidden style="margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px"><div class="mut" style="margin-bottom:8px">Please complete this quick security check to create your private device profile.</div><div id="ejAgentCaptcha"></div></div>
-  <div class="row"><input id="ejAgentTitle" placeholder="Task title" style="flex:1;min-width:130px"><select id="ejAgentType" style="width:auto"><option value="task">Task</option><option value="research">Research</option><option value="reminder">Reminder</option></select></div>
+  <div class="row"><input id="ejAgentTitle" placeholder="Task title" style="flex:1;min-width:130px"><select id="ejAgentType" style="width:auto"><option value="task">Task</option><option value="research">Research</option><option value="reminder">Reminder</option></select><select id="ejAgentRepeat" style="width:auto" aria-label="Repeat"><option value="">Once</option><option value="daily">Daily</option><option value="weekly">Weekly</option></select></div>
   <textarea id="ejAgentInstructions" rows="3" placeholder="Tell EJ Nexus what to work on in the background…"></textarea>
   <div class="row"><label class="mut" style="flex:1">Run at <input id="ejAgentDue" type="datetime-local"></label><button class="btn on" id="ejAgentCreate" type="button">Schedule task</button></div>
   <div class="row"><button class="btn" id="ejAgentRefresh" type="button">Refresh tasks</button><span class="mut" id="ejAgentProfile"></span></div>
@@ -1738,7 +1738,7 @@ function ejRenderAgentJobs(jobs){
     const title=document.createElement("strong");title.textContent=job.title;
     const statusTag=document.createElement("span");statusTag.className="mut";statusTag.textContent=(job.status||"pending").toUpperCase();
     top.append(title,statusTag);
-    const meta=document.createElement("div");meta.className="mut";meta.textContent=(job.job_type||"task")+" · "+new Date(job.due_at).toLocaleString();
+    const meta=document.createElement("div");meta.className="mut";meta.textContent=(job.job_type||"task")+(job.repeat_rule?" · repeats "+job.repeat_rule:"")+" · "+new Date(job.due_at).toLocaleString();
     const details=document.createElement("div");details.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px;font-size:13px";details.textContent=job.result||job.last_error||job.instructions||"";
     card.append(top,meta,details);
     const actions=document.createElement("div");actions.className="row";actions.style.marginTop="8px";
@@ -1817,7 +1817,7 @@ async function ejCreateAgentJob(){
   try{
     const dueAt=dueValue?new Date(dueValue):new Date();
     if(!Number.isFinite(dueAt.getTime()))throw new Error("Choose a valid date and time.");
-    await ejAgentRequest("create",{title,instructions,job_type:$("#ejAgentType").value,due_at:dueAt.toISOString()});
+    await ejAgentRequest("create",{title,instructions,job_type:$("#ejAgentType").value,due_at:dueAt.toISOString(),repeat_rule:$("#ejAgentRepeat").value||null});
     $("#ejAgentTitle").value="";$("#ejAgentInstructions").value="";$("#ejAgentDue").value="";
     ejAgentStatus("Task saved to your private Agent Core.");
     await ejRefreshAgentJobs();
