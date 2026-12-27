@@ -709,7 +709,7 @@ body.nx-on .nx-root{display:block}
   </header>
   <div class="nx-stage">
     <canvas class="nx-links" id="nx-links"></canvas>
-    <div class="nx-hint"><span>Tap the core to talk</span></div>
+    
     <div class="nx-col l">
       <div class="nx-panel"><div class="nx-sweep"></div>Chat engine<b>Gemini</b><div class="nx-bars" id="nx-bars"></div></div>
       <div class="nx-panel"><div class="nx-sweep" style="animation-delay:1.2s"></div>Voice<b>Ready</b><canvas class="nx-wave" id="nx-wave1"></canvas></div>
@@ -6207,14 +6207,6 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
     if(n.classList.contains("mut")||/user|you/i.test(n.className||""))return;
     nxReply.textContent=txt.slice(0,400);nxReply.classList.add("show");clearTimeout(replyTimer);replyTimer=setTimeout(function(){nxReply.classList.remove("show")},8000);
   })})}).observe(feed,{childList:true});
-  // quick actions widget in the top strip
-  var dashEl=document.querySelector("#home .dash");
-  if(dashEl){var q=document.createElement("div");q.className="w nx-quick";
-    q.innerHTML='<h3>Quick actions</h3><div class="row" style="flex-wrap:wrap;gap:2px"><button class="btn" data-q="task">＋ Task</button><button class="btn" data-q="note">✎ Note</button><button class="btn" data-q="brief">☀ Briefing</button><button class="btn" data-q="timer">⏱ 5 min</button></div>';
-    dashEl.appendChild(q);
-    q.addEventListener("click",function(e){var b=e.target.closest("button[data-q]");if(!b)return;var k=b.dataset.q;
-      if(k==="task")goChatPrefill("Add a task: ");else if(k==="note")goChatPrefill("Save a note: ");else if(k==="brief")goChat("Give me my daily briefing");
-      else{var t=document.querySelector('.w-timer [data-tm="5"]');if(t)t.click()}})}
   // panels do something when tapped
   function showBubble(t){nxReply.textContent=t;nxReply.classList.add("show");clearTimeout(replyTimer);replyTimer=setTimeout(function(){nxReply.classList.remove("show")},6000)}
   var pn=document.querySelectorAll(".nx-panel");
