@@ -6164,7 +6164,8 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
     if(attach){var a=$("chatAttach");if(a)a.click()}}
   $("nx-orb").addEventListener("click",goVoice);
   $("nxMic").addEventListener("click",goVoice);
-  $("nxMenu").addEventListener("click",function(){appClassic();var m=$("menuToggle");if(m)m.click()});
+  $("nxMenu").addEventListener("click",function(){var m=$("menuToggle");if(m)m.click()});
+  $("appMenu").addEventListener("click",function(e){if(e.target.closest("button"))appClassic()});
   $("nxReturn").addEventListener("click",function(){document.body.classList.add("nx-on")});
   $("nxPlus").addEventListener("click",function(){goChat("",true)});
   $("nxPillSee").addEventListener("click",function(){goChat("",true)});
