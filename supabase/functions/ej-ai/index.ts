@@ -553,6 +553,8 @@ async function checkAIQuota(req: Request, cors: HeadersInit): Promise<Response |
   let key = "";
   let limit = 10;
   const authorization = req.headers.get("authorization") || "";
+  // Trusted server-to-server callers (the agent worker and agent API) are not counted against end-user quota.
+  if (authorization === "Bearer " + serviceKey) return null;
   if (authorization.startsWith("Bearer ")) {
     try {
       const identity = await fetch(url + "/auth/v1/user", { headers: { apikey: anon, Authorization: authorization }, signal: AbortSignal.timeout(5000) });
@@ -565,10 +567,9 @@ async function checkAIQuota(req: Request, cors: HeadersInit): Promise<Response |
     }
   }
   if (!key) {
-    const device = (req.headers.get("x-ej-device") || "").trim();
-    const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
-    const id = /^[A-Za-z0-9_-]{8,80}$/.test(device) ? device : (ip || "anonymous");
-    key = "d:" + id;
+    // Use the last forwarded address (added by the platform proxy), not client-supplied headers.
+    const forwarded = (req.headers.get("x-forwarded-for") || "").split(",").map(x => x.trim()).filter(Boolean);
+    key = "ip:" + (forwarded[forwarded.length - 1] || "anonymous");
     limit = 10;
   }
   try {
