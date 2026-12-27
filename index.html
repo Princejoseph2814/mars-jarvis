@@ -2204,6 +2204,7 @@ function makeRec(){
     for(let i=e.resultIndex;i<e.results.length;i++){
       const res=e.results[i],t=res[0].transcript.trim();
       if(!t||speaking)continue;
+      if(window.nxHeard)window.nxHeard(t,res.isFinal);
       if(!res.isFinal){pendI=t;clearTimeout(pendT);pendT=setTimeout(flush,1800);if(!ptt)hud("listen","Hearing you...");continue}
       clearTimeout(pendT);pendI="";
       if(Date.now()-lastHandled<3000)continue;
@@ -6187,7 +6188,9 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
   var holdUntil=0;
   function goVoice(){if($("nxInput").value.trim())return;var h=$("hud1");if(h)h.click();holdUntil=Date.now()+3000;setStatus(true);
     setTimeout(function(){var hh=$("hud1");if(Date.now()>=holdUntil&&hh&&hh.classList.contains("off"))setStatus(false)},3100)}
-  var hudEl=$("hud1");if(hudEl)new MutationObserver(function(){if(Date.now()<holdUntil)return;setStatus(!hudEl.classList.contains("off"))}).observe(hudEl,{attributes:true,attributeFilter:["class"]});
+  function setText(t,live){statusEl.textContent=t;statusEl.classList.toggle("live",!!live)}
+  window.nxHeard=function(t,final){holdUntil=Date.now()+(final?2500:4000);setText("Heard: "+t,true)};
+  var hudEl=$("hud1");if(hudEl)new MutationObserver(function(){var c=hudEl.className;if(/\bspeak\b/.test(c)){holdUntil=0;setText("Speaking…",true);return}if(Date.now()<holdUntil)return;setStatus(!/\boff\b/.test(c))}).observe(hudEl,{attributes:true,attributeFilter:["class"]});
   function goChatPrefill(t){var b=$("homeChat");if(b)b.click();var i=$("homeChatInput");if(i){i.value=t;i.focus()}}
   function goChat(text,attach){var b=$("homeChat");if(b)b.click();
     if(text){var i=$("homeChatInput");if(i){i.value=text;var s=$("homeChatSend");if(s)s.click()}}
