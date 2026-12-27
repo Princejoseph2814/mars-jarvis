@@ -690,6 +690,7 @@ body.nx-on .nx-root{display:block}
 <style id="nx-return-style">.nx-return{display:none;position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:60;border:1px solid rgba(140,196,255,.45);background:rgba(11,29,63,.92);color:#8cc4ff;border-radius:999px;padding:7px 12px;font:600 12px system-ui,sans-serif;letter-spacing:.04em;cursor:pointer}.nx-return:hover{border-color:#ff8a3d;color:#ffb36b}body:not(.nx-on) .nx-return{display:block}</style>
 <style id="nx-menu-style">body.nx-on #menuToggle{display:none!important}body.nx-on #appMenu{background:rgba(6,18,42,.94)!important;-webkit-backdrop-filter:blur(14px) saturate(120%)!important;backdrop-filter:blur(14px) saturate(120%)!important;border:1px solid rgba(140,196,255,.35)!important;color:#e8f0ff!important}body.nx-on #appMenu button{color:#e8f0ff!important;background:rgba(11,29,63,.6)!important;border-color:rgba(140,196,255,.25)!important}body.nx-on #appMenu h1,body.nx-on #appMenu #who{color:#e8f0ff!important}body.nx-on #menuShade{background:rgba(3,10,24,.55)!important}</style>
 <style id="nx-chat-style">body.nx-on #homeChatPanel:not([hidden]){position:fixed!important;inset:0!important;z-index:60!important;background:#06122a!important;overflow:auto;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))!important;margin:0!important}</style>
+<style id="nx-sections-style">body.nx-on main>section:not(#home).on{position:fixed!important;inset:0!important;z-index:60!important;background:#06122a!important;overflow:auto!important;padding:64px 12px 24px!important;margin:0!important;display:block!important;max-width:none!important;width:100%!important;height:100%!important}#nxBackOrb{display:none;position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;z-index:70;border:1px solid rgba(140,196,255,.45);background:rgba(11,29,63,.92);color:#8cc4ff;border-radius:999px;padding:8px 14px;font:600 13px system-ui,sans-serif;cursor:pointer}body.nx-on.nx-section #nxBackOrb{display:block}</style>
 </head>
 <body class="nx-on">
 <div class="nx-root" id="nxRoot">
@@ -6158,6 +6159,7 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
 </script>
 
 <button class="nx-return" id="nxReturn" type="button" aria-label="Back to orb home">✦ Orb home</button>
+<button id="nxBackOrb" type="button">✦ Orb</button>
 <script id="nx-script">
 (function(){
   var $=function(id){return document.getElementById(id)};
@@ -6172,7 +6174,6 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
   $("nx-orb").addEventListener("click",goVoice);
   $("nxMic").addEventListener("click",goVoice);
   $("nxMenu").addEventListener("click",function(){var m=$("menuToggle");if(m)m.click()});
-  $("appMenu").addEventListener("click",function(e){if(e.isTrusted&&e.target.closest("button"))appClassic()});
   new MutationObserver(syncNx).observe(document.body,{attributes:true,attributeFilter:["class"]});
   syncNx();
   var rb=$("nxReturn");if(rb)rb.addEventListener("click",function(){classicChosen=false;syncNx()});
@@ -6181,6 +6182,12 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
   $("nxPillSearch").addEventListener("click",function(){goChat("Search the web for ")});
   $("nxForm").addEventListener("submit",function(e){e.preventDefault();var v=$("nxInput").value.trim();if(v){$("nxInput").value="";goChat(v)}});
 
+  // sections (tasks, notes, settings...) open over the orb screen
+  var backBtn=$("nxBackOrb");
+  function syncSections(){var any=!!document.querySelector("main>section.on:not(#home)");if(document.body.classList.contains("nx-section")!==any)document.body.classList.toggle("nx-section",any)}
+  var mainEl=document.querySelector("main");if(mainEl)new MutationObserver(syncSections).observe(mainEl,{attributes:true,subtree:true,attributeFilter:["class"]});
+  syncSections();
+  backBtn.addEventListener("click",function(){if(typeof go==="function")go("home");else{var h=document.querySelector('[data-s="home"]');if(h)h.click()}syncSections()});
   // background
   var bg=$("nx-bg"),bx=bg.getContext("2d");
   var stars=Array.from({length:120},function(){return{x:Math.random(),y:Math.random(),s:Math.random()*1.4+.3,p:Math.random()*6.28,v:Math.random()*.00004+.00001}});
