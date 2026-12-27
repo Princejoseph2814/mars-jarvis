@@ -2340,6 +2340,8 @@ async function ejFollowUpWithSources(q,earlier,pending){
 async function ask(q,attachmentsOverride,requestOptions){
   var livePromise=null;
   if(await ejTryRepeatTask(q))return;
+  // New turn: stop the previous answer from still speaking and clear its bubble so only the new reply shows.
+  sqGen++;sq.length=0;sqRun=0;sqEnded=true;try{curSrc&&curSrc.stop()}catch(e){}curSrc=null;if(window.speechSynthesis)speechSynthesis.cancel();{const ob=document.getElementById("nxReply");if(ob)ob.classList.remove("show")}
   const requestAttachments=Array.isArray(attachmentsOverride)?attachmentsOverride.slice():(Array.isArray(chatAttachments)?chatAttachments.slice():[]);
   if(isChatMode()&&/^(?:please\s+)?(?:read|speak|say)\s+(?:that\s+)?(?:aloud|out loud)|^(?:read it aloud|speak that|say that aloud)$/i.test(String(q||"").trim())){if(lastAns?.text){say(lastAns.text);return}status("There is no recent answer to read aloud.");return}
   // Only explicit camera commands may open the camera. Ordinary questions such as
@@ -6273,7 +6275,7 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
     if(n.nodeType!==1||!document.body.classList.contains("nx-on"))return;
     var txt=(n.textContent||"").trim();if(!txt||/^Your conversation/.test(txt))return;
     if(n.classList.contains("mut")||/user|you/i.test(n.className||""))return;
-    nxReply.textContent=txt.slice(0,400);nxReply.classList.add("show");clearTimeout(replyTimer);replyTimer=setTimeout(function(){nxReply.classList.remove("show")},8000);
+    var jb=feed.querySelectorAll(".chat-bubble.jarvis");var lt=jb.length?(jb[jb.length-1].textContent||"").trim():txt;nxReply.textContent=lt.slice(0,400);nxReply.classList.add("show");clearTimeout(replyTimer);replyTimer=setTimeout(function(){nxReply.classList.remove("show")},8000);
   })})}).observe(feed,{childList:true});
   // apps panel: opens a row of every quick-launch app under the orb
   var appsBox=$("nx-apps");
