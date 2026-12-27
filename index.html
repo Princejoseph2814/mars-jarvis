@@ -694,6 +694,7 @@ body.nx-on .nx-root{display:block}
 <style id="nx-widgets-style">body.nx-on #home.on{position:fixed!important;inset:0!important;z-index:55!important;overflow-y:auto!important;pointer-events:none!important;background:transparent!important;padding:100dvh 10px calc(90px + env(safe-area-inset-bottom))!important;margin:0!important;max-width:none!important;width:100%!important;height:100%!important;display:block!important}body.nx-on #home.on .dash,body.nx-on #home.on .dash *{pointer-events:auto}</style>
 <style id="nx-strip-style">body.nx-on #home.on{padding:0!important;overflow:visible!important}body.nx-on #home.on .dash{position:fixed!important;top:58px;left:0;right:0;display:flex!important;gap:8px;overflow-x:auto;padding:4px 10px;pointer-events:auto;grid-template-columns:none!important;z-index:56;margin:0!important;max-width:none!important}body.nx-on #home.on .dash>.w{display:none!important}body.nx-on #home.on .dash>.w-tasks,body.nx-on #home.on .dash>.w-notes,body.nx-on #home.on .dash>.w-wx,body.nx-on #home.on .dash>.w-cal,body.nx-on #home.on .dash>.w-rem,body.nx-on #home.on .dash>.w-timer,body.nx-on #home.on .dash>.w-money{display:block!important;flex:0 0 150px;max-height:92px;overflow:hidden;font-size:11px;padding:6px 8px!important;margin:0!important;grid-column:auto!important}body.nx-on #home.on .dash>.w h3{font-size:11px;margin:0 0 4px}body.nx-on #home.on .dash>.w-core{display:contents!important}body.nx-on #home.on .dash>.w-core>*{display:none!important}body.nx-on #home.on .dash>.w-core>#homeChatPanel:not([hidden]){display:block!important}body.nx-on #homeChatPanel:not([hidden]){position:fixed!important;inset:0!important;z-index:60!important;background:#06122a!important;overflow:auto;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))!important;margin:0!important}body.nx-on:has(#homeChatPanel:not([hidden])) .nx-root{display:none!important}body.nx-on:has(#homeChatPanel:not([hidden])) #home .dash>.w:not(.w-core){display:none!important}#nxReply{display:none;position:absolute;left:50%;transform:translateX(-50%);top:calc(54% + min(52vw,240px)/2 + 10px);z-index:4;max-width:86%;padding:10px 12px;border:1px solid rgba(140,196,255,.35);background:rgba(11,29,63,.9);color:#e8f0ff;font-size:13px;line-height:1.4;border-radius:12px;white-space:pre-wrap;pointer-events:none}body.nx-on #nxReply.show{display:block}</style>
 <style id="nx-stack-style">body.nx-on main{pointer-events:none!important}body.nx-on main>section.on:not(#home){pointer-events:auto!important}body.nx-on #nx-greet{display:none!important}</style>
+<style id="nx-interactive-style">#nx-status{position:absolute;left:50%;transform:translateX(-50%);top:calc(54% + min(52vw,240px)/2 + 6px);z-index:4;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#7d93b8;pointer-events:none;white-space:nowrap}#nx-status.live{color:#ffb36b}#nx-status.live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff8a3d;margin-right:6px;animation:nxPulse 1s infinite}@keyframes nxPulse{50%{opacity:.2}}#nxReply{top:calc(54% + min(52vw,240px)/2 + 30px)}.nx-panel{cursor:pointer}body.nx-on #home.on .dash>.w.nx-quick{display:block!important;flex:0 0 170px;max-height:92px;overflow:hidden;font-size:11px;padding:6px 8px!important;margin:0!important}.nx-quick h3{font-size:11px;margin:0 0 4px}.nx-quick button{font-size:11px;padding:5px 7px;margin:2px}</style>
 </head>
 <body class="nx-on">
 <div class="nx-root" id="nxRoot">
@@ -728,10 +729,11 @@ body.nx-on .nx-root{display:block}
       <div class="nx-greet" id="nx-greet">Good evening, sir</div>
     </div>
   </div>
+  <div id="nx-status">Tap the hub to talk</div>
   <div id="nxReply"></div>
   <div class="nx-pills">
-    <button class="nx-pill" id="nxPillSee">▣ Ask about what you see</button>
-    <button class="nx-pill" id="nxPillSearch">⌕ Search the web</button>
+    <button class="nx-pill" id="nxPillSee">☎ Call Jarvis</button>
+    <button class="nx-pill" id="nxPillSearch">☀ Daily briefing</button>
   </div>
   <form class="nx-composer" id="nxForm">
     <button class="nx-plus" id="nxPlus" type="button" aria-label="Add files, photos or camera">+</button>
@@ -6171,7 +6173,13 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
   function syncNx(){var orb=document.body.classList.contains("tpl-orb");if(orb!==lastOrb){lastOrb=orb;if(orb)classicChosen=false}
     var want=orb&&!classicChosen;if(document.body.classList.contains("nx-on")!==want)document.body.classList.toggle("nx-on",want)}
   var appClassic=function(){classicChosen=true;syncNx()};
-  function goVoice(){if($("nxInput").value.trim())return;var h=$("hud1");if(h)h.click()}
+  var statusEl=$("nx-status");
+  function setStatus(on){statusEl.textContent=on?"Listening…":"Tap the hub to talk";statusEl.classList.toggle("live",on)}
+  var holdUntil=0;
+  function goVoice(){if($("nxInput").value.trim())return;var h=$("hud1");if(h)h.click();holdUntil=Date.now()+3000;setStatus(true);
+    setTimeout(function(){var hh=$("hud1");if(Date.now()>=holdUntil&&hh&&hh.classList.contains("off"))setStatus(false)},3100)}
+  var hudEl=$("hud1");if(hudEl)new MutationObserver(function(){if(Date.now()<holdUntil)return;setStatus(!hudEl.classList.contains("off"))}).observe(hudEl,{attributes:true,attributeFilter:["class"]});
+  function goChatPrefill(t){var b=$("homeChat");if(b)b.click();var i=$("homeChatInput");if(i){i.value=t;i.focus()}}
   function goChat(text,attach){var b=$("homeChat");if(b)b.click();
     if(text){var i=$("homeChatInput");if(i){i.value=text;var s=$("homeChatSend");if(s)s.click()}}
     if(attach){setTimeout(function(){var a=$("chatAttach"),m=$("ejAttachMenu");if(a&&m&&m.hidden)a.click()},120)}}
@@ -6182,8 +6190,8 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
   syncNx();
   var rb=$("nxReturn");if(rb)rb.addEventListener("click",function(){classicChosen=false;syncNx()});
   $("nxPlus").addEventListener("click",function(){goChat("",true)});
-  $("nxPillSee").addEventListener("click",function(){goChat("",true)});
-  $("nxPillSearch").addEventListener("click",function(){goChat("Search the web for ")});
+  $("nxPillSee").addEventListener("click",function(){var c=$("ejCallStartBtn");if(c)c.click()});
+  $("nxPillSearch").addEventListener("click",function(){goChat("Give me my daily briefing")});
   $("nxForm").addEventListener("submit",function(e){e.preventDefault();var v=$("nxInput").value.trim();if(v){$("nxInput").value="";goChat(v)}});
 
   var nxIn=$("nxInput"),nxMicBtn=$("nxMic");
@@ -6199,6 +6207,27 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
     if(n.classList.contains("mut")||/user|you/i.test(n.className||""))return;
     nxReply.textContent=txt.slice(0,400);nxReply.classList.add("show");clearTimeout(replyTimer);replyTimer=setTimeout(function(){nxReply.classList.remove("show")},8000);
   })})}).observe(feed,{childList:true});
+  // quick actions widget in the top strip
+  var dashEl=document.querySelector("#home .dash");
+  if(dashEl){var q=document.createElement("div");q.className="w nx-quick";
+    q.innerHTML='<h3>Quick actions</h3><div class="row" style="flex-wrap:wrap;gap:2px"><button class="btn" data-q="task">＋ Task</button><button class="btn" data-q="note">✎ Note</button><button class="btn" data-q="brief">☀ Briefing</button><button class="btn" data-q="timer">⏱ 5 min</button></div>';
+    dashEl.appendChild(q);
+    q.addEventListener("click",function(e){var b=e.target.closest("button[data-q]");if(!b)return;var k=b.dataset.q;
+      if(k==="task")goChatPrefill("Add a task: ");else if(k==="note")goChatPrefill("Save a note: ");else if(k==="brief")goChat("Give me my daily briefing");
+      else{var t=document.querySelector('.w-timer [data-tm="5"]');if(t)t.click()}})}
+  // panels do something when tapped
+  function showBubble(t){nxReply.textContent=t;nxReply.classList.add("show");clearTimeout(replyTimer);replyTimer=setTimeout(function(){nxReply.classList.remove("show")},6000)}
+  var pn=document.querySelectorAll(".nx-panel");
+  var actions=[
+    function(){goChat("")},
+    function(){goVoice()},
+    function(){if(typeof go==="function")go("notes")},
+    function(){goVoice()},
+    function(){showBubble(navigator.onLine?"Online. Jarvis can reach the internet.":"Offline. Jarvis needs a connection.")},
+    function(){goChat("What is on my schedule today?")},
+    function(){showBubble("Battery: "+($("nx-batt").textContent||"unknown"))}
+  ];
+  pn.forEach(function(el,i){if(actions[i])el.addEventListener("click",actions[i])});
   // sections (tasks, notes, settings...) open over the orb screen
   var backBtn=$("nxBackOrb");
   function syncSections(){var any=!!document.querySelector("main>section.on:not(#home)");if(document.body.classList.contains("nx-section")!==any)document.body.classList.toggle("nx-section",any)}
