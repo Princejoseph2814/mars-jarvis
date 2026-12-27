@@ -708,6 +708,23 @@ body.nx-speaking .nx-core::before{animation:nxRipple 1.8s ease-out infinite}
 body.nx-speaking .nx-core::after{animation:nxRipple 1.8s ease-out .9s infinite}
 body.nx-speaking .nx-orb{animation:nxTalk .9s ease-in-out infinite,nxShimmer 3.2s ease-in-out infinite}
 body.nx-speaking .nx-ring{filter:drop-shadow(0 0 8px rgba(255,170,90,.6))}
+@keyframes nxRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes nxFadeIn{from{opacity:0}to{opacity:1}}
+body.nx-on .nx-panel{animation:nxRise .6s cubic-bezier(.2,.7,.2,1) both}
+body.nx-on .nx-col.l .nx-panel:nth-child(2){animation-delay:.1s}
+body.nx-on .nx-col.l .nx-panel:nth-child(3){animation-delay:.2s}
+body.nx-on .nx-col.r .nx-panel:nth-child(2){animation-delay:.1s}
+body.nx-on .nx-col.r .nx-panel:nth-child(3){animation-delay:.2s}
+body.nx-on .nx-col.r .nx-panel:nth-child(4){animation-delay:.3s}
+body.nx-on .nx-panel:hover{transform:translateY(-2px);transition:transform .25s ease}
+body.nx-on #home.on .dash>.w{animation:nxRise .5s ease both}
+body.nx-on #home.on .dash>.w:nth-child(2){animation-delay:.08s}
+body.nx-on #home.on .dash>.w:nth-child(3){animation-delay:.16s}
+.chat-bubble{animation:nxRise .35s ease both}
+#nxReply.show{animation:nxFadeIn .4s ease both}
+button{transition:transform .15s ease,filter .15s ease}
+button:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){body.nx-on .nx-panel,body.nx-on #home.on .dash>.w,.chat-bubble,#nxReply.show{animation:none}body.nx-on .nx-panel:hover{transform:none}}
 @media (prefers-reduced-motion:reduce){body.nx-speaking .nx-orb,body.nx-speaking .nx-ring,body.nx-speaking .nx-core::before,body.nx-speaking .nx-core::after{animation:none}}.nx-panel{cursor:pointer}body.nx-on #home.on .dash>.w.nx-quick{display:block!important;flex:0 0 132px;max-height:66px;overflow:hidden;font-size:10px;padding:4px 6px!important;margin:0!important}.nx-quick h3{font-size:9px;margin:0 0 2px}.nx-quick button{font-size:11px;padding:5px 7px;margin:2px}</style>
 <style id="nx-settings-style">body.nx-on.no-money #home.on .dash>.w-money,body.nx-on.no-weather #home.on .dash>.w-wx,body.nx-on.no-calendar #home.on .dash>.w-cal,body.nx-on.no-money #home.on .dash>.money-only{display:none!important}body.nx-on #home.on .dash>.w-launch{flex:0 0 190px;max-height:92px;overflow:hidden;font-size:11px;padding:6px 8px!important;margin:0!important}body.nx-on #home.on .dash>.w-launch .tiles{display:flex;gap:6px}</style>
 <style id="nx-launch-style">body.nx-on #home.on .dash>.w-launch.nx-open{flex:0 0 calc(100vw - 20px);max-height:60vh;overflow-y:auto}body.nx-on #home.on .dash>.w-launch.nx-open .tiles{flex-wrap:wrap;overflow:visible}body.nx-on #home.on .dash>.w-launch h3{cursor:pointer}</style>
@@ -746,7 +763,7 @@ body.nx-speaking .nx-ring{filter:drop-shadow(0 0 8px rgba(255,170,90,.6))}
         <canvas class="nx-ring" id="nx-ring" width="800" height="800"></canvas>
         <canvas class="nx-orb" id="nx-orb" width="520" height="520" aria-label="Talk to Jarvis" role="button"></canvas>
       </div>
-      <div class="nx-greet" id="nx-greet">Good evening, sir</div>
+      <div class="nx-greet" id="nx-greet">Good evening</div>
     </div>
   </div>
   <div id="nx-status">Tap the hub to talk</div>
@@ -6270,7 +6287,7 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
     setTimeout(function(){var hh=$("hud1");if(Date.now()>=holdUntil&&hh&&hh.classList.contains("off"))setStatus(false)},3100)}
   function setText(t,live){statusEl.textContent=t;statusEl.classList.toggle("live",!!live)}
   window.nxHeard=function(t,final){holdUntil=Date.now()+(final?3000:8000);setText(t,true)};
-  setTimeout(function(){try{if(sessionStorage.getItem("ej_greeted_v1"))return;if(document.body.classList.contains("chat-fullscreen"))return;sessionStorage.setItem("ej_greeted_v1","1");var h=new Date().getHours(),g=h<12?"morning":h<18?"afternoon":"evening";var line="Good "+g+", sir. Say daily briefing for your plan, or just talk to me.";showBubble(line);if(typeof speak==="function")speak(line)}catch(e){}},2500);
+  setTimeout(function(){try{if(sessionStorage.getItem("ej_greeted_v1"))return;if(document.body.classList.contains("chat-fullscreen"))return;sessionStorage.setItem("ej_greeted_v1","1");var h=new Date().getHours(),g=h<12?"morning":h<18?"afternoon":"evening";var line="Good "+g+". Say daily briefing for your plan, or just talk to me.";showBubble(line);if(typeof speak==="function")speak(line)}catch(e){}},2500);
   var hudEl=$("hud1");if(hudEl)new MutationObserver(function(){var c=hudEl.className;if(/\bspeak\b/.test(c)){holdUntil=0;setText("Speaking…",true);clearTimeout(window.nxSpeakTimer);window.nxSpeakTimer=setTimeout(function(){if(/\bspeak\b/.test(hudEl.className)){hudEl.className="hud "+(listening?"listen":"off");setStatus(listening)}},25000);return}if(Date.now()<holdUntil)return;setStatus(!/\boff\b/.test(c))}).observe(hudEl,{attributes:true,attributeFilter:["class"]});
   if(hudEl)new MutationObserver(function(){document.body.classList.toggle("nx-speaking",/\bspeak\b/.test(hudEl.className))}).observe(hudEl,{attributes:true,attributeFilter:["class"]});
   function goChatPrefill(t){var b=$("homeChat");if(b)b.click();var i=$("homeChatInput");if(i){i.value=t;i.focus()}}
@@ -6448,7 +6465,7 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
   function tick(){var d=new Date();
     $("nx-clock").textContent=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
     $("nx-date").textContent=d.toLocaleDateString([],{weekday:"short",day:"numeric",month:"short"});
-    var h=d.getHours();$("nx-greet").textContent=(h<12?"Good morning":h<18?"Good afternoon":"Good evening")+", sir"}
+    var h=d.getHours();$("nx-greet").textContent=(h<12?"Good morning":h<18?"Good afternoon":"Good evening")}
   tick();setInterval(tick,30000);
   $("nx-net").textContent=navigator.onLine?"Online":"Offline";
   if(navigator.getBattery)navigator.getBattery().then(function(b){var s=function(){$("nx-batt").textContent=Math.round(b.level*100)+"%"+(b.charging?" ⚡":"");$("nx-bring").setAttribute("stroke-dashoffset",126*(1-b.level))};s();b.addEventListener("levelchange",s)});
