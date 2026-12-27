@@ -6175,8 +6175,10 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
   var appClassic=function(){classicChosen=true;syncNx()};
   var statusEl=$("nx-status");
   function setStatus(on){statusEl.textContent=on?"Listening…":"Tap the hub to talk";statusEl.classList.toggle("live",on)}
-  function goVoice(){if($("nxInput").value.trim())return;var h=$("hud1");if(h)h.click();setStatus(true);setTimeout(function(){if($("hud1")&&$("hud1").classList.contains("off"))setStatus(false)},2000)}
-  var hudEl=$("hud1");if(hudEl)new MutationObserver(function(){setStatus(!hudEl.classList.contains("off"))}).observe(hudEl,{attributes:true,attributeFilter:["class"]});
+  var holdUntil=0;
+  function goVoice(){if($("nxInput").value.trim())return;var h=$("hud1");if(h)h.click();holdUntil=Date.now()+3000;setStatus(true);
+    setTimeout(function(){var hh=$("hud1");if(Date.now()>=holdUntil&&hh&&hh.classList.contains("off"))setStatus(false)},3100)}
+  var hudEl=$("hud1");if(hudEl)new MutationObserver(function(){if(Date.now()<holdUntil)return;setStatus(!hudEl.classList.contains("off"))}).observe(hudEl,{attributes:true,attributeFilter:["class"]});
   function goChatPrefill(t){var b=$("homeChat");if(b)b.click();var i=$("homeChatInput");if(i){i.value=t;i.focus()}}
   function goChat(text,attach){var b=$("homeChat");if(b)b.click();
     if(text){var i=$("homeChatInput");if(i){i.value=text;var s=$("homeChatSend");if(s)s.click()}}
