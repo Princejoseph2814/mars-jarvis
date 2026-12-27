@@ -697,6 +697,7 @@ body.nx-on .nx-root{display:block}
 <style id="nx-interactive-style">#nx-status{position:absolute;left:50%;transform:translateX(-50%);top:calc(54% + min(52vw,240px)/2 + 6px);z-index:4;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#7d93b8;pointer-events:none;white-space:nowrap}#nx-status.live{color:#ffb36b}#nx-status.live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff8a3d;margin-right:6px;animation:nxPulse 1s infinite}@keyframes nxPulse{50%{opacity:.2}}#nxReply{top:calc(54% + min(52vw,240px)/2 + 30px)}.nx-panel{cursor:pointer}body.nx-on #home.on .dash>.w.nx-quick{display:block!important;flex:0 0 170px;max-height:92px;overflow:hidden;font-size:11px;padding:6px 8px!important;margin:0!important}.nx-quick h3{font-size:11px;margin:0 0 4px}.nx-quick button{font-size:11px;padding:5px 7px;margin:2px}</style>
 <style id="nx-settings-style">body.nx-on.no-money #home.on .dash>.w-money,body.nx-on.no-weather #home.on .dash>.w-wx,body.nx-on.no-calendar #home.on .dash>.w-cal,body.nx-on.no-money #home.on .dash>.money-only{display:none!important}body.nx-on #home.on .dash>.w-launch{flex:0 0 190px;max-height:92px;overflow:hidden;font-size:11px;padding:6px 8px!important;margin:0!important}body.nx-on #home.on .dash>.w-launch .tiles{display:flex;gap:6px}</style>
 <style id="nx-launch-style">body.nx-on #home.on .dash>.w-launch.nx-open{flex:0 0 calc(100vw - 20px);max-height:60vh;overflow-y:auto}body.nx-on #home.on .dash>.w-launch.nx-open .tiles{flex-wrap:wrap;overflow:visible}body.nx-on #home.on .dash>.w-launch h3{cursor:pointer}</style>
+<style id="nx-apps-style">#nx-apps{display:none;position:absolute;left:10px;right:10px;top:calc(54% + min(52vw,240px)/2 + 62px);z-index:4;flex-wrap:wrap;gap:8px;justify-content:center}#nx-apps.open{display:flex}#nx-apps a{width:66px;height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:#e8f0ff;text-decoration:none;border:1px solid rgba(140,196,255,.35);background:rgba(11,29,63,.85)}#nx-apps a:hover{border-color:#ff8a3d}#nx-apps svg{width:26px;height:26px}body.nx-on #home.on .dash>.w-launch{display:none!important}#nxAppsPanel{cursor:pointer}</style>
 </head>
 <body class="nx-on">
 <div class="nx-root" id="nxRoot">
@@ -721,6 +722,7 @@ body.nx-on .nx-root{display:block}
       <div class="nx-panel"><div class="nx-sweep" style="animation-delay:.6s"></div>Mic level<canvas class="nx-wave" id="nx-wave2"></canvas></div>
       <div class="nx-panel"><div class="nx-sweep" style="animation-delay:1.8s"></div>Network<b id="nx-net">Checking…</b></div>
       <div class="nx-panel"><div class="nx-sweep" style="animation-delay:3s"></div><span id="nx-clock">--:--</span><b id="nx-date"></b></div>
+      <div class="nx-panel" id="nxAppsPanel"><div class="nx-sweep" style="animation-delay:3.6s"></div>Apps<b>Tap to open</b></div>
       <div class="nx-panel"><div class="nx-row"><div>Battery<b id="nx-batt">--</b></div><svg class="nx-batt" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" stroke="rgba(140,196,255,.25)" stroke-width="5" fill="none"/><circle id="nx-bring" cx="25" cy="25" r="20" stroke="#ff8a3d" stroke-width="5" fill="none" stroke-dasharray="126" stroke-dashoffset="126" transform="rotate(-90 25 25)" stroke-linecap="round"/></svg></div></div>
     </div>
     <div class="nx-center">
@@ -732,6 +734,7 @@ body.nx-on .nx-root{display:block}
     </div>
   </div>
   <div id="nx-status">Tap the hub to talk</div>
+  <div id="nx-apps"></div>
   <div id="nxReply"></div>
   <div class="nx-pills">
     <button class="nx-pill" id="nxPillSee">☎ Call Jarvis</button>
@@ -6209,9 +6212,10 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
     if(n.classList.contains("mut")||/user|you/i.test(n.className||""))return;
     nxReply.textContent=txt.slice(0,400);nxReply.classList.add("show");clearTimeout(replyTimer);replyTimer=setTimeout(function(){nxReply.classList.remove("show")},8000);
   })})}).observe(feed,{childList:true});
-  // quick launch: tap the title to show every app as a grid
-  var launchH=document.querySelector(".w-launch h3");
-  if(launchH){launchH.textContent="Quick launch · all apps";launchH.addEventListener("click",function(){var w=launchH.closest(".w-launch");if(w)w.classList.toggle("nx-open")})}
+  // apps panel: opens a row of every quick-launch app under the orb
+  var appsBox=$("nx-apps");
+  document.querySelectorAll(".w-launch a").forEach(function(a){appsBox.appendChild(a.cloneNode(true))});
+  $("nxAppsPanel").addEventListener("click",function(){appsBox.classList.toggle("open")});
   // panels do something when tapped
   function showBubble(t){nxReply.textContent=t;nxReply.classList.add("show");clearTimeout(replyTimer);replyTimer=setTimeout(function(){nxReply.classList.remove("show")},6000)}
   var pn=document.querySelectorAll(".nx-panel");
