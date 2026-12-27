@@ -2203,8 +2203,8 @@ function makeRec(){
     if(m){const c=t.slice(m.index+m[0].length).replace(/^[\\s,.:!]+/,"");log("you",t);if(c){awakeUntil=0;ejDispatchCommand(c)}else{awakeUntil=Date.now()+12000;cue();hud("listen","Yes? Say your command")}}
     // Voice Mode is an explicit open-microphone session. Do not silently
     // discard recognised speech just because the wake word was omitted.
-    else if(listening&&(res?.isFinal||t.split(/\\s+/).length>=2)){awakeUntil=0;log("you",t);ejDispatchCommand(t)}
-    else if((data.settings.noWake||Date.now()<awakeUntil)&&t.split(/\\s+/).length>=2&&!(data.settings.noWake&&res&&res[0].confidence>0&&res[0].confidence<.4)){awakeUntil=0;log("you",t);ejDispatchCommand(t)}};
+    else if(listening&&(res?.isFinal||t.split(/\s+/).length>=2)){awakeUntil=0;log("you",t);ejDispatchCommand(t)}
+    else if((data.settings.noWake||Date.now()<awakeUntil)&&t.split(/\s+/).length>=2&&!(data.settings.noWake&&res&&res[0].confidence>0&&res[0].confidence<.4)){awakeUntil=0;log("you",t);ejDispatchCommand(t)}};
   let pendI="",pendT=0,lastHandled=0,started=0,fast=0;
   const flush=()=>{if(!pendI)return;const t=pendI;pendI="";lastHandled=Date.now();handle(t,null)};
   r.onresult=e=>{micLastActivity=Date.now();lastMicResult=Date.now();
@@ -4204,7 +4204,7 @@ if(p.type==="confirmDelete"){
   if(p.type==="event"){
     // Do not let an abandoned calendar prompt hijack an unrelated conversation.
     // Only consume a natural-language follow-up when it plausibly supplies event details.
-    const looksLikeNewRequest=/[?]$|^(?:what|why|how|who|where|when|can you|could you|would you|please|explain|tell me|read|summari[sz]e|define|help me)\\b/i.test(reply)||reply.split(/\\s+/).length>14;
+    const looksLikeNewRequest=/[?]$|^(?:what|why|how|who|where|when|can you|could you|would you|please|explain|tell me|read|summari[sz]e|define|help me)\\b/i.test(reply)||reply.split(/\s+/).length>14;
     const w=parseWhen(reply);
     if(looksLikeNewRequest&&!w?.ts){ejPendingAction=null;return false}
     const when=w?.ts||p.ts,what=(w?.text||p.text||(!w?reply:"")).replace(/^to\\s+/i,"").trim();
