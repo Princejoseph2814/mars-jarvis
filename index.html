@@ -2205,7 +2205,7 @@ function makeRec(){
       const res=e.results[i],t=res[0].transcript.trim();
       if(!t||speaking)continue;
       if(window.nxHeard&&!isChatMode())window.nxHeard(t,res.isFinal);
-      if(!res.isFinal){pendI=t;clearTimeout(pendT);pendT=setTimeout(flush,1800);if(!ptt)hud("listen","Hearing you...");continue}
+      if(!res.isFinal){pendI=t;clearTimeout(pendT);pendT=setTimeout(flush,900);if(!ptt)hud("listen","Hearing you...");continue}
       clearTimeout(pendT);pendI="";
       if(Date.now()-lastHandled<3000)continue;
       handle(t,res)}};
