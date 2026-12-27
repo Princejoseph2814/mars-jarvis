@@ -56,7 +56,7 @@ Deno.serve(async (req: Request) => {
     return response.ok ? json({ preferences: Array.isArray(data) ? data[0] : data, saved: true }) : json({ error: "Could not save Agent Core preferences." }, 502);
   }
   if (action === "list") {
-    const response = await db("ej_agent_jobs?select=id,job_type,title,instructions,due_at,status,result,last_error,created_at,completed_at&order=created_at.desc&limit=50&owner_id=eq." + encodeURIComponent(user.id));
+    const response = await db("ej_agent_jobs?select=id,job_type,title,instructions,due_at,status,result,last_error,created_at,completed_at,repeat_rule&order=created_at.desc&limit=50&owner_id=eq." + encodeURIComponent(user.id));
     const data = await response.json().catch(() => []);
     return response.ok ? json({ jobs: data }) : json({ error: "Could not load your agent tasks." }, 502);
   }
@@ -66,8 +66,9 @@ Deno.serve(async (req: Request) => {
     const jobType = ["task", "research", "reminder"].includes(String(body.job_type)) ? String(body.job_type) : "task";
     const dueAt = body.due_at ? new Date(String(body.due_at)) : new Date();
     if (!title || !instructions || !Number.isFinite(dueAt.getTime())) return json({ error: "Add a title, instructions and a valid due date." }, 400);
+    const repeatRule = ["daily", "weekly"].includes(String(body.repeat_rule)) ? String(body.repeat_rule) : null;
     if (dueAt.getTime() > Date.now() + 366 * 86400000) return json({ error: "Schedule a task within the next 12 months." }, 400);
-    const response = await db("ej_agent_jobs", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ owner_id: user.id, job_type: jobType, title, instructions, due_at: dueAt.toISOString() }) });
+    const response = await db("ej_agent_jobs", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ owner_id: user.id, job_type: jobType, title, instructions, due_at: dueAt.toISOString(), repeat_rule: repeatRule }) });
     const data = await response.json().catch(() => []);
     return response.ok ? json({ job: Array.isArray(data) ? data[0] : data }) : json({ error: "Could not save this agent task." }, 502);
   }
