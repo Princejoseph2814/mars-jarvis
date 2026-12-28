@@ -13,7 +13,11 @@ const TOOL_CATALOG = Object.freeze([
   { id: "AquaSecurity.Trivy", name: "Trivy", group: "Software and cloud security", purpose: "Scan local filesystems, dependencies, containers and configuration." },
   { id: "Gitleaks.Gitleaks", name: "Gitleaks", group: "Secrets detection", purpose: "Find accidentally committed credentials in local repositories." },
   { id: "osquery.osquery", name: "osquery", group: "Endpoint investigation", purpose: "Query local Windows endpoint state using read-only SQL tables." },
-  { id: "OWASP.Amass", name: "OWASP Amass", group: "Attack-surface inventory", purpose: "Map public assets and DNS relationships for an explicitly authorised organisation." }
+  { id: "OWASP.Amass", name: "OWASP Amass", group: "Attack-surface inventory", purpose: "Map public assets and DNS relationships for an explicitly authorised organisation." },
+  { id: "VirusTotal.YARA", name: "YARA", group: "Malware research", purpose: "Match selected files against user-supplied YARA detection rules without executing samples." },
+  { id: "OliverBetz.ExifTool", name: "ExifTool", group: "Digital forensics", purpose: "Extract file and media metadata for evidence review." },
+  { id: "Microsoft.Sysinternals.ProcessExplorer", name: "Sysinternals Process Explorer", group: "Endpoint investigation", purpose: "Inspect running processes and their loaded modules on your own Windows device." },
+  { id: "Microsoft.Sysinternals.Autoruns", name: "Sysinternals Autoruns", group: "Endpoint investigation", purpose: "Review programs configured to start automatically on your own Windows device." }
 ]);
 
 async function runWinget(args, timeout = 30000) {
@@ -119,6 +123,67 @@ async function runLocalFolderScan(toolId) {
   }
 }
 
+async function runYaraScan() {
+  if (process.platform !== "win32") throw new Error("YARA analysis is available only in the Windows desktop app.");
+  const rules = await dialog.showOpenDialog({
+    title: "Select a trusted YARA rules file",
+    properties: ["openFile"],
+    filters: [{ name: "YARA rules", extensions: ["yar", "yara", "txt"] }]
+  });
+  if (rules.canceled || !rules.filePaths?.[0]) return { canceled: true };
+  const target = await dialog.showOpenDialog({
+    title: "Select a file or folder to analyse (sample is never executed)",
+    properties: ["openFile", "openDirectory", "multiSelections"]
+  });
+  if (target.canceled || !target.filePaths?.length) return { canceled: true };
+  if (target.filePaths.length > 1) throw new Error("Select one file or folder per YARA analysis.");
+  const directory = await ensureReportDirectory();
+  const report = path.join(directory, "yara-analysis-" + Date.now() + ".txt");
+  try {
+    const { stdout = "", stderr = "" } = await execFileAsync("yara.exe", ["-r", rules.filePaths[0], target.filePaths[0]], {
+      windowsHide: true, timeout: 5 * 60 * 1000, maxBuffer: 4 * 1024 * 1024, encoding: "utf8"
+    });
+    const output = (stdout + "\n" + stderr).trim() || "No rule matches were reported.";
+    await fs.writeFile(report, output, "utf8");
+    return { success: true, report, output: output.slice(-20000) };
+  } catch (error) {
+    const output = (String(error.stdout || "") + "\n" + String(error.stderr || "")).trim();
+    if (output) await fs.writeFile(report, output, "utf8");
+    throw new Error(output.slice(-12000) || error.message || "YARA analysis failed. Check the selected rules and install YARA.");
+  }
+}
+
+async function runForensicFileAnalysis() {
+  if (process.platform !== "win32") throw new Error("File evidence analysis is available only in the Windows desktop app.");
+  const picked = await dialog.showOpenDialog({
+    title: "Select one evidence file for local analysis",
+    properties: ["openFile"]
+  });
+  if (picked.canceled || !picked.filePaths?.[0]) return { canceled: true };
+  const file = picked.filePaths[0];
+  const directory = await ensureReportDirectory();
+  const report = path.join(directory, "file-evidence-" + Date.now() + ".json");
+  const hash = require("node:crypto").createHash("sha256");
+  const stream = require("node:fs").createReadStream(file);
+  await new Promise((resolve, reject) => {
+    stream.on("data", chunk => hash.update(chunk));
+    stream.on("error", reject);
+    stream.on("end", resolve);
+  });
+  const evidence = { fileName: path.basename(file), sizeBytes: (await fs.stat(file)).size, sha256: hash.digest("hex"), metadata: null, metadataNote: "Install ExifTool to extract additional metadata." };
+  try {
+    const { stdout = "" } = await execFileAsync("exiftool.exe", ["-json", "-G", "-s", file], {
+      windowsHide: true, timeout: 60000, maxBuffer: 4 * 1024 * 1024, encoding: "utf8"
+    });
+    evidence.metadata = JSON.parse(stdout);
+    evidence.metadataNote = null;
+  } catch (error) {
+    if (error.code !== "ENOENT") evidence.metadataNote = String(error.stderr || error.message || "ExifTool metadata extraction failed.").slice(0, 2000);
+  }
+  await fs.writeFile(report, JSON.stringify(evidence, null, 2), "utf8");
+  return { success: true, report, output: JSON.stringify(evidence, null, 2).slice(-20000) };
+}
+
 async function installCyberTool(id) {
   if (process.platform !== "win32") throw new Error("Tool installation is supported only on Windows desktop.");
   const tool = TOOL_CATALOG.find(item => item.id === id);
@@ -135,4 +200,4 @@ async function installCyberTool(id) {
   }
 }
 
-module.exports = { listCyberTools, installCyberTool, runNmapInventory, runLocalFolderScan, TOOL_CATALOG };
+module.exports = { listCyberTools, installCyberTool, runNmapInventory, runLocalFolderScan, runYaraScan, runForensicFileAnalysis, TOOL_CATALOG };
