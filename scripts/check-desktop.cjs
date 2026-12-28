@@ -5,6 +5,7 @@ const root = path.resolve(__dirname, "..");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const main = fs.readFileSync(path.join(root, "electron/main.cjs"), "utf8");
 const preload = fs.readFileSync(path.join(root, "electron/preload.cjs"), "utf8");
+const cyberTools = fs.readFileSync(path.join(root, "electron/cyber-tools.cjs"), "utf8");
 const appHtml = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const agent = fs.readFileSync(path.join(root, "desktop-agent/ej_nexus_agent.py"), "utf8");
 
