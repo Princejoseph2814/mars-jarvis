@@ -112,14 +112,16 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET" || request.headers.has("range")) return;
   const url = new URL(request.url);
   const localRequest = url.origin === self.location.origin;
-  // WebLLM's pinned ESM bundle must be available on later offline launches.
-  // Model weights are managed by WebLLM's own Cache API backend, not duplicated here.
+  // WebLLM's pinned ESM bundle and its matching WASM runtime must be available
+  // on later offline launches. Model weights use WebLLM's own model cache.
   const offlineAiModule = ["esm.run","esm.sh"].includes(url.hostname);
-  if (!localRequest && !offlineAiModule) return;
+  const offlineAiRuntime = url.hostname === "raw.githubusercontent.com" &&
+    url.pathname.startsWith("/mlc-ai/binary-mlc-llm-libs/");
+  if (!localRequest && !offlineAiModule && !offlineAiRuntime) return;
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
-    if (offlineAiModule) {
+    if (offlineAiModule || offlineAiRuntime) {
       try {
         const response = await fetch(request);
         if (response && response.ok && (response.type === "cors" || response.type === "basic")) {
