@@ -210,7 +210,7 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
         "X-Title": "EJ Nexus",
       },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(9000),
+      signal: AbortSignal.timeout(7000),
     });
   } catch (error) {
     console.error("OpenRouter fallback unavailable", String(error).slice(0, 300));
@@ -371,7 +371,7 @@ async function callNvidiaNIM(payload: Record<string, unknown>, action: string, c
       method: "POST",
       headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(5000),
     });
     if (!upstream.ok) {
       const detail = (await upstream.text()).slice(0, 500);
@@ -436,10 +436,10 @@ async function callBackupProviders(payload: Record<string, unknown>, action: str
     return response;
   })).catch(() => null);
 
-  // Logs show NeuralAI is a useful but less reliable fallback. Start it after
-  // 2.5 seconds if the primary race is still unresolved, or immediately if all
-  // primary providers fail sooner. This shortens the long tail without making
-  // every normal request wait for a serial provider chain.
+  // Logs show OpenRouter has the strongest success rate, while NeuralAI is a
+  // useful hedge and NVIDIA NIM is less reliable. Keep the providers racing,
+  // but cap OpenRouter at 7s and NVIDIA NIM at 5s to avoid repeated long waits.
+  // NeuralAI still starts after 2.5s when the primary race is unresolved.
   const neuralEnabled = Boolean(Deno.env.get("NEURALAI_API_KEY")) && action !== "audio" && !hasImageInput;
   const neuralSuccess = (async () => {
     if (!neuralEnabled) return null;
