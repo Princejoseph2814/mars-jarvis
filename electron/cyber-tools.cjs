@@ -149,9 +149,13 @@ async function runYaraScan() {
   } catch (error) {
     const output = (String(error.stdout || "") + "\n" + String(error.stderr || "")).trim();
     if (output) await fs.writeFile(report, output, "utf8");
+    if (error.code === 1) {
+      const noMatch = output || "No YARA rules matched the selected file or folder.";
+      await fs.writeFile(report, noMatch, "utf8");
+      return { success: true, report, output: noMatch };
+    }
     throw new Error(output.slice(-12000) || error.message || "YARA analysis failed. Check the selected rules and install YARA.");
   }
-}
 
 async function runForensicFileAnalysis() {
   if (process.platform !== "win32") throw new Error("File evidence analysis is available only in the Windows desktop app.");
