@@ -3243,6 +3243,7 @@ function recordStudyResult(){
 async function createStudy(kind,exam=false){
   const subject=$("#studySubject").value.trim(),topic=$("#studyTopic").value.trim()||"All Topics",count=Math.min(100,Math.max(5,Number($("#studyCount").value)||10)),level=$("#studyLevel").value,examBoard=$("#studyExamBoard")?.value||"JAMB";
   if(!subject){studyStatus("Please choose a subject.");return}
+  const studyPopup=window.open("about:blank","ej-study","width=520,height=820");
   const labels={quiz:"multiple-choice quiz",flashcards:"flashcards",notes:"clear organised study notes",practice:"short-answer practice questions"};
   const schema=kind==="quiz"?
     'Return ONLY valid JSON: {"title":"...","items":[{"question":"...","options":["A. ...","B. ...","C. ...","D. ..."],"answer":0,"explanation":"..."}]}. answer is zero-based option index.':
@@ -3299,7 +3300,8 @@ async function createStudy(kind,exam=false){
       if(left<=0){clearInterval(studyTimerHandle);studyTimerHandle=null;finishStudyExam()}
     },1000);
     studyStatus("Your "+labels[kind]+" is ready.");
-  }catch(err){$("#studyWorkspace").innerHTML="";studyStatus("Could not create the activity: "+err.message)}
+    if(studyPopup&&!studyPopup.closed)studyPopup.location.href=location.href.split("?")[0]+"?study=1";
+  }catch(err){$("#studyWorkspace").innerHTML="";if(studyPopup&&!studyPopup.closed)studyPopup.close();studyStatus("Could not create the activity: "+err.message)}
 }
 function finishStudyExam(){
   const items=studyData?.items||[],score=items.filter((x,i)=>studyAnswered[i]?.correct).length;
@@ -6302,7 +6304,7 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
   var rb=$("nxReturn");if(rb)rb.addEventListener("click",function(){classicChosen=false;syncNx()});
   $("nxPlus").addEventListener("click",function(){goChat("",true)});
   $("nxPillSee").addEventListener("click",function(){var c=$("ejCallStartBtn");if(c)c.click()});
-  $("nxPillSearch").addEventListener("click",function(){goChat("Give me my daily briefing")});
+  $("nxPillSearch").addEventListener("click",function(){ask("Give me my daily briefing")});
   $("nxForm").addEventListener("submit",function(e){e.preventDefault();var v=$("nxInput").value.trim();if(v){$("nxInput").value="";goChat(v)}});
 
   var nxIn=$("nxInput"),nxMicBtn=$("nxMic");
@@ -6329,12 +6331,12 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
   function showBubble(t){nxReply.textContent=t;nxReply.classList.add("show");clearTimeout(replyTimer);replyTimer=setTimeout(function(){nxReply.classList.remove("show")},6000)}
   var pn=document.querySelectorAll(".nx-panel");
   var actions=[
-    function(){goChat("")},
+    function(){showBubble("Chat engine is ready.")},
     function(){goVoice()},
     function(){if(typeof go==="function")go("notes")},
     function(){goVoice()},
     function(){showBubble(navigator.onLine?"Online. Jarvis can reach the internet.":"Offline. Jarvis needs a connection.")},
-    function(){goChat("What is on my schedule today?")},
+    function(){ask("What is on my schedule today?")},
     function(){showBubble("Battery: "+($("nx-batt").textContent||"unknown"))}
   ];
   pn.forEach(function(el,i){if(actions[i])el.addEventListener("click",actions[i])});
@@ -6469,6 +6471,41 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
   tick();setInterval(tick,30000);
   $("nx-net").textContent=navigator.onLine?"Online":"Offline";
   if(navigator.getBattery)navigator.getBattery().then(function(b){var s=function(){$("nx-batt").textContent=Math.round(b.level*100)+"%"+(b.charging?" ⚡":"");$("nx-bring").setAttribute("stroke-dashoffset",126*(1-b.level))};s();b.addEventListener("levelchange",s)});
+})();
+</script>
+<script id="ej-intro-and-study-window">
+(function(){
+  var params=new URLSearchParams(location.search);
+  if(params.get("study")==="1"){
+    document.body.classList.add("study-window");
+    document.body.classList.remove("nx-on");
+    var st=document.createElement("style");
+    st.textContent="body.study-window .nx-root{display:none!important}body.study-window{background:#06122a}";
+    document.head.appendChild(st);
+    setTimeout(function(){try{if(typeof go==="function")go("study");if(typeof restoreStudyActivity==="function")restoreStudyActivity()}catch(e){console.warn("Study window could not restore",e)}},700);
+    return;
+  }
+  var css=document.createElement("style");
+  css.textContent="#ejIntro{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,#0d2a5c 0%,#06122a 70%);transition:opacity .6s ease,visibility .6s}"+
+  "#ejIntro.done{opacity:0;visibility:hidden}"+
+  "#ejIntro .ej-word{display:flex;font-family:'Segoe UI',system-ui,sans-serif;font-weight:800;font-size:clamp(34px,11vw,64px);letter-spacing:.12em;color:#8cc4ff}"+
+  "#ejIntro .ej-word span{display:inline-block;opacity:0;transform:translateY(24px) scale(.8);filter:blur(8px);text-shadow:0 0 22px rgba(140,196,255,.6);animation:ejLetter .7s cubic-bezier(.2,.8,.2,1) forwards}"+
+  "#ejIntro .ej-sp{width:.4em}"+
+  "@keyframes ejLetter{to{opacity:1;transform:none;filter:blur(0)}}"+
+  "#ejIntro .ej-line{width:0;height:2px;margin-top:18px;background:linear-gradient(90deg,transparent,#ff8a3d,transparent);animation:ejLine .9s ease .9s forwards}"+
+  "@keyframes ejLine{to{width:min(60vw,260px)}}"+
+  "#ejIntro .ej-tag{margin-top:14px;font-size:13px;letter-spacing:.3em;text-transform:uppercase;color:#7d93b8;opacity:0;animation:ejFade .8s ease 1.4s forwards}"+
+  "@keyframes ejFade{to{opacity:1}}"+
+  "@media (prefers-reduced-motion:reduce){#ejIntro .ej-word span,#ejIntro .ej-line,#ejIntro .ej-tag{animation-duration:.01s;animation-delay:0s}}";
+  document.head.appendChild(css);
+  var wrap=document.createElement("div");wrap.id="ejIntro";wrap.setAttribute("aria-hidden","true");
+  var word=document.createElement("div");word.className="ej-word";
+  "EJ NEXUS".split("").forEach(function(ch,i){var sp=document.createElement("span");if(ch===" "){sp.className="ej-sp"}else{sp.textContent=ch}sp.style.animationDelay=(0.12+i*0.11)+"s";word.appendChild(sp)});
+  var line=document.createElement("div");line.className="ej-line";
+  var tag=document.createElement("div");tag.className="ej-tag";tag.textContent="Your personal AI assistant";
+  wrap.appendChild(word);wrap.appendChild(line);wrap.appendChild(tag);
+  document.body.appendChild(wrap);
+  setTimeout(function(){wrap.classList.add("done");setTimeout(function(){wrap.remove()},700)},3200);
 })();
 </script>
 </body>
