@@ -156,6 +156,7 @@ async function runYaraScan() {
     }
     throw new Error(output.slice(-12000) || error.message || "YARA analysis failed. Check the selected rules and install YARA.");
   }
+}
 
 async function runForensicFileAnalysis() {
   if (process.platform !== "win32") throw new Error("File evidence analysis is available only in the Windows desktop app.");
