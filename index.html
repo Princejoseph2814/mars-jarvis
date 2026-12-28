@@ -6374,6 +6374,9 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
 #ejGestureNav[hidden],#gesture[hidden]{display:none!important}
 body.ej-wide-mode{display:flex;flex-direction:row;overflow:hidden}
 body.ej-wide-mode #menuToggle,body.ej-wide-mode #menuShade{display:none!important}
+body.ej-wide-mode.chat-fullscreen{display:block}
+body.ej-wide-mode.chat-fullscreen nav#appMenu{display:none!important}
+body.ej-wide-mode.chat-fullscreen main{height:100dvh;width:100%;padding:0;overflow:hidden}
 body.ej-wide-mode nav#appMenu{display:flex!important;position:relative;inset:auto;flex:0 0 248px;width:248px;height:calc(100dvh - 24px);max-height:calc(100dvh - 24px);margin:12px 0 12px 12px;overflow-y:auto;z-index:5}
 body.ej-wide-mode nav#appMenu h1,body.ej-wide-mode nav#appMenu .sp,body.ej-wide-mode nav#appMenu #who{display:block}
 body.ej-wide-mode main{flex:1;min-width:0;height:100dvh;overflow:auto;padding:22px clamp(20px,3vw,48px)}
@@ -6413,7 +6416,7 @@ body.ej-wide-mode .card{padding:20px}
     syncDeviceStep();
     const phone=$id("wDevicePhone"),wide=$id("wDeviceWide"),status=$id("wDeviceStatus");
     if(phone)phone.classList.toggle("on",value==="phone");if(wide)wide.classList.toggle("on",value==="wide");
-    if(status)status.textContent=value==="wide"?(wideScreen()?"Wide-screen profile saved. Gesture Control will be available on this display.":"Wide-screen profile saved. Open EJ Nexus on a wide display to use Gesture Control."):"Phone profile saved. Gesture Control is disabled on this device.";
+    if(status)status.textContent=value==="wide"?(wideScreen()?"Widescreen workspace enabled. Gesture Control is available when camera access is supported.":"Widescreen profile saved. Open EJ Nexus on a display at least 1024 × 600 to use desktop mode."):"Phone workspace enabled. Desktop-only controls are hidden on this device.";
     updateAvailability();
     const p=$id("ejProfileStatus");if(p)p.textContent=value==="wide"?"Wide-screen selected":"Phone selected";
     const pb=$id("ejProfilePhone"),wb=$id("ejProfileWide");if(pb)pb.classList.toggle("on",value==="phone");if(wb)wb.classList.toggle("on",value==="wide");
