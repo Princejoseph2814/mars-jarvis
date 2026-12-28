@@ -1,19 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
 <defs>
     <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#9fd6ff"/>
-      <stop offset=".5" stop-color="#2a7bff"/>
-      <stop offset="1" stop-color="#0a2fb8"/>
+      <stop offset="0" stop-color="#c8fbff"/>
+      <stop offset=".5" stop-color="#00e5ff"/>
+      <stop offset="1" stop-color="#6a2cff"/>
     </linearGradient>
     <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#56b4ff"/>
-      <stop offset=".5" stop-color="#0047ff"/>
-      <stop offset="1" stop-color="#001fa8"/>
+      <stop offset="0" stop-color="#5ff3ff"/>
+      <stop offset=".5" stop-color="#00c2ff"/>
+      <stop offset="1" stop-color="#7b2cff"/>
     </linearGradient>
     <linearGradient id="orbit" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2aa0ff" stop-opacity=".2"/>
-      <stop offset=".5" stop-color="#4fd1ff"/>
-      <stop offset="1" stop-color="#1663ff" stop-opacity=".3"/>
+      <stop offset="0" stop-color="#8b5cff" stop-opacity=".2"/>
+      <stop offset=".5" stop-color="#2ef2ff"/>
+      <stop offset="1" stop-color="#c026ff" stop-opacity=".3"/>
     </linearGradient>
     <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
       <feGaussianBlur stdDeviation="9" result="b"/>
@@ -25,38 +25,38 @@
   </defs>
   <!-- orbit rings -->
   <ellipse cx="500" cy="380" rx="400" ry="150" transform="rotate(-24 500 380)" fill="none" stroke="url(#orbit)" stroke-width="14" filter="url(#glow)"/>
-  <ellipse cx="500" cy="380" rx="372" ry="132" transform="rotate(-24 500 380)" fill="none" stroke="#2aa0ff" stroke-opacity=".45" stroke-width="3"/>
-  <ellipse cx="500" cy="380" rx="430" ry="175" transform="rotate(-24 500 380)" fill="none" stroke="#2aa0ff" stroke-opacity=".25" stroke-width="2"/>
+  <ellipse cx="500" cy="380" rx="372" ry="132" transform="rotate(-24 500 380)" fill="none" stroke="#8b5cff" stroke-opacity=".45" stroke-width="3"/>
+  <ellipse cx="500" cy="380" rx="430" ry="175" transform="rotate(-24 500 380)" fill="none" stroke="#8b5cff" stroke-opacity=".25" stroke-width="2"/>
 
   <!-- circuit traces: left -->
-  <g fill="none" stroke="#3da2ff" stroke-width="5" stroke-linecap="round" filter="url(#glow)">
+  <g fill="none" stroke="#38f5ff" stroke-width="5" stroke-linecap="round" filter="url(#glow)">
     <path d="M110 330 H250 L300 280 H360"/>
     <path d="M185 300 H270 L330 350 H370"/>
     <path d="M288 245 V270 L318 300"/>
   </g>
-  <g fill="#0b0f1a" stroke="#3da2ff" stroke-width="5">
+  <g fill="#0b0f1a" stroke="#38f5ff" stroke-width="5">
     <circle cx="105" cy="330" r="11"/><circle cx="180" cy="300" r="11"/><circle cx="288" cy="236" r="11"/>
   </g>
   <!-- circuit traces: right -->
-  <g fill="none" stroke="#3da2ff" stroke-width="5" stroke-linecap="round" filter="url(#glow)">
+  <g fill="none" stroke="#38f5ff" stroke-width="5" stroke-linecap="round" filter="url(#glow)">
     <path d="M900 270 L840 310 H780"/>
     <path d="M850 430 H975"/>
     <path d="M820 470 H1000"/>
     <path d="M800 470 H900 L930 500 H1000"/>
   </g>
-  <g fill="#0b0f1a" stroke="#3da2ff" stroke-width="5">
+  <g fill="#0b0f1a" stroke="#38f5ff" stroke-width="5">
     <circle cx="905" cy="268" r="11"/><circle cx="975" cy="430" r="11"/><circle cx="930" cy="500" r="11"/>
   </g>
   <!-- right-side nodes (kept inside the 1000px canvas) -->
-  <g fill="none" stroke="#3da2ff" stroke-width="5" filter="url(#glow)">
+  <g fill="none" stroke="#38f5ff" stroke-width="5" filter="url(#glow)">
     <path d="M745 380 H800 L830 410 H880"/>
   </g>
-  <circle cx="888" cy="410" r="11" fill="#0b0f1a" stroke="#3da2ff" stroke-width="5"/>
+  <circle cx="888" cy="410" r="11" fill="#0b0f1a" stroke="#38f5ff" stroke-width="5"/>
 
 
   <!-- EJ mark -->
   <g filter="url(#glow)">
-    <text x="330" y="470" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="330" fill="url(#silver)" stroke="#cfe5ff" stroke-width="2">E</text>
+    <text x="330" y="470" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="330" fill="url(#silver)" stroke="#e6fbff" stroke-width="2">E</text>
     <text x="500" y="500" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="330" fill="url(#blue)">J</text>
   </g>
 </svg>
