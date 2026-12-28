@@ -1,0 +1,12 @@
+{
+  "name": "ej-nexus-offline-ai-build",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build:offline-ai": "esbuild scripts/offline-ai.worker.js --bundle --format=esm --platform=browser --target=es2022 --outfile=assets/ej-offline-ai.worker.js"
+  },
+  "devDependencies": {
+    "@mlc-ai/web-llm": "0.2.89",
+    "esbuild": "0.25.0"
+  }
+}
