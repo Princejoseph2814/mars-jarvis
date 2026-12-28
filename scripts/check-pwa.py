@@ -93,6 +93,20 @@ def main() -> None:
         if f'id="wDevice{device.title()}"' not in app_source:
             raise SystemExit(f"Missing onboarding device choice: {device}")
     print("PASS Offline AI laptop-only eligibility and explicit device classification.")
+    if 'EJ_OFFLINE_MODEL_ID="Qwen2.5-0.5B-Instruct-q4f16_1-MLC"' not in app_source:
+        raise SystemExit("Laptop Offline AI must use the pinned, supported compact local model.")
+    if 'if(!navigator.onLine){' not in app_source or 'ejOfflineEligible()' not in app_source:
+        raise SystemExit("Offline chat must require offline status and the laptop-only eligibility gate.")
+    if 'id="ejOfflineAISettings"' not in app_source or 'id="ejOfflineAIDownload"' not in app_source:
+        raise SystemExit("Laptop Offline AI needs an explicit model preparation control.")
+    if 'const CACHE_NAME = "ej-nexus-shell-v249";' not in (ROOT / "sw.js").read_text(encoding="utf-8"):
+        raise SystemExit("Service worker cache must be versioned for the Offline AI module cache.")
+    worker_source = (ROOT / "sw.js").read_text(encoding="utf-8")
+    if 'url.pathname.startsWith("/mlc-ai/binary-mlc-llm-libs/")' not in worker_source:
+        raise SystemExit("The WebLLM WASM runtime must be cached for offline reloads.")
+    if 'window.ejNexusOfflineAIEligible=()=>isLaptopDevice()' not in app_source or 'ejOfflineLooksMobile' not in app_source:
+        raise SystemExit("Offline AI must reject mobile browser profiles, even if Laptop is selected.")
+    print("PASS laptop-only Offline AI preparation and offline chat route.")
     service_worker = (ROOT / "sw.js").read_text(encoding="utf-8")
     cache_match = re.search(r'const CACHE_NAME = "ej-nexus-shell-v(\d+)";', service_worker)
     if not cache_match or int(cache_match.group(1)) < 1:
