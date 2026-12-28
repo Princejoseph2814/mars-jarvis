@@ -2308,7 +2308,7 @@ function makeRec(){
   r.onspeechstart=()=>{micLastActivity=Date.now();speechStartedAt=Date.now();lastMicResult=speechStartedAt};
   r.onspeechend=()=>{micLastActivity=Date.now();speechStartedAt=0;lastMicResult=Date.now()};
   r.onstart=()=>{micLastActivity=Date.now();started=Date.now();lastMicResult=Date.now();speechStartedAt=0;clearInterval(micHealthTimer);micHealthTimer=setInterval(()=>{if(!(listening||ptt)||speaking||!speechStartedAt)return;if(Date.now()-speechStartedAt>6000){clearInterval(micHealthTimer);micHealthTimer=null;speechStartedAt=0;ejRestartWakeRecognition(r)}},500)};
-  r.onend=()=>{clearTimeout(pendT);clearTimeout(hudT);flush();speechStartedAt=0;clearInterval(micHealthTimer);micHealthTimer=null;if(rec!==r||!(listening||ptt))return;fast=Date.now()-started<1500?Math.min(fast+1,6):0;setTimeout(()=>{if(rec===r&&(listening||ptt))try{r.start()}catch(e){ejRestartWakeRecognition(r)}},fast?Math.min(fast*250,1000):120)};
+  r.onend=()=>{clearTimeout(pendT);clearTimeout(hudT);flush();speechStartedAt=0;clearInterval(micHealthTimer);micHealthTimer=null;if(rec!==r||!(listening||ptt))return;if(!speaking)hud("listen",ptt?"Push to talk: speak now":isChatMode()?"Chat microphone ready":"Listening for \""+data.settings.wake+"\"");fast=Date.now()-started<1500?Math.min(fast+1,6):0;setTimeout(()=>{if(rec===r&&(listening||ptt))try{r.start()}catch(e){ejRestartWakeRecognition(r)}},fast?Math.min(fast*250,1000):120)};
   r.onerror=e=>{const c=e.error;if(c==="no-speech"||c==="aborted"){if(listening||ptt)setTimeout(()=>{if(listening||ptt)try{r.stop()}catch(_){ }},250);return}
     if(c==="not-allowed"||c==="service-not-allowed"){listening=false;ptt=false;$("#vToggle").textContent="Start listening";hud("off","Mic blocked");showAct("Microphone is blocked. Tap the lock icon in Chrome, then Permissions, then allow Microphone.");return}
     if(c==="audio-capture"){hud("listen","Recovering microphone…");status("Microphone capture interrupted. Reconnecting automatically…");ejRestartWakeRecognition(r);return}
@@ -2947,7 +2947,7 @@ $("#sTest").onclick=testVoice;
 
 /* ---------- phase 6: natural voice + calendar ---------- */
 const useGem=t=>{const e=localStorage.getItem("mj_engine");return(e==="gemini-all"||(e==="gemini"&&(!t||t.length<=160)))&&Date.now()>gemOff};
-function endSpeak(){if(followNext&&modeTap()&&localStorage.getItem("mj_follow")!=="0"){followNext=false;setTimeout(listenOnce,350)}speaking=false;lastSpokeEnd=Date.now();awakeUntil=Date.now()+10000;hud(listening?"listen":"off",listening?"Listening for \""+data.settings.wake+"\"":"Voice idle")}
+function endSpeak(){if(followNext&&modeTap()&&localStorage.getItem("mj_follow")!=="0"){followNext=false;setTimeout(listenOnce,350)}speaking=false;lastSpokeEnd=Date.now();awakeUntil=Date.now()+10000;hud(listening?"listen":"off",listening?"Listening for \""+data.settings.wake+"\"":"Voice idle");if(listening&&!isChatMode()&&!rec&&SR)setTimeout(()=>{if(listening&&!isChatMode()&&!rec)startWake()},180)}
 let sq=[],sqRun=0,sqGen=0,sqEnded=true;
 let interruptRec=null,interruptArmed=false;
 function stopInterruptListener(){interruptArmed=false;try{interruptRec&&interruptRec.abort()}catch(e){}interruptRec=null}
@@ -2955,7 +2955,7 @@ function startInterruptListener(){
   if(!SR||isChatMode()||data.settings.muted||interruptArmed||!speaking)return;
   try{
     const r=new SR();interruptRec=r;interruptArmed=true;r.continuous=true;r.interimResults=false;r.maxAlternatives=1;r.lang=localStorage.getItem("mj_lang")||"en-US";
-    r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const heard=(e.results[i][0].transcript||"").trim();if(e.results[i].isFinal&&/(?:^|\\b)(?:hey\\s+)?jarvis[\\s,]+(?:stop|wait|hold on)\\b|^(?:stop speaking|wait jarvis|hold on jarvis)$/i.test(heard)){stopInterruptListener();stopAudio();hud("listen","Interrupted — listening to you");setTimeout(()=>listenOnce(),180);return}}};
+    r.onresult=e=>{const wake=String(data.settings.wake||"jarvis").trim().replace(/[.*+?^${}()|[\\]\\]/g,"\\    r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const heard=(e.results[i][0].transcript||"").trim();if(e.results[i].isFinal&&/(?:^|\\b)(?:hey\\s+)?jarvis[\\s,]+(?:stop|wait|hold on)\\b|^(?:stop speaking|wait jarvis|hold on jarvis)$/i.test(heard)){stopInterruptListener();stopAudio();hud("listen","Interrupted — listening to you");setTimeout(()=>listenOnce(),180);return}}};");const stopPattern=new RegExp("(?:^|\\\\b)(?:hey\\\\s+)?"+wake+"[\\\\s,]+(?:stop|wait|hold on)\\\\b|^(?:stop speaking|wait|hold on)$","i");for(let i=e.resultIndex;i<e.results.length;i++){const heard=(e.results[i][0].transcript||"").trim();if(e.results[i].isFinal&&stopPattern.test(heard)){stopAudio();hud("listen","Interrupted — listening to you");setTimeout(()=>{if(listening&&!isChatMode())startWake();else if(!isChatMode())listenOnce()},180);return}}};
     const recover=()=>{if(interruptRec!==r)return;interruptRec=null;interruptArmed=false;if(speaking&&!isChatMode()&&!data.settings.muted)setTimeout(()=>{if(speaking&&!interruptArmed)startInterruptListener()},350)};
     r.onerror=recover;r.onend=recover;r.start();
   }catch(e){stopInterruptListener();if(speaking&&!isChatMode()&&!data.settings.muted)setTimeout(()=>{if(speaking&&!interruptArmed)startInterruptListener()},500)}
@@ -3068,7 +3068,7 @@ async function sayP(t){
   }
 }
 async function sqPump(){
-  if(sqRun)return;const gen=sqGen;sqRun=1;speaking=true;hud("speak","Speaking");
+  if(sqRun)return;const gen=sqGen;sqRun=1;speaking=true;hud("speak","Speaking");if(listening&&rec){const old=rec;rec=null;try{old.abort()}catch(_){}}if(listening&&!isChatMode())setTimeout(()=>{if(speaking&&!isChatMode()&&!interruptArmed)startInterruptListener()},120);
   while(sq.length&&gen===sqGen){if(sq[1]&&useGem(sq[1]))gemAudio(sq[1]).catch(()=>{});await sayP(sq.shift())}
   if(gen!==sqGen)return;
   sqRun=0;stopInterruptListener();if(sqEnded&&!sq.length)endSpeak()}
@@ -4353,7 +4353,7 @@ async function torchCmd(on){
 {const P=[["screenshot","Needs Accessibility permission in MacroDroid"],["lock screen","Needs Accessibility permission in MacroDroid"],["wifi on",""],["wifi off",""],["bluetooth on",""],["bluetooth off",""],["volume up",""],["volume down",""],["silent mode",""],["do not disturb on",""],["do not disturb off",""],["brightness up",""],["brightness down",""],["airplane mode on",""]],box=$("#paPresets");
   P.forEach(([n,h])=>{const b=document.createElement("button");b.className="chip";b.type="button";b.textContent=n;b.onclick=()=>{$("#paName").value=n;$("#paHint").textContent='Name it "'+n+'". In MacroDroid, make a macro with a Webhook (URL) trigger and the matching action (search the action list for the keyword). '+(h?h+". ":"")+"Paste its link above and save.";$("#paUrl").focus()};box.appendChild(b)})}
 document.querySelector("#hud1").addEventListener("click",e=>{if(speaking||sqRun){stopAudio();endSpeak();e.stopImmediatePropagation()}},true);
-let ejWasChat=false;new MutationObserver(()=>{const c=isChatMode();if(c&&!ejWasChat){listening=false;ptt=false;clearInterval(micWatchdog);try{rec&&rec.abort()}catch(_){}rec=null;stopAudio();const t=$("#vToggle");if(t)t.textContent="Start listening";hud("off","Voice idle")}ejWasChat=c}).observe(document.body,{attributes:true,attributeFilter:["class"]});
+let ejWasChat=false;new MutationObserver(()=>{const c=isChatMode();if(c&&!ejWasChat&&!ejVoiceChatFallbackActive){listening=false;ptt=false;stopMicWatchdog();try{rec&&rec.abort()}catch(_){}rec=null;stopAudio();const t=$("#vToggle");if(t)t.textContent="Start listening";hud("off","Voice idle")}ejWasChat=c}).observe(document.body,{attributes:true,attributeFilter:["class"]});
 if(!(window.SpeechRecognition||window.webkitSpeechRecognition||(window.EJNative&&window.EJNative.postMessage))&&!sessionStorage.getItem("mj_nosr")){sessionStorage.setItem("mj_nosr","1");setTimeout(()=>showAct("Voice input is not supported in this browser, so use Chat. For voice, open EJ Nexus in Chrome or Edge."),1500)}
 
 /* ---------- command parser ---------- */
