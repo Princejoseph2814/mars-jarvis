@@ -511,7 +511,15 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
           bottom: false,
           child: Stack(
             children: [
-              WebViewWidget(controller: _controller),
+              WebViewWidget.fromPlatformCreationParams(
+                params: AndroidWebViewWidgetCreationParams(
+                  controller: _controller.platform,
+                  // Use Android native Hybrid Composition instead of the
+                  // default texture-backed surface to avoid known
+                  // SurfaceTexture/platform-view rendering edge cases.
+                  displayWithHybridComposition: true,
+                ),
+              ),
               if (_progress < 100 && !_hasError)
                 Align(
                   alignment: Alignment.topCenter,
