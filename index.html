@@ -3035,7 +3035,7 @@ function ejVoiceFailoverToChat(reason){
   try{openChatMode({preserve:true})}catch(error){console.error("Could not switch to chat after voice failure:",error)}
   status("Voice is unavailable. KRYON has switched to chat. You can keep speaking; your words will be sent as messages and replies will appear here.");
   try{diag("Voice unavailable — continuing in text chat. Microphone input remains active.")}catch(_){}
-  if(!listening&&!ptt){try{startWake()}catch(error){console.warn("Chat voice input could not start automatically:",error);status("Chat is ready. Tap the microphone/voice control to speak.")}}
+  if(!ptt&&!rec){listening=true;try{startWake()}catch(error){console.warn("Chat voice input could not start automatically:",error);status("Chat is ready. Tap the microphone/voice control to speak.")}}
 }
 async function sayP(t){
   const engine=localStorage.getItem("mj_engine")||"eist";
