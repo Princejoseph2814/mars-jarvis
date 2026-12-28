@@ -787,9 +787,9 @@ Deno.serve(async (req: Request) => {
     headers.set("X-Content-Type-Options", "nosniff");
     headers.set("X-EJ-AI-Provider", "Gemini");
     return new Response(upstream.body, { status: upstream.status, headers });
-  } catch {
+  } catch (error) {
     clearTimeout(timer);
-    console.error("Gemini final fallback request failed.");
+    console.error("Gemini final fallback request failed", String(error).slice(0, 200));
     return jsonError("Unable to contact the AI provider after the free backups were tried. Please try again.", 502, cors);
   }
 });
