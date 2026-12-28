@@ -1,0 +1,42 @@
+name: Build laptop Offline AI runtime
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/offline-ai.worker.js"
+      - "package.json"
+      - ".github/workflows/build-offline-ai-runtime.yml"
+permissions:
+  contents: write
+jobs:
+  bundle:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned browser runtime and bundler
+        run: npm install --no-audit --no-fund --no-package-lock
+      - name: Bundle local inference worker for same-origin offline use
+        run: |
+          mkdir -p assets
+          npm run build:offline-ai
+          node --check assets/ej-offline-ai.worker.js
+      - name: Commit generated worker to the pull request branch
+        env:
+          BRANCH_NAME: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/ej-offline-ai.worker.js
+          if git diff --cached --quiet; then
+            echo "Bundled worker is already current."
+          else
+            git commit -m "Build bundled WebLLM worker for offline AI"
+            git push origin "HEAD:${BRANCH_NAME}"
+          fi
