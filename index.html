@@ -1545,8 +1545,10 @@ async function ejAccountFreshToken(){
     if(!cid())throw new Error("Reconnect your Google account in Settings to continue cloud sync.");
     await loadGIS();
     return await new Promise((resolve,reject)=>{
+      const guard=setTimeout(()=>reject(new Error("Google did not answer the refresh request. Try again.")),30000);
       try{
-        const client=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:"openid email profile",callback:result=>{
+        const client=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:"openid email profile",error_callback:()=>{clearTimeout(guard);reject(new Error("The Google sign-in window was closed. Try again."))},callback:result=>{
+          clearTimeout(guard);
           if(result.error||!result.access_token){reject(new Error("Google could not refresh the EJ Nexus session. Tap Reconnect Google account in Settings and try again."));return}
           localStorage.setItem("ej_account_google_token",result.access_token);
           localStorage.setItem("ej_account_google_exp",String(Date.now()+(Number(result.expires_in||3600)-60)*1000));
@@ -3514,7 +3516,8 @@ function captureImportantConversation(sessionId){
   const msgs=data.conversations.filter(c=>c.sessionId===sessionId&&c.who==="you"&&typeof c.text==="string");
   const cues=[/\bI (?:prefer|like|love|hate|avoid|always|never|need|want|plan|intend|hope)\b/i,/\bmy (?:goal|preference|project|business|app|job|studies|course|exam|device|phone|schedule|routine)\b/i,/\bI am (?:building|working on|studying|preparing for|developing|learning)\b/i,/\bI(?:’|')m (?:building|working on|studying|preparing for|developing|learning)\b/i,/\bplease (?:always|never|remember|keep)\b/i,/\bremember that\b/i];
   let added=0;
-  for(const msg of msgs){const value=msg.text.trim().replace(/\s+/g," ");if(value.length<12||value.length>260||!cues.some(re=>re.test(value)))continue;
+  const sensitive=/\b(password|passcode|\bpin\b|otp|bank|account number|card number|bvn|\bnin\b|passport|social security|ssn|diagnos\w*|medication|pregnan\w*|depress\w*|anxiety|therapy|suicid\w*|self.?harm|salary|debt|loan|religio\w*|sexual\w*|gay|lesbian|police|arrest\w*|criminal)\b/i;
+  for(const msg of msgs){const value=msg.text.trim().replace(/\s+/g," ");if(value.length<12||value.length>260||!cues.some(re=>re.test(value))||sensitive.test(value))continue;
     const normalized=value.toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
     if(data.facts.some(f=>String(f.text||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()===normalized))continue;
     addMemory("facts",{text:value,category:"conversation_context",autoSaved:true,sourceSession:sessionId});added++;if(added>=6)break;
@@ -4142,7 +4145,7 @@ function renderPA(){
     d.append(t,b1,b2);box.appendChild(d);
     const k=document.createElement("a");k.href="#";k.innerHTML="<b>&#9889;</b>";k.append(a.name);k.onclick=e=>{e.preventDefault();runPA(a)};tiles.appendChild(k)})}
 $("#paAdd").onclick=()=>{const n=$("#paName").value.trim(),u=$("#paUrl").value.trim();if(!n||!/^https:\/\//.test(u))return showAct("Enter a name and a link that starts with https://");setPA([...getPA(),{name:n,url:u}]);$("#paName").value="";$("#paUrl").value="";renderPA()};
-function matchPA(t){let best=null,bs=0;getPA().forEach(a=>{const w=a.name.toLowerCase().split(/\W+/).filter(Boolean);if(w.length&&w.every(x=>new RegExp("\b"+x+"\b").test(t))&&w.length>bs){best=a;bs=w.length}});return best}
+function matchPA(t){let best=null,bs=0;getPA().forEach(a=>{const w=a.name.toLowerCase().split(/\W+/).filter(Boolean);if(w.length&&w.every(x=>new RegExp("\\b"+x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b").test(t))&&w.length>bs){best=a;bs=w.length}});return best}
 const SETI={wifi:"WIFI_SETTINGS",bluetooth:"BLUETOOTH_SETTINGS",brightness:"DISPLAY_SETTINGS",display:"DISPLAY_SETTINGS",sound:"SOUND_SETTINGS",volume:"SOUND_SETTINGS",airplane:"AIRPLANE_MODE_SETTINGS",location:"LOCATION_SOURCE_SETTINGS",battery:"BATTERY_SAVER_SETTINGS","data usage":"DATA_USAGE_SETTINGS",phone:"SETTINGS"};
 renderPA();
 
