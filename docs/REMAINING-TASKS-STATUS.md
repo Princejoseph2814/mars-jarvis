@@ -6,7 +6,7 @@ Nothing in this record has been tested on an Android phone. Items marked Unverif
 
 | # | Area | Status | What exists | What is missing or unverified |
 |---|------|--------|-------------|------------------------------|
-| 1 | AI Chat Engine | Partial | Provider fallback chain in `ej-ai` (Gemini first, then NVIDIA NIM, OpenRouter, NeuralAI); streaming replies; per-user quota | Provider ordering by measured reliability; duplicate-request guard; blank-response detection |
+| 1 | AI Chat Engine | Partial | Free-first provider chain in `ej-ai` (NVIDIA NIM, OpenRouter, NeuralAI; Gemini final fallback); streaming replies; per-user quota; provider latency/outcome logs; rapid duplicate-submit guard; empty OpenRouter response detection | Measure real provider success rates from logs and tune order; test streaming failover and response speed on devices |
 | 2 | Voice Assistant | Partial | Éist voice with Fish Audio and device-voice fallback; speech queue; English-only rule; stale-reply fix (v211) | "Hearing you" stuck state not reproduced or fixed; barge-in unverified; Markdown stripping partly in `ejSpeechText` |
 | 3 | Live Web Search | Partial | `web-search` action with Tavily, DuckDuckGo, Gemini grounding; background search with follow-up answer | Bing RSS references still present (2 files) — needs audit; results shown as text, not in-app cards; date labels |
 | 4 | Device Link | Partial | `ej-device-link` function; device-type setting (Phone / Wide-screen) | New-device-only question not confirmed; screen-size safeguard only in gesture code; reconnect and expiry errors unverified |
@@ -31,7 +31,7 @@ Nothing in this record has been tested on an Android phone. Items marked Unverif
 1. Area 2: reproduce and fix the "Hearing you" stuck state; verify barge-in.
 3. Area 3: replace any Bing RSS source; show results with title, source, and date.
 4. Area 10: confirm purchase code is absent; add confirmation before sensitive actions.
-5. Area 1: order providers by measured success; add a duplicate-request guard.
+5. Area 1: monitor provider success/latency logs and tune the order from real traffic; verify stream failover on device.
 6. Area 11: implement OCR for study scans; add document-based questions.
 7. Area 4 and 5: verify device pairing and reconnect on a phone.
 8. Area 6: verify calls on a phone.
