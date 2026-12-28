@@ -2013,7 +2013,12 @@ function ejNeedsWebSearch(text){
     /\blatest (?:version|release|news|update|price|model|episode|season|result|report)s?\b/i,
     /\b(?:release date|just (?:announced|released|launched))\b/i,
     /\b(?:trending (?:now|today|on)|what'?s happening|tiktok (?:trend|trends|drama|gist))\b/i,
-    /\bis .{1,60} still\b/i
+    /\bis .{1,60} still\b/i,
+    /\b(?:latest|newest|recent|current|today'?s|trending|live|new|hot|viral)\b[\w\s,'’-]{0,40}\b(?:trends?|news|updates?|prices?|rates?|scores?|results?|releases?|headlines?|stories|drama|gist|happenings?|events?|weather|videos?|songs?|sounds?|challenges?|hashtags?|topics?|posts?)\b/i,
+    /\b(?:trends?|trending|viral|gist|drama|challenges?|hashtags?)\b[\w\s,'’-]{0,30}\b(?:on|in|for|from)\s+(?:tiktok|twitter|x|instagram|youtube|facebook|threads|naija|nigeria|lagos|africa|google)\b/i,
+    /\b(?:tiktok|twitter|instagram|youtube|facebook|threads)\b.{0,20}\b(?:trends?|trending|viral|gist|drama)\b/i,
+    /\bwhat(?:'s| is| are)\b.{0,30}\b(?:happening|going on|trending|new in|new on)\b/i,
+    /\b(?:who|what) (?:won|happened|is happening)\b.{0,30}\b(?:today|yesterday|last night|this week|this morning)\b/i
   ];
   return strong.some(re=>re.test(q));
 }
