@@ -2156,7 +2156,7 @@ function openEJInAppBrowser(address) {
           const name = document.createElement("strong");
           name.textContent = String(item.title || parsedUrl.hostname).slice(0, 180);
           const snippet = document.createElement("span");
-          const source = parsedUrl.hostname.replace(/^www\\./i, "");
+          const source = parsedUrl.hostname.replace(/^www\./i, "");
           const published = String(item.published || "").trim();
           let dateLabel = "Date not provided";
           if (published) {
@@ -2253,7 +2253,7 @@ function ejSourceCards(sources){
   for(const x of sources){
     let parsed;try{parsed=new URL(String(x.uri||""))}catch(_){continue}
     if(!/^https?:$/.test(parsed.protocol))continue;
-    const host=parsed.hostname.replace(/^www\\./i,"");
+    const host=parsed.hostname.replace(/^www\./i,"");
     const a=document.createElement("a");a.className="ej-source-card";a.href=parsed.href;a.target="_self";a.rel="noopener noreferrer";a.setAttribute("data-ej-inapp","1");
     const t=document.createElement("b");t.textContent=String(x.title||host).slice(0,180);
     const rawDate=String(x.published||"").trim();let dateLabel="Date not provided";
