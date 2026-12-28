@@ -17,7 +17,7 @@ Web-first readiness is the current priority. Some Android features have been att
 | 9 | Android App | Paused | Flutter WebView host in `mobile/` with native speech recognition, camera/file picker, accessibility Pilot and optional Firebase notifications; version 1.0.3+4 APK built successfully in workflow #82 after the Hybrid Composition change (PR #104) | User reported the APK did not open on their phone and deleted it. Do not make further APK attempts until web readiness is complete; later diagnose the actual install/startup failure. This is not a full native rewrite; Firebase push needs owner-managed config |
 | 10 | Agent Core | Partial | `ej-agent` actions (jobs, memories, preferences, call triggers) | Multi-step planning; confirmation before sensitive actions; clarification prompts; purchase code confirmed absent in app, server and mobile (audit 2026-12-28; mobile policy comment in MainActivity.kt) |
 | 11 | Study Hub | Partial | Activities up to 100 questions; in-app study panel (PR #56); flashcards, quiz, notes, timed exam | No OCR code found in repo (audit 2026-12-28); document-based questions missing; accuracy and explanation quality unverified |
-| 12 | Offline support | Partial | Versioned service-worker app shell; reliable offline fallback for the main workspace (PR pending); notes, tasks, reminders, planner and chats persist locally; chat media uses IndexedDB; cloud sync is retried when online | AI generation, live search, weather, cloud sync, calls and remote actions still require internet. No local AI model or queued remote-action execution; local-model feasibility remains to be evaluated |
+| 12 | Offline support | Partial | Versioned service-worker app shell; reliable offline fallback for the main workspace (PR #107); notes, tasks, reminders, planner and chats persist locally; chat media uses IndexedDB; cloud sync is retried when online; explicit laptop-only Offline AI eligibility gate added (PR pending) | AI generation, live search, weather, cloud sync, calls and remote actions still require internet. No local AI model is bundled yet; Offline AI must remain hidden and unavailable on phones, tablets, desktops and TVs. Laptop eligibility is not the same as model availability |
 | 13 | App Integrations | Partial | Google Drive and Calendar link; composio references | Integration management screen; reconnect flow; permission scoping |
 | 14 | Demigod | Done (headless test) | On by default (owner request, overrides brief); toggle turns it on or off and is saved; gated controls show "Demigod feature is disabled please enable it to continue" when off (PR #59) | Device test on phone still needed; advanced features beyond the four gated controls not yet reviewed |
 | 15 | Cross-platform | Partial | Responsive HUD; device profile setting | Windows, macOS, Linux, Chromebook testing; device pairing reliability |
@@ -45,11 +45,12 @@ Web-first readiness is the current priority. Some Android features have been att
 6. Area 10: review Agent Core planning, confirmation gates and action boundaries; purchase functionality must remain absent.
 7. Area 11: implement OCR and document-based study questions.
 8. Areas 5, 6 and 13: audit background notifications, calls and integration reconnect flows; distinguish browser-capable work from native-only dependencies.
-9. Area 12: test first-load caching and offline reopening in supported browsers; then evaluate optional local AI model feasibility and safe sync queueing.
+9. Area 12: test first-load caching and offline reopening in supported browsers; implement and validate an optional local AI model for laptops only, with safe sync queueing. Never expose or download that model on phones, tablets, desktops or TVs.
 10. Areas 9 and 15: resume Android/TV/device testing only after web readiness; diagnose the failed APK launch before another build.
 
 ## Constraints from the brief
 - Do not change the approved Orb Home design, branding, colours, or animations.
 - Do not add purchase features.
 - Do not require ordinary users to supply API keys.
+- Offline AI is laptop-only. Device type is stored separately from the large-screen layout profile; tablets, desktops and TVs must never qualify just because their viewport is wide. Older wide-screen profiles must be reclassified before Offline AI eligibility is granted.
 - The `ej-ai` CORS change is deferred until the mobile origin is confirmed (the Flutter client is not browser-bound).

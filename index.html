@@ -1051,7 +1051,7 @@ button:active{transform:scale(.97)}
  <div class="mut" id="ejAccountStatus" aria-live="polite" style="margin-top:7px">Not linked. Your Agent Core profile is currently device-specific.</div>
 </div>
 <div class="card glass"><div id="acctList"></div><div class="row"><button class="btn" id="acctAdd">Add another account</button><a class="btn" href="https://accounts.google.com/signup" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Create a Google account</a></div><div class="mut">Google Drive is an optional extra backup. EJ Nexus account sync is separate and can keep your saved app data available across devices.</div></div>
-<div class="card glass" id="ejDeviceProfileSettings"><b>Device type</b><div class="mut">Choose Phone or Large screen (tablet, laptop, desktop or TV). Gesture Control additionally requires a supported camera and browser.</div><div class="row"><button class="btn" id="ejProfilePhone" type="button">Phone</button><button class="btn" id="ejProfileWide" type="button">Large screen (Tablet / Laptop / TV)</button><span class="mut" id="ejProfileStatus"></span></div></div>
+<div class="card glass" id="ejDeviceProfileSettings"><b>Device type</b><div class="mut">Choose your device type. Offline AI is laptop-only; tablets, desktops and TVs can still use the large-screen workspace.</div><div class="row" style="flex-wrap:wrap"><button class="btn" id="ejProfilePhone" type="button">Phone</button><button class="btn" id="ejProfileLaptop" type="button">Laptop</button><button class="btn" id="ejProfileTablet" type="button">Tablet</button><button class="btn" id="ejProfileDesktop" type="button">Desktop</button><button class="btn" id="ejProfileTv" type="button">TV</button><span class="mut" id="ejProfileStatus"></span></div></div>
 <h2>Features</h2>
 <div class="card glass"><label class="mut"><input type="checkbox" id="fMoney" style="width:auto"> Money tracker</label><label class="mut"><input type="checkbox" id="fWeather" style="width:auto"> Weather widget</label><label class="mut"><input type="checkbox" id="fCal" style="width:auto"> Calendar and schedule</label><div class="mut">Turn off what you do not use. Hidden features also stop answering voice commands.</div>
 <div class="ej-demigod-setting" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
@@ -1132,7 +1132,7 @@ button:active{transform:scale(.97)}
 
 <div id="welcome"><div class="card glass" style="max-width:500px;width:100%">
 <h2>Welcome to EJ Nexus ✨</h2>
-<div class="mut" id="wAssistantIntro" style="margin-bottom:10px">How may I be of assistance to you today? I'm Jarvis, your personal assistant.</div><div class="wstep" id="wDeviceStep"><b>Choose your device type</b><div class="mut">This helps EJ Nexus show the right controls for your screen. Choose Phone for a phone, or Large screen for a tablet, laptop, desktop monitor, or TV.</div><div class="row" style="margin-top:8px"><button class="btn" id="wDevicePhone" type="button">Phone</button><button class="btn" id="wDeviceWide" type="button">Large screen (Tablet / Laptop / TV)</button></div><div class="mut" id="wDeviceStatus" aria-live="polite">Please choose one to continue.</div></div>
+<div class="mut" id="wAssistantIntro" style="margin-bottom:10px">How may I be of assistance to you today? I'm Jarvis, your personal assistant.</div><div class="wstep" id="wDeviceStep"><b>Choose your device type</b><div class="mut">Offline AI will be available only on a selected laptop. Tablets, desktops and TVs can still use the large-screen workspace.</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn" id="wDevicePhone" type="button">Phone</button><button class="btn" id="wDeviceLaptop" type="button">Laptop</button><button class="btn" id="wDeviceTablet" type="button">Tablet</button><button class="btn" id="wDeviceDesktop" type="button">Desktop</button><button class="btn" id="wDeviceTv" type="button">TV</button></div><div class="mut" id="wDeviceStatus" aria-live="polite">Please choose one to continue.</div></div>
 <div class="mut" id="welWarn" style="color:var(--amb);margin-bottom:6px"></div>
 <div class="wstep" id="wNameStep"><b>First, what should I call you?</b><div class="mut">Choose the name you would like Jarvis to use. You can change it anytime in Settings.</div><div class="row" style="margin-top:8px"><input id="wPreferredName" maxlength="40" autocomplete="given-name" placeholder="Your preferred name" style="flex:1"><button class="btn on" id="wNameSave">Save name</button></div><div class="mut" id="wNameStatus" aria-live="polite"></div></div>
 <div class="wstep ok" id="wk"><b>1. AI service</b><div class="mut">EJ Nexus connects to its secure AI service automatically. You do not need to create, paste or manage an API key.</div></div>
@@ -6371,7 +6371,7 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
 
 <script>
 (function(){
-  const $id=id=>document.getElementById(id), profileKey="ej_device_class";
+  const $id=id=>document.getElementById(id), profileKey="ej_device_class", typeKey="ej_device_type";
   const visibilityStyle=document.createElement("style");visibilityStyle.id="ej-device-mode-styles";visibilityStyle.textContent=`
 #ejGestureNav[hidden],#gesture[hidden]{display:none!important}
 body.ej-wide-mode{display:flex;flex-direction:row;overflow:hidden}
@@ -6411,20 +6411,21 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
     return width>=768&&height>=500&&Number(screen.width||0)>=768&&Number(screen.height||0)>=500;
   };
   const wideLayout=()=>localStorage.getItem(profileKey)==="wide"&&wideScreen();
+  const isLaptopDevice=()=>localStorage.getItem(typeKey)==="laptop";
+  window.ejNexusOfflineAIEligible=()=>isLaptopDevice();
   const eligible=()=>wideLayout()&&!!navigator.mediaDevices?.getUserMedia&&!!window.isSecureContext;
   function syncDeviceStep(){
-    const saved=localStorage.getItem(profileKey),step=$id("wDeviceStep");
-    if(step)step.hidden=!!saved;
+    const saved=localStorage.getItem(profileKey),type=localStorage.getItem(typeKey),step=$id("wDeviceStep");
+    // Old wide profiles must be reclassified; wide screen alone never means laptop.
+    if(step)step.hidden=!!saved&&!!type;
   }
-  function setChoice(value){
-    localStorage.setItem(profileKey,value);
-    syncDeviceStep();
-    const phone=$id("wDevicePhone"),wide=$id("wDeviceWide"),status=$id("wDeviceStatus");
-    if(phone)phone.classList.toggle("on",value==="phone");if(wide)wide.classList.toggle("on",value==="wide");
-    if(status)status.textContent=value==="wide"?(wideScreen()?"Widescreen workspace enabled. Gesture Control is available when camera access is supported.":"Widescreen profile saved. Open EJ Nexus on a display at least 768 × 500 to use large-screen mode."):"Phone workspace enabled. Desktop-only controls are hidden on this device.";
-    updateAvailability();
-    const p=$id("ejProfileStatus");if(p)p.textContent=value==="wide"?"Wide-screen selected":"Phone selected";
-    const pb=$id("ejProfilePhone"),wb=$id("ejProfileWide");if(pb)pb.classList.toggle("on",value==="phone");if(wb)wb.classList.toggle("on",value==="wide");
+  function setChoice(type){
+    const isPhone=type==="phone",isLaptop=type==="laptop";
+    localStorage.setItem(typeKey,type);localStorage.setItem(profileKey,isPhone?"phone":"wide");syncDeviceStep();
+    const labels={phone:"Phone",laptop:"Laptop",tablet:"Tablet",desktop:"Desktop",tv:"TV"},status=$id("wDeviceStatus");
+    if(status)status.textContent=isPhone?"Phone workspace enabled. Offline AI is unavailable.":isLaptop?"Laptop selected. Offline AI eligibility is enabled; the local model is not released yet.":labels[type]+" selected. Large-screen workspace enabled; Offline AI is laptop-only.";
+    updateAvailability();const p=$id("ejProfileStatus");if(p)p.textContent=labels[type]+" selected"+(isLaptop?" · Offline AI eligible":"");
+    ["phone","laptop","tablet","desktop","tv"].forEach(t=>{const cap=t[0].toUpperCase()+t.slice(1),s=$id("ejProfile"+cap),w=$id("wDevice"+cap);if(s)s.classList.toggle("on",type===t);if(w)w.classList.toggle("on",type===t)});
   }
   function updateAvailability(){
     const layout=wideLayout();document.body.classList.toggle("ej-wide-mode",layout);document.body.dataset.deviceMode=layout?"wide":"phone";
@@ -6432,11 +6433,11 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
     if(nav)nav.hidden=!ok;if(section){section.hidden=!ok;if(!ok)section.classList.remove("on")}
     if(!ok&&document.body.classList.contains("ej-gesture-active"))stopGesture();
   }
-  $id("wDevicePhone")?.addEventListener("click",()=>setChoice("phone"));$id("wDeviceWide")?.addEventListener("click",()=>setChoice("wide"));
-  $id("ejProfilePhone")?.addEventListener("click",()=>setChoice("phone"));$id("ejProfileWide")?.addEventListener("click",()=>setChoice("wide"));
+  ["phone","laptop","tablet","desktop","tv"].forEach(type=>{const cap=type[0].toUpperCase()+type.slice(1);$id("wDevice"+cap)?.addEventListener("click",()=>setChoice(type));$id("ejProfile"+cap)?.addEventListener("click",()=>setChoice(type))});
   ["wDone","wSkip","wChat","wMic"].forEach(id=>$id(id)?.addEventListener("click",event=>{
-    if(!localStorage.getItem(profileKey)){event.preventDefault();event.stopImmediatePropagation();const message=$id("wDeviceStatus");if(message)message.textContent="Choose Phone or Laptop / Wide-screen before continuing."}
+    if(!localStorage.getItem(profileKey)||!localStorage.getItem(typeKey)){event.preventDefault();event.stopImmediatePropagation();const message=$id("wDeviceStatus");if(message)message.textContent="Choose your device type before continuing."}
   },true));
+  syncDeviceStep();updateAvailability();
   function ensureCursor(){
     if(cursor)return cursor;cursor=document.createElement("div");cursor.id="ejGestureCursor";
     cursor.style.cssText="position:fixed;z-index:2147483000;width:22px;height:22px;border:2px solid #65e7ff;border-radius:50%;box-shadow:0 0 16px #25cfff;background:#25cfff33;pointer-events:none;transform:translate(-50%,-50%);display:none";
