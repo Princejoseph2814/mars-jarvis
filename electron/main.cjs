@@ -1,5 +1,5 @@
 const { app, BrowserWindow, protocol, shell, ipcMain } = require("electron");
-const { listCyberTools, installCyberTool } = require("./cyber-tools.cjs");
+const { listCyberTools, installCyberTool, runNmapInventory, runLocalFolderScan } = require("./cyber-tools.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
@@ -98,6 +98,14 @@ ipcMain.handle("cyber-tools:list", event => {
 ipcMain.handle("cyber-tools:install", (event, id) => {
   if (!isTrustedAppFrame(event)) throw new Error("Blocked an untrusted tool-manager request.");
   return installCyberTool(id);
+});
+ipcMain.handle("cyber-tools:nmap-inventory", (event, target, authorised) => {
+  if (!isTrustedAppFrame(event)) throw new Error("Blocked an untrusted scan request.");
+  return runNmapInventory(target, authorised);
+});
+ipcMain.handle("cyber-tools:local-scan", (event, toolId) => {
+  if (!isTrustedAppFrame(event)) throw new Error("Blocked an untrusted scan request.");
+  return runLocalFolderScan(toolId);
 });
 
 function createWindow() {
