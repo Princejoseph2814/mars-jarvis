@@ -1,51 +1,42 @@
-import importlib.util
-import pathlib
-import unittest
-from unittest import mock
+# EJ Nexus desktop companion
 
-MODULE_PATH = pathlib.Path(__file__).with_name("ej_nexus_agent.py")
-SPEC = importlib.util.spec_from_file_location("ej_nexus_agent", MODULE_PATH)
-agent = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(agent)
+This is the first native desktop-agent stage for Windows, macOS and Linux.
+It is intentionally allowlisted: it can launch only Calculator, the default
+text editor and the file manager; open HTTP(S) links; show notifications;
+and return basic OS information. It does not expose a remote shell, arbitrary
+file access, keystroke injection or screen capture.
 
+## Setup
 
-class CommandSafetyTests(unittest.TestCase):
-    def test_ping(self):
-        self.assertEqual(agent.execute({"command_type": "ping"}), "Desktop companion is online.")
+1. Open EJ Nexus on the computer you want to control.
+2. Open Device Link, connect the Google account, then choose **Link this device**.
+3. Choose **Export desktop companion setup**. The downloaded
+   `ej-nexus-device-link.json` contains a private device credential.
+4. Download `ej_nexus_agent.py` from this folder onto that same computer.
+5. Install Python 3.10 or newer if it is not already installed.
+6. Run from a terminal:
 
-    def test_system_info_returns_expected_fields(self):
-        import json
-        result = json.loads(agent.execute({"command_type": "system_info"}))
-        self.assertTrue({"os", "release", "machine", "python"} <= set(result))
+   ```sh
+   python ej_nexus_agent.py ej-nexus-device-link.json
+   ```
 
-    @mock.patch.object(agent.webbrowser, "open", return_value=True)
-    def test_open_url_accepts_https(self, open_browser):
-        result = agent.execute({
-            "command_type": "open_url",
-            "payload": {"url": "https://example.com/path"}
-        })
-        self.assertIn("Opened link", result)
-        open_browser.assert_called_once_with("https://example.com/path", new=2)
+   On some systems the command is `python3`.
 
-    def test_open_url_rejects_unsafe_or_malformed_urls(self):
-        for url in ("javascript:alert(1)", "file:///etc/passwd", "https:///missing-host", "data:text/plain,hello"):
-            with self.subTest(url=url):
-                with self.assertRaises(RuntimeError):
-                    agent.execute({"command_type": "open_url", "payload": {"url": url}})
+7. Leave the companion running while you want the computer reachable.
 
-    @mock.patch.object(agent, "launch_approved")
-    def test_launch_app_uses_only_approved_app_names(self, launch):
-        agent.execute({"command_type": "launch_app", "payload": {"app": "calculator"}})
-        launch.assert_called_once_with("calculator")
+## Security
 
-    def test_launch_app_rejects_unapproved_app(self):
-        with self.assertRaises(RuntimeError):
-            agent.execute({"command_type": "launch_app", "payload": {"app": "shell"}})
+- Keep the JSON setup file private. Anyone with it can issue the limited
+  commands assigned to that device.
+- Use EJ Nexus **Unlink** to revoke the device credential.
+- Do not send the setup file through public chats or commit it to Git.
+- Commands are limited by the server allowlist and the local app allowlist.
+- The companion polls every few seconds and needs an active internet connection.
 
-    def test_unknown_command_is_rejected(self):
-        with self.assertRaises(RuntimeError):
-            agent.execute({"command_type": "run_shell", "payload": {"command": "whoami"}})
+## Current limitations
 
-
-if __name__ == "__main__":
-    unittest.main()
+This is not full remote desktop. It does not stream the screen, control mouse or
+keyboard, browse arbitrary files, run shell commands, or wake a sleeping/offline
+computer. Linux notification and app availability depends on the desktop
+environment. iOS and Android need separate native companions and permissions;
+iOS does not permit unrestricted control of other apps.
