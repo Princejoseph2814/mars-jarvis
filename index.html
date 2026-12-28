@@ -1064,7 +1064,28 @@ button:active{transform:scale(.97)}
  <div class="row" style="margin-top:9px;flex-wrap:wrap"><button class="btn on" id="ejOfflineAIDownload" type="button">Download / prepare selected model</button><span class="mut" id="ejOfflineAIState" aria-live="polite">No model prepared in this session.</span></div>
  <div class="mut" id="ejOfflineAIProgress" style="margin-top:7px" aria-live="polite"></div>
  <div class="mut" style="margin-top:7px">Requires a recent WebGPU-capable browser and sufficient available GPU memory. Larger models can be slower and need more storage. Keep EJ Nexus open and online until preparation completes. Model files are cached locally by the browser.</div>
- <div class="mut" style="margin-top:7px">Offline AI currently supports text chat only. Live search, cloud sync, camera analysis, calls and remote actions still need internet. It does not perform purchases.</div>
+ <div class="mut" style="margin-top:7px">Live search, cloud sync, camera analysis and calls still need internet. Local Pilot and offline voice require their own laptop setup. Purchases are never supported.</div>
+</div>
+<div class="card glass" id="ejOfflinePilotSettings" hidden style="margin-top:12px">
+ <h3 style="margin:0 0 6px">Offline Pilot · Laptop only</h3>
+ <div class="mut">Connect EJ Nexus to the local desktop companion running on this same laptop. Commands travel only over 127.0.0.1; no cloud polling is used. The companion accepts only the listed safe actions.</div>
+ <label class="mut" for="ejOfflinePilotToken" style="display:block;margin-top:9px">One-time local session token</label>
+ <input id="ejOfflinePilotToken" type="password" autocomplete="off" placeholder="Paste the token printed by the desktop companion">
+ <div class="row"><button class="btn on" id="ejOfflinePilotConnect" type="button">Connect local Pilot</button><button class="btn" id="ejOfflinePilotDisconnect" type="button">Disconnect</button></div>
+ <div class="mut" id="ejOfflinePilotStatus" aria-live="polite">Local Pilot is not connected.</div>
+ <div class="row" style="margin-top:9px"><button class="btn" id="ejOfflinePilotPing" type="button">Test local connection</button><button class="btn" id="ejOfflinePilotInfo" type="button">Computer info</button></div>
+ <div class="row"><button class="btn" id="ejOfflinePilotCalculator" type="button">Open calculator</button><button class="btn" id="ejOfflinePilotEditor" type="button">Open text editor</button><button class="btn" id="ejOfflinePilotFiles" type="button">Open file manager</button></div>
+ <label class="mut" for="ejOfflinePilotUrl" style="display:block;margin-top:7px">Website to open on this laptop</label>
+ <input id="ejOfflinePilotUrl" type="url" placeholder="https://example.com">
+ <div class="row"><button class="btn" id="ejOfflinePilotOpenUrl" type="button">Open website locally</button></div>
+ <div class="mut" style="margin-top:7px">Start the companion with <code>python ej_nexus_agent.py --local</code>. Keep its terminal open. It binds to localhost only and does not allow shell commands, arbitrary file access, keyboard injection, purchases or remote control.</div>
+ <div class="mut">[Desktop companion instructions](https://github.com/Princejoseph2814/mars-jarvis/tree/main/desktop-agent)</div>
+</div>
+<div class="card glass" id="ejOfflineVoiceSettings" hidden style="margin-top:12px">
+ <h3 style="margin:0 0 6px">Offline Voice · Laptop only</h3>
+ <div class="mut">Uses browser on-device speech recognition (when supported) and a speech voice already installed on the laptop. It does not call cloud voice providers. The selected Daniel cloud voice is not guaranteed to be available offline.</div>
+ <div class="row"><button class="btn on" id="ejOfflineVoiceStart" type="button">Start offline voice</button><button class="btn" id="ejOfflineVoiceStop" type="button">Stop offline voice</button></div>
+ <div class="mut" id="ejOfflineVoiceStatus" aria-live="polite">Offline voice is stopped. Requires an offline AI model already prepared on this laptop and browser support for on-device speech recognition.</div>
 </div>
  <div class="row" style="margin-top:9px;flex-wrap:wrap"><button class="btn on" id="ejOfflineAIDownload" type="button">Download / prepare Offline AI</button><span class="mut" id="ejOfflineAIState" aria-live="polite">Not prepared on this laptop.</span></div>
  <div class="mut" id="ejOfflineAIProgress" style="margin-top:7px" aria-live="polite"></div>
@@ -2607,6 +2628,138 @@ document.getElementById("ejOfflineAIDownload")?.addEventListener("click",async()
 function ejOfflineModelAvailableForChat(){
   return !navigator.onLine&&ejOfflineEligible();
 }
+ 
+/* ---------- Laptop-only local Pilot bridge ---------- */
+const EJ_LOCAL_PILOT_URL="http://127.0.0.1:8765";
+const EJ_LOCAL_PILOT_TOKEN_KEY="ej_nexus_local_pilot_token";
+function ejOfflineLaptopAllowed(){
+  return typeof ejOfflineEligible==="function"&&ejOfflineEligible();
+}
+function ejOfflinePilotVisibility(){
+  const allowed=ejOfflineLaptopAllowed();
+  ["ejOfflinePilotSettings","ejOfflineVoiceSettings"].forEach(id=>{const el=document.getElementById(id);if(el)el.hidden=!allowed});
+}
+function ejOfflinePilotToken(){
+  const field=document.getElementById("ejOfflinePilotToken");
+  return String(field?.value||localStorage.getItem(EJ_LOCAL_PILOT_TOKEN_KEY)||"").trim();
+}
+function ejOfflinePilotStatus(message){const el=document.getElementById("ejOfflinePilotStatus");if(el)el.textContent=message}
+async function ejOfflinePilotFetch(path,method="GET",payload){
+  if(!ejOfflineLaptopAllowed())throw new Error("Offline Pilot is available only on a supported laptop profile.");
+  const token=ejOfflinePilotToken();
+  if(!token)throw new Error("Paste the one-time token printed by the local desktop companion first.");
+  const response=await fetch(EJ_LOCAL_PILOT_URL+path,{
+    method,
+    headers:{"Authorization":"Bearer "+token,...(payload?{"Content-Type":"application/json"}:{})},
+    ...(payload?{body:JSON.stringify(payload)}:{})
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||!result.ok)throw new Error(result.error||("Local Pilot returned HTTP "+response.status));
+  return result;
+}
+async function ejOfflinePilotConnect(){
+  try{
+    const field=document.getElementById("ejOfflinePilotToken"),token=String(field?.value||"").trim();
+    if(!token)throw new Error("Paste the token printed by the local desktop companion.");
+    localStorage.setItem(EJ_LOCAL_PILOT_TOKEN_KEY,token);
+    const result=await ejOfflinePilotFetch("/health");
+    ejOfflinePilotStatus("Connected locally. Approved actions: "+result.capabilities.join(", ")+".");
+    return true;
+  }catch(error){ejOfflinePilotStatus("Not connected: "+String(error?.message||error));return false}
+}
+async function ejOfflinePilotCommand(kind,payload={}){
+  try{
+    const result=await ejOfflinePilotFetch("/command","POST",{command_type:kind,payload});
+    ejOfflinePilotStatus(result.result||"Local action completed.");
+  }catch(error){ejOfflinePilotStatus("Local Pilot action failed: "+String(error?.message||error))}
+}
+document.getElementById("ejOfflinePilotToken")?.addEventListener("change",event=>localStorage.setItem(EJ_LOCAL_PILOT_TOKEN_KEY,String(event.target.value||"").trim()));
+document.getElementById("ejOfflinePilotConnect")?.addEventListener("click",ejOfflinePilotConnect);
+document.getElementById("ejOfflinePilotDisconnect")?.addEventListener("click",()=>{localStorage.removeItem(EJ_LOCAL_PILOT_TOKEN_KEY);const f=document.getElementById("ejOfflinePilotToken");if(f)f.value="";ejOfflinePilotStatus("Disconnected. The local session token was cleared from this browser.")});
+document.getElementById("ejOfflinePilotPing")?.addEventListener("click",()=>ejOfflinePilotCommand("ping"));
+document.getElementById("ejOfflinePilotInfo")?.addEventListener("click",()=>ejOfflinePilotCommand("system_info"));
+document.getElementById("ejOfflinePilotCalculator")?.addEventListener("click",()=>ejOfflinePilotCommand("launch_app",{app:"calculator"}));
+document.getElementById("ejOfflinePilotEditor")?.addEventListener("click",()=>ejOfflinePilotCommand("launch_app",{app:"text_editor"}));
+document.getElementById("ejOfflinePilotFiles")?.addEventListener("click",()=>ejOfflinePilotCommand("launch_app",{app:"file_manager"}));
+document.getElementById("ejOfflinePilotOpenUrl")?.addEventListener("click",()=>ejOfflinePilotCommand("open_url",{url:String(document.getElementById("ejOfflinePilotUrl")?.value||"").trim()}));
+const ejOfflinePilotTokenField=document.getElementById("ejOfflinePilotToken");
+if(ejOfflinePilotTokenField)ejOfflinePilotTokenField.value=localStorage.getItem(EJ_LOCAL_PILOT_TOKEN_KEY)||"";
+ejOfflinePilotVisibility();
+window.addEventListener("load",ejOfflinePilotVisibility);
+window.addEventListener("resize",ejOfflinePilotVisibility);
+["ejProfilePhone","ejProfileLaptop","ejProfileTablet","ejProfileDesktop","ejProfileTv"].forEach(id=>document.getElementById(id)?.addEventListener("click",()=>setTimeout(ejOfflinePilotVisibility,0)));
+
+/* ---------- Local browser voice mode (no cloud TTS) ---------- */
+let ejOfflineVoiceMode=false,ejOfflineVoiceRecognition=null;
+function ejOfflineVoiceStatus(message){const el=document.getElementById("ejOfflineVoiceStatus");if(el)el.textContent=message}
+function ejOfflineSpeak(text){
+  return new Promise((resolve,reject)=>{
+    if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined")return reject(new Error("This browser has no local speech synthesis."));
+    const synth=window.speechSynthesis;let voices=synth.getVoices();
+    const finishError=message=>reject(new Error(message));
+    const speakNow=()=>{
+      voices=synth.getVoices();
+      if(!voices.length)return finishError("No speech voices are installed on this laptop. Install an English system voice and try again.");
+      const voice=voices.find(v=>/^en-GB$/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang));
+      if(!voice)return finishError("No installed English system voice was found.");
+      const utterance=new SpeechSynthesisUtterance(String(text||""));
+      utterance.voice=voice;utterance.lang=voice.lang||"en-GB";
+      utterance.rate=Math.min(1.35,Math.max(.9,Number(data.settings.rate)||1));
+      utterance.pitch=Number(localStorage.getItem("ej_voice_pitch")||1);
+      utterance.onend=()=>resolve();utterance.onerror=event=>finishError("Local speech failed: "+(event.error||"playback error"));
+      try{synth.cancel();synth.speak(utterance)}catch(error){finishError(error?.message||"Could not start local speech.")}
+    };
+    if(voices.length)speakNow();else{
+      const timer=setTimeout(()=>finishError("The laptop did not provide its installed speech voices."),1800);
+      synth.addEventListener?.("voiceschanged",function onVoices(){synth.removeEventListener?.("voiceschanged",onVoices);clearTimeout(timer);speakNow()},{once:true});
+    }
+  });
+}
+async function ejOfflineVoiceStart(){
+  if(!ejOfflineLaptopAllowed()){ejOfflineVoiceStatus("Offline voice is available only on a supported laptop.");return}
+  if(navigator.onLine){ejOfflineVoiceStatus("Disconnect the laptop from the internet before starting Offline Voice. This prevents accidental cloud AI or voice requests.");return}
+  if(!window.ejNexusOfflineAI){ejOfflineVoiceStatus("Offline AI is unavailable. Prepare a local model first.");return}
+  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!Recognition){ejOfflineVoiceStatus("This browser does not provide speech recognition. Use a supported Chrome browser with on-device speech recognition.");return}
+  try{
+    if(typeof Recognition.available==="function"){
+      let availability=await Recognition.available({langs:["en-GB"],processLocally:true});
+      if(availability==="downloadable"&&typeof Recognition.install==="function"){
+        ejOfflineVoiceStatus("Downloading the English (UK) speech pack for local recognition…");
+        const installed=await Recognition.install({langs:["en-GB"]});
+        if(!installed)throw new Error("The browser could not install its local English speech pack.");
+        availability="available";
+      }
+      if(availability!=="available")throw new Error("The browser's English (UK) on-device speech pack is not available. Install it in browser language settings or use a supported browser.");
+    }
+    const recognition=new Recognition();
+    if(!("processLocally" in recognition))throw new Error("This browser does not support local-only speech recognition.");
+    recognition.lang="en-GB";recognition.processLocally=true;recognition.continuous=true;recognition.interimResults=false;recognition.maxAlternatives=1;
+    recognition.onresult=event=>{
+      for(let i=event.resultIndex;i<event.results.length;i++){
+        const transcript=String(event.results[i]?.[0]?.transcript||"").trim();
+        if(event.results[i].isFinal&&transcript){
+          ejOfflineVoiceStatus("Heard: "+transcript+" · thinking locally…");
+          ask(transcript);
+        }
+      }
+    };
+    recognition.onerror=event=>ejOfflineVoiceStatus("Offline microphone error: "+(event.error||"recognition failed")+". Cloud voice was not used.");
+    recognition.onend=()=>{if(ejOfflineVoiceRecognition===recognition){ejOfflineVoiceRecognition=null;ejOfflineVoiceMode=false;ejOfflineVoiceStatus("Offline voice stopped. Tap Start offline voice to begin again.")}};
+    ejOfflineVoiceMode=true;ejOfflineVoiceRecognition=recognition;recognition.start();
+    ejOfflineVoiceStatus("Offline voice is listening in English (UK). Replies use an installed local English voice.");
+  }catch(error){ejOfflineVoiceMode=false;ejOfflineVoiceRecognition=null;ejOfflineVoiceStatus(String(error?.message||error))}
+}
+function ejOfflineVoiceStop(){
+  ejOfflineVoiceMode=false;
+  const recognition=ejOfflineVoiceRecognition;ejOfflineVoiceRecognition=null;
+  try{recognition?.stop()}catch(_){}
+  try{window.speechSynthesis?.cancel()}catch(_){}
+  ejOfflineVoiceStatus("Offline voice stopped.");
+}
+document.getElementById("ejOfflineVoiceStart")?.addEventListener("click",ejOfflineVoiceStart);
+document.getElementById("ejOfflineVoiceStop")?.addEventListener("click",ejOfflineVoiceStop);
+
 
 function ejLocalDateAnswer(q){
   const t=String(q||"").trim();
@@ -3234,6 +3387,7 @@ function ejVoiceFailoverToChat(reason){
   if(!ptt&&!rec){listening=true;try{startWake()}catch(error){console.warn("Chat voice input could not start automatically:",error);status("Chat is ready. Tap the microphone/voice control to speak.")}}
 }
 async function sayP(t){
+  if(ejOfflineVoiceMode){try{diag("Offline voice: installed local English voice");await ejOfflineSpeak(t)}catch(error){ejOfflineVoiceStatus(String(error?.message||error));ejOfflineVoiceFailoverToChat?.(error)}return}
   const engine=localStorage.getItem("mj_engine")||"eist";
   const selected=localStorage.getItem("ej_voice_choice")||"eist:bm_daniel";
   const provider=selected.split(":")[0];
