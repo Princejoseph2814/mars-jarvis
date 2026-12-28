@@ -2700,7 +2700,8 @@ function ejOfflineSpeak(text){
     const speakNow=()=>{
       voices=synth.getVoices();
       if(!voices.length)return finishError("No speech voices are installed on this laptop. Install an English system voice and try again.");
-      const voice=voices.find(v=>/^en-GB$/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang));
+      const localVoices=voices.filter(v=>v.localService&&/^en(?:-|$)/i.test(v.lang));
+      const voice=localVoices.find(v=>/^en-GB$/i.test(v.lang))||localVoices[0];
       if(!voice)return finishError("No installed English system voice was found.");
       const utterance=new SpeechSynthesisUtterance(String(text||""));
       utterance.voice=voice;utterance.lang=voice.lang||"en-GB";
