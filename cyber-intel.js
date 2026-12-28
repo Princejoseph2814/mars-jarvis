@@ -151,7 +151,7 @@
  }
  async function prepareAnalysis(){
   if(!state.findings||!requireScope())return;
-  const prompt="Act as EJ Nexus Cyber Intelligence analyst. Analyse these passive public-source findings only. Separate verified facts from inference, explain uncertainty, identify relevant defensive risks, recommend safe validation and remediation steps, and do not claim that a system is vulnerable without version/configuration evidence. Do not propose unauthorised access or intrusive testing.\\n\\nAuthorised scope: "+(state.scope?.target||"not supplied")+"\\nAuthority basis: "+(state.scope?.basis||"not supplied")+"\\n\\n"+state.findings;
+  const prompt="Act as EJ Nexus Cyber Intelligence analyst. Analyse these passive public-source findings only. Separate verified facts from inference, explain uncertainty, identify relevant defensive risks, recommend safe validation and remediation steps, and do not claim that a system is vulnerable without version/configuration evidence. Do not propose unauthorised access or intrusive testing.\n\nAuthorised scope: "+(state.scope?.target||"not supplied")+"\nAuthority basis: "+(state.scope?.basis||"not supplied")+"\n\n"+state.findings;
   if(typeof window.openChatMode==="function")window.openChatMode({preserve:true});
   if(typeof window.log==="function")window.log("you",prompt);
   if(typeof window.ask==="function"){out("cyberAuthStatus","Sending findings to EJ Nexus AI for evidence-based analysis…");await window.ask(prompt,[])}else{out("cyberAuthStatus","Chat integration is unavailable. Copy the findings and ask EJ Nexus to analyse them.")}
@@ -173,7 +173,7 @@
   if(output)output.textContent="Running a limited TCP service inventory against the one exact authorised target. This is an active scan; only continue if you have permission.";
   try{
    const result=await bridge.runNmapInventory(state.scope.target,$("cyberAuthorised")?.checked===true);
-   if(output)output.textContent="NMAP INVENTORY COMPLETE\\nReport: "+result.report+"\\n\\n"+result.output;
+   if(output)output.textContent="NMAP INVENTORY COMPLETE\nReport: "+result.report+"\n\n"+result.output;
   }catch(error){if(output)output.textContent="Nmap scan failed: "+String(error.message||error)}
   finally{if(button){button.disabled=false;button.textContent="Run scoped Nmap inventory"}}
  }
@@ -187,7 +187,7 @@
   try{
    const result=await bridge.runLocalScan(toolId);
    if(result.canceled){if(output)output.textContent="Folder selection cancelled.";return}
-   if(output)output.textContent=toolId.toUpperCase()+" SCAN COMPLETE\\nReport: "+result.report+"\\n\\n"+result.output;
+   if(output)output.textContent=toolId.toUpperCase()+" SCAN COMPLETE\nReport: "+result.report+"\n\n"+result.output;
   }catch(error){if(output)output.textContent=toolId.toUpperCase()+" scan failed: "+String(error.message||error)}
   finally{if(button){button.disabled=false;button.textContent=toolId==="trivy"?"Scan a local folder with Trivy":"Check a local repo with Gitleaks"}}
  }
