@@ -7,7 +7,8 @@ Run:
 The JSON file is exported by EJ Nexus after linking this computer. Keep it private:
 it contains a device secret that grants this computer access to its command queue.
 """
-import base64, json, os, platform, subprocess, sys, time, urllib.request, urllib.error, webbrowser
+import base64, hmac, json, os, platform, secrets, subprocess, sys, time, urllib.request, urllib.error, webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
 POLL_SECONDS = 3
@@ -98,9 +99,114 @@ def execute(command):
                            "machine": platform.machine(), "python": platform.python_version()})
     raise RuntimeError("Unsupported command.")
 
+
+LOCAL_BRIDGE_HOST = "127.0.0.1"
+LOCAL_BRIDGE_PORT = 8765
+LOCAL_ALLOWED_ORIGIN = "https://princejoseph2814.github.io"
+LOCAL_COMMANDS = {"ping", "system_info", "open_url", "launch_app", "show_notification"}
+
+class LocalBridgeHandler(BaseHTTPRequestHandler):
+    server_version = "EJNexusLocalPilot/1.0"
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, fmt, *args):
+        print("[local-pilot]", fmt % args)
+
+    def _origin_ok(self):
+        return self.headers.get("Origin", "") == LOCAL_ALLOWED_ORIGIN
+
+    def _host_ok(self):
+        return self.headers.get("Host", "") in (
+            f"{LOCAL_BRIDGE_HOST}:{LOCAL_BRIDGE_PORT}",
+            f"localhost:{LOCAL_BRIDGE_PORT}",
+        )
+
+    def _send(self, status, payload):
+        raw = json.dumps(payload).encode("utf-8")
+        self.send_response(status)
+        if self._origin_ok():
+            self.send_header("Access-Control-Allow-Origin", LOCAL_ALLOWED_ORIGIN)
+            self.send_header("Vary", "Origin")
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def _authorized(self):
+        supplied = self.headers.get("Authorization", "")
+        expected = "Bearer " + self.server.bridge_token
+        return hmac.compare_digest(supplied, expected)
+
+    def do_OPTIONS(self):
+        if not self._origin_ok() or not self._host_ok():
+            self._send(403, {"ok": False, "error": "This website origin is not allowed."})
+            return
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", LOCAL_ALLOWED_ORIGIN)
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.send_header("Access-Control-Max-Age", "300")
+        self.send_header("Vary", "Origin")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def do_GET(self):
+        if self.path != "/health" or not self._origin_ok() or not self._host_ok():
+            self._send(403, {"ok": False, "error": "Local Pilot request rejected."})
+            return
+        if not self._authorized():
+            self._send(401, {"ok": False, "error": "Local Pilot pairing token is incorrect."})
+            return
+        self._send(200, {"ok": True, "mode": "local", "capabilities": sorted(LOCAL_COMMANDS)})
+
+    def do_POST(self):
+        if self.path != "/command" or not self._origin_ok() or not self._host_ok():
+            self._send(403, {"ok": False, "error": "Local Pilot request rejected."})
+            return
+        if not self._authorized():
+            self._send(401, {"ok": False, "error": "Local Pilot pairing token is incorrect."})
+            return
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if size <= 0 or size > 32768:
+                raise ValueError("Request size is invalid.")
+            payload = json.loads(self.rfile.read(size).decode("utf-8"))
+            kind = str(payload.get("command_type", ""))
+            if kind not in LOCAL_COMMANDS:
+                raise ValueError("That Pilot action is not on the local allowlist.")
+            result = execute({"command_type": kind, "payload": payload.get("payload") or {}})
+            self._send(200, {"ok": True, "result": result})
+        except Exception as exc:
+            self._send(400, {"ok": False, "error": str(exc)[:240]})
+
+def run_local_bridge():
+    token = secrets.token_urlsafe(32)
+    server = ThreadingHTTPServer((LOCAL_BRIDGE_HOST, LOCAL_BRIDGE_PORT), LocalBridgeHandler)
+    server.daemon_threads = True
+    server.bridge_token = token
+    print("EJ Nexus LOCAL Pilot is running on this computer.")
+    print("Keep this terminal open while using offline Pilot.")
+    print("Paste this one-time session token into EJ Nexus Settings → Offline Pilot:")
+    print(token)
+    print("Local-only allowlist:", ", ".join(sorted(LOCAL_COMMANDS)))
+    print("No cloud polling, remote shell, arbitrary file access, keyboard injection or purchases.")
+    try:
+        server.serve_forever(poll_interval=0.5)
+    except KeyboardInterrupt:
+        print("\\nEJ Nexus LOCAL Pilot stopped.")
+    finally:
+        server.server_close()
+    return 0
+
+
 def main():
+    if len(sys.argv) == 2 and sys.argv[1] == "--local":
+        return run_local_bridge()
     if len(sys.argv) != 2:
         print("Usage: python ej_nexus_agent.py device-link.json")
+        print("   or: python ej_nexus_agent.py --local")
         return 2
     with open(sys.argv[1], "r", encoding="utf-8") as f:
         config = json.load(f)

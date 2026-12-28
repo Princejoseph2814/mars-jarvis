@@ -98,18 +98,25 @@ def main() -> None:
             raise SystemExit(f"Missing supported laptop Offline AI model: {model_id}")
     if 'id="ejOfflineAIModel"' not in app_source or 'localStorage.setItem(EJ_OFFLINE_MODEL_KEY,next)' not in app_source:
         raise SystemExit("Laptop Offline AI needs a persistent local model selector.")
-    if 'if(!navigator.onLine){' not in app_source or 'ejOfflineEligible()' not in app_source:
+    if 'if(!navigator.onLine||ejOfflineVoiceMode){' not in app_source or 'ejOfflineEligible()' not in app_source:
         raise SystemExit("Offline chat must require offline status and the laptop-only eligibility gate.")
     if 'id="ejOfflineAISettings"' not in app_source or 'id="ejOfflineAIDownload"' not in app_source:
         raise SystemExit("Laptop Offline AI needs an explicit model preparation control.")
-    if 'const CACHE_NAME = "ej-nexus-shell-v250";' not in (ROOT / "sw.js").read_text(encoding="utf-8"):
+    if 'const CACHE_NAME = "ej-nexus-shell-v252";' not in (ROOT / "sw.js").read_text(encoding="utf-8"):
         raise SystemExit("Service worker cache must be versioned for the Offline AI module cache.")
     worker_source = (ROOT / "sw.js").read_text(encoding="utf-8")
     if 'url.pathname.startsWith("/mlc-ai/binary-mlc-llm-libs/")' not in worker_source:
         raise SystemExit("The WebLLM WASM runtime must be cached for offline reloads.")
     if 'window.ejNexusOfflineAIEligible=()=>isLaptopDevice()' not in app_source or 'ejOfflineLooksMobile' not in app_source:
         raise SystemExit("Offline AI must reject mobile browser profiles, even if Laptop is selected.")
-    print("PASS laptop-only Offline AI preparation and offline chat route.")
+    for required in ('id="ejOfflinePilotSettings"', 'id="ejOfflineVoiceSettings"', "processLocally=true", "http://127.0.0.1:8765", "EJ_LOCAL_PILOT_TOKEN_KEY"):
+        if required not in app_source:
+            raise SystemExit(f"Missing laptop offline Pilot / voice safeguard: {required}")
+    if 'if(!navigator.onLine||ejOfflineVoiceMode)' not in app_source:
+        raise SystemExit("Offline voice mode must force local AI even if connectivity returns.")
+    if 'window.ejNexusOfflineAI.prepare()' not in app_source:
+        raise SystemExit("Offline voice must load a previously cached local model before microphone capture.")
+    print("PASS laptop-only Offline AI, local Pilot and on-device voice routes.")
     service_worker = (ROOT / "sw.js").read_text(encoding="utf-8")
     cache_match = re.search(r'const CACHE_NAME = "ej-nexus-shell-v(\d+)";', service_worker)
     if not cache_match or int(cache_match.group(1)) < 1:
