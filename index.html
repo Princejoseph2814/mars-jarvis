@@ -6487,42 +6487,43 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
   }
   var css=document.createElement("style");
   css.textContent=
-  "#ejIntro{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,#0b2a64 0%,#050d22 62%,#02060f 100%);overflow:hidden;transition:opacity .7s ease,visibility .7s}"+
+  "#ejIntro{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,#0a2f8a 0%,#041238 58%,#010713 100%);overflow:hidden;transition:opacity .8s ease,visibility .8s}"+
   "#ejIntro.done{opacity:0;visibility:hidden}"+
-  "#ejIntro .ej-glow{position:absolute;width:min(90vw,520px);height:min(90vw,520px);border-radius:50%;background:radial-gradient(circle,rgba(40,140,255,.55) 0%,rgba(40,140,255,0) 65%);filter:blur(10px);opacity:0;animation:ejGlow 2.2s ease .2s forwards}"+
-  "@keyframes ejGlow{0%{opacity:0;transform:scale(.4)}60%{opacity:1;transform:scale(1.05)}100%{opacity:.75;transform:scale(1)}}"+
-  "#ejIntro .ej-ring{position:absolute;width:min(92vw,560px);height:min(92vw,560px);border-radius:50%;border:1px solid rgba(120,190,255,.35);box-shadow:0 0 24px rgba(60,150,255,.35);opacity:0;animation:ejRing 2.4s cubic-bezier(.2,.7,.2,1) forwards}"+
-  "#ejIntro .ej-ring.r2{width:min(78vw,470px);height:min(78vw,470px);border-color:rgba(255,138,61,.4);animation-delay:.25s}"+
-  "@keyframes ejRing{0%{opacity:0;transform:scale(.6) rotate(0deg)}40%{opacity:1}100%{opacity:.5;transform:scale(1) rotate(180deg)}}"+
-  "#ejIntro .ej-logo{position:relative;width:min(74vw,330px);aspect-ratio:1/1;opacity:0;transform:scale(.55);filter:blur(14px) brightness(1.6);animation:ejLogoIn 1.3s cubic-bezier(.2,.8,.2,1) .35s forwards,ejLogoPulse 2.6s ease-in-out 1.8s infinite}"+
-  "#ejIntro .ej-logo img{width:100%;height:100%;object-fit:contain;mix-blend-mode:screen;display:block}"+
-  "@keyframes ejLogoIn{0%{opacity:0;transform:scale(.55);filter:blur(14px) brightness(1.6)}70%{opacity:1;transform:scale(1.04);filter:blur(0) brightness(1.15)}100%{opacity:1;transform:scale(1);filter:blur(0) brightness(1)}}"+
-  "@keyframes ejLogoPulse{0%,100%{filter:drop-shadow(0 0 10px rgba(60,150,255,.45))}50%{filter:drop-shadow(0 0 26px rgba(60,150,255,.95))}}"+
-  "#ejIntro .ej-sweep{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:12px}"+
-  "#ejIntro .ej-sweep::after{content:'';position:absolute;top:-20%;bottom:-20%;left:-60%;width:40%;background:linear-gradient(100deg,rgba(255,255,255,0) 0%,rgba(190,230,255,.55) 50%,rgba(255,255,255,0) 100%);transform:skewX(-18deg);animation:ejSweep 1.5s ease 1.3s forwards}"+
-  "@keyframes ejSweep{to{left:130%}}"+
-  "#ejIntro .ej-spark{position:absolute;width:4px;height:4px;border-radius:50%;background:#8cd0ff;box-shadow:0 0 10px #4fb3ff;opacity:0;animation:ejSpark 2.8s ease-in-out infinite}"+
-  "@keyframes ejSpark{0%{opacity:0;transform:translateY(12px) scale(.4)}40%{opacity:1}100%{opacity:0;transform:translateY(-40px) scale(1)}}"+
-  "#ejIntro .ej-tag{position:relative;margin-top:22px;font-size:clamp(11px,3vw,14px);letter-spacing:.32em;text-transform:uppercase;color:#c4d6f0;opacity:0;animation:ejFade .9s ease 1.9s forwards}"+
-  "#ejIntro .ej-line{position:relative;width:0;height:2px;margin-top:14px;background:linear-gradient(90deg,transparent,#ff8a3d,#4fb3ff,transparent);box-shadow:0 0 12px rgba(79,179,255,.7);animation:ejLine 1s ease 1.6s forwards}"+
-  "@keyframes ejLine{to{width:min(62vw,280px)}}"+
-  "@keyframes ejFade{to{opacity:1}}"+
+  "#ejIntro .ej-stack{position:relative;width:min(88vw,520px);aspect-ratio:1/1}"+
+  "#ejIntro .ej-L{position:absolute;inset:0;will-change:transform,opacity}"+
+  "#ejIntro .ej-L img{width:100%;height:100%;display:block}"+
+  "#ejIntro .ej-glow{position:absolute;left:-15%;top:-15%;width:130%;height:130%;border-radius:50%;background:radial-gradient(circle,rgba(0,96,255,.6) 0%,rgba(0,60,210,.15) 45%,rgba(0,40,160,0) 68%);opacity:0;animation:ejGlowIn 2.2s ease .6s forwards}"+
+  "@keyframes ejGlowIn{to{opacity:1}}"+
+  "#ejIntro .ej-ring{position:absolute;left:50%;top:50%;width:112%;height:112%;margin:-56% 0 0 -56%;border-radius:50%;border:1px solid rgba(0,130,255,.55);box-shadow:0 0 32px rgba(0,110,255,.4);opacity:0;animation:ejRingOut 2.6s cubic-bezier(.2,.7,.2,1) .9s 2 both}"+
+  "@keyframes ejRingOut{0%{opacity:0;transform:scale(.65)}25%{opacity:.9}100%{opacity:0;transform:scale(1.18)}}"+
+  "#ejIntro .ej-mark{animation:ejDrop 1.6s cubic-bezier(.16,1,.3,1) .2s both}"+
+  "#ejIntro .ej-mark img{animation:ejGlowBlue 2.8s ease-in-out 1.8s infinite}"+
+  "@keyframes ejDrop{0%{opacity:0;transform:translateY(-95vh) scale(.72)}55%{opacity:1}100%{opacity:1;transform:none}}"+
+  "@keyframes ejGlowBlue{0%,100%{filter:drop-shadow(0 0 8px rgba(0,110,255,.5))}50%{filter:drop-shadow(0 0 30px rgba(0,130,255,1))}}"+
+  "#ejIntro .ej-ej{animation:ejFromLeft 1.25s cubic-bezier(.22,1,.36,1) .95s both}"+
+  "@keyframes ejFromLeft{from{opacity:0;transform:translateX(-85vw)}to{opacity:1;transform:none}}"+
+  "#ejIntro .ej-nexus{animation:ejFromRight 1.25s cubic-bezier(.22,1,.36,1) 1.1s both}"+
+  "@keyframes ejFromRight{from{opacity:0;transform:translateX(85vw)}to{opacity:1;transform:none}}"+
+  "#ejIntro .ej-tag{animation:ejFromBottom 1.3s cubic-bezier(.22,1,.36,1) 1.8s both}"+
+  "@keyframes ejFromBottom{from{opacity:0;transform:translateY(75vh)}to{opacity:1;transform:none}}"+
+  "#ejIntro .ej-spark{position:absolute;width:4px;height:4px;border-radius:50%;background:#4fb3ff;box-shadow:0 0 12px #0a7bff;opacity:0;animation:ejSpark 3s ease-in-out infinite}"+
+  "@keyframes ejSpark{0%{opacity:0;transform:translateY(14px) scale(.4)}45%{opacity:1}100%{opacity:0;transform:translateY(-46px) scale(1)}}"+
   "@media (prefers-reduced-motion:reduce){#ejIntro *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}";
   document.head.appendChild(css);
   var wrap=document.createElement("div");wrap.id="ejIntro";wrap.setAttribute("aria-hidden","true");
+  var stack=document.createElement("div");stack.className="ej-stack";
   var glow=document.createElement("div");glow.className="ej-glow";
   var ring=document.createElement("div");ring.className="ej-ring";
-  var ring2=document.createElement("div");ring2.className="ej-ring r2";
-  var logo=document.createElement("div");logo.className="ej-logo";
-  var img=document.createElement("img");img.src="assets/ej-nexus-logo.svg";img.alt="EJ Nexus logo";img.decoding="async";
-  var sweep=document.createElement("div");sweep.className="ej-sweep";
-  logo.appendChild(img);
-  var line=document.createElement("div");line.className="ej-line";
-  var tag=document.createElement("div");tag.className="ej-tag";tag.textContent="Smarter \u2022 Faster \u2022 Together";
-  wrap.appendChild(glow);wrap.appendChild(ring);wrap.appendChild(ring2);wrap.appendChild(logo);wrap.appendChild(line);wrap.appendChild(tag);
-  for(var i=0;i<14;i++){var sp=document.createElement("div");sp.className="ej-spark";sp.style.left=(18+Math.random()*64)+"%";sp.style.top=(30+Math.random()*50)+"%";sp.style.animationDelay=(1.2+Math.random()*1.6)+"s";wrap.appendChild(sp)}
+  stack.appendChild(glow);stack.appendChild(ring);
+  function layer(cls,src){var d=document.createElement("div");d.className="ej-L "+cls;var im=document.createElement("img");im.src=src;im.alt="";im.decoding="async";d.appendChild(im);stack.appendChild(d);return d}
+  layer("ej-mark","assets/ej-mark.svg");
+  layer("ej-ej","assets/ej-word-ej.svg");
+  layer("ej-nexus","assets/ej-word-nexus.svg");
+  layer("ej-tag","assets/ej-tagline.svg");
+  for(var i=0;i<14;i++){var sp=document.createElement("div");sp.className="ej-spark";sp.style.left=(20+Math.random()*60)+"%";sp.style.top=(35+Math.random()*45)+"%";sp.style.animationDelay=(1.4+Math.random()*1.8)+"s";stack.appendChild(sp)}
+  wrap.appendChild(stack);
   document.body.appendChild(wrap);
-  setTimeout(function(){wrap.classList.add("done");setTimeout(function(){wrap.remove()},800)},4000);
+  setTimeout(function(){wrap.classList.add("done");setTimeout(function(){wrap.remove()},900)},5000);
 })();
 </script>
 </body>
