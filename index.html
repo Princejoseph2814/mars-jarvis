@@ -2238,14 +2238,14 @@ function makeRec(){
     // discard recognised speech just because the wake word was omitted.
     else if(listening&&(res?.isFinal||t.split(/\s+/).length>=2)){awakeUntil=0;log("you",t);ejDispatchCommand(t)}
     else if((data.settings.noWake||Date.now()<awakeUntil)&&t.split(/\s+/).length>=2&&!(data.settings.noWake&&res&&res[0].confidence>0&&res[0].confidence<.4)){awakeUntil=0;log("you",t);ejDispatchCommand(t)}};
-  let pendI="",pendT=0,lastHandled=0,started=0,fast=0;
+  let pendI="",pendT=0,hudT=0,lastHandled=0,started=0,fast=0;
   const flush=()=>{if(!pendI)return;const t=pendI;pendI="";lastHandled=Date.now();handle(t,null)};
   r.onresult=e=>{micLastActivity=Date.now();lastMicResult=Date.now();
     for(let i=e.resultIndex;i<e.results.length;i++){
       const res=e.results[i],t=res[0].transcript.trim();
       if(!t||speaking)continue;
       if(window.nxHeard&&!isChatMode())window.nxHeard(t,res.isFinal);
-      if(!res.isFinal){pendI=t;clearTimeout(pendT);pendT=setTimeout(flush,900);if(!ptt)hud("listen","Hearing you...");continue}
+      if(!res.isFinal){pendI=t;clearTimeout(pendT);pendT=setTimeout(flush,900);if(!ptt)hud("listen","Hearing you...");clearTimeout(hudT);hudT=setTimeout(()=>{if(listening||ptt)hud("listen",ptt?"Push to talk: speak now":"Listening")},2500);continue}
       clearTimeout(pendT);pendI="";
       if(Date.now()-lastHandled<3000)continue;
       handle(t,res)}};
@@ -2253,7 +2253,7 @@ function makeRec(){
   r.onspeechstart=()=>{micLastActivity=Date.now();speechStartedAt=Date.now();lastMicResult=speechStartedAt};
   r.onspeechend=()=>{micLastActivity=Date.now();speechStartedAt=0;lastMicResult=Date.now()};
   r.onstart=()=>{micLastActivity=Date.now();started=Date.now();lastMicResult=Date.now();speechStartedAt=0;clearInterval(micHealthTimer);micHealthTimer=setInterval(()=>{if(!(listening||ptt)||speaking||!speechStartedAt)return;if(Date.now()-speechStartedAt>6000){clearInterval(micHealthTimer);micHealthTimer=null;speechStartedAt=0;ejRestartWakeRecognition(r)}},500)};
-  r.onend=()=>{clearTimeout(pendT);flush();speechStartedAt=0;clearInterval(micHealthTimer);micHealthTimer=null;if(rec!==r||!(listening||ptt))return;fast=Date.now()-started<1500?Math.min(fast+1,6):0;setTimeout(()=>{if(rec===r&&(listening||ptt))try{r.start()}catch(e){ejRestartWakeRecognition(r)}},fast?Math.min(fast*250,1000):120)};
+  r.onend=()=>{clearTimeout(pendT);clearTimeout(hudT);flush();speechStartedAt=0;clearInterval(micHealthTimer);micHealthTimer=null;if(rec!==r||!(listening||ptt))return;fast=Date.now()-started<1500?Math.min(fast+1,6):0;setTimeout(()=>{if(rec===r&&(listening||ptt))try{r.start()}catch(e){ejRestartWakeRecognition(r)}},fast?Math.min(fast*250,1000):120)};
   r.onerror=e=>{const c=e.error;if(c==="no-speech"||c==="aborted"){if(listening||ptt)setTimeout(()=>{if(listening||ptt)try{r.stop()}catch(_){ }},250);return}
     if(c==="not-allowed"||c==="service-not-allowed"){listening=false;ptt=false;$("#vToggle").textContent="Start listening";hud("off","Mic blocked");showAct("Microphone is blocked. Tap the lock icon in Chrome, then Permissions, then allow Microphone.");return}
     if(c==="audio-capture"){hud("listen","Recovering microphone…");status("Microphone capture interrupted. Reconnecting automatically…");ejRestartWakeRecognition(r);return}
@@ -3008,13 +3008,18 @@ async function sqPump(){
   sqRun=0;stopInterruptListener();if(sqEnded&&!sq.length)endSpeak()}
 function ejSpeechText(t){
   let s=String(t??"");
+  s=s.replace(/```[\s\S]*?```/g," ").replace(/`([^`]*)`/g,"$1")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g," ").replace(/\[([^\]]+)\]\([^)]*\)/g,"$1")
+    .replace(/https?:\/\/\S+/g," ").replace(/^\s*[-:| ]{3,}$/gm," ").replace(/\|/g," ")
+    .replace(/^\s{0,3}#{1,6}\s*/gm,"").replace(/^\s*>\s?/gm,"").replace(/^\s*[-*+•]\s+/gm,"").replace(/^\s*\d+[.)]\s+/gm,"")
+    .replace(/\*\*|__|~~/g,"").replace(/(^|\s)[*_]+|[*_]+(?=\s|$)/g,"$1");
   try{s=s.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D\u20E3]/gu," ")}
   catch(_){s=s.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/gu," ")}
   return s.replace(/\s+/g," ").trim();
 }
 function sqPush(t){const clean=ejSpeechText(t);if(clean){sq.push(clean);sqPump()}}
 function sqFinish(){sqEnded=true;if(!sqRun&&!sq.length)endSpeak()}
-function say(t){const spoken=String(t??"").replace(/[*#]/g,"").replace(/^\s*[-•]\s+/gm,"").replace(/\s+/g," ").trim();if(!spoken)return;stopAudio();sqEnded=false;sqPush(spoken);sqFinish()}
+function say(t){const spoken=ejSpeechText(t);if(!spoken)return;stopAudio();sqEnded=false;sqPush(spoken);sqFinish()}
 function takeSentences(p,final){const out=[];let m;while((m=p.match(/^([\s\S]{35,}?[.!?])\s+([\s\S]*)$/))){out.push(m[1]);p=m[2]}if(final&&p.trim()){out.push(p.trim());p=""}return[out,p]}
 if(!localStorage.getItem("ej_voice_choice")){const old=localStorage.getItem("mj_engine");if(old==="gemini"||old==="gemini-all")localStorage.setItem("ej_voice_choice","gemini:"+(localStorage.getItem("mj_gvoice")||"Aoede"));else if(old==="browser"&&localStorage.getItem("mj_voice"))localStorage.setItem("ej_voice_choice","device:"+localStorage.getItem("mj_voice"));else localStorage.setItem("ej_voice_choice","eist:"+(localStorage.getItem("mj_eistvoice")||"af_heart"));}
 loadVoices();applyVoiceChoice(currentVoiceChoice(),false);
