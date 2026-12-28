@@ -42,5 +42,5 @@ This mode polls the EJ Nexus cloud command queue and therefore needs internet.
 - Keep the exported cloud setup file private.
 - Keep the local one-time token private and only paste it into EJ Nexus on the same laptop.
 - Use local mode for offline actions; use cloud Device Link mode for internet-connected remote commands.
-- This is not full remote desktop. It does not stream the screen, control mouse or keyboard, browse arbitrary files, run shell commands or wake a sleeping computer.
+- This is not full remote desktop. The local bridge is laptop-only and is not a remote-control channel. Stop the companion to disable local control. It does not stream the screen, control mouse or keyboard, browse arbitrary files, run shell commands or wake a sleeping computer.
 - Android Pilot remains a separate native feature and is not changed by this desktop companion update.
