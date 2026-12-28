@@ -1916,16 +1916,16 @@ async function ejSaveAgentMemory(){
 async function ejRunAgentThink(){
   const field=$("#ejAgentThink"),button=$("#ejAgentThinkRun"),status=$("#ejAgentThinkStatus"),result=$("#ejAgentThinkResult"),question=field?.value.trim();
   if(!question){if(status)status.textContent="Enter a question or goal first.";return}
-  button.disabled=true;button.textContent="Thinking…";if(status)status.textContent="Jarvis is checking your saved context and working through this…";
+  button.disabled=true;button.textContent="Thinking…";if(status)status.textContent=ejAssistantName()+" is checking your saved context and working through this…";
   if(result){result.hidden=true;result.textContent=""}
   try{
     const tasks=(typeof data!=="undefined"&&Array.isArray(data.tasks)?data.tasks:[]).filter(x=>!x.done).slice(0,15).map(x=>({task:x.text,priority:x.priority}));
     const reminders=(typeof data!=="undefined"&&Array.isArray(data.reminders)?data.reminders:[]).filter(x=>!x.done&&!x.fired).slice(0,10).map(x=>({reminder:x.text,due:x.due}));
-    const response=await ejAgentRequest("think",{question,context:JSON.stringify({openTasks:tasks,upcomingReminders:reminders})});
-    if(result){result.textContent=response.answer||"Jarvis returned no answer.";result.hidden=false}
+    const response=await ejAgentRequest("think",{question,assistantName:ejAssistantName(),context:JSON.stringify({openTasks:tasks,upcomingReminders:reminders})});
+    if(result){result.textContent=response.answer||ejAssistantName()+" returned no answer.";result.hidden=false}
     if(status)status.textContent="Reasoning complete · used "+(response.memory_used||0)+" saved memories.";
   }catch(e){if(status)status.textContent=e.message}
-  finally{button.disabled=false;button.textContent="✦ Think with Jarvis"}
+  finally{button.disabled=false;button.textContent="✦ Think with "+ejAssistantName()}
 }
 $("#ejAgentThinkRun")?.addEventListener("click",ejRunAgentThink);
 $("#ejAgentMemorySave")?.addEventListener("click",ejSaveAgentMemory);
