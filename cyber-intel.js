@@ -191,6 +191,24 @@
   }catch(error){if(output)output.textContent=toolId.toUpperCase()+" scan failed: "+String(error.message||error)}
   finally{if(button){button.disabled=false;button.textContent=toolId==="trivy"?"Scan a local folder with Trivy":"Check a local repo with Gitleaks"}}
  }
+ async function runYaraDesktop(){
+  const bridge=window.ejNexusCyberTools,output=$("cyberToolsOutput"),button=$("cyberYaraRun");
+  if(!bridge?.runYaraScan){if(output)output.textContent="YARA analysis is available only in the Windows desktop app.";return}
+  if(button){button.disabled=true;button.textContent="Analysing…"}
+  if(output)output.textContent="Choose a trusted YARA rules file and one evidence file or folder. Samples are scanned as data and are never executed.";
+  try{const result=await bridge.runYaraScan();if(output)output.textContent=result.canceled?"Analysis cancelled.":"YARA ANALYSIS\\nReport: "+result.report+"\\n\\n"+result.output}
+  catch(error){if(output)output.textContent="YARA analysis failed: "+String(error.message||error)}
+  finally{if(button){button.disabled=false;button.textContent="Analyse with YARA rules"}}
+ }
+ async function runForensicDesktop(){
+  const bridge=window.ejNexusCyberTools,output=$("cyberToolsOutput"),button=$("cyberForensicsRun");
+  if(!bridge?.runForensicFileAnalysis){if(output)output.textContent="File evidence analysis is available only in the Windows desktop app.";return}
+  if(button){button.disabled=true;button.textContent="Analysing…"}
+  if(output)output.textContent="Select one file. EJ Nexus calculates its SHA-256 hash locally and extracts metadata if ExifTool is installed. The file is not uploaded or executed.";
+  try{const result=await bridge.runForensicFileAnalysis();if(output)output.textContent=result.canceled?"Analysis cancelled.":"FILE EVIDENCE REPORT\\nSaved: "+result.report+"\\n\\n"+result.output}
+  catch(error){if(output)output.textContent="File analysis failed: "+String(error.message||error)}
+  finally{if(button){button.disabled=false;button.textContent="Analyse file evidence"}}
+ }
  async function initDesktopTools(){
   const panel=$("cyberDesktopTools");
   const bridge=window.ejNexusCyberTools;
@@ -255,6 +273,8 @@
   $("cyberNmapRun")?.addEventListener("click",runDesktopNmap);
   $("cyberTrivyRun")?.addEventListener("click",()=>runDesktopFolderScan("trivy"));
   $("cyberGitleaksRun")?.addEventListener("click",()=>runDesktopFolderScan("gitleaks"));
+  $("cyberYaraRun")?.addEventListener("click",runYaraDesktop);
+  $("cyberForensicsRun")?.addEventListener("click",runForensicDesktop);
   await refreshTools();
  }
  function init(){
