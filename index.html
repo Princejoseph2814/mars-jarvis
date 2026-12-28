@@ -1199,12 +1199,32 @@ function ejLinkStatus(message,isError=false){
   const el=$("#ejLinkMessage");if(el)el.textContent=message;
   const badge=$("#ejLinkStatus");if(badge){badge.textContent=isError?"Needs attention":"Ready";badge.style.color=isError?"#ff9a9a":"var(--cy)"}
 }
+async function ejLinkSilentToken(){
+  if(!cid())return "";
+  try{await loadGIS()}catch(_){return ""}
+  return new Promise(resolve=>{
+    let settled=false;
+    const finish=v=>{if(!settled){settled=true;resolve(v)}};
+    const timer=setTimeout(()=>finish(""),8000);
+    try{
+      const client=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:"openid email profile",callback:r=>{
+        clearTimeout(timer);
+        if(r.error||!r.access_token){finish("");return}
+        localStorage.setItem("ej_link_google_token",r.access_token);
+        localStorage.setItem("ej_link_google_exp",String(Date.now()+(Number(r.expires_in||3600)-60)*1000));
+        finish(r.access_token);
+      },error_callback:()=>{clearTimeout(timer);finish("")}});
+      client.requestAccessToken({prompt:""});
+    }catch(_){clearTimeout(timer);finish("")}
+  });
+}
 async function ejLinkRequest(action,extra={}){
   // Device Link requires its own Google identity token with the openid/email scopes.
   // Never reuse the Drive token: it may not contain the email permission needed here.
   const identityToken=localStorage.getItem("ej_link_google_token")||"";
   const identityExpiry=Number(localStorage.getItem("ej_link_google_exp")||0);
-  const googleToken=identityToken&&identityExpiry>Date.now()?identityToken:"";
+  let googleToken=identityToken&&identityExpiry>Date.now()?identityToken:"";
+  if(!googleToken)googleToken=await ejLinkSilentToken();
   if(!googleToken){
     localStorage.removeItem("ej_link_google_token");
     localStorage.removeItem("ej_link_google_exp");
@@ -3981,6 +4001,21 @@ async function openEJCamera(){
   if(ejCameraAutoScan){ejCameraAutoScan=false;setEJCameraScanning(true);const scanQuestion=$("#ejCamQuestion");if(scanQuestion)scanQuestion.value="Identify the main product or image, describe it, and search for useful web matches and product information.";setTimeout(()=>{if(!modal.hidden)askEJLiveView()},450)}else setEJCameraScanning(false);
 }
 function setEJCameraScanning(active){const view=document.getElementById("ejCamView");if(view)view.classList.toggle("scanning",!!active)}
+function ejWaitForVideoFrame(video,ms){
+  return new Promise(resolve=>{
+    if(typeof video.requestVideoFrameCallback!=="function"){
+      const t0=Date.now();
+      const iv=setInterval(()=>{
+        if(video.readyState>=2&&video.videoWidth>0){clearInterval(iv);resolve(true)}
+        else if(Date.now()-t0>ms){clearInterval(iv);resolve(false)}
+      },120);
+      return;
+    }
+    let done=false;
+    const timer=setTimeout(()=>{if(!done){done=true;resolve(false)}},ms);
+    video.requestVideoFrameCallback(()=>{if(!done){done=true;clearTimeout(timer);resolve(true)}});
+  });
+}
 async function startEJCamera(){
   const modal=document.getElementById("ejCameraModal"),video=modal?.querySelector("video"),hint=modal?.querySelector("#ejCamHint");
   if(!modal||modal.hidden||!video)return;
@@ -4021,13 +4056,13 @@ async function startEJCamera(){
     if(requestId!==ejCameraStartId||modal.hidden){stopEJCameraStream(stream);return}
     /* Wait for real advancing frames, not just metadata/videoWidth (which can still be black). */
     const frameDeadline=Date.now()+9000;
-    let previousTime=-1,advancing=false;
+    let advancing=false;
     while(Date.now()<frameDeadline){
       if(requestId!==ejCameraStartId||modal.hidden)break;
       if(track.readyState!=="live"||!track.enabled)throw new Error("The camera track stopped before producing a picture.");
       if(video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0){
-        if(video.currentTime>previousTime+0.02){advancing=true;break}
-        previousTime=video.currentTime;
+        advancing=await ejWaitForVideoFrame(video,1500);
+        if(advancing)break;
       }
       await new Promise(resolve=>setTimeout(resolve,120));
     }
@@ -4088,12 +4123,7 @@ async function askEJLiveView(){
     const liveTrack=ejCameraStream.getVideoTracks?.()[0];
     if(!liveTrack||liveTrack.readyState!=="live"||liveTrack.muted)throw new Error("The camera feed is paused or disconnected. Wait for the live preview to resume.");
     /* Confirm the preview is still advancing so Jarvis does not analyse a stale frozen frame. */
-    const beforeFrame=video.currentTime,frameDeadline=Date.now()+1400;
-    while(Date.now()<frameDeadline&&video.currentTime<=beforeFrame+0.01){
-      if(liveTrack.readyState!=="live"||liveTrack.muted)throw new Error("The camera feed stopped. Wait for it to resume.");
-      await new Promise(resolve=>setTimeout(resolve,100));
-    }
-    if(video.currentTime<=beforeFrame+0.01)throw new Error("The live preview is not updating. Reopen the camera and try again.");
+    if(!(await ejWaitForVideoFrame(video,2000)))throw new Error("The live preview is not updating. Reopen the camera and try again.");
     const canvas=document.createElement("canvas"),scale=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight));
     canvas.width=Math.max(1,Math.round(video.videoWidth*scale));canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
     const context=canvas.getContext("2d",{alpha:false});
