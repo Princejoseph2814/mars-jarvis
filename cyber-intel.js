@@ -11,7 +11,7 @@
  const cleanTarget=value=>String(value||"").trim().replace(/^https?:\/\//i,"").replace(/\/.*$/,"").replace(/\.$/,"").toLowerCase();
  const isIPv4Address=value=>{
   const p=String(value).split(".");
-  return p.length===4&&p.every(x=>/^(0|[1-9]\\d{0,2})$/.test(x)&&Number(x)<=255);
+  return p.length===4&&p.every(x=>/^(0|[1-9]\d{0,2})$/.test(x)&&Number(x)<=255);
  };
  const ipv4=value=>{
   const p=String(value).split(".");
