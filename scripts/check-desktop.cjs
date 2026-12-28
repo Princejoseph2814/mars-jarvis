@@ -26,6 +26,19 @@ if (!appHtml.includes("localStorage.setItem(\"ej_device_type\",\"laptop\")") ||
     !appHtml.includes("localStorage.setItem(\"ej_device_class\",\"wide\")")) {
   throw new Error("The Windows app must select the laptop profile before onboarding.");
 }
+if (!preload.includes("ejNexusCyberTools")) {
+  throw new Error("The restricted desktop Cyber Intelligence bridge is missing.");
+}
+if (!main.includes("cyber-tools:install") || !main.includes("isTrustedAppFrame")) {
+  throw new Error("The desktop Cyber Intelligence IPC boundary is missing.");
+}
+if (!cyberTools.includes("winget.exe") || !cyberTools.includes("TOOL_CATALOG") ||
+    !cyberTools.includes("Insecure.Nmap") || !cyberTools.includes("ZAP.ZAP")) {
+  throw new Error("The approved local security tool catalogue is incomplete.");
+}
+if (!pkg.build.files.includes("cyber-intel.js")) {
+  throw new Error("Cyber Intelligence module is not included in the Windows installer.");
+}
 if (!agent.includes("\"ejnexus://app\"")) throw new Error("Local Pilot must allow the packaged EJ Nexus origin.");
 for (const file of ["index.html", "sw.js", "manifest.webmanifest", "icon-512.png"]) {
   if (!fs.existsSync(path.join(root, file))) throw new Error("Missing packaged app file: " + file);
