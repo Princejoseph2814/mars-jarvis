@@ -2719,6 +2719,8 @@ async function ejOfflineVoiceStart(){
   if(!ejOfflineLaptopAllowed()){ejOfflineVoiceStatus("Offline voice is available only on a supported laptop.");return}
   if(navigator.onLine){ejOfflineVoiceStatus("Disconnect the laptop from the internet before starting Offline Voice. This prevents accidental cloud AI or voice requests.");return}
   if(!window.ejNexusOfflineAI){ejOfflineVoiceStatus("Offline AI is unavailable. Prepare a local model first.");return}
+  try{ejOfflineVoiceStatus("Loading the already-downloaded local AI model…");await window.ejNexusOfflineAI.prepare()}
+  catch(error){ejOfflineVoiceStatus("The local model is not ready offline: "+String(error?.message||error));return}
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!Recognition){ejOfflineVoiceStatus("This browser does not provide speech recognition. Use a supported Chrome browser with on-device speech recognition.");return}
   try{
@@ -2781,7 +2783,7 @@ async function ask(q,attachmentsOverride,requestOptions){
   // Only explicit camera commands may open the camera. Ordinary questions such as
   // "What is this?" must be sent to the AI, especially when an image is attached.
   if(!requestAttachments.length&&/\b(?:open|launch|start|turn on|activate)\s+(?:the\s+)?(?:phone\s+)?camera\b|\b(?:take|capture|snap)\s+(?:a\s+)?(?:photo|picture|selfie)\b/i.test(String(q||""))){const cameraText=String(q||"");cameraCue(cameraText,{scan:false});return}
-  if(!navigator.onLine){
+  if(!navigator.onLine||ejOfflineVoiceMode){
     hideChatTyping();
     if(requestAttachments.length){replyNotice("Offline AI currently supports text-only chat. Reconnect to analyse images or other attachments.");return}
     if(!ejOfflineEligible()){replyNotice("You're offline. Offline AI is available only on a laptop where the local model has been prepared.");return}
