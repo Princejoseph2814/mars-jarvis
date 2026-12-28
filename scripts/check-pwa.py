@@ -85,6 +85,14 @@ def main() -> None:
         raise SystemExit("Privacy notice still contains the obsolete browser-key description.")
     if "Ordinary AI requests are sent to the EJ Nexus Supabase Edge Function gateway." not in privacy_source:
         raise SystemExit("Privacy notice is missing the current shared AI gateway description.")
+    if 'window.ejNexusOfflineAIEligible=()=>isLaptopDevice()&&wideScreen()' not in app_source:
+        raise SystemExit("Offline AI must be gated by explicit laptop classification and a supported wide viewport.")
+    if 'typeKey="ej_device_type"' not in app_source or 'localStorage.setItem(typeKey,type)' not in app_source:
+        raise SystemExit("Device type must be stored separately from the wide-screen layout class.")
+    for device in ("phone", "laptop", "tablet", "desktop", "tv"):
+        if f'id="wDevice{device.title()}"' not in app_source:
+            raise SystemExit(f"Missing onboarding device choice: {device}")
+    print("PASS Offline AI laptop-only eligibility and explicit device classification.")
     service_worker = (ROOT / "sw.js").read_text(encoding="utf-8")
     cache_match = re.search(r'const CACHE_NAME = "ej-nexus-shell-v(\d+)";', service_worker)
     if not cache_match or int(cache_match.group(1)) < 1:
