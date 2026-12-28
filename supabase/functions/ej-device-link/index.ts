@@ -49,20 +49,35 @@ Deno.serve(async (req: Request) => {
         .select("id,secret_hash,revoked_at").eq("id", deviceId).maybeSingle();
       if (error || !device || device.revoked_at || await sha256(secret) !== device.secret_hash)
         return json({ error: "Device authorization expired. Reconnect this device." }, 401);
-      await admin.from("ej_link_devices").update({ last_seen_at: new Date().toISOString() }).eq("id", deviceId);
+      const { error: seenError } = await admin.from("ej_link_devices").update({ last_seen_at: new Date().toISOString() }).eq("id", deviceId);
+      if (seenError) throw seenError;
       if (action === "poll") {
         const supported = Array.isArray(body?.capabilities)
           ? body.capabilities.filter((x: unknown) => ["open_url","show_notification","ping","launch_app","system_info"].includes(String(x)))
           : ["open_url","show_notification","ping"];
         if (!supported.length) return json({ ok: true, commands: [] });
+        const expiryCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+        const { error: expiryError } = await admin.from("ej_link_commands")
+          .update({ status: "failed", completed_at: new Date().toISOString(), result: "Expired: device did not complete this command within 24 hours." })
+          .eq("device_id", deviceId).in("status", ["queued", "received"]).lt("created_at", expiryCutoff);
+        if (expiryError) throw expiryError;
         const { data, error: readError } = await admin.from("ej_link_commands")
           .select("id,command_type,payload,created_at").eq("device_id", deviceId)
           .eq("status", "queued").in("command_type", supported)
           .order("created_at", { ascending: true }).limit(5);
         if (readError) throw readError;
         const ids = (data || []).map((x: any) => x.id);
-        if (ids.length) await admin.from("ej_link_commands").update({ status: "received", received_at: new Date().toISOString() }).in("id", ids);
-        return json({ ok: true, commands: data || [] });
+        let commands: any[] = [];
+        if (ids.length) {
+          // Claim only rows that are still queued. Concurrent polls cannot deliver the same command twice.
+          const { data: claimed, error: claimError } = await admin.from("ej_link_commands")
+            .update({ status: "received", received_at: new Date().toISOString() })
+            .in("id", ids).eq("status", "queued").select("id");
+          if (claimError) throw claimError;
+          const claimedIds = new Set((claimed || []).map((x: any) => x.id));
+          commands = (data || []).filter((x: any) => claimedIds.has(x.id));
+        }
+        return json({ ok: true, commands });
       }
       const commandId = String(body?.commandId || "");
       const status = body?.status === "failed" ? "failed" : "completed";
@@ -108,12 +123,17 @@ Deno.serve(async (req: Request) => {
       if (!/^[a-zA-Z0-9-]{16,80}$/.test(deviceKey) || !name) return json({ error: "Device details are incomplete." }, 400);
       const secret = crypto.randomUUID() + crypto.randomUUID();
       const secretHash = await sha256(secret);
-      const { data: existing } = await admin.from("ej_link_devices")
-        .select("id").eq("owner_email", identity.email).eq("device_key", deviceKey).is("revoked_at", null).maybeSingle();
+      // device_key is globally unique. Reuse the same row when a user re-links
+      // a previously revoked browser instead of attempting a duplicate insert.
+      const { data: existing, error: lookupError } = await admin.from("ej_link_devices")
+        .select("id,owner_email").eq("device_key", deviceKey).maybeSingle();
+      if (lookupError) throw lookupError;
       let deviceId: string;
       if (existing?.id) {
+        if (String(existing.owner_email || "").toLowerCase() !== identity.email)
+          return json({ error: "This browser is already registered to another Google account. Unlink it from that account before switching accounts here." }, 409);
         const { error } = await admin.from("ej_link_devices")
-          .update({ device_name: name, platform, secret_hash: secretHash, last_seen_at: new Date().toISOString() })
+          .update({ device_name: name, platform, secret_hash: secretHash, last_seen_at: new Date().toISOString(), revoked_at: null })
           .eq("id", existing.id);
         if (error) throw error;
         deviceId = existing.id;
