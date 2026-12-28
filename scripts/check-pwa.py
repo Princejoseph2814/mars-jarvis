@@ -100,6 +100,15 @@ def main() -> None:
         raise SystemExit("Offline AI controller and worker source must both exist.")
     if 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC' not in worker_source.read_text(encoding="utf-8"):
         raise SystemExit("The approved lightweight local model ID is missing.")
+    offline_controller = offline_source.read_text(encoding="utf-8")
+    if 'localStorage.getItem("ej_device_type")==="laptop"' not in offline_controller or 'card.hidden=!allowed' not in offline_controller:
+        raise SystemExit("Offline AI controls must be hidden unless the explicit device profile is Laptop.")
+    if 'new Worker(workerUrl,{type:"module"' not in offline_controller:
+        raise SystemExit("Offline inference must run in a worker, not on the UI thread.")
+    if "OFFLINE LIMITATION" not in app_source or 'if(offlineMode||!navigator.onLine)' not in app_source:
+        raise SystemExit("Chat must route to the local model when Offline AI is enabled or the browser is offline.")
+    if "Offline AI" not in privacy_source or "processed locally on that laptop" not in privacy_source:
+        raise SystemExit("Privacy notice must explain local-only prompt processing.")
     print("PASS Offline AI laptop-only eligibility, controller and model configuration.")
     service_worker = (ROOT / "sw.js").read_text(encoding="utf-8")
     cache_match = re.search(r'const CACHE_NAME = "ej-nexus-shell-v(\d+)";', service_worker)
