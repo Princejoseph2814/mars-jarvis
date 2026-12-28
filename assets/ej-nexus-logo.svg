@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <defs>
+    <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".5" stop-color="#c9d4e4"/>
+      <stop offset="1" stop-color="#7d8aa3"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7fd8ff"/>
+      <stop offset=".5" stop-color="#1f8dff"/>
+      <stop offset="1" stop-color="#0a4fd6"/>
+    </linearGradient>
+    <linearGradient id="orbit" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2aa0ff" stop-opacity=".2"/>
+      <stop offset=".5" stop-color="#4fd1ff"/>
+      <stop offset="1" stop-color="#1663ff" stop-opacity=".3"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="9" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+  </defs>
+
+  <!-- orbit rings -->
+  <ellipse cx="500" cy="380" rx="400" ry="150" transform="rotate(-24 500 380)" fill="none" stroke="url(#orbit)" stroke-width="14" filter="url(#glow)"/>
+  <ellipse cx="500" cy="380" rx="372" ry="132" transform="rotate(-24 500 380)" fill="none" stroke="#2aa0ff" stroke-opacity=".45" stroke-width="3"/>
+  <ellipse cx="500" cy="380" rx="430" ry="175" transform="rotate(-24 500 380)" fill="none" stroke="#2aa0ff" stroke-opacity=".25" stroke-width="2"/>
+
+  <!-- circuit traces: left -->
+  <g fill="none" stroke="#38c6ff" stroke-width="5" stroke-linecap="round" filter="url(#glow)">
+    <path d="M110 330 H250 L300 280 H360"/>
+    <path d="M185 300 H270 L330 350 H370"/>
+    <path d="M288 245 V270 L318 300"/>
+  </g>
+  <g fill="#0b0f1a" stroke="#38c6ff" stroke-width="5">
+    <circle cx="105" cy="330" r="11"/><circle cx="180" cy="300" r="11"/><circle cx="288" cy="236" r="11"/>
+  </g>
+  <!-- circuit traces: right -->
+  <g fill="none" stroke="#38c6ff" stroke-width="5" stroke-linecap="round" filter="url(#glow)">
+    <path d="M900 270 L840 310 H780"/>
+    <path d="M850 430 H975"/>
+    <path d="M820 470 H1000"/>
+    <path d="M800 470 H900 L930 500 H1000"/>
+  </g>
+  <g fill="#0b0f1a" stroke="#38c6ff" stroke-width="5">
+    <circle cx="905" cy="268" r="11"/><circle cx="975" cy="430" r="11"/><circle cx="930" cy="500" r="11"/>
+  </g>
+  <!-- right-side nodes (kept inside the 1000px canvas) -->
+  <g fill="none" stroke="#38c6ff" stroke-width="5" filter="url(#glow)">
+    <path d="M745 380 H800 L830 410 H880"/>
+  </g>
+  <circle cx="888" cy="410" r="11" fill="#0b0f1a" stroke="#38c6ff" stroke-width="5"/>
+
+  <!-- EJ mark -->
+  <g filter="url(#glow)">
+    <text x="330" y="470" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="330" fill="url(#silver)" stroke="#e8eef8" stroke-width="2">E</text>
+    <text x="500" y="500" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="330" fill="url(#blue)">J</text>
+  </g>
+
+  <!-- wordmark -->
+  <g font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="124" letter-spacing="3" filter="url(#glow)">
+    <text x="120" y="752" fill="url(#silver)">EJ</text>
+    <text x="345" y="752" fill="url(#blue)">NEXUS</text>
+  </g>
+  <line x1="60" y1="812" x2="150" y2="812" stroke="#38c6ff" stroke-width="3" filter="url(#glow)"/>
+  <line x1="850" y1="812" x2="940" y2="812" stroke="#38c6ff" stroke-width="3" filter="url(#glow)"/>
+
+  <!-- tagline -->
+  <text x="500" y="836" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="36" letter-spacing="7" fill="url(#silver)">SMARTER • FASTER • TOGETHER</text>
+
+  <!-- lower glow arc -->
+  <path d="M220 905 Q500 1000 780 905" fill="none" stroke="#1f8dff" stroke-width="10" stroke-linecap="round" filter="url(#soft)"/>
+  <path d="M250 900 Q500 975 750 900" fill="none" stroke="#7fd8ff" stroke-width="3" stroke-linecap="round" filter="url(#glow)"/>
+</svg>
