@@ -2,7 +2,7 @@
 
 Audit date: 2026-12-28. Status key: **Done** (built and verified), **Partial** (built, not fully verified or missing parts), **Missing** (not built), **Unverified** (code exists, behaviour not tested on a device).
 
-Nothing in this record has been tested on an Android phone. Items marked Unverified need a device test before they count as fixed.
+Web-first readiness is the current priority. Some Android features have been attempted on a phone, but the latest APK did not open successfully; Android work is paused until the web experience is ready. Items marked Unverified need a real-device test before they count as fixed.
 
 | # | Area | Status | What exists | What is missing or unverified |
 |---|------|--------|-------------|------------------------------|
@@ -14,7 +14,7 @@ Nothing in this record has been tested on an Android phone. Items marked Unverif
 | 6 | Jarvis Calls | Partial | `ej-live-call` and incoming-call UI | Connection, answer/reject, end-call, and mic status unverified on a device |
 | 7 | Memory & Sync | Partial | Drive sync with local fallback; memory auto-capture; sensitive-topic filter (PR #55); deletes via `ej-agent` memory actions | Deleted-item resurrection not re-tested; cross-device deletion unverified; duplicate guard partial |
 | 8 | Camera & Vision | Partial | Camera flash and double-tap switching; capture/review UI; image analysis now requests complete JSON so the gateway can detect empty OpenRouter vision responses and continue to Gemini fallback (PR #100); app-shell cache v247 (PR #101) | Actual vision-provider availability and Save/Delete/Analyse still need real Android testing |
-| 9 | Android App | Partial | Flutter WebView host in `mobile/` with native speech recognition, camera/file picker, accessibility Pilot and optional Firebase notifications; version 1.0.2+3 build started in workflow run #79 (PR #102) | This is not a full native rewrite; release APK build and installed-phone tests remain; Firebase push needs owner-managed config |
+| 9 | Android App | Paused | Flutter WebView host in `mobile/` with native speech recognition, camera/file picker, accessibility Pilot and optional Firebase notifications; version 1.0.3+4 APK built successfully in workflow #82 after the Hybrid Composition change (PR #104) | User reported the APK did not open on their phone and deleted it. Do not make further APK attempts until web readiness is complete; later diagnose the actual install/startup failure. This is not a full native rewrite; Firebase push needs owner-managed config |
 | 10 | Agent Core | Partial | `ej-agent` actions (jobs, memories, preferences, call triggers) | Multi-step planning; confirmation before sensitive actions; clarification prompts; purchase code confirmed absent in app, server and mobile (audit 2026-12-28; mobile policy comment in MainActivity.kt) |
 | 11 | Study Hub | Partial | Activities up to 100 questions; in-app study panel (PR #56); flashcards, quiz, notes, timed exam | No OCR code found in repo (audit 2026-12-28); document-based questions missing; accuracy and explanation quality unverified |
 | 12 | Offline AI | Missing | Offline detection; attempts ordering when offline | No local model; no offline conversation access; no queued-task sync |
@@ -32,19 +32,21 @@ Nothing in this record has been tested on an Android phone. Items marked Unverif
 - Live Web Search relevance filters across Tavily, DuckDuckGo and Google grounding (PR #98; deployed `ej-ai` v143).
 - AI provider long-tail reduction: NeuralAI is started as a 2.5-second hedged fallback when primary providers are still pending (PR #99; deployed `ej-ai` v144).
 - Camera analysis now uses a complete JSON response so empty OpenRouter vision replies can fall through to Gemini (PR #100); shell cache bumped to v247 (PR #101).
-- Android package version bumped to 1.0.2+3 and mobile documentation corrected to describe the actual WebView host/native bridge (PR #102); release build workflow run #79 is pending.
+- Android package version bumped to 1.0.2+3 and mobile documentation corrected to describe the actual WebView host/native bridge (PR #102).
+- Android WebView switched to Hybrid Composition and release APK version 1.0.3+4 built successfully (PR #104; workflow #82); user reported the app did not open, so Android is paused.
+- Agent Core Think now receives and uses the user's selected assistant name instead of hard-coding Jarvis (PR #105); `ej-agent` deployed as Edge Function v33.
 
-## Outstanding, in priority order
-1. Area 2: test the voice recovery, chat failover and barge-in changes on an Android phone.
-3. Area 3: Bing RSS not found in app code (audit 2026-12-28); server provider list still to be re-checked.
-4. Area 10: confirm purchase code is absent; add confirmation before sensitive actions.
-5. Area 1: monitor provider success/latency logs and tune the order from real traffic; verify stream failover on device.
-6. Area 11: implement OCR for study scans; add document-based questions.
-7. Area 4 and 5: verify device pairing and reconnect on a phone.
-8. Area 6: verify calls on a phone.
-9. Areas 7, 8, 13, 15: verify on device and fix what fails.
-10. Area 9: native Android build (Flutter SDK required).
-11. Area 12: offline AI (needs a decision on a local model).
+## Outstanding, web-first priority order
+1. Area 1: review live AI provider success/latency logs, verify fallback and streaming behaviour, and tune only from measured results.
+2. Area 2: inspect the voice recovery, speech output, interruption and automatic chat-fallback paths; validate browser behaviour before returning to Android.
+3. Area 3: re-check the deployed search providers and validate relevance for Nigeria/TikTok/local trend queries.
+4. Area 8: validate the complete camera analysis path and error handling in a supported browser.
+5. Areas 4 and 7: verify cross-device cloud merge, deletion tombstones and restore logic through web sessions; fix any reproducible resurrection issue.
+6. Area 10: review Agent Core planning, confirmation gates and action boundaries; purchase functionality must remain absent.
+7. Area 11: implement OCR and document-based study questions.
+8. Areas 5, 6 and 13: audit background notifications, calls and integration reconnect flows; distinguish browser-capable work from native-only dependencies.
+9. Area 12: define a realistic offline mode and decide whether a local model is feasible.
+10. Areas 9 and 15: resume Android/TV/device testing only after web readiness; diagnose the failed APK launch before another build.
 
 ## Constraints from the brief
 - Do not change the approved Orb Home design, branding, colours, or animations.
