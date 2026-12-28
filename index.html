@@ -3025,7 +3025,7 @@ function startInterruptListener(){
   }catch(e){stopInterruptListener();if(speaking&&!isChatMode()&&!data.settings.muted)setTimeout(()=>{if(speaking&&!interruptArmed)startInterruptListener()},500)}
 }
 let gemMsg="";const diag=m=>{const d=$("#vDiag");if(d)d.textContent=m};
-function stopAudio(){stopInterruptListener();ttsSeq++;sqGen++;sqRun=0;sq.length=0;sqEnded=true;try{curSrc&&curSrc.stop()}catch(e){}curSrc=null;if(window.speechSynthesis)speechSynthesis.cancel();speaking=false}
+function stopAudio(){stopInterruptListener();ttsSeq++;sqGen++;sqRun=0;sq.length=0;sqEnded=true;try{curSrc&&curSrc.stop()}catch(e){}curSrc=null;if(window.speechSynthesis)speechSynthesis.cancel();speaking=false;hud(listening&&!isChatMode()?"listen":"off",listening&&!isChatMode()?"Listening for \""+data.settings.wake+"\"":"Voice idle")}
 function gemAudio(t){
   const v=localStorage.getItem("mj_gvoice")||"Aoede",k=v+"|"+t;if(ttsCache.has(k))return ttsCache.get(k);
   const p=(async()=>{
@@ -3043,7 +3043,7 @@ function gemAudio(t){
 async function gemPlay(t){
   const seq=ttsSeq,f=await gemAudio(t);if(seq!==ttsSeq)return;
   ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")await Promise.race([ac.resume(),new Promise(r=>setTimeout(r,1500))]);if(ac.state!=="running")throw new Error("audio is blocked, tap the screen once");
-  await new Promise(res=>{const b=ac.createBuffer(1,f.length,24000);b.copyToChannel(f,0);const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=1.12;s.connect(ac.destination);curSrc=s;s.onended=()=>{if(curSrc===s)curSrc=null;res()};setTimeout(res,f.length/24+2000);s.start()})}
+  await new Promise(res=>{const b=ac.createBuffer(1,f.length,24000);b.copyToChannel(f,0);const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=1.12;s.connect(ac.destination);curSrc=s;s.onended=()=>{if(curSrc===s)curSrc=null;res()};setTimeout(res,f.length/24+2000);hud("speak","Speaking");s.start()})}
 async function eistPlay(t,voiceOverride){
   const seq=ttsSeq,controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
   const selected=voiceOverride||localStorage.getItem("mj_eistvoice")||"bm_daniel";
@@ -3056,7 +3056,7 @@ async function eistPlay(t,voiceOverride){
   const blob=await r.blob();if(!blob.size)throw new Error("Éist returned empty audio");
   ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")await ac.resume();
   const decoded=await ac.decodeAudioData(await blob.arrayBuffer());if(seq!==ttsSeq)return;
-  await new Promise((resolve,reject)=>{const source=ac.createBufferSource();source.buffer=decoded;source.playbackRate.value=1;source.connect(ac.destination);curSrc=source;source.onended=()=>{if(curSrc===source)curSrc=null;resolve()};source.start()});
+  await new Promise((resolve,reject)=>{const source=ac.createBufferSource();source.buffer=decoded;source.playbackRate.value=1;source.connect(ac.destination);curSrc=source;source.onended=()=>{if(curSrc===source)curSrc=null;resolve()};hud("speak","Speaking");source.start()});
 }
 function browserPlay(t){return new Promise((resolve,reject)=>{
   if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined")return reject(new Error("Device speech is not supported in this browser"));
@@ -3079,7 +3079,7 @@ function browserPlay(t){return new Promise((resolve,reject)=>{
     applyVoice(u);
     if(!u.voice)u.voice=voices.find(v=>/^en(?:-|$)/i.test(v.lang))||voices[0];
     if(!u.lang)u.lang=(u.voice&&u.voice.lang)||"en-US";
-    u.onstart=()=>{started=true};
+    u.onstart=()=>{started=true;hud("speak","Speaking")};
     u.onend=()=>finish();
     u.onerror=e=>finish(new Error("Device speech failed: "+(e.error||"playback error")));
     if(run!==ttsSeq)return finish(new Error("Speech was stopped"));
@@ -3132,7 +3132,7 @@ async function sayP(t){
   }
 }
 async function sqPump(){
-  if(sqRun)return;const gen=sqGen;sqRun=1;speaking=true;hud("speak","Speaking");if(listening&&rec){const old=rec;rec=null;try{old.abort()}catch(_){}}if(listening&&!isChatMode())setTimeout(()=>{if(speaking&&!isChatMode()&&!interruptArmed)startInterruptListener()},120);
+  if(sqRun)return;const gen=sqGen;sqRun=1;speaking=true;hud("off","Preparing voice…");if(listening&&rec){const old=rec;rec=null;try{old.abort()}catch(_){}}if(listening&&!isChatMode())setTimeout(()=>{if(speaking&&!isChatMode()&&!interruptArmed)startInterruptListener()},120);
   while(sq.length&&gen===sqGen){if(sq[1]&&useGem(sq[1]))gemAudio(sq[1]).catch(()=>{});await sayP(sq.shift())}
   if(gen!==sqGen)return;
   sqRun=0;stopInterruptListener();if(sqEnded&&!sq.length)endSpeak()}
@@ -6734,7 +6734,6 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
   var ring=document.createElement("div");ring.className="ej-ring";
   stack.appendChild(glow);stack.appendChild(ring);
   function layer(cls,src){var d=document.createElement("div");d.className="ej-L "+cls;var im=document.createElement("img");im.src=src;im.alt="";im.decoding="async";d.appendChild(im);stack.appendChild(d);return d}
-  layer("ej-mark","assets/ej-mark.svg");
   layer("ej-ej","assets/ej-word-ej.svg");
   layer("ej-nexus","assets/ej-word-nexus.svg");
   layer("ej-tag","assets/ej-tagline.svg");
