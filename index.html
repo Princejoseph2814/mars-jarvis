@@ -1050,7 +1050,7 @@ button:active{transform:scale(.97)}
  <div class="mut" id="ejAccountStatus" aria-live="polite" style="margin-top:7px">Not linked. Your Agent Core profile is currently device-specific.</div>
 </div>
 <div class="card glass"><div id="acctList"></div><div class="row"><button class="btn" id="acctAdd">Add another account</button><a class="btn" href="https://accounts.google.com/signup" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Create a Google account</a></div><div class="mut">Google Drive is an optional extra backup. EJ Nexus account sync is separate and can keep your saved app data available across devices.</div></div>
-<div class="card glass" id="ejDeviceProfileSettings"><b>Device type</b><div class="mut">Choose Phone or Wide-screen. Gesture Control is shown only for a wide-screen profile on a physically wide display.</div><div class="row"><button class="btn" id="ejProfilePhone" type="button">Phone</button><button class="btn" id="ejProfileWide" type="button">Laptop / Wide-screen</button><span class="mut" id="ejProfileStatus"></span></div></div>
+<div class="card glass" id="ejDeviceProfileSettings"><b>Device type</b><div class="mut">Choose Phone or Large screen (tablet, laptop, desktop or TV). Gesture Control additionally requires a supported camera and browser.</div><div class="row"><button class="btn" id="ejProfilePhone" type="button">Phone</button><button class="btn" id="ejProfileWide" type="button">Large screen (Tablet / Laptop / TV)</button><span class="mut" id="ejProfileStatus"></span></div></div>
 <h2>Features</h2>
 <div class="card glass"><label class="mut"><input type="checkbox" id="fMoney" style="width:auto"> Money tracker</label><label class="mut"><input type="checkbox" id="fWeather" style="width:auto"> Weather widget</label><label class="mut"><input type="checkbox" id="fCal" style="width:auto"> Calendar and schedule</label><div class="mut">Turn off what you do not use. Hidden features also stop answering voice commands.</div>
 <div class="ej-demigod-setting" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
@@ -1131,7 +1131,7 @@ button:active{transform:scale(.97)}
 
 <div id="welcome"><div class="card glass" style="max-width:500px;width:100%">
 <h2>Welcome to EJ Nexus ✨</h2>
-<div class="mut" id="wAssistantIntro" style="margin-bottom:10px">How may I be of assistance to you today? I'm Jarvis, your personal assistant.</div><div class="wstep" id="wDeviceStep"><b>Choose your device type</b><div class="mut">This helps EJ Nexus show the right controls for your screen. Choose Phone for a phone, or Wide-screen for a laptop, desktop monitor, or another wide display.</div><div class="row" style="margin-top:8px"><button class="btn" id="wDevicePhone" type="button">Phone</button><button class="btn" id="wDeviceWide" type="button">Laptop / Wide-screen</button></div><div class="mut" id="wDeviceStatus" aria-live="polite">Please choose one to continue.</div></div>
+<div class="mut" id="wAssistantIntro" style="margin-bottom:10px">How may I be of assistance to you today? I'm Jarvis, your personal assistant.</div><div class="wstep" id="wDeviceStep"><b>Choose your device type</b><div class="mut">This helps EJ Nexus show the right controls for your screen. Choose Phone for a phone, or Large screen for a tablet, laptop, desktop monitor, or TV.</div><div class="row" style="margin-top:8px"><button class="btn" id="wDevicePhone" type="button">Phone</button><button class="btn" id="wDeviceWide" type="button">Large screen (Tablet / Laptop / TV)</button></div><div class="mut" id="wDeviceStatus" aria-live="polite">Please choose one to continue.</div></div>
 <div class="mut" id="welWarn" style="color:var(--amb);margin-bottom:6px"></div>
 <div class="wstep" id="wNameStep"><b>First, what should I call you?</b><div class="mut">Choose the name you would like Jarvis to use. You can change it anytime in Settings.</div><div class="row" style="margin-top:8px"><input id="wPreferredName" maxlength="40" autocomplete="given-name" placeholder="Your preferred name" style="flex:1"><button class="btn on" id="wNameSave">Save name</button></div><div class="mut" id="wNameStatus" aria-live="polite"></div></div>
 <div class="wstep ok" id="wk"><b>1. AI service</b><div class="mut">EJ Nexus connects to its secure AI service automatically. You do not need to create, paste or manage an API key.</div></div>
@@ -6394,16 +6394,19 @@ body.ej-wide-mode .chat-feed{max-height:min(58vh,720px)}
 body.ej-wide-mode #homeChatPanel{max-width:1500px}
 body.ej-wide-mode .tiles{grid-template-columns:repeat(6,minmax(0,1fr))}
 body.ej-wide-mode .card{padding:20px}
-@media(max-width:1100px){body.ej-wide-mode nav#appMenu{flex-basis:210px;width:210px}body.ej-wide-mode .dash{grid-template-columns:repeat(4,minmax(0,1fr))}body.ej-wide-mode .dash>.w[data-widget="briefing"]{grid-column:span 2!important}body.ej-wide-mode .dash>.w[data-widget="actions"]{grid-column:span 2!important}}
+@media(max-width:1100px){body.ej-wide-mode nav#appMenu{flex-basis:190px;width:190px}body.ej-wide-mode main{padding:14px}body.ej-wide-mode .dash{grid-template-columns:repeat(4,minmax(0,1fr))}body.ej-wide-mode .dash>.w[data-widget="briefing"]{grid-column:span 2!important}body.ej-wide-mode .dash>.w[data-widget="actions"]{grid-column:span 2!important}}
+@media(max-width:900px){body.ej-wide-mode nav#appMenu{flex-basis:170px;width:170px;margin:8px 0 8px 8px}body.ej-wide-mode main{padding:10px}body.ej-wide-mode .dash{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}body.ej-wide-mode .dash>.w,body.ej-wide-mode .dash>.w[data-widget="briefing"],body.ej-wide-mode .dash>.w[data-widget="actions"],body.ej-wide-mode .dash>.w-core,body.ej-wide-mode .dash>.w-clock{grid-column:span 1!important}body.ej-wide-mode .dash>.w[data-widget="identity"],body.ej-wide-mode .dash>.w-launch{grid-column:1/-1!important}}
+@media(min-width:1400px) and (min-height:700px){body.ej-wide-mode{font-size:17px}body.ej-wide-mode button,body.ej-wide-mode input,body.ej-wide-mode select,body.ej-wide-mode textarea{min-height:44px}body.ej-wide-mode nav#appMenu button{padding:14px 16px}body.ej-wide-mode main{padding:30px clamp(30px,4vw,72px)}}
+body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-offset:3px!important;box-shadow:0 0 0 4px rgba(69,211,255,.16)!important}
 `;document.head.appendChild(visibilityStyle);
   let landmarker=null,stream=null,raf=0,lastFrame=-1,lastClick=0,wasPinching=false,cursor=null,smoothX=innerWidth/2,smoothY=innerHeight/2;
-  // Gesture Control requires a genuinely usable wide layout: at least 1024 x 600 CSS pixels.
+  // Gesture Control requires a genuinely usable wide layout: at least 768 x 500 CSS pixels (large tablets, laptops, desktop monitors and TVs).
   // innerWidth/innerHeight measure the actual browser viewport, while screen dimensions
   // prevent a narrow phone viewport from qualifying just because of a stored preference.
   const wideScreen=()=>{
     const width=Math.min(Number(innerWidth)||0,Number(window.visualViewport?.width)||Number(innerWidth)||0);
     const height=Math.min(Number(innerHeight)||0,Number(window.visualViewport?.height)||Number(innerHeight)||0);
-    return width>=1024&&height>=600&&Number(screen.width||0)>=1024&&Number(screen.height||0)>=600;
+    return width>=768&&height>=500&&Number(screen.width||0)>=768&&Number(screen.height||0)>=500;
   };
   const wideLayout=()=>localStorage.getItem(profileKey)==="wide"&&wideScreen();
   const eligible=()=>wideLayout()&&!!navigator.mediaDevices?.getUserMedia&&!!window.isSecureContext;
@@ -6416,7 +6419,7 @@ body.ej-wide-mode .card{padding:20px}
     syncDeviceStep();
     const phone=$id("wDevicePhone"),wide=$id("wDeviceWide"),status=$id("wDeviceStatus");
     if(phone)phone.classList.toggle("on",value==="phone");if(wide)wide.classList.toggle("on",value==="wide");
-    if(status)status.textContent=value==="wide"?(wideScreen()?"Widescreen workspace enabled. Gesture Control is available when camera access is supported.":"Widescreen profile saved. Open EJ Nexus on a display at least 1024 × 600 to use desktop mode."):"Phone workspace enabled. Desktop-only controls are hidden on this device.";
+    if(status)status.textContent=value==="wide"?(wideScreen()?"Widescreen workspace enabled. Gesture Control is available when camera access is supported.":"Widescreen profile saved. Open EJ Nexus on a display at least 768 × 500 to use large-screen mode."):"Phone workspace enabled. Desktop-only controls are hidden on this device.";
     updateAvailability();
     const p=$id("ejProfileStatus");if(p)p.textContent=value==="wide"?"Wide-screen selected":"Phone selected";
     const pb=$id("ejProfilePhone"),wb=$id("ejProfileWide");if(pb)pb.classList.toggle("on",value==="phone");if(wb)wb.classList.toggle("on",value==="wide");
@@ -6488,6 +6491,42 @@ body.ej-wide-mode .card{padding:20px}
     const canvas=$id("ejGestureCanvas");if(canvas)canvas.getContext("2d").clearRect(0,0,canvas.width,canvas.height);
     document.body.classList.remove("ej-gesture-active");wasPinching=false;setStatus("Hand control stopped. Webcam released.");
   }
+  // TV / keyboard remote support for large-screen browsers (VIDAA, Google TV, etc.).
+  function remoteFocusable(){
+    return [...document.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
+      .filter(el=>!el.hidden&&el.getClientRects().length&&!el.closest('[hidden],[aria-hidden="true"]'));
+  }
+  function remoteMoveFocus(key){
+    const items=remoteFocusable(),current=document.activeElement;
+    if(!items.length)return false;
+    if(!items.includes(current)){items[0].focus();return true}
+    const a=current.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;
+    const candidates=items.filter(el=>el!==current).map(el=>{const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,dx=x-ax,dy=y-ay;
+      const primary=key==="ArrowRight"?dx:key==="ArrowLeft"?-dx:key==="ArrowDown"?dy:-dy;
+      const secondary=Math.abs(key==="ArrowLeft"||key==="ArrowRight"?dy:dx);
+      return {el,primary,score:primary>2?primary+secondary*1.8:Infinity};
+    }).filter(x=>Number.isFinite(x.score)).sort((x,y)=>x.score-y.score);
+    if(candidates[0]){candidates[0].el.focus();candidates[0].el.scrollIntoView({block:"nearest",inline:"nearest"});return true}
+    return false;
+  }
+  function remoteBack(){
+    const modal=[...document.querySelectorAll('[role="dialog"],.modal,[aria-modal="true"]')].find(el=>!el.hidden&&el.getClientRects().length);
+    if(modal){const close=modal.querySelector('[aria-label*="close" i],#ejBrowserClose,.close,button[data-close]');if(close){close.click();return true}}
+    const home=$id("home"),active=document.querySelector("main>section.on");
+    if(active&&active!==home){const homeButton=document.querySelector('#appMenu [data-s="home"]');if(homeButton){homeButton.click();return true}}
+    return false;
+  }
+  document.addEventListener("keydown",event=>{
+    if(!document.body.classList.contains("ej-wide-mode"))return;
+    const target=event.target,editing=target?.matches?.('input,textarea,select,[contenteditable="true"]');
+    if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.key)&&!editing){
+      if(remoteMoveFocus(event.key)){event.preventDefault();event.stopPropagation()}
+      return;
+    }
+    if(["Escape","BrowserBack","GoBack"].includes(event.key)&&!editing){
+      if(remoteBack()){event.preventDefault();event.stopPropagation()}
+    }
+  },true);
   $id("ejGestureStart")?.addEventListener("click",startGesture);$id("ejGestureStop")?.addEventListener("click",stopGesture);
   window.addEventListener("resize",updateAvailability);window.addEventListener("orientationchange",()=>setTimeout(updateAvailability,250));
   syncDeviceStep();
