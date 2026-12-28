@@ -1385,18 +1385,37 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.s)
 window.addEventListener("load",()=>{try{const saved=localStorage.getItem("ej_nexus_last_section_v1");if(saved&&document.getElementById(saved))go(saved)}catch(_){}},{once:true});
 
 /* ---------- Google auth + Drive ---------- */
-function loadGIS(){return new Promise((ok,no)=>{if(window.google&&google.accounts)return ok();const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=ok;s.onerror=()=>no(new Error("Could not load Google sign-in"));document.head.appendChild(s)})}
+function loadGIS(){
+  if(window.google?.accounts?.oauth2)return Promise.resolve();
+  if(window.ejGoogleGISPromise)return window.ejGoogleGISPromise;
+  window.ejGoogleGISPromise=new Promise((resolve,reject)=>{
+    const existing=document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
+    const script=existing||document.createElement("script");
+    const finish=()=>window.google?.accounts?.oauth2?resolve():reject(new Error("Google sign-in loaded without its OAuth service."));
+    script.addEventListener("load",finish,{once:true});
+    script.addEventListener("error",()=>reject(new Error("Could not load Google sign-in. Check your connection and try again.")),{once:true});
+    if(!existing){script.src="https://accounts.google.com/gsi/client";script.async=true;script.defer=true;document.head.appendChild(script);}
+    else if(window.google?.accounts?.oauth2)finish();
+  }).catch(error=>{window.ejGoogleGISPromise=null;throw error});
+  return window.ejGoogleGISPromise;
+}
 let rt=null;
 function setOnline(){$("#who").textContent=acctLabel();$("#stDrive").textContent="Online";$("#signin").textContent="Reconnect";hideLogin();loadCal()}
 function setOffline(){token=null;$("#who").textContent="Not connected";$("#stDrive").textContent="Offline";$("#signin").textContent="Connect Google Drive"}
 async function initTC(){
-  await loadGIS();if(tc)return;
+  if(tc)return tc;
+  await loadGIS();
+  if(tc)return tc;
   tc=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:scope(),callback:async r=>{
-    if(r.error){if(calAsk){localStorage.removeItem("mj_cal");calAsk=false;loadCal()}
-      if(addingAcct){addingAcct=false;status("Sign-in cancelled.");return}
-      status("Session expired. Tap Reconnect Drive.");setOffline();return}
+    if(r.error||!r.access_token){
+      const reason=String(r.error||"Google did not return an access token.");
+      if(calAsk){localStorage.removeItem("mj_cal");calAsk=false;loadCal();status("Calendar permission was not granted. You can still connect Google Drive.");return}
+      if(addingAcct){addingAcct=false;status("Adding the Google account was cancelled.");return}
+      status("Google sign-in failed: "+reason+". Please try again.");
+      return;
+    }
     const grantedScope=scope();
-    const nt=r.access_token,exp=Date.now()+(r.expires_in-120)*1000,tokObj={t:nt,exp,sc:grantedScope};
+    const nt=r.access_token,exp=Date.now()+(Number(r.expires_in||3600)-120)*1000,tokObj={t:nt,exp,sc:grantedScope};
     if(!grantedScope.includes("calendar.events"))localStorage.removeItem("mj_cal");
     calAsk=false;
     let u=null;try{u=await whoami(nt)}catch(e){}
@@ -1405,13 +1424,21 @@ async function initTC(){
     addingAcct=false;token=nt;localStorage.setItem("mj_tok",JSON.stringify(tokObj));localStorage.setItem("mj_was","1");
     if(u)upsertAcct(u,tokObj);
     setOnline();scheduleRefresh(exp);
-    if(!fileId){await loadMemory();speak("Drive connected. Memory loaded.")}}});
+    if(!fileId){await loadMemory();speak("Drive connected. Memory loaded.")}
+  },error_callback:error=>{
+    const reason=String(error?.type||error?.message||"popup could not be opened");
+    if(addingAcct)addingAcct=false;
+    status("Google sign-in could not open ("+reason+"). Allow pop-ups for EJ Nexus, then try again.");
+  }});
+  return tc;
 }
 function scheduleRefresh(exp){clearTimeout(rt);rt=setTimeout(refreshToken,Math.max(exp-Date.now(),5000))}
 async function refreshToken(){try{calAsk=!!localStorage.getItem("mj_cal");tc=null;await initTC();tc.requestAccessToken({prompt:"",hint:activeEmail()||undefined})}catch(e){status(e.message)}}
 async function signIn(){
   if(!cid()){go("settings");status("Add your Google client ID in Settings first.");return}
-  try{await initTC();tc.requestAccessToken({prompt:token?"":"consent",hint:activeEmail()||undefined})}catch(e){status(e.message)}
+  if(tc){try{tc.requestAccessToken({prompt:token?"":"consent",hint:activeEmail()||undefined})}catch(error){tc=null;status("Google sign-in could not start: "+String(error?.message||error)+". Please tap Sign in again.")}return}
+  status("Preparing Google sign-in. Please tap Sign in again in a moment.");
+  try{await initTC()}catch(error){status(String(error?.message||error))}
 }
 async function restore(){
   let s=null;try{s=JSON.parse(localStorage.getItem("mj_tok"))}catch(e){}
@@ -3809,6 +3836,7 @@ function showLogin(){const L=$("#login"),box=$("#loginAccts");box.innerHTML="";c
 function hideLogin(){$("#login").style.display="none"}
 $("#loginGo").onclick=()=>getAccts().length?addAccount():signIn();
 $("#loginSkip").onclick=hideLogin;
+loadGIS().then(()=>initTC()).catch(error=>console.warn("Google sign-in pre-load unavailable",error));
 setTimeout(()=>{if(!token&&getComputedStyle($("#welcome")).display==="none")showLogin()},1500);
 /* ---------- phase 9: alarms, language, recall, money, backup, camera ---------- */
 const pad2=n=>String(n).padStart(2,"0");
