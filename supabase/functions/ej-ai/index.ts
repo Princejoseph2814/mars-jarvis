@@ -1,5 +1,5 @@
 // EJ Nexus shared AI gateway.
-// Gemini remains the first provider. OpenRouter is a free-model fallback.
+// Text requests try the configured free-provider chain first; Gemini is the final fallback.
 // Secrets are read only from Supabase Function Secrets; never returned to clients.
 
 const ALLOWED_ORIGINS = new Set([
@@ -208,7 +208,7 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
         "X-Title": "EJ Nexus",
       },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(9000),
     });
   } catch (error) {
     console.error("OpenRouter fallback unavailable", String(error).slice(0, 300));
@@ -233,6 +233,8 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
   if (action === "stream") return geminiStream(upstream, cors, "OpenRouter");
   const result = await upstream.json();
   const normalized = geminiJson(result);
+  const answerText = normalized?.candidates?.[0]?.content?.parts?.map((part: any) => part?.text || "").join("").trim() || "";
+  if (!answerText) return jsonError("OpenRouter returned an empty answer. Trying the next provider.", 502, cors);
   const responseHeaders = { ...Object.fromEntries(new Headers(cors)), "Content-Type": "application/json", "Cache-Control": "no-cache, no-store", "X-EJ-AI-Provider": "OpenRouter" };
   return new Response(JSON.stringify(normalized), { status: 200, headers: responseHeaders });
 }
@@ -310,7 +312,7 @@ async function callNeuralAI(payload: Record<string, unknown>, action: string, co
       method: "POST",
       headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(2500),
+      signal: AbortSignal.timeout(5000),
     });
     if (!upstream.ok) {
       const detail = (await upstream.text()).slice(0, 500);
@@ -367,7 +369,7 @@ async function callNvidiaNIM(payload: Record<string, unknown>, action: string, c
       method: "POST",
       headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(4000),
+      signal: AbortSignal.timeout(6000),
     });
     if (!upstream.ok) {
       const detail = (await upstream.text()).slice(0, 500);
@@ -404,30 +406,37 @@ async function callNvidiaNIM(payload: Record<string, unknown>, action: string, c
 async function callBackupProviders(payload: Record<string, unknown>, action: string, cors: HeadersInit) {
   const contents = payload.contents as Array<{parts?: Array<Record<string, unknown>>}> | undefined;
   const hasImageInput = (contents || []).some(item => (item.parts || []).some(part => Boolean(part.inlineData || part.fileData)));
+  const measuredCall = async (name: string, run: () => Promise<Response>) => {
+    const started = Date.now();
+    try {
+      const response = await run();
+      console.info("EJ provider health", JSON.stringify({ provider: name, status: response.status, ok: response.ok, elapsedMs: Date.now() - started, action }));
+      return response;
+    } catch (error) {
+      console.warn("EJ provider health", JSON.stringify({ provider: name, status: "network_error", elapsedMs: Date.now() - started, action, error: String(error).slice(0, 160) }));
+      return jsonError(name + " could not be reached. Continuing to the next provider.", 502, cors);
+    }
+  };
+  // The order reflects the configured fallback policy, not a claim of measured
+  // historical superiority. Logs capture latency and outcomes for future tuning.
   let nvidiaResponse: Response | null = null;
   if (Deno.env.get("NVIDIA_NIM_API_KEY") && action !== "audio" && !hasImageInput) {
-    nvidiaResponse = await callNvidiaNIM(payload, action, cors);
+    nvidiaResponse = await measuredCall("NVIDIA NIM", () => callNvidiaNIM(payload, action, cors));
     if (nvidiaResponse.ok) return nvidiaResponse;
-    console.warn("NVIDIA NIM unavailable; continuing to OpenRouter", nvidiaResponse.status);
   }
-  // OpenRouter is second: its free router can select among multiple currently
-  // available free models, but is subject to a smaller published daily allowance.
   let openRouterResponse: Response | null = null;
   if (Deno.env.get("OPENROUTER_API_KEY")) {
-    openRouterResponse = await callOpenRouter(payload, action, cors);
+    openRouterResponse = await measuredCall("OpenRouter", () => callOpenRouter(payload, action, cors));
     if (openRouterResponse.ok) return openRouterResponse;
-    console.warn("OpenRouter unavailable; continuing to NeuralAI", openRouterResponse.status);
   }
   let neuralResponse: Response | null = null;
   if (Deno.env.get("NEURALAI_API_KEY") && action !== "audio" && !hasImageInput) {
-    neuralResponse = await callNeuralAI(payload, action, cors);
+    neuralResponse = await measuredCall("NeuralAI", () => callNeuralAI(payload, action, cors));
     if (neuralResponse.ok) return neuralResponse;
-    console.warn("NeuralAI unavailable", neuralResponse.status);
   }
   // APInex is intentionally excluded because its configured model returned HTTP 402.
   return neuralResponse || openRouterResponse || nvidiaResponse || jsonError("No free backup AI provider is available. Please try again shortly.", 503, cors);
 }
-
 function splitEistInput(input: string): string[] {
   const sentences = input.match(/[^.!?]+[.!?]+["'”’)]*|[^.!?]+$/g) || [input];
   const chunks: string[] = []; let current = ""; let count = 0;
@@ -609,7 +618,7 @@ Deno.serve(async (req: Request) => {
       ok: true,
       service: "ej-ai",
       providers: { gemini: Boolean(geminiKey), neuralAiFree: Boolean(Deno.env.get("NEURALAI_API_KEY")), nvidiaNimFree: Boolean(Deno.env.get("NVIDIA_NIM_API_KEY")), openrouterFree: Boolean(openrouterKey), apinexFree: Boolean(Deno.env.get("APINEX_API_KEY")), eistFreeVoice: Boolean(Deno.env.get("EIST_API_KEY")), fishAudioFreeVoice: Boolean(Deno.env.get("FISH_API_KEY")), grok: false },
-      routing: "Gemini primary; NeuralAI nae1 text fallback; NVIDIA NIM Nemotron 3.5 Lightning text fallback; OpenRouter free-model and vision fallback",
+      routing: "NVIDIA NIM first; OpenRouter second; NeuralAI last free backup; Gemini final fallback. User-supplied Gemini keys are used directly.",
       openrouterFallbackModel: "openrouter/free",
       openrouterVisionModel: "openrouter/free (vision-capable routing)",
       openrouterDailyLimit: 45,
@@ -737,21 +746,15 @@ Deno.serve(async (req: Request) => {
     const quotaBlock = await checkAIQuota(req, cors);
     if (quotaBlock) return quotaBlock;
   }
-  // Text chat uses the free-provider chain first. Gemini is deliberately
-  // demoted to the final fallback; audio remains on Gemini because the text
-  // backup providers do not provide EJ audio generation.
+  // Public EJ Nexus traffic uses the free-provider chain first. Gemini is the
+  // final fallback; a user's own Gemini key remains their direct preferred route.
   let backupResponse: Response | null = null;
-  if (action !== "audio" && !geminiKey) {
-    try {
-      backupResponse = await callBackupProviders(payload, action, cors);
-    } catch (error) {
-      console.error("Free provider chain crashed; falling back to Gemini", String(error).slice(0, 300));
-      backupResponse = jsonError("The free AI providers failed. Trying Gemini.", 502, cors);
-    }
+  if (action !== "audio" && !userOwnKey(req)) {
+    backupResponse = await callBackupProviders(payload, action, cors);
     if (backupResponse.ok) return backupResponse;
-    console.warn("All configured free-first providers failed; trying Gemini last", backupResponse.status);
+    console.warn("All configured free providers failed; trying Gemini last", backupResponse.status);
   }
-  if (!geminiKey) return backupResponse || jsonError("No AI provider is configured.", 503, cors);
+  if (!geminiKey && !userOwnKey(req)) return backupResponse || jsonError("No AI provider is configured.", 503, cors);
 
   const upstreamBody = { ...payload };
   if (action !== "audio") {
@@ -769,7 +772,7 @@ Deno.serve(async (req: Request) => {
   const method = action === "stream" ? "streamGenerateContent?alt=sse" : "generateContent";
   const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":" + method;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ((((payload.contents as any[]) || []).some((c: any) => ((c.parts || []) as any[]).some((p: any) => Boolean(p.inlineData || p.fileData))))) ? 25000 : (action === "stream" ? 12000 : 15000));
+  const timer = setTimeout(() => controller.abort(), ((((payload.contents as any[]) || []).some((c: any) => ((c.parts || []) as any[]).some((p: any) => Boolean(p.inlineData || p.fileData))))) ? 25000 : (action === "stream" ? 18000 : 18000));
   try {
     const upstream = await fetch(endpoint, {
       method: "POST",
@@ -778,10 +781,6 @@ Deno.serve(async (req: Request) => {
       signal: controller.signal,
     });
     clearTimeout(timer);
-    if ([403, 404, 429, 500, 502, 503, 504].includes(upstream.status) && (openrouterKey || Deno.env.get("APINEX_API_KEY")) && action !== "audio" && !userOwnKey(req)) {
-      console.warn("Gemini unavailable; trying configured free backup providers", upstream.status);
-      return await callBackupProviders(payload, action, cors);
-    }
     const headers = new Headers(cors);
     headers.set("Content-Type", upstream.headers.get("content-type") || "application/json");
     headers.set("Cache-Control", "no-store");
@@ -790,7 +789,7 @@ Deno.serve(async (req: Request) => {
     return new Response(upstream.body, { status: upstream.status, headers });
   } catch {
     clearTimeout(timer);
-    if ((openrouterKey || Deno.env.get("APINEX_API_KEY")) && action !== "audio" && !userOwnKey(req)) return await callBackupProviders(payload, action, cors);
-    return jsonError("Unable to contact the AI provider. Please try again.", 502, cors);
+    console.error("Gemini final fallback request failed.");
+    return jsonError("Unable to contact the AI provider after the free backups were tried. Please try again.", 502, cors);
   }
 });
