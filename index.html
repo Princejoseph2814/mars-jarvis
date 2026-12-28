@@ -3030,13 +3030,11 @@ async function sayP(t){
   try{
     diag("Voice: Daniel (British male)");await eistPlay(t,"bm_daniel");return;
   }catch(firstError){
-    if(ttsSeq!==sqGen&&sqRun===0)return;
     diag("Daniel voice failed; retrying Daniel once…");status("KRYON voice connection interrupted. Retrying Daniel…");
     await new Promise(resolve=>setTimeout(resolve,350));
     try{await eistPlay(t,"bm_daniel");diag("Voice restored: Daniel (British male)");return}
     catch(retryError){
-      if(ttsSeq!==sqGen&&sqRun===0)return;
-      const detail=String(retryError?.message||firstError?.message||"voice provider unavailable").slice(0,140);
+        const detail=String(retryError?.message||firstError?.message||"voice provider unavailable").slice(0,140);
       diag("Daniel unavailable; switching temporarily to George (British male backup).");
       status("Daniel is temporarily unavailable. Using George, the British male backup voice.");
       try{await eistPlay(t,"bm_george");diag("Voice fallback active: George (British male). Daniel will be retried on the next reply.");return}
