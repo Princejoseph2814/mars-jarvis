@@ -16,7 +16,7 @@
   return !(n[0]===0||n[0]===10||n[0]===127||n[0]>=224||
     (n[0]===169&&n[1]===254)||(n[0]===172&&n[1]>=16&&n[1]<=31)||
     (n[0]===192&&n[1]===168)||(n[0]===100&&n[1]>=64&&n[1]<=127)||
-    (n[0]===198&&(n[1]===18||n[1]===19))||(n[0]===192&&n[1]===0&&n[2]===2)||
+    (n[0]===198&&(n[1]===18||n[1]===19))||(n[0]===192&&n[1]===0)||
     (n[0]===198&&n[1]===51&&n[2]===100)||(n[0]===203&&n[1]===0&&n[2]===113));
  };
  const isDomain=value=>value.length<=253&&value.includes(".")&&value.split(".").every(x=>x.length>0&&x.length<=63&&/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(x))&&!/\.(?:local|localhost|test|invalid|example)$/i.test(value);
@@ -39,7 +39,8 @@
  const out=(id,text)=>{const el=$(id);if(el)el.textContent=text};
  const busy=(id,on)=>{const el=$(id);if(el){el.disabled=on;el.setAttribute("aria-busy",String(on))}};
  async function getJson(url){
-  const response=await fetch(url,{method:"GET",headers:{Accept:"application/json"},cache:"no-store",credentials:"omit",redirect:"error"});
+  const response=await fetch(url,{method:"GET",headers:{Accept:"application/json"},cache:"no-store",credentials:"omit",redirect:"follow"});
+  if(response.url&&new URL(response.url).protocol!=="https:")throw new Error("Public lookup redirected to a non-HTTPS endpoint");
   if(!response.ok)throw new Error("Public source returned HTTP "+response.status);
   return response.json();
  }
