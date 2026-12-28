@@ -98,11 +98,11 @@ def main() -> None:
             raise SystemExit(f"Missing supported laptop Offline AI model: {model_id}")
     if 'id="ejOfflineAIModel"' not in app_source or 'localStorage.setItem(EJ_OFFLINE_MODEL_KEY,next)' not in app_source:
         raise SystemExit("Laptop Offline AI needs a persistent local model selector.")
-    if 'if(!navigator.onLine){' not in app_source or 'ejOfflineEligible()' not in app_source:
+    if 'if(!navigator.onLine||ejOfflineVoiceMode){' not in app_source or 'ejOfflineEligible()' not in app_source:
         raise SystemExit("Offline chat must require offline status and the laptop-only eligibility gate.")
     if 'id="ejOfflineAISettings"' not in app_source or 'id="ejOfflineAIDownload"' not in app_source:
         raise SystemExit("Laptop Offline AI needs an explicit model preparation control.")
-    if 'const CACHE_NAME = "ej-nexus-shell-v251";' not in (ROOT / "sw.js").read_text(encoding="utf-8"):
+    if 'const CACHE_NAME = "ej-nexus-shell-v252";' not in (ROOT / "sw.js").read_text(encoding="utf-8"):
         raise SystemExit("Service worker cache must be versioned for the Offline AI module cache.")
     worker_source = (ROOT / "sw.js").read_text(encoding="utf-8")
     if 'url.pathname.startsWith("/mlc-ai/binary-mlc-llm-libs/")' not in worker_source:
