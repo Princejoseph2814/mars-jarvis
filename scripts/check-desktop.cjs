@@ -19,7 +19,7 @@ for (const required of [
 ]) {
   if (!main.includes(required)) throw new Error("Missing desktop security requirement: " + required);
 }
-if (!preload.includes("isDesktop: true") || !preload.includes("platform: \"windows\"")) {
+if (!preload.includes("isDesktop: true") || !preload.includes("platform: \"windows\"") || !preload.includes("runYaraScan") || !preload.includes("runForensicFileAnalysis")) {
   throw new Error("The desktop preload identity is missing.");
 }
 if (!appHtml.includes("localStorage.setItem(\"ej_device_type\",\"laptop\")") ||
