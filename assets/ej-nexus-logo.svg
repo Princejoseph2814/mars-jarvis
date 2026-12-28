@@ -56,8 +56,8 @@
 
   <!-- EJ mark -->
   <g filter="url(#glow)">
-    <text x="330" y="470" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="330" fill="url(#silver)" stroke="#e6fbff" stroke-width="2">E</text>
-    <text x="500" y="500" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="330" fill="url(#blue)">J</text>
+    <path d="M430.98 324.79999999999995H533.94L522.72 380.9H419.76ZM418.77 411.26H534.6L522.72 470.0H330.66L376.86 239.0H564.63L552.75 297.74H441.54Z" fill="url(#silver)" stroke="#e6fbff" stroke-width="2"/>
+    <path d="M564.6800000000001 505.28Q535.64 505.28 514.685 496.37Q493.73 487.46 480.86 469.64L530.69 422.45Q538.28 433.34000000000003 547.025 438.785Q555.77 444.23 566.0 444.23Q577.22 444.23 584.315 437.63Q591.41 431.03 593.72 418.82L611.87 327.74H533.33L545.21 269.0H700.64L671.6 414.2Q665.0 447.53 651.14 467.495Q637.28 487.46 615.665 496.37Q594.05 505.28 564.6800000000001 505.28Z" fill="url(#blue)"/>
   </g>
 
   <!-- wordmark -->
