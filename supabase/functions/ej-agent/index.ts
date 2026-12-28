@@ -114,7 +114,9 @@ Deno.serve(async (req: Request) => {
     }
     const remoteSettings = remote?.settings || {}, incomingSettings = incoming?.settings || {};
     const remoteStamp = Number(remoteSettings.updatedAt || 0), incomingStamp = Number(incomingSettings.updatedAt || 0);
-    merged.settings = { ...(incomingStamp > remoteStamp ? remoteSettings : incomingSettings), ...(incomingStamp > remoteStamp ? incomingSettings : remoteSettings) };
+    const newerSettings = incomingStamp > remoteStamp ? incomingSettings : remoteSettings;
+    const olderSettings = incomingStamp > remoteStamp ? remoteSettings : incomingSettings;
+    merged.settings = { ...olderSettings, ...newerSettings };
     return merged;
   };
 
