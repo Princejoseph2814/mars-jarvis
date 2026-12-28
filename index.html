@@ -3633,8 +3633,19 @@ function applyPrefs(email){const x=getAccts().find(y=>y.email===email),set=(k,v)
 function upsertAcct(u,tok){const a=getAccts();let x=a.find(y=>y.email===u.email);if(!x){x={email:u.email};a.push(x)}delete x.key;Object.assign(x,{name:u.name||"",tok,cal:localStorage.getItem("mj_cal")||x.cal||""});setAccts(a);localStorage.setItem("mj_active",u.email);if(token)$("#who").textContent=acctLabel();renderAccts()}
 async function identify(){try{const u=await whoami(token);if(u&&(!activeEmail()||activeEmail()===u.email))upsertAcct(u,JSON.parse(localStorage.getItem("mj_tok")))}catch(e){}}
 async function flushSave(){clearTimeout(saveT);if(token&&fileId){try{await saveMemory()}catch(e){}}}
+async function ejReleasePushForSignOut(){
+  try{
+    if(!("serviceWorker" in navigator))return;
+    const reg=await navigator.serviceWorker.ready;
+    const sub=reg&&reg.pushManager?await reg.pushManager.getSubscription():null;
+    if(!sub)return;
+    await ejPushRequest("unsubscribe",{endpoint:sub.endpoint}).catch(()=>{});
+    await sub.unsubscribe().catch(()=>{});
+  }catch(e){console.warn("Push release on sign-out failed",e)}
+}
 async function signOutLocal(){
   await flushSave();clearTimeout(rt);
+  await ejReleasePushForSignOut();
   const a=getAccts(),x=a.find(y=>y.email===activeEmail());if(x){x.tok=null;delete x.key;x.cal=localStorage.getItem("mj_cal")||"";setAccts(a)}
   ["mj_tok","mj_active","mj_key","mj_cal"].forEach(k=>localStorage.removeItem(k));
   token=null;fileId=null;data=blank();setOffline();render();showLogin()}
