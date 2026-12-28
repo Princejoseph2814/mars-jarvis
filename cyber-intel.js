@@ -1,0 +1,175 @@
+/* EJ Nexus Cyber Intelligence — passive public-source lookups and scoped security workflow. */
+(function(){
+ "use strict";
+ const $=id=>document.getElementById(id);
+ const state={scope:null,findings:"",lastKind:""};
+ const setStatus=(message,ok=false)=>{
+  const badge=$("cyberAuthBadge"),status=$("cyberAuthStatus");
+  if(badge){badge.textContent=ok?"SCOPE CONFIRMED":"SCOPE NOT VERIFIED";badge.style.color=ok?"var(--grn)":"var(--amb)"}
+  if(status)status.textContent=message;
+ };
+ const cleanTarget=value=>String(value||"").trim().replace(/^https?:\/\//i,"").replace(/\/.*$/,"").replace(/\.$/,"").toLowerCase();
+ const ipv4=value=>{
+  const p=String(value).split(".");
+  if(p.length!==4||p.some(x=>!/^(0|[1-9]\d{0,2})$/.test(x)||Number(x)>255))return false;
+  const n=p.map(Number);
+  return !(n[0]===0||n[0]===10||n[0]===127||n[0]>=224||
+    (n[0]===169&&n[1]===254)||(n[0]===172&&n[1]>=16&&n[1]<=31)||
+    (n[0]===192&&n[1]===168)||(n[0]===100&&n[1]>=64&&n[1]<=127)||
+    (n[0]===198&&(n[1]===18||n[1]===19))||(n[0]===192&&n[1]===0&&n[2]===2)||
+    (n[0]===198&&n[1]===51&&n[2]===100)||(n[0]===203&&n[1]===0&&n[2]===113));
+ };
+ const isDomain=value=>value.length<=253&&value.includes(".")&&value.split(".").every(x=>x.length>0&&x.length<=63&&/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(x))&&!/\.(?:local|localhost|test|invalid|example)$/i.test(value);
+ const authorised=()=>{
+  const t=cleanTarget($("cyberScope")?.value);
+  const basis=$("cyberAuthority")?.value;
+  const checked=$("cyberAuthorised")?.checked===true;
+  const lab=basis==="lab";
+  const valid=!!basis&&checked&&t.length>0&&(isDomain(t)||ipv4(t)||(lab&&/^(?:localhost|[a-z0-9.-]+)$/.test(t)));
+  if(!valid){state.scope=null;setStatus("Select an authority, enter a valid exact target and confirm permission.");return false}
+  state.scope={target:t,basis,reference:String($("cyberPermissionRef")?.value||"").trim(),confirmedAt:Date.now()};
+  setStatus("Scope confirmed for this browser session: "+t+". Reconfirm after changing targets or reloading.",true);
+  return true;
+ };
+ const requireScope=()=>{
+  const t=cleanTarget($("cyberScope")?.value);
+  if(!state.scope||state.scope.target!==t||$("cyberAuthorised")?.checked!==true){state.scope=null;setStatus("Confirm authorisation for this exact target before continuing.");return false}
+  return true;
+ };
+ const out=(id,text)=>{const el=$(id);if(el)el.textContent=text};
+ const busy=(id,on)=>{const el=$(id);if(el){el.disabled=on;el.setAttribute("aria-busy",String(on))}};
+ async function getJson(url){
+  const response=await fetch(url,{method:"GET",headers:{Accept:"application/json"},cache:"no-store",credentials:"omit",redirect:"error"});
+  if(!response.ok)throw new Error("Public source returned HTTP "+response.status);
+  return response.json();
+ }
+ function saveFindings(kind,text){
+  state.findings=text;state.lastKind=kind;
+  if($("cyberCopy"))$("cyberCopy").disabled=!text;
+  if($("cyberExplain"))$("cyberExplain").disabled=!text;
+ }
+ async function domainLookup(){
+  if(!requireScope())return;
+  const target=state.scope.target;
+  if(!isDomain(target)){out("cyberResults","Enter an exact public domain in the authorised scope for domain/DNS lookup.");return}
+  busy("cyberDomainLookup",true);out("cyberResults","Querying public RDAP and DNS records…");
+  try{
+   const [rdap,...dns]=await Promise.all([
+    getJson("https://rdap.org/domain/"+encodeURIComponent(target)),
+    ...["A","AAAA","MX","NS","TXT","CAA"].map(type=>getJson("https://cloudflare-dns.com/dns-query?name="+encodeURIComponent(target)+"&type="+type).catch(e=>({Status:-1,Answers:[],_error:e.message,_type:type})))
+   ]);
+   const lines=["PASSIVE DOMAIN RECONNAISSANCE", "Target: "+target,"Source: RDAP and Cloudflare DNS-over-HTTPS",""];
+   lines.push("REGISTRATION");
+   lines.push("Registrar: "+(rdap.entities?.find(e=>(e.roles||[]).includes("registrar"))?.vcardArray?.[1]?.find(x=>x[0]==="fn")?.[3]||"Not published"));
+   lines.push("Registration events: "+(rdap.events||[]).map(e=>(e.eventAction||"event")+": "+(e.eventDate||"unknown")).join("; "));
+   lines.push("Nameservers: "+(rdap.nameservers||[]).map(n=>n.ldhName).filter(Boolean).join(", "));
+   lines.push("DNS RECORDS");
+   for(let i=0;i<dns.length;i++){
+    const type=["A","AAAA","MX","NS","TXT","CAA"][i],answers=dns[i].Answers||[];
+    lines.push(type+": "+(answers.length?answers.map(a=>a.data).join(" | "):(dns[i]._error||"No public answer")));
+   }
+   lines.push("","Limit: passive public records only; this does not establish ownership, identify a person, or test services.");
+   const result=lines.join("\n");out("cyberResults",result);saveFindings("domain",result);
+  }catch(e){out("cyberResults","Lookup failed: "+String(e.message||e)+". No target probing was performed.");saveFindings("domain","")}
+  finally{busy("cyberDomainLookup",false)}
+ }
+ async function ipLookup(){
+  if(!requireScope())return;
+  const target=state.scope.target;
+  if(!ipv4(target)){out("cyberResults","Enter an exact public IPv4 address in the authorised scope. Private and reserved ranges are not sent to public lookup services.");return}
+  busy("cyberIpLookup",true);out("cyberResults","Querying public IP registration and approximate network metadata…");
+  try{
+   const [rdap,geo]=await Promise.all([
+    getJson("https://rdap.org/ip/"+encodeURIComponent(target)),
+    getJson("https://ipwho.is/"+encodeURIComponent(target))
+   ]);
+   if(geo.success===false)throw new Error(geo.message||"IP metadata unavailable");
+   const lines=["PUBLIC IP INTELLIGENCE", "Target: "+target,"Source: RDAP and ipwho.is","",
+    "Network name: "+(rdap.name||"Not published"),
+    "Network handle: "+(rdap.handle||"Not published"),
+    "Country (registry): "+(rdap.country||"Not published"),
+    "Address range: "+(rdap.startAddress||"?")+" – "+(rdap.endAddress||"?"),
+    "ASN: "+(geo.connection?.asn||"Not published"),
+    "ISP: "+(geo.connection?.isp||"Not published"),
+    "Organisation: "+(geo.connection?.org||"Not published"),
+    "Approximate region: "+[geo.city,geo.region,geo.country].filter(Boolean).join(", "),
+    "Timezone: "+(geo.timezone?.id||"Not published"),
+    "","Privacy/accuracy: IP geolocation is approximate and usually describes a network endpoint, VPN, proxy or provider—not a person's exact location or identity."];
+   const result=lines.join("\n");out("cyberResults",result);saveFindings("ip",result);
+  }catch(e){out("cyberResults","Lookup failed: "+String(e.message||e)+". No connection was made to the target IP.");saveFindings("ip","")}
+  finally{busy("cyberIpLookup",false)}
+ }
+ async function cveLookup(){
+  if(!requireScope())return;
+  const target=state.scope.target;
+  if(!isDomain(target)){out("cyberResults","CVE research in this quick action requires a domain target. Use the vulnerability research box for a software or CVE keyword.");return}
+  busy("cyberCveLookup",true);out("cyberResults","Searching public vulnerability records for "+target+"…");
+  try{
+   const data=await getJson("https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch="+encodeURIComponent(target)+"&resultsPerPage=8");
+   const lines=["PUBLIC CVE RESEARCH", "Keyword: "+target,"Results: "+(data.totalResults||0),"Source: NIST National Vulnerability Database",""];
+   for(const item of data.vulnerabilities||[]){
+    const c=item.cve||{},desc=(c.descriptions||[]).find(x=>x.lang==="en")?.value||"No English description";
+    lines.push((c.id||"Unknown CVE")+" · "+(c.published||"date unknown"));
+    lines.push(desc.slice(0,600));
+    const score=c.metrics?.cvssMetricV31?.[0]?.cvssData?.baseScore||c.metrics?.cvssMetricV30?.[0]?.cvssData?.baseScore;
+    if(score!==undefined)lines.push("CVSS: "+score);
+    lines.push("");
+   }
+   lines.push("A keyword match does not prove the target is vulnerable. Verify product, version, configuration and vendor advisories.");
+   const result=lines.join("\n");out("cyberResults",result);saveFindings("cve",result);
+  }catch(e){out("cyberResults","CVE lookup failed: "+String(e.message||e));saveFindings("cve","")}
+  finally{busy("cyberCveLookup",false)}
+ }
+ async function threatSearch(){
+  if(!requireScope())return;
+  const q=String($("cyberThreatQuery")?.value||"").trim().slice(0,100);
+  if(q.length<3){out("cyberThreatResults","Enter at least three characters.");return}
+  busy("cyberThreatSearch",true);out("cyberThreatResults","Searching NIST NVD…");
+  try{
+   const data=await getJson("https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch="+encodeURIComponent(q)+"&resultsPerPage=10");
+   const lines=["NVD SEARCH: "+q,"Total matches: "+(data.totalResults||0),"Source: NIST National Vulnerability Database",""];
+   for(const item of data.vulnerabilities||[]){
+    const c=item.cve||{},desc=(c.descriptions||[]).find(x=>x.lang==="en")?.value||"";
+    const metric=c.metrics?.cvssMetricV31?.[0]?.cvssData||c.metrics?.cvssMetricV30?.[0]?.cvssData;
+    lines.push((c.id||"CVE")+" | Published: "+(c.published||"unknown")+" | CVSS: "+(metric?.baseScore??"n/a"));
+    lines.push(desc.slice(0,500));lines.push("");
+   }
+   lines.push("Confirm affected versions and vendor advisories before drawing conclusions.");
+   out("cyberThreatResults",lines.join("\n"));
+  }catch(e){out("cyberThreatResults","Search failed: "+String(e.message||e))}
+  finally{busy("cyberThreatSearch",false)}
+ }
+ async function copyFindings(){
+  if(!state.findings)return;
+  try{await navigator.clipboard.writeText(state.findings);out("cyberAuthStatus","Findings copied to clipboard.")}
+  catch(_){out("cyberAuthStatus","Clipboard unavailable. Select and copy the findings manually.")}
+ }
+ async function prepareAnalysis(){
+  if(!state.findings)return;
+  const prompt="Act as EJ Nexus Cyber Intelligence analyst. Analyse these passive public-source findings only. Separate verified facts from inference, explain uncertainty, identify relevant defensive risks, recommend safe validation and remediation steps, and do not claim that a system is vulnerable without version/configuration evidence. Do not propose unauthorised access or intrusive testing.\n\nAuthorised scope: "+(state.scope?.target||"not supplied")+"\nAuthority basis: "+(state.scope?.basis||"not supplied")+"\n\n"+state.findings;
+  try{await navigator.clipboard.writeText(prompt);out("cyberAuthStatus","AI analysis prompt copied. Open chat and paste it to request a detailed evidence-based analysis.")}
+  catch(_){out("cyberAuthStatus","Clipboard unavailable. Copy the findings and ask EJ Nexus to analyse them.")}
+ }
+ async function labPrompt(){
+  if(!requireScope())return;
+  const target=state.scope.target;
+  const prompt="Design a beginner-to-advanced defensive cybersecurity lab for this explicitly authorised isolated target: "+target+". Assume it is a local lab/CTF or an environment with written permission. Provide learning objectives, safe setup, scope boundaries, non-destructive validation steps, expected observations, evidence to collect, and remediation. Do not include instructions to attack public systems, evade detection, steal credentials, persist, exfiltrate data or bypass real access controls.";
+  try{await navigator.clipboard.writeText(prompt);out("cyberAuthStatus","Safe lab exercise prompt copied. Paste it into EJ Nexus chat for a guided lab plan.")}
+  catch(_){out("cyberAuthStatus",prompt)}
+ }
+ function init(){
+  if(!$("cyber"))return;
+  $("cyberSaveScope")?.addEventListener("click",authorised);
+  $("cyberAuthorised")?.addEventListener("change",()=>{state.scope=null;setStatus("Permission confirmation changed. Confirm the scope again.")});
+  $("cyberScope")?.addEventListener("input",()=>{state.scope=null;setStatus("Target changed. Confirm the exact scope again.")});
+  $("cyberAuthority")?.addEventListener("change",()=>{state.scope=null;setStatus("Authority basis changed. Confirm the scope again.")});
+  $("cyberDomainLookup")?.addEventListener("click",domainLookup);
+  $("cyberIpLookup")?.addEventListener("click",ipLookup);
+  $("cyberCveLookup")?.addEventListener("click",cveLookup);
+  $("cyberThreatSearch")?.addEventListener("click",threatSearch);
+  $("cyberCopy")?.addEventListener("click",copyFindings);
+  $("cyberExplain")?.addEventListener("click",prepareAnalysis);
+  $("cyberLabPrompt")?.addEventListener("click",labPrompt);
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
+})();
