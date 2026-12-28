@@ -11,6 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>EJ Nexus</title>
+<style id="ej-intro-first-paint">body:not(.ej-intro-ready):not(.study-window){visibility:hidden}body.ej-intro-ready{visibility:visible}</style>
 <script>
 /* Temporary startup diagnostics: reveal JavaScript errors instead of a silent blank screen. */
 (function(){
@@ -1432,13 +1433,19 @@ async function initTC(){
   }});
   return tc;
 }
+/* Warm Google Identity Services before the sign-in overlay is opened so the first
+   user tap can launch the OAuth popup without waiting for a script download. */
+loadGIS().then(()=>initTC()).catch(error=>console.warn("Google sign-in preparation failed:",error));
 function scheduleRefresh(exp){clearTimeout(rt);rt=setTimeout(refreshToken,Math.max(exp-Date.now(),5000))}
 async function refreshToken(){try{calAsk=!!localStorage.getItem("mj_cal");tc=null;await initTC();tc.requestAccessToken({prompt:"",hint:activeEmail()||undefined})}catch(e){status(e.message)}}
 async function signIn(){
   if(!cid()){go("settings");status("Add your Google client ID in Settings first.");return}
   if(tc){try{tc.requestAccessToken({prompt:token?"":"consent",hint:activeEmail()||undefined})}catch(error){tc=null;status("Google sign-in could not start: "+String(error?.message||error)+". Please tap Sign in again.")}return}
-  status("Preparing Google sign-in. Please tap Sign in again in a moment.");
-  try{await initTC()}catch(error){status(String(error?.message||error))}
+  try{
+    status("Opening Google sign-in…");
+    const client=await initTC();
+    client.requestAccessToken({prompt:token?"":"consent",hint:activeEmail()||undefined});
+  }catch(error){tc=null;status("Google sign-in could not start: "+String(error?.message||error)+". Check your connection and allow pop-ups for EJ Nexus, then try again.")}
 }
 async function restore(){
   let s=null;try{s=JSON.parse(localStorage.getItem("mj_tok"))}catch(e){}
@@ -2500,6 +2507,7 @@ function ejLocalDateAnswer(q){
 async function ask(q,attachmentsOverride,requestOptions){
   var livePromise=null;
   if(await ejTryRepeatTask(q))return;
+  const voiceOutput=!data.settings.muted&&!isChatMode();
   const ejDateReply=ejLocalDateAnswer(q);
   if(ejDateReply){log("jarvis",ejDateReply);lastAns={q:q,text:ejDateReply};if(voiceOutput&&!isChatMode())say(ejDateReply);status("Answered from the device clock.");return}
   // New turn: stop the previous answer from still speaking and clear its bubble so only the new reply shows.
@@ -2515,7 +2523,6 @@ async function ask(q,attachmentsOverride,requestOptions){
   const model=(!savedModel||savedModel==="gemini-2.5-flash"||savedModel==="gemini-3.5-flash-lite"||savedModel==="gemini-3.8-flash")?"gemini-3.8-flash":savedModel;
   // No thinking HUD or chat indicator.
   cue();
-  const voiceOutput=!data.settings.muted&&!isChatMode();
   const notes=data.notes.slice(-10).map(n=>"- "+n.text).join("\n")||"none";
   const tasks=data.tasks.filter(t=>!t.done).map(t=>"- ["+t.priority+"] "+t.text).join("\n")||"none";
   const personality=localStorage.getItem("mj_personality")||"balanced",detail=localStorage.getItem("mj_detail")||"normal";
@@ -6814,6 +6821,8 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
   for(var i=0;i<14;i++){var sp=document.createElement("div");sp.className="ej-spark";sp.style.left=(20+Math.random()*60)+"%";sp.style.top=(35+Math.random()*45)+"%";sp.style.animationDelay=(1.4+Math.random()*1.8)+"s";stack.appendChild(sp)}
   wrap.appendChild(stack);
   document.body.appendChild(wrap);
+  /* Reveal the page only after the intro overlay is already in place. */
+  document.body.classList.add("ej-intro-ready");
   setTimeout(function(){wrap.classList.add("done");setTimeout(function(){wrap.remove()},900)},5000);
 })();
 </script>
