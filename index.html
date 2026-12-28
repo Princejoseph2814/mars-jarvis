@@ -1183,7 +1183,7 @@ const cid=()=>localStorage.getItem("mj_cid")||DEFAULT_CID;
 function status(m){$("#status").textContent=m}
 
 /* ---------- EJ Nexus cross-device link ---------- */
-let ejLinkPollTimer=null,ejLinkDevicesCache=[];
+let ejLinkPollTimer=null,ejLinkDevicesCache=[],ejLinkPollBusy=false,ejLinkTokenPromise=null;
 function ejLinkPlatform(){
   const ua=navigator.userAgent||"";
   if(/Android/i.test(ua))return "android";
@@ -1204,23 +1204,28 @@ function ejLinkStatus(message,isError=false){
   const badge=$("#ejLinkStatus");if(badge){badge.textContent=isError?"Needs attention":"Ready";badge.style.color=isError?"#ff9a9a":"var(--cy)"}
 }
 async function ejLinkSilentToken(){
-  if(!cid())return "";
-  try{await loadGIS()}catch(_){return ""}
-  return new Promise(resolve=>{
-    let settled=false;
-    const finish=v=>{if(!settled){settled=true;resolve(v)}};
-    const timer=setTimeout(()=>finish(""),8000);
-    try{
-      const client=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:"openid email profile",callback:r=>{
-        clearTimeout(timer);
-        if(r.error||!r.access_token){finish("");return}
-        localStorage.setItem("ej_link_google_token",r.access_token);
-        localStorage.setItem("ej_link_google_exp",String(Date.now()+(Number(r.expires_in||3600)-60)*1000));
-        finish(r.access_token);
-      },error_callback:()=>{clearTimeout(timer);finish("")}});
-      client.requestAccessToken({prompt:""});
-    }catch(_){clearTimeout(timer);finish("")}
-  });
+  if(ejLinkTokenPromise)return ejLinkTokenPromise;
+  ejLinkTokenPromise=(async()=>{
+    if(!cid())return "";
+    try{await loadGIS()}catch(_){return ""}
+    return new Promise(resolve=>{
+      let settled=false;
+      const finish=v=>{if(!settled){settled=true;resolve(v)}};
+      const timer=setTimeout(()=>finish(""),8000);
+      try{
+        const client=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:"openid email profile",callback:r=>{
+          clearTimeout(timer);
+          if(r.error||!r.access_token){finish("");return}
+          localStorage.setItem("ej_link_google_token",r.access_token);
+          localStorage.setItem("ej_link_google_exp",String(Date.now()+(Number(r.expires_in||3600)-60)*1000));
+          finish(r.access_token);
+        },error_callback:()=>{clearTimeout(timer);finish("")}});
+        client.requestAccessToken({prompt:""});
+      }catch(_){clearTimeout(timer);finish("")}
+    });
+  })();
+  try{return await ejLinkTokenPromise}
+  finally{ejLinkTokenPromise=null}
 }
 async function ejLinkRequest(action,extra={}){
   // Device Link requires its own Google identity token with the openid/email scopes.
@@ -1236,6 +1241,11 @@ async function ejLinkRequest(action,extra={}){
   }
   const r=await fetch(EJ_AGENT_URL+"/functions/v1/ej-device-link",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY},body:JSON.stringify({action,googleToken,...extra})});
   const out=await r.json().catch(()=>({error:"Device Link returned an unreadable response."}));
+  if(r.status===401){
+    localStorage.removeItem("ej_link_google_token");
+    localStorage.removeItem("ej_link_google_exp");
+    throw new Error("Your Device Link Google session needs reconnecting. Tap Connect Google account, then try again.");
+  }
   if(!r.ok)throw new Error(out.error||("Device Link error "+r.status));
   return out;
 }
@@ -1291,7 +1301,8 @@ function ejLinkExportDesktopConfig(){
 }
 async function ejLinkPoll(){
   const deviceId=localStorage.getItem("ej_link_device_id"),secret=localStorage.getItem("ej_link_device_secret");
-  if(!deviceId||!secret||document.hidden)return;
+  if(!deviceId||!secret||document.hidden||ejLinkPollBusy)return;
+  ejLinkPollBusy=true;
   try{
     const r=await fetch(EJ_AGENT_URL+"/functions/v1/ej-device-link",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY},body:JSON.stringify({action:"poll",deviceId,deviceSecret:secret,capabilities:["open_url","show_notification","ping"]})});
     const out=await r.json();if(!r.ok)throw new Error(out.error||"Device connection expired.");
@@ -1335,7 +1346,7 @@ async function ejLinkPoll(){
         localStorage.setItem("ej_link_device_id",renewed.deviceId);
         localStorage.setItem("ej_link_device_secret",renewed.deviceSecret);
         if(m)m.textContent="Device Link repaired. This device has securely reconnected.";
-        await ejLinkPoll();
+        setTimeout(()=>ejLinkPoll(),0);
         return;
       }catch(relinkError){
         if(m)m.textContent="Device Link needs reconnection: "+String(relinkError?.message||relinkError)+". Tap Connect Google account, then Link this device.";
@@ -1343,6 +1354,8 @@ async function ejLinkPoll(){
       }
     }
     if(m)m.textContent=e?.message||"Device connection failed. Please try again.";
+  }finally{
+    ejLinkPollBusy=false;
   }
 }
 function ejLinkStartPolling(){if(ejLinkPollTimer)clearInterval(ejLinkPollTimer);ejLinkPollTimer=setInterval(ejLinkPoll,4000);ejLinkPoll()}
@@ -1625,7 +1638,7 @@ function ejMergeAccountData(localData,cloudData){
   const localSettings=localData?.settings||{},cloudSettings=cloudData?.settings||{};const localSettingsTime=Number(localSettings.updatedAt||0),cloudSettingsTime=Number(cloudSettings.updatedAt||0);merged.settings={...blank().settings,...(localSettingsTime>cloudSettingsTime?cloudSettings:localSettings),...(localSettingsTime>cloudSettingsTime?localSettings:cloudSettings)};
   return merged;
 }
-let ejAccountCloudTimer=0,ejAccountCloudBusy=false,ejAccountCloudAgain=false;
+let ejAccountCloudTimer=0,ejAccountCloudBusy=false,ejAccountCloudAgain=false,ejAccountCloudRestoreBusy=false,ejAccountCloudRestoreAgain=false;
 function ejAccountQueueCloudSave(){
   if(localStorage.getItem("ej_account_linked")!=="1"||window.__ejAccountCloudRestoring)return;
   localStorage.setItem("ej_account_cloud_dirty","1");
@@ -1654,6 +1667,8 @@ async function ejAccountCloudSave(){
 }
 async function ejAccountCloudSyncRestore(mergeLocal=false){
   if(localStorage.getItem("ej_account_linked")!=="1")return false;
+  if(ejAccountCloudRestoreBusy){if(mergeLocal)ejAccountCloudRestoreAgain=true;return false}
+  ejAccountCloudRestoreBusy=true;
   window.__ejAccountCloudRestoring=true;
   try{
     const localSnapshot=JSON.parse(JSON.stringify(data));
@@ -1686,7 +1701,14 @@ async function ejAccountCloudSyncRestore(mergeLocal=false){
     const status=$("#ejAccountStatus");
     if(status)status.textContent="Cloud sync is waiting: "+String(error.message||error).slice(0,150);
     return false;
-  }finally{window.__ejAccountCloudRestoring=false}
+  }finally{
+    window.__ejAccountCloudRestoring=false;
+    ejAccountCloudRestoreBusy=false;
+    if(ejAccountCloudRestoreAgain){
+      ejAccountCloudRestoreAgain=false;
+      setTimeout(()=>ejAccountCloudSyncRestore(true),500);
+    }
+  }
 }
 $("#ejAccountSyncNow")?.addEventListener("click",async()=>{
   const button=$("#ejAccountSyncNow");if(button)button.disabled=true;
@@ -1696,6 +1718,18 @@ $("#ejAccountSyncNow")?.addEventListener("click",async()=>{
   }finally{if(button)button.disabled=false}
 });
 window.addEventListener("online",()=>{if(localStorage.getItem("ej_account_cloud_dirty")==="1")ejAccountCloudSyncRestore(true)});
+setInterval(()=>{
+  if(localStorage.getItem("ej_account_linked")==="1"&&navigator.onLine&&!document.hidden&&localStorage.getItem("ej_account_cloud_dirty")!=="1")
+    ejAccountCloudSyncRestore(false);
+},60000);
+window.addEventListener("focus",()=>{
+  if(localStorage.getItem("ej_account_linked")==="1"&&navigator.onLine&&localStorage.getItem("ej_account_cloud_dirty")!=="1")
+    ejAccountCloudSyncRestore(false);
+});
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden&&localStorage.getItem("ej_account_linked")==="1"&&navigator.onLine&&localStorage.getItem("ej_account_cloud_dirty")!=="1")
+    ejAccountCloudSyncRestore(false);
+});
 async function ejAccountLinkGoogle(){
   const button=$("#ejAccountLink");
   if(button)button.disabled=true;
