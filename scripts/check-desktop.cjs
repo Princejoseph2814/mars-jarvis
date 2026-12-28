@@ -32,7 +32,7 @@ if (!preload.includes("ejNexusCyberTools")) {
 if (!main.includes("cyber-tools:install") || !main.includes("isTrustedAppFrame")) {
   throw new Error("The desktop Cyber Intelligence IPC boundary is missing.");
 }
-if (!cyberTools.includes("winget.exe") || !cyberTools.includes("TOOL_CATALOG") ||
+if (!cyberTools.includes("winget.exe") || !cyberTools.includes("runNmapInventory") || !cyberTools.includes("runLocalFolderScan") || !cyberTools.includes("TOOL_CATALOG") ||
     !cyberTools.includes("Insecure.Nmap") || !cyberTools.includes("ZAP.ZAP")) {
   throw new Error("The approved local security tool catalogue is incomplete.");
 }
