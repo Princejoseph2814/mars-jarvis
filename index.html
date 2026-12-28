@@ -1102,7 +1102,7 @@ button:active{transform:scale(.97)}
 <h2>Settings</h2>
 <div class="card glass">
 <label class="mut">Google OAuth client ID</label><input id="sCid" placeholder="xxxx.apps.googleusercontent.com">
-<input id="sKey" type="password" value="" style="display:none" aria-hidden="true"><div class="mut">AI service: connected through EJ Nexus secure server. Users do not need to provide an API key.</div><div class="mut" style="font-size:10px;margin-top:5px">AI voice by <a href="https://eist.app" target="_blank" rel="noopener">Éist (eist.app)</a>. Jarvis uses cloud AI voices by default; your phone voice is used automatically if both cloud voice providers are unavailable.</div><label class="mut">Gemini model</label><input id="sModel" placeholder="gemini-3.8-flash"><label class="mut">Preferred Jarvis voice</label><select id="sVoice"><option value="eist:bm_daniel">Éist · Daniel (British male)</option><option value="eist:af_heart">Éist · Heart (English)</option></select><div class="mut" id="ejVoiceHelp">Choose an AI voice or a voice installed on this device. Your choice is saved on this device.</div><label class="mut">Pitch</label><input id="sPitch" type="range" min="0.5" max="1.5" step="0.1" value="1"><div class="row"><button class="btn" id="sTest">Test voice</button></div><div class="mut" id="vDiag"></div><div class="mut">Pitch and speech rate are available for installed device voices. Cloud AI voices use their own natural voice settings.</div><label class="mut"><input type="checkbox" id="sMore" style="width:auto"> Ask what else I can do after answers</label><label class="mut">Listening mode</label><select id="sMode"><option value="tap">Tap to talk (recommended)</option><option value="wake">Hands-free: say "Jarvis" (less reliable on phones)</option></select><label class="mut"><input type="checkbox" id="sFollow" style="width:auto"> Keep listening for a follow-up after answers</label><label class="mut">Listening language (better accuracy for your accent)</label><select id="sLang"><option value="en-NG">English (Nigeria)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-GH">English (Ghana)</option><option value="en-ZA">English (South Africa)</option><option value="en-KE">English (Kenya)</option><option value="en-IN">English (India)</option></select><label class="mut">Currency symbol</label><input id="sCur" placeholder="₦" style="width:90px"><label class="mut">Wake word</label><input id="sWake">
+<input id="sKey" type="password" value="" style="display:none" aria-hidden="true"><div class="mut">AI service: connected through EJ Nexus secure server. Users do not need to provide an API key.</div><div class="mut" style="font-size:10px;margin-top:5px">AI voice by <a href="https://eist.app" target="_blank" rel="noopener">Éist (eist.app)</a>. Jarvis uses cloud AI voices by default; your phone voice is used automatically if both cloud voice providers are unavailable.</div><label class="mut">Gemini model</label><input id="sModel" placeholder="gemini-3.8-flash"><label class="mut">Preferred Jarvis voice</label><select id="sVoice"><option value="eist:bm_daniel">Éist · Daniel (British male)</option><option value="eist:af_heart">Éist · Heart (English)</option></select><div class="mut" id="ejVoiceHelp">Daniel (British male) is the recommended KRYON voice. Your selected voice stays consistent; if it is unavailable, EJ Nexus will report the problem instead of silently switching to a different-sounding voice.</div><label class="mut">Pitch</label><input id="sPitch" type="range" min="0.5" max="1.5" step="0.1" value="1"><div class="row"><button class="btn" id="sTest">Test voice</button></div><div class="mut" id="vDiag"></div><div class="mut">Pitch and speech rate are available for installed device voices. Cloud AI voices use their own natural voice settings.</div><label class="mut"><input type="checkbox" id="sMore" style="width:auto"> Ask what else I can do after answers</label><label class="mut">Listening mode</label><select id="sMode"><option value="tap">Tap to talk (recommended)</option><option value="wake">Hands-free: say "Jarvis" (less reliable on phones)</option></select><label class="mut"><input type="checkbox" id="sFollow" style="width:auto"> Keep listening for a follow-up after answers</label><label class="mut">Listening language (better accuracy for your accent)</label><select id="sLang"><option value="en-NG">English (Nigeria)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-GH">English (Ghana)</option><option value="en-ZA">English (South Africa)</option><option value="en-KE">English (Kenya)</option><option value="en-IN">English (India)</option></select><label class="mut">Currency symbol</label><input id="sCur" placeholder="₦" style="width:90px"><label class="mut">Wake word</label><input id="sWake">
 <label class="mut">Speech rate</label><input id="sRate" type="range" min="0.7" max="1.4" step="0.1">
 <div class="row"><button class="btn" id="sSave">Save settings</button><a class="btn" href="privacy.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Privacy</a><button class="btn" id="sWelcome">Tutorials / Show welcome guide</button><button class="btn" id="ejTourOpen" type="button">Open 4-page guide</button></div>
 </div>
@@ -2924,7 +2924,7 @@ function applyVoiceChoice(choice,preview=true){
   const help=$("#ejVoiceHelp");if(help)help.textContent=device?"Device voice selected for spoken replies. Pitch and speed controls apply to this voice; live calls use Gemini real-time voice.":provider==="gemini"?"Gemini voice selected for spoken replies and live calls.":"Éist voice selected for spoken replies. Live calls use Gemini real-time voice; choose a Gemini voice to set the call voice.";
   if(preview)testVoice();
 }
-function testVoice(){stopAudio();say("Hello, I am Jarvis, your assistant from EJ Nexus. This is a preview of my selected voice.");}
+function testVoice(){stopAudio();const name=typeof ejAssistantName==="function"?ejAssistantName():"KRYON";diag("Testing "+(localStorage.getItem("mj_engine")==="eist"?"Éist Daniel (British male)":localStorage.getItem("mj_engine")==="device"?"selected device voice":"selected Gemini voice")+"…");say("Hello, I am "+name+", your assistant from EJ Nexus. This is a preview of my selected voice.");}
 if(window.speechSynthesis)speechSynthesis.onvoiceschanged=loadVoices;
 loadVoices();loadEistVoiceOptions();
 $("#sVoice").onchange=e=>applyVoiceChoice(e.target.value);
@@ -2955,7 +2955,7 @@ function gemAudio(t){
   const p=(async()=>{
     const model=localStorage.getItem("mj_ttsmodel")||"gemini-3.1-flash-tts-preview";
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
-    let r;try{r=await ejAIRequest({contents:[{parts:[{text:"Speak as Jarvis in English only, in a warm, clear, confident, natural conversational voice with a neutral English accent. Never switch languages. Be concise and friendly: "+t}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:v}}}}},"audio",model,{signal:controller.signal})}
+    let r;try{r=await ejAIRequest({contents:[{parts:[{text:"Speak as KRYON in natural, warm, clear British English with a calm, confident conversational delivery. Never switch languages. Be concise and friendly: "+t}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:v}}}}},"audio",model,{signal:controller.signal})}
     catch(error){throw new Error(error?.name==="AbortError"?"Gemini voice timed out; switching to device speech.":String(error?.message||error))}
     finally{clearTimeout(timeout)}
     const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||"HTTP "+r.status);
@@ -2980,7 +2980,7 @@ async function eistPlay(t){
   const blob=await r.blob();if(!blob.size)throw new Error("Éist returned empty audio");
   ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")await ac.resume();
   const decoded=await ac.decodeAudioData(await blob.arrayBuffer());if(seq!==ttsSeq)return;
-  await new Promise((resolve,reject)=>{const source=ac.createBufferSource();source.buffer=decoded;source.playbackRate.value=1.12;source.connect(ac.destination);curSrc=source;source.onended=()=>{if(curSrc===source)curSrc=null;resolve()};source.start()});
+  await new Promise((resolve,reject)=>{const source=ac.createBufferSource();source.buffer=decoded;source.playbackRate.value=1;source.connect(ac.destination);curSrc=source;source.onended=()=>{if(curSrc===source)curSrc=null;resolve()};source.start()});
 }
 function browserPlay(t){return new Promise((resolve,reject)=>{
   if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined")return reject(new Error("Device speech is not supported in this browser"));
@@ -3017,33 +3017,16 @@ function browserPlay(t){return new Promise((resolve,reject)=>{
 })}
 async function sayP(t){
   const engine=localStorage.getItem("mj_engine")||"eist";
-  const attempts=[];
-  const add=(id,label,run)=>{if(!attempts.some(x=>x.id===id))attempts.push({id,label,run})};
-  const device=()=>browserPlay(t);
-  const gemini=async()=>{if(Date.now()<gemOff)throw new Error("Gemini voice is temporarily cooling down after a provider error");return gemPlay(t)};
-  const eist=()=>eistPlay(t);
-  if(engine==="device"){add("device","Device voice",device);add("gemini","Gemini AI voice",gemini);add("eist","Éist AI voice",eist)}
-  else if(engine==="gemini"||engine==="gemini-all"){add("gemini","Gemini AI voice",()=>{gemOff=0;return gemPlay(t)});add("device","Device voice",device);add("eist","Éist AI voice",eist)}
-  else{add("eist","Éist AI voice",eist);add("device","Device voice",device);add("gemini","Gemini AI voice",gemini)}
-  if(navigator.onLine===false){const d=attempts.findIndex(x=>x.id==="device");if(d>0){const [dev]=attempts.splice(d,1);attempts.unshift(dev)}}
-  const failures=[];
-  for(let i=0;i<attempts.length;i++){
-    const item=attempts[i];
-    try{
-      if(i>0){const message="Primary voice unavailable. Automatically switching to "+item.label+"…";status(message);diag(message)}
-      else diag("Voice: "+item.label);
-      await item.run();
-      if(i>0){const message="Voice fallback active: "+item.label;status(message);diag(message)}
-      return;
-    }catch(error){
-      const reason=String(error?.message||error||"Voice provider failed").slice(0,140);
-      failures.push(item.label+": "+reason);
-      if(item.id==="gemini"){const quota=/quota|429|rate|exhaust|limit/i.test(reason);gemOff=Date.now()+(quota?30:2)*60000}
-      diag(item.label+" failed; checking next voice provider…");
-    }
+  const selected=localStorage.getItem("ej_voice_choice")||"eist:bm_daniel";
+  const provider=selected.split(":")[0];
+  try{
+    if(provider==="device"||engine==="device"){diag("Voice: selected device voice");await browserPlay(t);return}
+    if(provider==="gemini"||engine==="gemini"||engine==="gemini-all"){diag("Voice: selected Gemini AI voice");gemOff=0;await gemPlay(t);return}
+    diag("Voice: Éist Daniel (British male)");await eistPlay(t);return;
+  }catch(error){
+    const message="Selected voice unavailable — "+String(error?.message||error||"voice playback failed").slice(0,180)+". KRYON has not switched to a different voice.";
+    diag(message);status(message);try{log("kryon",message)}catch(_){}
   }
-  const message="All voice options failed. "+failures.join(" · ");
-  diag(message);status(message);try{log("jarvis",message)}catch(_){}
 }
 async function sqPump(){
   if(sqRun)return;const gen=sqGen;sqRun=1;speaking=true;hud("speak","Speaking");
@@ -3066,7 +3049,7 @@ function sqFinish(){sqEnded=true;if(!sqRun&&!sq.length)endSpeak()}
 function say(t){const spoken=ejSpeechText(t);if(!spoken)return;stopAudio();sqEnded=false;sqPush(spoken);sqFinish()}
 function takeSentences(p,final){const out=[];let m;while((m=p.match(/^([\s\S]{35,}?[.!?])\s+([\s\S]*)$/))){out.push(m[1]);p=m[2]}if(final&&p.trim()){out.push(p.trim());p=""}return[out,p]}
 if(!localStorage.getItem("ej_voice_choice")){const old=localStorage.getItem("mj_engine");if(old==="gemini"||old==="gemini-all")localStorage.setItem("ej_voice_choice","gemini:"+(localStorage.getItem("mj_gvoice")||"Aoede"));else if(old==="browser"&&localStorage.getItem("mj_voice"))localStorage.setItem("ej_voice_choice","device:"+localStorage.getItem("mj_voice"));else localStorage.setItem("ej_voice_choice","eist:"+(localStorage.getItem("mj_eistvoice")||"bm_daniel"));}
-if(localStorage.getItem("ej_voice_daniel_default")!=="1"){const c=localStorage.getItem("ej_voice_choice")||"";if(!c||c==="eist:af_heart"||c==="eist:bm_george"){localStorage.setItem("ej_voice_choice","eist:bm_daniel");localStorage.setItem("mj_eistvoice","bm_daniel")}localStorage.setItem("ej_voice_daniel_default","1")}
+if(localStorage.getItem("ej_voice_daniel_default")!=="2"){localStorage.setItem("ej_voice_choice","eist:bm_daniel");localStorage.setItem("mj_engine","eist");localStorage.setItem("mj_eistvoice","bm_daniel");localStorage.setItem("ej_voice_daniel_default","2")}
 loadVoices();applyVoiceChoice(currentVoiceChoice(),false);
 async function calApi(url,opt={}){
   const r=await fetch(url,{...opt,headers:{Authorization:"Bearer "+token,...(opt.headers||{})}});
@@ -5429,8 +5412,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
      setupTimer=setTimeout(()=>{if(active&&!callReady){setStatus("Jarvis did not finish connecting. The live voice provider may be unavailable or over quota. Please try again shortly.");cleanup()}},25000);
      ws.onopen=()=>{
        setStatus("Server reached · starting voice session…");
-       const selectedLiveVoice=localStorage.getItem("ej_voice_choice")||"";const liveVoice=selectedLiveVoice.startsWith("gemini:")?selectedLiveVoice.slice(7):"Aoede";
-       const setup={setup:{model:"models/gemini-4-live",generationConfig:{responseModalities:["AUDIO"],speechConfig:{languageCode:"en-US",voiceConfig:{prebuiltVoiceConfig:{voiceName:liveVoice}}}},systemInstruction:{parts:[{text:"You are Jarvis, the natural spoken assistant inside EJ Nexus. Speak warmly, clearly and concisely. Respond conversationally, listen carefully, allow the user to interrupt you, and do not claim to perform actions unless the connected app tools actually confirm them. The user prefers simple, direct explanations. Speak English only at all times, regardless of the language the user speaks. Never switch to another language. You are speaking in a live voice call, not reading a formal essay."}]},inputAudioTranscription:{},outputAudioTranscription:{}}};
+       const selectedLiveVoice=localStorage.getItem("ej_voice_choice")||"";const liveVoice=selectedLiveVoice.startsWith("gemini:")?selectedLiveVoice.slice(7):"Charon";
+       const setup={setup:{model:"models/gemini-4-live",generationConfig:{responseModalities:["AUDIO"],speechConfig:{languageCode:"en-US",voiceConfig:{prebuiltVoiceConfig:{voiceName:liveVoice}}}},systemInstruction:{parts:[{text:"You are KRYON, the natural spoken assistant inside EJ Nexus. Speak in a warm, clear British English accent, calmly and confidently. Keep the voice consistent, clearly articulate and concise. Respond conversationally, listen carefully, allow the user to interrupt you, and do not claim to perform actions unless the connected app tools actually confirm them. The user prefers simple, direct explanations. Speak English only at all times, regardless of the language the user speaks. Never switch to another language. You are speaking in a live voice call, not reading a formal essay."}]},inputAudioTranscription:{},outputAudioTranscription:{}}};
        ws.send(JSON.stringify(setup));
      };
      ws.onmessage=e=>handleMessage(e.data);
