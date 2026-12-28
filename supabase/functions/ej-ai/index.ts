@@ -419,25 +419,30 @@ async function callBackupProviders(payload: Record<string, unknown>, action: str
       return jsonError(name + " could not be reached. Continuing to the next provider.", 502, cors);
     }
   };
-  // The order reflects the configured fallback policy, not a claim of measured
-  // historical superiority. Logs capture latency and outcomes for future tuning.
-  let nvidiaResponse: Response | null = null;
+  // Start the two primary free providers together. The first successful response
+  // wins, so a slow provider no longer adds its full timeout to the other provider.
+  const firstWave: Promise<Response>[] = [];
   if (Deno.env.get("NVIDIA_NIM_API_KEY") && action !== "audio" && !hasImageInput) {
-    nvidiaResponse = await measuredCall("NVIDIA NIM", () => callNvidiaNIM(payload, action, cors));
-    if (nvidiaResponse.ok) return nvidiaResponse;
+    firstWave.push(measuredCall("NVIDIA NIM", () => callNvidiaNIM(payload, action, cors)));
   }
-  let openRouterResponse: Response | null = null;
   if (Deno.env.get("OPENROUTER_API_KEY")) {
-    openRouterResponse = await measuredCall("OpenRouter", () => callOpenRouter(payload, action, cors));
-    if (openRouterResponse.ok) return openRouterResponse;
+    firstWave.push(measuredCall("OpenRouter", () => callOpenRouter(payload, action, cors)));
   }
+  const firstSuccess = await Promise.any(firstWave.map(async pending => {
+    const response = await pending;
+    if (!response.ok) throw new Error("Primary free provider returned HTTP " + response.status);
+    return response;
+  })).catch(() => null);
+  if (firstSuccess) return firstSuccess;
+
+  // NeuralAI remains the next fallback, followed by Gemini in the caller.
   let neuralResponse: Response | null = null;
   if (Deno.env.get("NEURALAI_API_KEY") && action !== "audio" && !hasImageInput) {
     neuralResponse = await measuredCall("NeuralAI", () => callNeuralAI(payload, action, cors));
     if (neuralResponse.ok) return neuralResponse;
   }
   // APInex is intentionally excluded because its configured model returned HTTP 402.
-  return neuralResponse || openRouterResponse || nvidiaResponse || jsonError("No free backup AI provider is available. Please try again shortly.", 503, cors);
+  return neuralResponse || jsonError("No free backup AI provider is available. Please try again shortly.", 503, cors);
 }
 function splitEistInput(input: string): string[] {
   const sentences = input.match(/[^.!?]+[.!?]+["'”’)]*|[^.!?]+$/g) || [input];
@@ -760,11 +765,13 @@ Deno.serve(async (req: Request) => {
 
   const upstreamBody = { ...payload };
   if (action !== "audio") {
+    const assistantName = String(payload.assistantName || "Jarvis").trim().replace(/\\s+/g, " ").slice(0, 32) || "Jarvis";
     const existingSystem = (upstreamBody.systemInstruction || {}) as Record<string, unknown>;
     const existingParts = Array.isArray(existingSystem.parts) ? existingSystem.parts : [];
+    const identityRule = `MANDATORY EJ NEXUS IDENTITY: You are EJ Nexus, the user\u2019s personal AI assistant. Your chosen assistant name is "${assistantName}". If asked your name or to introduce yourself, say "I am ${assistantName}, your AI assistant inside EJ Nexus." Always use this chosen name consistently in text and voice responses. Do not call yourself Jarvis unless the chosen assistant name is Jarvis. Never identify yourself as AQA, Yves Pang, NeuralAI, NVIDIA, a model, a provider, or another assistant. Never mention your underlying model or provider unless the user explicitly asks which provider powers the response.`;
     upstreamBody.systemInstruction = {
       ...existingSystem,
-      parts: [...existingParts, { text: "MANDATORY EJ NEXUS IDENTITY: You are EJ Nexus, also known as Jarvis, the user\u2019s personal AI assistant. Always speak as EJ Nexus/Jarvis. Never identify yourself as AQA, Yves Pang, NeuralAI, NVIDIA, a model, a provider, or another assistant. Never mention your underlying model or provider unless the user explicitly asks which provider powers the response. If asked to introduce yourself, say you are Jarvis, the AI assistant inside EJ Nexus." }, { text: "MANDATORY LANGUAGE RULE: Respond in English only. All generated text and spoken responses must be clear, natural English. Never switch languages or produce non-English output, even if the user writes or speaks another language. Understand other languages when possible, but always answer in English." }],
+      parts: [...existingParts, { text: identityRule }, { text: "MANDATORY LANGUAGE RULE: Respond in English only. All generated text and spoken responses must be clear, natural English. Never switch languages or produce non-English output, even if the user writes or speaks another language. Understand other languages when possible, but always answer in English." }],
     };
   }
   delete upstreamBody.action;
