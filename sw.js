@@ -1,6 +1,6 @@
 /* EJ Nexus offline app-shell cache.
    Bump the version whenever the app shell or cached assets change. */
-const CACHE_NAME = "ej-nexus-shell-v222";
+const CACHE_NAME = "ej-nexus-shell-v223";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -108,7 +108,7 @@ self.addEventListener("fetch", event => {
 
   event.respondWith(
     fetch(request).then(response => {
-      if (response && response.ok) {
+      if (response && response.ok && response.type === "basic" && !request.headers.get("authorization")) {
         const copy = response.clone();
         caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
       }
