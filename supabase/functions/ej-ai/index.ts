@@ -687,6 +687,27 @@ Deno.serve(async (req: Request) => {
         } catch { return []; }
       }).slice(0, limit);
     };
+    const relevantSearchResults = (items: any[], rawQuery: string, limit = 8) => {
+      const cleaned = safeSearchResults(items, Math.min(16, limit * 2));
+      const q = String(rawQuery || "").toLowerCase();
+      const stopWords = new Set(["what","when","where","which","who","why","how","latest","recent","current","today","now","right","this","week","month","year","trending","trend","trends","viral","news","update","updates","search","web","online","internet","please","about","from","with","into","that","this","the","and","for","are","was","were","is","of","on","in","to","a","an"]);
+      const terms = [...new Set((q.match(/[a-z0-9]{4,}/g) || []).filter(term => !stopWords.has(term)))];
+      const mustMatch: RegExp[] = [];
+      if (/\\btik[\\s-]?tok\\b/i.test(q)) mustMatch.push(/tik[\\s-]?tok/i);
+      if (/\\b(?:nigeria|nigerian|naija)\\b/i.test(q)) mustMatch.push(/nigeria|nigerian|naija/i);
+      if (/\\blagos\\b/i.test(q)) mustMatch.push(/lagos/i);
+      if (/\\btrends?\\b|\\btrending\\b/i.test(q)) mustMatch.push(/trend|trending|viral/i);
+      const minimumHits = terms.length >= 3 ? 2 : terms.length ? 1 : 0;
+      return cleaned.map(item => {
+        const haystack = (item.title + " " + item.snippet + " " + item.url).toLowerCase();
+        const hits = terms.filter(term => haystack.includes(term)).length;
+        const requiredMatches = mustMatch.every(pattern => pattern.test(haystack));
+        return { item, hits, requiredMatches };
+      }).filter(entry => entry.requiredMatches && entry.hits >= minimumHits)
+        .sort((a, b) => b.hits - a.hits)
+        .slice(0, limit)
+        .map(entry => entry.item);
+    };
     const tavilyKey = Deno.env.get("TAVILY_API_KEY") || "";
     if (tavilyKey) {
       try {
@@ -698,7 +719,7 @@ Deno.serve(async (req: Request) => {
         });
         if (tv.ok) {
           const tj = await tv.json().catch(() => ({}));
-          const results = safeSearchResults(tj.results || [], 8);
+          const results = relevantSearchResults(tj.results || [], query, 8);
           if (results.length) return new Response(JSON.stringify({ answer: String(tj.answer || ""), results, checkedAt: new Date().toISOString(), provider: "Tavily" }), { status: 200, headers: { ...Object.fromEntries(new Headers(cors)), "Content-Type": "application/json", "Cache-Control": "no-store" } });
         }
       } catch (error) { console.warn("Tavily search unavailable:", String(error)); }
@@ -709,8 +730,7 @@ Deno.serve(async (req: Request) => {
         signal: AbortSignal.timeout(9000),
       });
       if (ddg.ok) {
-        let results = safeSearchResults(parseDuckDuckGo(await ddg.text()), 8);
-        if (/tiktok/i.test(query)) results = results.filter(item => /tiktok/i.test(item.title + " " + item.snippet + " " + item.url));
+        let results = relevantSearchResults(parseDuckDuckGo(await ddg.text()), query, 8);
         if (results.length) return new Response(JSON.stringify({answer:"",results,checkedAt:new Date().toISOString(),provider:"DuckDuckGo public web index"}), {status:200,headers:{...Object.fromEntries(new Headers(cors)),"Content-Type":"application/json","Cache-Control":"no-store"}});
       }
     } catch (error) { console.warn("DuckDuckGo live search unavailable:", String(error)); }
@@ -727,7 +747,7 @@ Deno.serve(async (req: Request) => {
           let results=(candidate?.groundingMetadata?.groundingChunks||[]).map((chunk:any)=>chunk?.web).filter((item:any)=>item&&/^https?:\/\//i.test(String(item.uri||""))).map((item:any)=>({title:String(item.title||""),url:item.uri,snippet:"",published:""}));
           results=await Promise.all(results.map(async (item:any)=>{ let target=item.url; try { const head=await fetch(target,{method:"GET",redirect:"follow",headers:{"User-Agent":"Mozilla/5.0 EJ-Nexus/1.0"},signal:AbortSignal.timeout(4000)}); if(head.url && !/vertexaisearch/i.test(head.url)) target=head.url; try{await head.body?.cancel()}catch{} } catch {} return {...item,url:target,title:(item.title && !/\./.test(item.title)) ? item.title : (new URL(target).hostname.replace(/^www\./,""))}; }));
           if (/tiktok/i.test(query)) results=results.filter((item:any)=>/tiktok/i.test(item.title+" "+item.url));
-          results=safeSearchResults(results,8);
+          results=relevantSearchResults(results,query,8);
           if(results.length) return new Response(JSON.stringify({answer,results,checkedAt:new Date().toISOString(),provider:"Google Search fallback"}),{status:200,headers:{...Object.fromEntries(new Headers(cors)),"Content-Type":"application/json","Cache-Control":"no-store"}});
         }
       } catch (error) { console.warn("Google Search fallback unavailable:",String(error)); }
