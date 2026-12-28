@@ -1,4 +1,5 @@
-const { app, BrowserWindow, protocol, shell } = require("electron");
+const { app, BrowserWindow, protocol, shell, ipcMain } = require("electron");
+const { listCyberTools, installCyberTool } = require("./cyber-tools.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
@@ -80,6 +81,24 @@ function openExternalIfSafe(rawUrl) {
     if (url.protocol === "https:" || url.protocol === "http:") shell.openExternal(url.href);
   } catch (_) {}
 }
+
+function isTrustedAppFrame(event) {
+  try {
+    const url = new URL(event.senderFrame.url);
+    return url.protocol === APP_SCHEME && url.hostname === APP_HOST;
+  } catch (_) {
+    return false;
+  }
+}
+
+ipcMain.handle("cyber-tools:list", event => {
+  if (!isTrustedAppFrame(event)) throw new Error("Blocked an untrusted tool-manager request.");
+  return listCyberTools();
+});
+ipcMain.handle("cyber-tools:install", (event, id) => {
+  if (!isTrustedAppFrame(event)) throw new Error("Blocked an untrusted tool-manager request.");
+  return installCyberTool(id);
+});
 
 function createWindow() {
   const window = new BrowserWindow({
