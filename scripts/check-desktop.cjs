@@ -12,7 +12,7 @@ if (pkg.build?.productName !== "EJ Nexus" || pkg.build?.appId !== "app.ejnexus.d
   throw new Error("Desktop product identity is incorrect.");
 }
 for (const required of [
-  "scheme: \"ejnexus\"", "standard: true", "secure: true", "supportFetchAPI: true",
+  "scheme: \"ejnexus\"", "standard: true", "secure: true", "allowServiceWorkers: true", "supportFetchAPI: true",
   "contextIsolation: true", "nodeIntegration: false", "sandbox: true",
   "window.loadURL(\"ejnexus://app/\")"
 ]) {
