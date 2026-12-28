@@ -31,11 +31,16 @@ The Windows desktop app includes a local tool manager for these real third-party
 - Gitleaks — local repository secret detection.
 - osquery — read-only endpoint investigation.
 - OWASP Amass — public attack-surface inventory for an authorised organisation.
+- YARA — file/folder pattern matching against a rules file explicitly selected by the user; samples are never executed.
+- ExifTool — local metadata extraction for digital evidence review.
+- Sysinternals Process Explorer and Autoruns — inspect processes and startup entries on your own Windows device.
 
 The Windows app can also launch fixed, bounded workflows:
 - Nmap service inventory against one exact confirmed hostname or IP, limited to the top 100 TCP ports, gentle timing, one retry and a 3-minute host timeout. It rejects CIDR ranges, wildcards, URLs and multi-target input, and enforces a one-minute cooldown.
 - Trivy filesystem scanning of a folder explicitly selected in the Windows file picker.
 - Gitleaks repository scanning of a folder explicitly selected in the Windows file picker, with secrets redacted in its JSON report.
+- YARA scanning using a user-selected rules file and one user-selected evidence file or folder; no sample execution.
+- File evidence analysis that computes a SHA-256 hash locally and extracts metadata with ExifTool when installed. Reports are JSON and saved locally.
 
 Scan output and reports are stored locally in the EJ Nexus user-data CyberReports folder. The renderer cannot supply arbitrary command lines, executable paths or package IDs. The EJ Nexus setup file carries the tool-manager integration, not every third-party binary. On first use, users can install selected tools from inside EJ Nexus through the Windows Package Manager (WinGet). Downloads require internet, some packages may request Windows elevation, and each tool remains separately licensed by its publisher. No tool is silently installed. EJ Nexus never accepts arbitrary shell commands or arbitrary package IDs from the renderer.
 
