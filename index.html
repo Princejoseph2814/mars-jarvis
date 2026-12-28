@@ -740,7 +740,7 @@ button:active{transform:scale(.97)}
   <canvas class="nx-bg" id="nx-bg"></canvas>
   <header class="nx-head">
     <div>
-      <div class="nx-logo">JARVIS</div>
+      <div class="nx-logo" id="ejAssistantBrand">JARVIS</div>
       <div class="nx-sub">EJ Nexus</div>
     </div>
     <button class="nx-tb" id="nxMenu" aria-label="Menu" title="Classic view"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
@@ -4534,7 +4534,7 @@ const briefBtn=$("#dailyBriefBtn");if(briefBtn)briefBtn.onclick=()=>briefing();u
  if(navigator.getBattery){navigator.getBattery().then(b=>{const show=()=>put("ccBattery",Math.round(b.level*100)+"%"+(b.charging?" · charging":" · not charging"));show();b.addEventListener("levelchange",show);b.addEventListener("chargingchange",show)}).catch(()=>put("ccBattery","Battery information is unavailable."))}
  else put("ccBattery","This browser does not expose battery information.");
 })();
-render();hud("off","Voice idle");function updateGreeting(){const h=new Date().getHours(),base=h<12?"Good morning":h<17?"Good afternoon":"Good evening",name=(localStorage.getItem("ej_preferred_name")||"").trim();$("#greet").textContent=base+(name?", "+name:"")+"."}
+render();hud("off","Voice idle");function updateGreeting(){const h=new Date().getHours(),base=h<12?"Good morning":h<17?"Good afternoon":"Good evening",name=(localStorage.getItem("ej_preferred_name")||"").trim();$("#greet").textContent=base+(name?", "+name:"")+".";const brand=$("#ejAssistantBrand");if(brand)brand.textContent=ejAssistantName().toUpperCase()}
 function tick(){const d=new Date();$("#clk").textContent=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});$("#dte").textContent=d.toLocaleDateString([],{weekday:"long",day:"numeric",month:"long"});updateGreeting()}
 tick();setInterval(tick,30000);
 document.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>{const c=b.dataset.cmd;log("you",c);ejDispatchCommand(c)});
