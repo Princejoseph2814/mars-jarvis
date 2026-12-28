@@ -8,15 +8,15 @@ Nothing in this record has been tested on an Android phone. Items marked Unverif
 |---|------|--------|-------------|------------------------------|
 | 1 | AI Chat Engine | Partial | Free-first provider chain in `ej-ai` (NVIDIA NIM, OpenRouter, NeuralAI; Gemini final fallback); streaming replies; per-user quota; provider latency/outcome logs; rapid duplicate-submit guard; empty OpenRouter response detection | Measure real provider success rates from logs and tune order; test streaming failover and response speed on devices |
 | 2 | Voice Assistant | Partial | Éist voice with Daniel/George fallback; automatic chat failover; recovery of the continuous mic after speech; chat-mode voice input; stale-reply fix; interim HUD reset; configured-wake-word barge-in listener | Still needs real Android testing for recognition stability, barge-in and provider failover; browser/device behaviour can vary |
-| 3 | Live Web Search | Partial | `web-search` action with Tavily, DuckDuckGo, Gemini grounding; background search with follow-up answer | Bing RSS references still present (2 files) — needs audit; results shown as text, not in-app cards; date labels |
+| 3 | Live Web Search | Partial | `web-search` action with Tavily, DuckDuckGo, Gemini grounding; background search with follow-up answer; in-app source cards with title, host and date (audit 2026-12-28); auto mode detects recency questions | No Bing RSS references found in repo (audit 2026-12-28); server-side search provider list not re-audited; phone test needed |
 | 4 | Device Link | Partial | Verified Google identity kept separate from Drive; secure device-secret registration; revoked-device re-link repair; single-claim command polling; stale command expiry; shared Google account now resolves to one canonical EJ Nexus profile across separate device sessions; conflict-safe cloud data saves and tombstone-aware merges | Phone/laptop pairing, desktop companion, live command delivery, and cross-device restore still need real device testing |
 | 5 | Background Services | Partial | `ej-agent-worker` cron every minute; push via `ej-push`; daily briefing and reminder sync; push released on sign-out (PR #57) | Native Android background work missing; battery and enable/disable controls unverified |
 | 6 | Jarvis Calls | Partial | `ej-live-call` and incoming-call UI | Connection, answer/reject, end-call, and mic status unverified on a device |
 | 7 | Memory & Sync | Partial | Drive sync with local fallback; memory auto-capture; sensitive-topic filter (PR #55); deletes via `ej-agent` memory actions | Deleted-item resurrection not re-tested; cross-device deletion unverified; duplicate guard partial |
 | 8 | Camera & Vision | Partial | Camera flash and double-tap switching present; capture UI | Vision analysis failures not reproduced; Save/Delete/Analyse reliability unverified |
 | 9 | Android App | Partial | Flutter scaffold in `mobile/` (shell, chat via `ej-ai`) | Agent, Study, Settings are scaffolds; permissions, notifications, accessibility not built |
-| 10 | Agent Core | Partial | `ej-agent` actions (jobs, memories, preferences, call triggers) | Multi-step planning; confirmation before sensitive actions; clarification prompts; purchase code not yet confirmed absent (3 matches to check) |
-| 11 | Study Hub | Partial | Activities up to 100 questions; in-app study panel (PR #56); flashcards, quiz, notes, timed exam | OCR scanning is a stub (1 match); document-based questions missing; accuracy and explanation quality unverified |
+| 10 | Agent Core | Partial | `ej-agent` actions (jobs, memories, preferences, call triggers) | Multi-step planning; confirmation before sensitive actions; clarification prompts; purchase code confirmed absent in app, server and mobile (audit 2026-12-28; mobile policy comment in MainActivity.kt) |
+| 11 | Study Hub | Partial | Activities up to 100 questions; in-app study panel (PR #56); flashcards, quiz, notes, timed exam | No OCR code found in repo (audit 2026-12-28); document-based questions missing; accuracy and explanation quality unverified |
 | 12 | Offline AI | Missing | Offline detection; attempts ordering when offline | No local model; no offline conversation access; no queued-task sync |
 | 13 | App Integrations | Partial | Google Drive and Calendar link; composio references | Integration management screen; reconnect flow; permission scoping |
 | 14 | Demigod | Done (headless test) | On by default (owner request, overrides brief); toggle turns it on or off and is saved; gated controls show "Demigod feature is disabled please enable it to continue" when off (PR #59) | Device test on phone still needed; advanced features beyond the four gated controls not yet reviewed |
@@ -30,7 +30,7 @@ Nothing in this record has been tested on an Android phone. Items marked Unverif
 
 ## Outstanding, in priority order
 1. Area 2: test the voice recovery, chat failover and barge-in changes on an Android phone.
-3. Area 3: replace any Bing RSS source; show results with title, source, and date.
+3. Area 3: Bing RSS not found in app code (audit 2026-12-28); server provider list still to be re-checked.
 4. Area 10: confirm purchase code is absent; add confirmation before sensitive actions.
 5. Area 1: monitor provider success/latency logs and tune the order from real traffic; verify stream failover on device.
 6. Area 11: implement OCR for study scans; add document-based questions.
