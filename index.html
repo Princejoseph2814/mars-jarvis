@@ -1043,28 +1043,6 @@ button:active{transform:scale(.97)}
  <div class="mut" id="ejPilotStatus" aria-live="polite" style="margin-top:8px">Pilot is off.</div>
  <pre id="ejPilotInspection" class="mut" hidden style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;margin-top:8px"></pre>
 </div>
-<div class="card glass" id="ejLaptopLocalPilot" hidden style="margin-bottom:14px">
- <h3 style="margin:0 0 6px">Laptop Pilot · Local mode</h3>
- <div class="mut">Works without internet while the EJ Nexus desktop companion is running on this laptop. Only approved local actions are exposed; no shell commands or purchases.</div>
- <label class="mut" for="ejLocalPilotToken">Local companion token</label>
- <input id="ejLocalPilotToken" class="input" type="password" autocomplete="off" placeholder="Paste token printed by the companion" style="width:100%;margin-top:5px">
- <div class="row" style="gap:7px;flex-wrap:wrap;margin-top:9px">
-  <button class="btn on" id="ejLocalPilotConnect" type="button">Connect locally</button>
-  <button class="btn" data-local-pilot="ping" type="button">Test connection</button>
-  <button class="btn" data-local-pilot="calculator" type="button">Calculator</button>
-  <button class="btn" data-local-pilot="text_editor" type="button">Text editor</button>
-  <button class="btn" data-local-pilot="file_manager" type="button">File manager</button>
-  <button class="btn" id="ejLocalPilotForget" type="button">Forget token</button>
- </div>
- <div class="mut" id="ejLocalPilotStatus" aria-live="polite" style="margin-top:8px">Companion not connected.</div>
-</div>
-<div class="card glass" id="ejOfflineVoiceCard" hidden style="margin-bottom:14px">
- <h3 style="margin:0 0 6px">Offline voice · Laptop</h3>
- <div class="mut">Test an English speech voice installed locally on this laptop. This test does not call a cloud voice provider.</div>
- <button class="btn on" id="ejOfflineVoiceTest" type="button" style="margin-top:9px">Test installed offline voice</button>
- <div class="mut" id="ejOfflineVoiceStatus" aria-live="polite" style="margin-top:8px">Offline speech output not tested.</div>
- <div class="mut">Offline speech recognition is not enabled yet because browser recognition may use a network service.</div>
-</div>
 <h2>Accounts</h2>
 <div class="card glass" id="ejCloudAccountCard">
  <h3 style="margin:0 0 6px">EJ Nexus account</h3>
@@ -2096,34 +2074,6 @@ function saveAssistantName(){const input=$("#sAssistantName"),label=$("#ejAssist
 $("#ejAssistantNameSave").onclick=saveAssistantName;
 $("#sSave").onclick=()=>{const preferredName=$("#sPreferredName").value.trim().slice(0,40);if(preferredName)localStorage.setItem("ej_preferred_name",preferredName);else localStorage.removeItem("ej_preferred_name");const oldAssistantName=ejAssistantName(),assistantName=String($("#sAssistantName").value||"").trim().replace(/\s+/g," ").slice(0,32)||oldAssistantName;data.settings.assistantName=assistantName;data.settings.updatedAt=Date.now();if((data.settings.wake||"jarvis").toLowerCase()===oldAssistantName.toLowerCase())$("#sWake").value=assistantName.toLowerCase().replace(/[^a-z0-9 ]/g,"").trim()||"jarvis";localStorage.setItem("mj_cid",$("#sCid").value.trim());tc=null;localStorage.removeItem("mj_key");localStorage.setItem("mj_model",$("#sModel").value.trim()||"gemini-3.8-flash");data.settings.wake=($("#sWake").value.trim()||assistantName.toLowerCase()).toLowerCase();data.settings.rate=+$("#sRate").value;localStorage.setItem("mj_personality",$("#sPersonality").value);localStorage.setItem("mj_detail",$("#sDetail").value);updateGreeting();queueSave();status("Settings saved.")};
 
-/* ---------- Laptop local Pilot bridge and local speech test ---------- */
-setTimeout(()=>{
- const eligible=()=>typeof window.ejNexusOfflineAIEligible==="function"&&window.ejNexusOfflineAIEligible();
- const card=document.getElementById("ejLaptopLocalPilot"),voiceCard=document.getElementById("ejOfflineVoiceCard");
- const input=document.getElementById("ejLocalPilotToken"),out=document.getElementById("ejLocalPilotStatus");
- if(card)card.hidden=!eligible();if(voiceCard)voiceCard.hidden=!eligible();if(!eligible())return;
- if(input)input.value=localStorage.getItem("ej_local_pilot_token")||"";
- const sayStatus=s=>{if(out)out.textContent=s};
- async function requestLocal(path,body){
-  if(!eligible())throw Error("Laptop-only feature.");
-  const token=String(input?.value||"").trim();if(token.length<32)throw Error("Paste the companion token first.");
-  const res=await fetch("http://127.0.0.1:8765"+path,{method:body?"POST":"GET",cache:"no-store",headers:body?{"Content-Type":"application/json","Authorization":"Bearer "+token}:{"Authorization":"Bearer "+token},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(4500)});
-  const data=await res.json().catch(()=>({}));if(!res.ok||!data.ok)throw Error(data.error||"Local companion unavailable.");return data;
- }
- window.ejNexusLocalPilot={eligible,async command(command_type,payload={}){const r=await requestLocal("/command",{command_type,payload});return r.result||"Done."},health:()=>requestLocal("/health")};
- document.getElementById("ejLocalPilotConnect")?.addEventListener("click",async()=>{try{await requestLocal("/health");localStorage.setItem("ej_local_pilot_token",input.value.trim());sayStatus("Connected to this laptop's local companion.")}catch(e){sayStatus("Connection failed: "+e.message)}});
- document.querySelectorAll("[data-local-pilot]").forEach(b=>b.addEventListener("click",async()=>{try{const action=b.dataset.localPilot;if(action==="ping"){await requestLocal("/health");sayStatus("Local Pilot is connected.");return}sayStatus(await window.ejNexusLocalPilot.command("launch_app",{app:action}))}catch(e){sayStatus("Local action failed: "+e.message)}}));
- document.getElementById("ejLocalPilotForget")?.addEventListener("click",()=>{localStorage.removeItem("ej_local_pilot_token");if(input)input.value="";sayStatus("Browser token cleared. Stop the companion to disable its local listener.")});
- document.getElementById("ejOfflineVoiceTest")?.addEventListener("click",()=>{
-  const status=document.getElementById("ejOfflineVoiceStatus");
-  if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined"){status.textContent="Installed device speech is unavailable in this browser.";return}
-  const voices=speechSynthesis.getVoices().filter(v=>v.localService&&/^en(?:-|$)/i.test(v.lang));
-  if(!voices.length){status.textContent="No locally installed English voice found. Install one in laptop system settings and reload.";return}
-  const voice=voices.find(v=>/daniel/i.test(v.name))||voices.find(v=>/british|united kingdom|en-gb/i.test(v.name+" "+v.lang))||voices[0];
-  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance("Hello. This is EJ Nexus speaking with a voice installed on this laptop.");u.voice=voice;u.lang=voice.lang;u.rate=1;
-  u.onstart=()=>status.textContent="Speaking with local voice: "+voice.name;u.onend=()=>status.textContent="Local speech test complete: "+voice.name;u.onerror=()=>status.textContent="The installed voice could not start.";speechSynthesis.speak(u);
- });
-},0);
 /* ---------- voice ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let lastSpoken="",lastSpokeEnd=0,acked=false,awakeUntil=0,rec=null,listening=false,ptt=false,speaking=false,micLastActivity=Date.now(),micWatchdog=null,micRecovery=false;
