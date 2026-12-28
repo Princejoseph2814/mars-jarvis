@@ -19,7 +19,7 @@ Nothing in this record has been tested on an Android phone. Items marked Unverif
 | 11 | Study Hub | Partial | Activities up to 100 questions; in-app study panel (PR #56); flashcards, quiz, notes, timed exam | OCR scanning is a stub (1 match); document-based questions missing; accuracy and explanation quality unverified |
 | 12 | Offline AI | Missing | Offline detection; attempts ordering when offline | No local model; no offline conversation access; no queued-task sync |
 | 13 | App Integrations | Partial | Google Drive and Calendar link; composio references | Integration management screen; reconnect flow; permission scoping |
-| 14 | Demigod | Done (headless test) | Off by default; toggle turns it on or off and is saved; gated controls show "Demigod feature is disabled please enable it to continue" when off (PR #59) | Device test on phone still needed; advanced features beyond the four gated controls not yet reviewed |
+| 14 | Demigod | Done (headless test) | On by default (owner request, overrides brief); toggle turns it on or off and is saved; gated controls show "Demigod feature is disabled please enable it to continue" when off (PR #59) | Device test on phone still needed; advanced features beyond the four gated controls not yet reviewed |
 | 15 | Cross-platform | Partial | Responsive HUD; device profile setting | Windows, macOS, Linux, Chromebook testing; device pairing reliability |
 
 ## Completed in this audit cycle (merged)
