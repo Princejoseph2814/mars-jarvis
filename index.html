@@ -13,6 +13,8 @@
 <title>EJ Nexus</title>
 <style id="ej-intro-first-paint">body:not(.ej-intro-ready):not(.study-window){visibility:hidden}body.ej-intro-ready{visibility:visible}</style>
 <script>
+/* The Windows desktop package is a dedicated laptop build. Set its device profile before the app onboarding code runs. */
+if(window.ejNexusDesktopApp?.isDesktop){try{localStorage.setItem("ej_device_type","laptop");localStorage.setItem("ej_device_class","wide")}catch(_){}}
 /* Temporary startup diagnostics: reveal JavaScript errors instead of a silent blank screen. */
 (function(){
   function showStartupError(message){
