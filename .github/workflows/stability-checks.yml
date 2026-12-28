@@ -22,5 +22,7 @@ jobs:
           python-version: "3.x"
       - name: Validate PWA JavaScript and manifest
         run: python scripts/check-pwa.py
+      - name: Check Cyber Intelligence module syntax
+        run: node --check cyber-intel.js
       - name: Test desktop companion
         run: python -m unittest discover -s desktop-agent -p "test_*.py"
