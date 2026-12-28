@@ -1052,6 +1052,14 @@ button:active{transform:scale(.97)}
 </div>
 <div class="card glass"><div id="acctList"></div><div class="row"><button class="btn" id="acctAdd">Add another account</button><a class="btn" href="https://accounts.google.com/signup" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Create a Google account</a></div><div class="mut">Google Drive is an optional extra backup. EJ Nexus account sync is separate and can keep your saved app data available across devices.</div></div>
 <div class="card glass" id="ejDeviceProfileSettings"><b>Device type</b><div class="mut">Choose your device type. Offline AI is laptop-only; tablets, desktops and TVs can still use the large-screen workspace.</div><div class="row" style="flex-wrap:wrap"><button class="btn" id="ejProfilePhone" type="button">Phone</button><button class="btn" id="ejProfileLaptop" type="button">Laptop</button><button class="btn" id="ejProfileTablet" type="button">Tablet</button><button class="btn" id="ejProfileDesktop" type="button">Desktop</button><button class="btn" id="ejProfileTv" type="button">TV</button><span class="mut" id="ejProfileStatus"></span></div></div>
+<div class="card glass" id="ejOfflineAISettings" hidden>
+ <h3 style="margin:0 0 6px">Offline AI · Laptop only</h3>
+ <div class="mut">Download a small AI model to this laptop once while online. After it is fully cached, EJ Nexus can answer basic text questions without an internet connection. This model runs locally in your browser; your prompts are not sent to the cloud AI gateway.</div>
+ <div class="row" style="margin-top:9px;flex-wrap:wrap"><button class="btn on" id="ejOfflineAIDownload" type="button">Download / prepare Offline AI</button><span class="mut" id="ejOfflineAIState" aria-live="polite">Not prepared on this laptop.</span></div>
+ <div class="mut" id="ejOfflineAIProgress" style="margin-top:7px" aria-live="polite"></div>
+ <div class="mut" style="margin-top:7px">Model: Qwen2.5 0.5B (compact). Requires a WebGPU-capable browser and roughly 1 GB of available GPU memory; performance depends on the laptop. First download can be large. Keep EJ Nexus open and online until preparation completes.</div>
+ <div class="mut" style="margin-top:7px">Offline AI is for text chat only. Live search, cloud sync, camera analysis, calls and remote actions still need internet. It does not perform purchases.</div>
+</div>
 <h2>Features</h2>
 <div class="card glass"><label class="mut"><input type="checkbox" id="fMoney" style="width:auto"> Money tracker</label><label class="mut"><input type="checkbox" id="fWeather" style="width:auto"> Weather widget</label><label class="mut"><input type="checkbox" id="fCal" style="width:auto"> Calendar and schedule</label><div class="mut">Turn off what you do not use. Hidden features also stop answering voice commands.</div>
 <div class="ej-demigod-setting" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
@@ -2497,6 +2505,67 @@ async function ejFollowUpWithSources(q,earlier,pending){
     status("Answer updated with live sources.");
   }catch(e){console.warn("Follow-up update failed",e);log("jarvis","I found live sources but could not update the answer just now.")}
 }
+/* ---------- Laptop-only local Offline AI ---------- */
+const EJ_OFFLINE_MODEL_ID="Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
+let ejOfflineEngine=null,ejOfflineEnginePromise=null;
+function ejOfflineEligible(){
+  return typeof window.ejNexusOfflineAIEligible==="function"&&window.ejNexusOfflineAIEligible();
+}
+function ejOfflineUi(message,progress){
+  const state=document.getElementById("ejOfflineAIState"),bar=document.getElementById("ejOfflineAIProgress");
+  if(state)state.textContent=message||"";
+  if(bar)bar.textContent=progress||"";
+}
+async function ejPrepareOfflineAI(){
+  if(!ejOfflineEligible())throw new Error("Offline AI is available only on a device classified as a laptop.");
+  if(!navigator.gpu)throw new Error("This browser does not expose WebGPU. Use a recent desktop version of Chrome or Edge on a compatible laptop.");
+  if(ejOfflineEngine)return ejOfflineEngine;
+  if(ejOfflineEnginePromise)return ejOfflineEnginePromise;
+  ejOfflineEnginePromise=(async()=>{
+    ejOfflineUi("Preparing local AI…","Loading the local inference engine. Keep this tab open.");
+    // Pin the module version. The service worker caches this CDN module so it can
+    // be imported again after the first successful online preparation.
+    const webllm=await import("https://esm.run/@mlc-ai/web-llm@0.2.89");
+    const engine=await webllm.CreateMLCEngine(EJ_OFFLINE_MODEL_ID,{
+      initProgressCallback:info=>{
+        const pct=Number.isFinite(info?.progress)?Math.max(0,Math.min(100,Math.round(info.progress*100))):null;
+        ejOfflineUi("Downloading / preparing Offline AI…",pct===null?(info?.text||"Preparing model files…"):pct+"% · "+(info?.text||"Downloading model files"));
+      }
+    });
+    ejOfflineEngine=engine;
+    ejOfflineUi("Offline AI is ready on this laptop.","The model is cached locally. You can now disconnect from the internet and use text chat.");
+    return engine;
+  })().catch(error=>{
+    ejOfflineUi("Offline AI could not be prepared.",error?.message||String(error));
+    throw error;
+  }).finally(()=>{ejOfflineEnginePromise=null});
+  return ejOfflineEnginePromise;
+}
+window.ejNexusOfflineAI={
+  eligible:ejOfflineEligible,
+  prepare:ejPrepareOfflineAI,
+  ready:()=>!!ejOfflineEngine,
+  async reply(messages){
+    if(!ejOfflineEligible())throw new Error("Offline AI is restricted to laptops.");
+    const engine=await ejPrepareOfflineAI();
+    const result=await engine.chat.completions.create({messages,temperature:0.65,max_tokens:700,stream:false});
+    const answer=result?.choices?.[0]?.message?.content;
+    if(!answer||!String(answer).trim())throw new Error("The local model returned an empty reply.");
+    return String(answer).trim();
+  }
+};
+document.getElementById("ejOfflineAIDownload")?.addEventListener("click",async()=>{
+  const button=document.getElementById("ejOfflineAIDownload");
+  if(!ejOfflineEligible()){ejOfflineUi("Unavailable on this device.","Select Laptop in Device type settings to enable Offline AI.");return}
+  if(!navigator.onLine){ejOfflineUi("Connect to the internet first.","The model must be downloaded once before it can run offline.");return}
+  if(button)button.disabled=true;
+  try{await ejPrepareOfflineAI()}catch(error){console.warn("Offline AI preparation failed",error)}
+  finally{if(button)button.disabled=false}
+});
+function ejOfflineModelAvailableForChat(){
+  return !navigator.onLine&&ejOfflineEligible();
+}
+
 function ejLocalDateAnswer(q){
   const t=String(q||"").trim();
   if(!/\b(what(?:'s| is)?\s+(?:the\s+)?(?:today'?s\s+)?(?:date|day|time)|today'?s date|what day is (?:it|today)|what time is it|current (?:date|time))\b/i.test(t))return null;
@@ -2517,6 +2586,20 @@ async function ask(q,attachmentsOverride,requestOptions){
   // Only explicit camera commands may open the camera. Ordinary questions such as
   // "What is this?" must be sent to the AI, especially when an image is attached.
   if(!requestAttachments.length&&/\b(?:open|launch|start|turn on|activate)\s+(?:the\s+)?(?:phone\s+)?camera\b|\b(?:take|capture|snap)\s+(?:a\s+)?(?:photo|picture|selfie)\b/i.test(String(q||""))){const cameraText=String(q||"");cameraCue(cameraText,{scan:false});return}
+  if(!navigator.onLine){
+    hideChatTyping();
+    if(requestAttachments.length){replyNotice("Offline AI currently supports text-only chat. Reconnect to analyse images or other attachments.");return}
+    if(!ejOfflineEligible()){replyNotice("You're offline. Offline AI is available only on a laptop where the local model has been prepared.");return}
+    try{
+      status("Generating a private reply on this laptop…");
+      const offlineName=ejAssistantName();
+      const offlineSystem="You are "+offlineName+", the personal AI assistant inside EJ Nexus. Answer in English only. Be helpful, accurate and clear. You are running locally without internet. Never claim to have live information, performed remote actions, accessed cloud data, or made purchases. If asked for current information, explain that you are offline.";
+      const offlineAnswer=await window.ejNexusOfflineAI.reply([{role:"system",content:offlineSystem},{role:"user",content:String(q||"")}]);
+      log("jarvis",offlineAnswer);lastAns={q:String(q||""),text:offlineAnswer};status("Offline AI reply · generated on this laptop");
+      if(voiceOutput)say(offlineAnswer);
+    }catch(error){replyNotice("Offline AI isn't ready on this laptop yet. Connect to the internet, open Settings → Offline AI, and prepare the model once. "+(error?.message||""))}
+    return;
+  }
   hideChatTyping();
   // Shared AI gateway: the Gemini secret stays in Supabase Function Secrets.
   const savedModel=localStorage.getItem("mj_model");
@@ -6411,6 +6494,9 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
     return width>=768&&height>=500&&Number(screen.width||0)>=768&&Number(screen.height||0)>=500;
   };
   const wideLayout=()=>localStorage.getItem(profileKey)==="wide"&&wideScreen();
+  const offlinePanel=$id("ejOfflineAISettings");
+  if(offlinePanel)offlinePanel.hidden=localStorage.getItem(typeKey)!=="laptop";
+
   const isLaptopDevice=()=>localStorage.getItem(typeKey)==="laptop";
   window.ejNexusOfflineAIEligible=()=>isLaptopDevice();
   const eligible=()=>wideLayout()&&!!navigator.mediaDevices?.getUserMedia&&!!window.isSecureContext;
