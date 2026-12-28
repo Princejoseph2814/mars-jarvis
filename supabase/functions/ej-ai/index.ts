@@ -656,6 +656,21 @@ Deno.serve(async (req: Request) => {
       }
       return [...new Map(found.map(item => [item.url,item])).values()].slice(0,10);
     };
+    const safeSearchResults = (items: any[], limit = 8) => {
+      const seen = new Set<string>();
+      return (Array.isArray(items) ? items : []).flatMap((item: any) => {
+        const rawUrl = String(item?.url || item?.uri || "").trim();
+        try {
+          const parsed = new URL(rawUrl);
+          if (!/^https?:$/.test(parsed.protocol) || seen.has(parsed.href)) return [];
+          seen.add(parsed.href);
+          const title = cleanText(String(item?.title || parsed.hostname)).slice(0, 180) || parsed.hostname;
+          const snippet = cleanText(String(item?.snippet || item?.content || "")).slice(0, 900);
+          const published = String(item?.published || item?.published_date || "").trim().slice(0, 80);
+          return [{ title, url: parsed.href, snippet, published }];
+        } catch { return []; }
+      }).slice(0, limit);
+    };
     const tavilyKey = Deno.env.get("TAVILY_API_KEY") || "";
     if (tavilyKey) {
       try {
@@ -667,7 +682,7 @@ Deno.serve(async (req: Request) => {
         });
         if (tv.ok) {
           const tj = await tv.json().catch(() => ({}));
-          const results = (tj.results || []).filter((x: any) => x && /^https?:\/\//i.test(String(x.url || ""))).slice(0, 8).map((x: any) => ({ title: String(x.title || x.url), url: String(x.url), snippet: String(x.content || "").slice(0, 1200), published: String(x.published_date || "") }));
+          const results = safeSearchResults(tj.results || [], 8);
           if (results.length) return new Response(JSON.stringify({ answer: String(tj.answer || ""), results, checkedAt: new Date().toISOString(), provider: "Tavily" }), { status: 200, headers: { ...Object.fromEntries(new Headers(cors)), "Content-Type": "application/json", "Cache-Control": "no-store" } });
         }
       } catch (error) { console.warn("Tavily search unavailable:", String(error)); }
@@ -678,7 +693,7 @@ Deno.serve(async (req: Request) => {
         signal: AbortSignal.timeout(9000),
       });
       if (ddg.ok) {
-        let results = parseDuckDuckGo(await ddg.text());
+        let results = safeSearchResults(parseDuckDuckGo(await ddg.text()), 8);
         if (/tiktok/i.test(query)) results = results.filter(item => /tiktok/i.test(item.title + " " + item.snippet + " " + item.url));
         if (results.length) return new Response(JSON.stringify({answer:"",results,checkedAt:new Date().toISOString(),provider:"DuckDuckGo public web index"}), {status:200,headers:{...Object.fromEntries(new Headers(cors)),"Content-Type":"application/json","Cache-Control":"no-store"}});
       }
@@ -696,7 +711,7 @@ Deno.serve(async (req: Request) => {
           let results=(candidate?.groundingMetadata?.groundingChunks||[]).map((chunk:any)=>chunk?.web).filter((item:any)=>item&&/^https?:\/\//i.test(String(item.uri||""))).map((item:any)=>({title:String(item.title||""),url:item.uri,snippet:"",published:""}));
           results=await Promise.all(results.map(async (item:any)=>{ let target=item.url; try { const head=await fetch(target,{method:"GET",redirect:"follow",headers:{"User-Agent":"Mozilla/5.0 EJ-Nexus/1.0"},signal:AbortSignal.timeout(4000)}); if(head.url && !/vertexaisearch/i.test(head.url)) target=head.url; try{await head.body?.cancel()}catch{} } catch {} return {...item,url:target,title:(item.title && !/\./.test(item.title)) ? item.title : (new URL(target).hostname.replace(/^www\./,""))}; }));
           if (/tiktok/i.test(query)) results=results.filter((item:any)=>/tiktok/i.test(item.title+" "+item.url));
-          results=[...new Map(results.map((item:any)=>[item.url,item])).values()].slice(0,8);
+          results=safeSearchResults(results,8);
           if(results.length) return new Response(JSON.stringify({answer,results,checkedAt:new Date().toISOString(),provider:"Google Search fallback"}),{status:200,headers:{...Object.fromEntries(new Headers(cors)),"Content-Type":"application/json","Cache-Control":"no-store"}});
         }
       } catch (error) { console.warn("Google Search fallback unavailable:",String(error)); }
