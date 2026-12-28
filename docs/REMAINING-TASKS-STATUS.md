@@ -19,7 +19,7 @@ Nothing in this record has been tested on an Android phone. Items marked Unverif
 | 11 | Study Hub | Partial | Activities up to 100 questions; in-app study panel (PR #56); flashcards, quiz, notes, timed exam | OCR scanning is a stub (1 match); document-based questions missing; accuracy and explanation quality unverified |
 | 12 | Offline AI | Missing | Offline detection; attempts ordering when offline | No local model; no offline conversation access; no queued-task sync |
 | 13 | App Integrations | Partial | Google Drive and Calendar link; composio references | Integration management screen; reconnect flow; permission scoping |
-| 14 | Demigod | Partial | Demigod toggle and controls, disabled by default in settings | Exact disabled message ("Demigod feature is disabled please enable it to continue") not confirmed in the UI; gating of advanced features unverified |
+| 14 | Demigod | Done (headless test) | Off by default; toggle turns it on or off and is saved; gated controls show "Demigod feature is disabled please enable it to continue" when off (PR #59) | Device test on phone still needed; advanced features beyond the four gated controls not yet reviewed |
 | 15 | Cross-platform | Partial | Responsive HUD; device profile setting | Windows, macOS, Linux, Chromebook testing; device pairing reliability |
 
 ## Completed in this audit cycle (merged)
@@ -28,8 +28,7 @@ Nothing in this record has been tested on an Android phone. Items marked Unverif
 - Sign-out releases the device push subscription.
 
 ## Outstanding, in priority order
-1. Area 14: confirm the exact Demigod disabled message appears when disabled, and gate advanced features.
-2. Area 2: reproduce and fix the "Hearing you" stuck state; verify barge-in.
+1. Area 2: reproduce and fix the "Hearing you" stuck state; verify barge-in.
 3. Area 3: replace any Bing RSS source; show results with title, source, and date.
 4. Area 10: confirm purchase code is absent; add confirmation before sensitive actions.
 5. Area 1: order providers by measured success; add a duplicate-request guard.
