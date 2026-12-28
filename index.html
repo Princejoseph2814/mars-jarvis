@@ -1102,7 +1102,7 @@ button:active{transform:scale(.97)}
 <h2>Settings</h2>
 <div class="card glass">
 <label class="mut">Google OAuth client ID</label><input id="sCid" placeholder="xxxx.apps.googleusercontent.com">
-<input id="sKey" type="password" value="" style="display:none" aria-hidden="true"><div class="mut">AI service: connected through EJ Nexus secure server. Users do not need to provide an API key.</div><div class="mut" style="font-size:10px;margin-top:5px">AI voice by <a href="https://eist.app" target="_blank" rel="noopener">Éist (eist.app)</a>. Jarvis uses cloud AI voices by default; your phone voice is used automatically if both cloud voice providers are unavailable.</div><label class="mut">Gemini model</label><input id="sModel" placeholder="gemini-3.8-flash"><label class="mut">Preferred Jarvis voice</label><select id="sVoice"><option value="eist:bm_daniel">Éist · Daniel (British male)</option><option value="eist:af_heart">Éist · Heart (English)</option></select><div class="mut" id="ejVoiceHelp">Daniel (British male) is the recommended KRYON voice. Your selected voice stays consistent; if it is unavailable, EJ Nexus will report the problem instead of silently switching to a different-sounding voice.</div><label class="mut">Pitch</label><input id="sPitch" type="range" min="0.5" max="1.5" step="0.1" value="1"><div class="row"><button class="btn" id="sTest">Test voice</button></div><div class="mut" id="vDiag"></div><div class="mut">Pitch and speech rate are available for installed device voices. Cloud AI voices use their own natural voice settings.</div><label class="mut"><input type="checkbox" id="sMore" style="width:auto"> Ask what else I can do after answers</label><label class="mut">Listening mode</label><select id="sMode"><option value="tap">Tap to talk (recommended)</option><option value="wake">Hands-free: say "Jarvis" (less reliable on phones)</option></select><label class="mut"><input type="checkbox" id="sFollow" style="width:auto"> Keep listening for a follow-up after answers</label><label class="mut">Listening language (better accuracy for your accent)</label><select id="sLang"><option value="en-NG">English (Nigeria)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-GH">English (Ghana)</option><option value="en-ZA">English (South Africa)</option><option value="en-KE">English (Kenya)</option><option value="en-IN">English (India)</option></select><label class="mut">Currency symbol</label><input id="sCur" placeholder="₦" style="width:90px"><label class="mut">Wake word</label><input id="sWake">
+<input id="sKey" type="password" value="" style="display:none" aria-hidden="true"><div class="mut">AI service: connected through EJ Nexus secure server. Users do not need to provide an API key.</div><div class="mut" style="font-size:10px;margin-top:5px">AI voice by <a href="https://eist.app" target="_blank" rel="noopener">Éist (eist.app)</a>. Jarvis uses cloud AI voices by default; your phone voice is used automatically if both cloud voice providers are unavailable.</div><label class="mut">Gemini model</label><input id="sModel" placeholder="gemini-3.8-flash"><label class="mut">Preferred Jarvis voice</label><select id="sVoice"><option value="eist:bm_daniel">Éist · Daniel (British male)</option><option value="eist:af_heart">Éist · Heart (English)</option></select><div class="mut" id="ejVoiceHelp">Daniel is KRYON’s primary British male voice. If Daniel fails, EJ Nexus retries once, then uses George (British male) as a temporary backup. It automatically tries Daniel again on the next reply.</div><label class="mut">Pitch</label><input id="sPitch" type="range" min="0.5" max="1.5" step="0.1" value="1"><div class="row"><button class="btn" id="sTest">Test voice</button></div><div class="mut" id="vDiag"></div><div class="mut">Pitch and speech rate are available for installed device voices. Cloud AI voices use their own natural voice settings.</div><label class="mut"><input type="checkbox" id="sMore" style="width:auto"> Ask what else I can do after answers</label><label class="mut">Listening mode</label><select id="sMode"><option value="tap">Tap to talk (recommended)</option><option value="wake">Hands-free: say "Jarvis" (less reliable on phones)</option></select><label class="mut"><input type="checkbox" id="sFollow" style="width:auto"> Keep listening for a follow-up after answers</label><label class="mut">Listening language (better accuracy for your accent)</label><select id="sLang"><option value="en-NG">English (Nigeria)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-GH">English (Ghana)</option><option value="en-ZA">English (South Africa)</option><option value="en-KE">English (Kenya)</option><option value="en-IN">English (India)</option></select><label class="mut">Currency symbol</label><input id="sCur" placeholder="₦" style="width:90px"><label class="mut">Wake word</label><input id="sWake">
 <label class="mut">Speech rate</label><input id="sRate" type="range" min="0.7" max="1.4" step="0.1">
 <div class="row"><button class="btn" id="sSave">Save settings</button><a class="btn" href="privacy.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Privacy</a><button class="btn" id="sWelcome">Tutorials / Show welcome guide</button><button class="btn" id="ejTourOpen" type="button">Open 4-page guide</button></div>
 </div>
@@ -2880,7 +2880,7 @@ $("#wxBtn").onclick=()=>{if(!navigator.geolocation)return;navigator.geolocation.
 /* ---------- voice picker ---------- */
 function applyVoice(u){const n=localStorage.getItem("mj_voice"),v=n&&speechSynthesis.getVoices().find(x=>x.name===n);if(v){u.voice=v;u.lang=v.lang}u.pitch=+(localStorage.getItem("mj_pitch")||1)}
 const EJ_GEMINI_VOICES=["Aoede","Orus","Charon","Fenrir","Algenib","Alnilam","Schedar","Puck","Kore","Zephyr","Leda","Sulafat"];
-const EJ_EIST_FALLBACK=[{id:"bm_daniel",name:"Daniel (British male)",language:"English"},{id:"af_heart",name:"Heart",language:"English"},{id:"am_michael",name:"Michael",language:"English"},{id:"bf_emma",name:"Emma",language:"English"},{id:"alloy",name:"Alloy",language:"English"}];
+const EJ_EIST_FALLBACK=[{id:"bm_daniel",name:"Daniel (British male · primary)",language:"English"},{id:"bm_george",name:"George (British male · backup)",language:"English"},{id:"af_heart",name:"Heart",language:"English"},{id:"am_michael",name:"Michael",language:"English"},{id:"bf_emma",name:"Emma",language:"English"},{id:"alloy",name:"Alloy",language:"English"}];
 let ejEistVoices=(()=>{try{const cached=JSON.parse(localStorage.getItem("ej_eist_voice_catalogue")||"null");if(Array.isArray(cached)&&cached.length)return cached;}catch(_){}return EJ_EIST_FALLBACK.slice()})();
 function currentVoiceChoice(){
   let choice=localStorage.getItem("ej_voice_choice");if(choice)return choice;
@@ -2968,9 +2968,9 @@ async function gemPlay(t){
   const seq=ttsSeq,f=await gemAudio(t);if(seq!==ttsSeq)return;
   ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")await Promise.race([ac.resume(),new Promise(r=>setTimeout(r,1500))]);if(ac.state!=="running")throw new Error("audio is blocked, tap the screen once");
   await new Promise(res=>{const b=ac.createBuffer(1,f.length,24000);b.copyToChannel(f,0);const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=1.12;s.connect(ac.destination);curSrc=s;s.onended=()=>{if(curSrc===s)curSrc=null;res()};setTimeout(res,f.length/24+2000);s.start()})}
-async function eistPlay(t){
+async function eistPlay(t,voiceOverride){
   const seq=ttsSeq,controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
-  const selected=localStorage.getItem("mj_eistvoice")||"bm_daniel";
+  const selected=voiceOverride||localStorage.getItem("mj_eistvoice")||"bm_daniel";
   let r;
   try{r=await ejAIRequest({contents:[{parts:[{text:String(t)}]}],voice:selected},"eist-audio","eist-1",{signal:controller.signal})}
   catch(error){throw new Error(error?.name==="AbortError"?"Éist voice timed out; switching voice.":String(error?.message||error))}
@@ -3019,13 +3019,30 @@ async function sayP(t){
   const engine=localStorage.getItem("mj_engine")||"eist";
   const selected=localStorage.getItem("ej_voice_choice")||"eist:bm_daniel";
   const provider=selected.split(":")[0];
+  if(provider==="device"||engine==="device"){
+    try{diag("Voice: selected device voice");await browserPlay(t);return}
+    catch(error){const message="Selected device voice unavailable: "+String(error?.message||error).slice(0,160);diag(message);status(message);try{log("kryon",message)}catch(_){}return}
+  }
+  if(provider==="gemini"||engine==="gemini"||engine==="gemini-all"){
+    try{diag("Voice: selected Gemini AI voice");gemOff=0;await gemPlay(t);return}
+    catch(error){const message="Selected Gemini voice unavailable: "+String(error?.message||error).slice(0,160);diag(message);status(message);try{log("kryon",message)}catch(_){}return}
+  }
   try{
-    if(provider==="device"||engine==="device"){diag("Voice: selected device voice");await browserPlay(t);return}
-    if(provider==="gemini"||engine==="gemini"||engine==="gemini-all"){diag("Voice: selected Gemini AI voice");gemOff=0;await gemPlay(t);return}
-    diag("Voice: Éist Daniel (British male)");await eistPlay(t);return;
-  }catch(error){
-    const message="Selected voice unavailable — "+String(error?.message||error||"voice playback failed").slice(0,180)+". KRYON has not switched to a different voice.";
-    diag(message);status(message);try{log("kryon",message)}catch(_){}
+    diag("Voice: Daniel (British male)");await eistPlay(t,"bm_daniel");return;
+  }catch(firstError){
+    diag("Daniel voice failed; retrying Daniel once…");status("KRYON voice connection interrupted. Retrying Daniel…");
+    await new Promise(resolve=>setTimeout(resolve,350));
+    try{await eistPlay(t,"bm_daniel");diag("Voice restored: Daniel (British male)");return}
+    catch(retryError){
+        const detail=String(retryError?.message||firstError?.message||"voice provider unavailable").slice(0,140);
+      diag("Daniel unavailable; switching temporarily to George (British male backup).");
+      status("Daniel is temporarily unavailable. Using George, the British male backup voice.");
+      try{await eistPlay(t,"bm_george");diag("Voice fallback active: George (British male). Daniel will be retried on the next reply.");return}
+      catch(backupError){
+        const message="Daniel and George voice services are unavailable. KRYON is still available in text chat. "+String(backupError?.message||detail).slice(0,150);
+        diag(message);status(message);try{log("kryon",message)}catch(_){}
+      }
+    }
   }
 }
 async function sqPump(){
