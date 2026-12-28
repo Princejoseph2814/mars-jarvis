@@ -1,42 +1,46 @@
 # EJ Nexus desktop companion
 
-This is the first native desktop-agent stage for Windows, macOS and Linux.
-It is intentionally allowlisted: it can launch only Calculator, the default
-text editor and the file manager; open HTTP(S) links; show notifications;
-and return basic OS information. It does not expose a remote shell, arbitrary
-file access, keystroke injection or screen capture.
+This is the native desktop companion for Windows, macOS and Linux. It supports two modes.
 
-## Setup
+## Local / offline Pilot mode
+
+Use this mode when EJ Nexus and the laptop must work without internet. It does not need Device Link, Google sign-in, Supabase or a cloud command queue.
+
+1. Download `ej_nexus_agent.py` from this folder onto the laptop.
+2. Install Python 3.10 or newer.
+3. Open a terminal in the downloaded file's folder and run:
+
+   ```sh
+   python ej_nexus_agent.py --local
+   ```
+
+   On some systems use `python3`.
+
+4. Keep the terminal open. The companion prints a one-time session token.
+5. In EJ Nexus on the same laptop, open **Settings → Offline Pilot**, paste the token and choose **Connect local Pilot**.
+6. Use the approved local actions. Choose **Disconnect** in EJ Nexus when finished; stop the companion with Ctrl+C.
+
+The local bridge binds only to `127.0.0.1:8765`, accepts requests only from the official EJ Nexus GitHub Pages origin, and requires the random token printed at startup. The token changes every time the companion restarts. If the browser asks for local-network permission, allow it for EJ Nexus.
+
+The local action allowlist is limited to ping, basic computer information, opening HTTP(S) links, launching Calculator / the default text editor / file manager, and showing a local notification. It does not expose a shell, arbitrary file browsing, keyboard injection, screen capture, system settings changes, purchases or unrestricted remote desktop.
+
+## Existing cloud Device Link mode
 
 1. Open EJ Nexus on the computer you want to control.
 2. Open Device Link, connect the Google account, then choose **Link this device**.
-3. Choose **Export desktop companion setup**. The downloaded
-   `ej-nexus-device-link.json` contains a private device credential.
-4. Download `ej_nexus_agent.py` from this folder onto that same computer.
-5. Install Python 3.10 or newer if it is not already installed.
-6. Run from a terminal:
+3. Choose **Export desktop companion setup**. The downloaded `ej-nexus-device-link.json` contains a private device credential.
+4. Run:
 
    ```sh
    python ej_nexus_agent.py ej-nexus-device-link.json
    ```
 
-   On some systems the command is `python3`.
+This mode polls the EJ Nexus cloud command queue and therefore needs internet.
 
-7. Leave the companion running while you want the computer reachable.
+## Security and limitations
 
-## Security
-
-- Keep the JSON setup file private. Anyone with it can issue the limited
-  commands assigned to that device.
-- Use EJ Nexus **Unlink** to revoke the device credential.
-- Do not send the setup file through public chats or commit it to Git.
-- Commands are limited by the server allowlist and the local app allowlist.
-- The companion polls every few seconds and needs an active internet connection.
-
-## Current limitations
-
-This is not full remote desktop. It does not stream the screen, control mouse or
-keyboard, browse arbitrary files, run shell commands, or wake a sleeping/offline
-computer. Linux notification and app availability depends on the desktop
-environment. iOS and Android need separate native companions and permissions;
-iOS does not permit unrestricted control of other apps.
+- Keep the exported cloud setup file private.
+- Keep the local one-time token private and only paste it into EJ Nexus on the same laptop.
+- Use local mode for offline actions; use cloud Device Link mode for internet-connected remote commands.
+- This is not full remote desktop. It does not stream the screen, control mouse or keyboard, browse arbitrary files, run shell commands or wake a sleeping computer.
+- Android Pilot remains a separate native feature and is not changed by this desktop companion update.
