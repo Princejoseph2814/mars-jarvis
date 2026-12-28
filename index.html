@@ -6515,6 +6515,7 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
   }
   function updateAvailability(){
     const layout=wideLayout();document.body.classList.toggle("ej-wide-mode",layout);document.body.dataset.deviceMode=layout?"wide":"phone";
+    const offlinePanel=$id("ejOfflineAISettings");if(offlinePanel)offlinePanel.hidden=!isLaptopDevice();
     const ok=eligible(),nav=$id("ejGestureNav"),section=$id("gesture");
     if(nav)nav.hidden=!ok;if(section){section.hidden=!ok;if(!ok)section.classList.remove("on")}
     if(!ok&&document.body.classList.contains("ej-gesture-active"))stopGesture();
