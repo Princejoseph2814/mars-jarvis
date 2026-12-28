@@ -2,7 +2,7 @@
    Core workspace assets are cached before activation; optional assets fail independently.
    User records remain in localStorage / IndexedDB. Network-only AI and cloud features
    are intentionally not faked when offline. */
-const CACHE_NAME = "ej-nexus-shell-v248";
+const CACHE_NAME = "ej-nexus-shell-v249";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -111,10 +111,29 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.method !== "GET" || request.headers.has("range")) return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  const localRequest = url.origin === self.location.origin;
+  // WebLLM's pinned ESM bundle must be available on later offline launches.
+  // Model weights are managed by WebLLM's own Cache API backend, not duplicated here.
+  const offlineAiModule = ["esm.run","esm.sh"].includes(url.hostname);
+  if (!localRequest && !offlineAiModule) return;
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
+    if (offlineAiModule) {
+      try {
+        const response = await fetch(request);
+        if (response && response.ok && (response.type === "cors" || response.type === "basic")) {
+          await cache.put(request, response.clone()).catch(() => {});
+        }
+        return response;
+      } catch (_) {
+        const cachedModule = await cache.match(request);
+        if (cachedModule) return cachedModule;
+        return new Response("Offline AI engine module is not cached yet. Connect once and prepare Offline AI on this laptop.", {
+          status: 503, headers: {"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}
+        });
+      }
+    }
     const isNavigation = request.mode === "navigate";
     try {
       const response = await fetch(request);
