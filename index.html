@@ -796,6 +796,7 @@ button:active{transform:scale(.97)}
 <button data-i="☑" data-s="tasks"><span class="ic">☑</span>Tasks</button>
 <button data-i="▤" data-s="study"><span class="ic">▤</span>Study mode</button>
 <button data-i="⌕" data-s="research"><span class="ic">⌕</span>Research</button>
+<button data-i="⌁" data-s="cyber"><span class="ic">⌁</span>Cyber Intelligence</button>
 <button data-i="◎" type="button" id="ejOpenBrowser"><span class="ic">◎</span>Browser</button>
 <button data-i="✋" data-s="gesture" id="ejGestureNav" hidden><span class="ic">✋</span>Gesture Control</button>
 <button data-i="⌘" data-s="commands"><span class="ic">⌘</span>Command Centre</button>
@@ -972,6 +973,69 @@ button:active{transform:scale(.97)}
 <div class="card glass"><div class="row"><input id="rText" placeholder="Topic to research" style="flex:1"><button class="btn" id="rGo" type="button">Research</button></div><div class="mut" id="researchStatus" role="status" aria-live="polite" style="margin-top:8px">Enter a topic and tap Research to begin.</div></div>
 <div class="row"><input id="rSearch" placeholder="Search saved research"></div>
 <div id="rList"></div>
+</section>
+
+<section id="cyber">
+<h2>Cyber Intelligence</h2>
+<div class="card glass" style="border-color:var(--line)">
+ <div style="font-weight:750;letter-spacing:1px;color:var(--cy)">AUTHORISED SECURITY OPERATIONS</div>
+ <div class="mut" style="margin-top:5px">Passive reconnaissance, threat research and security analysis. Active testing is not enabled in this module. Only investigate systems you own or have explicit permission to assess.</div>
+ <div class="row" style="margin-top:10px;align-items:center;gap:8px;flex-wrap:wrap">
+  <span class="badge" id="cyberAuthBadge">SCOPE NOT VERIFIED</span>
+  <span class="mut" id="cyberAuthStatus">Declare your authorisation and exact scope before running an investigation.</span>
+ </div>
+</div>
+<div class="card glass">
+ <h3>1. Authorisation & scope</h3>
+ <label class="mut" for="cyberAuthority">Your authority</label>
+ <select id="cyberAuthority" class="input" style="width:100%;margin-top:5px">
+  <option value="">Select the basis for access</option>
+  <option value="owner">I own or administer this system</option>
+  <option value="written">I have written permission from the owner</option>
+  <option value="client">I am working under an approved client engagement</option>
+  <option value="lab">This is my isolated training lab / CTF</option>
+ </select>
+ <label class="mut" for="cyberScope" style="display:block;margin-top:9px">Exact authorised target (domain or public IP)</label>
+ <input id="cyberScope" class="input" autocomplete="off" placeholder="example.com or 203.0.113.10" style="width:100%;margin-top:5px">
+ <label class="mut" for="cyberPermissionRef" style="display:block;margin-top:9px">Permission / engagement reference (optional)</label>
+ <input id="cyberPermissionRef" class="input" placeholder="Ticket, contract, lab name or owner approval" style="width:100%;margin-top:5px">
+ <label class="mut" style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input id="cyberAuthorised" type="checkbox" style="width:auto;margin-top:4px"> I confirm I have permission to investigate this exact target, and will stay within the approved scope.</label>
+ <div class="mut" style="margin-top:8px">This declaration is an accountability check, not proof of permission. EJ Nexus will not scan unrelated hosts or attempt access, exploitation, password attacks, stealth, persistence or data extraction.</div>
+ <button class="btn on" id="cyberSaveScope" type="button" style="margin-top:10px">Confirm scope for this session</button>
+</div>
+<div class="card glass">
+ <h3>2. Passive reconnaissance</h3>
+ <div class="mut">Queries public registration and DNS records only. No port scanning, device probing or login attempts.</div>
+ <div class="row" style="margin-top:9px;flex-wrap:wrap">
+  <button class="btn" id="cyberDomainLookup" type="button">Domain / DNS lookup</button>
+  <button class="btn" id="cyberIpLookup" type="button">Public IP intelligence</button>
+  <button class="btn" id="cyberCveLookup" type="button">Related CVE research</button>
+ </div>
+ <div id="cyberResults" class="mut" role="status" aria-live="polite" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">No investigation run yet.</div>
+ <div class="row" style="margin-top:9px;flex-wrap:wrap">
+  <button class="btn" id="cyberCopy" type="button" disabled>Copy findings</button>
+  <button class="btn" id="cyberExplain" type="button" disabled>Analyse with EJ Nexus AI</button>
+ </div>
+ <div class="mut" style="margin-top:8px">Public IP location is an estimate, not a person's address. Public lookup providers may log the target you query. Do not submit private, personal or confidential data.</div>
+</div>
+<div class="card glass">
+ <h3>3. Threat & vulnerability research</h3>
+ <label class="mut" for="cyberThreatQuery">CVE, software, malware family, domain or indicator</label>
+ <input id="cyberThreatQuery" class="input" placeholder="e.g. OpenSSH, CVE-2024-..." style="width:100%;margin-top:5px">
+ <button class="btn on" id="cyberThreatSearch" type="button" style="margin-top:9px">Search public vulnerability records</button>
+ <div id="cyberThreatResults" class="mut" aria-live="polite" style="margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere">Searches public NVD vulnerability records. Results need human verification against affected versions and vendor advisories.</div>
+</div>
+<div class="card glass">
+ <h3>4. Controlled security lab</h3>
+ <div class="mut">Use deliberately vulnerable local applications or CTF targets that you control. EJ Nexus can explain techniques, help interpret lab output, build a test plan and recommend remediation. It will not launch attacks against arbitrary systems.</div>
+ <ul class="mut" style="margin:9px 0 0 18px;line-height:1.8">
+  <li>Web security: authentication, access control, input validation and secure configuration.</li>
+  <li>Network defence: asset inventory, segmentation and service-hardening checklists.</li>
+  <li>Forensics: analyse logs, timestamps, hashes and supplied evidence.</li>
+  <li>Incident response: triage, containment, recovery and reporting.</li>
+ </ul>
+ <button class="btn" id="cyberLabPrompt" type="button" style="margin-top:10px">Create a safe lab exercise</button>
+</div>
 </section>
 
 <section id="gesture" hidden>
@@ -7121,6 +7185,7 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
   setTimeout(function(){wrap.classList.add("done");setTimeout(function(){wrap.remove()},900)},5000);
 })();
 </script>
+<script src="cyber-intel.js" defer></script>
 </body>
 </html>
 
