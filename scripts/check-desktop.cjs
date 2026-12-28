@@ -29,10 +29,10 @@ if (!appHtml.includes("localStorage.setItem(\"ej_device_type\",\"laptop\")") ||
 if (!preload.includes("ejNexusCyberTools")) {
   throw new Error("The restricted desktop Cyber Intelligence bridge is missing.");
 }
-if (!main.includes("cyber-tools:install") || !main.includes("isTrustedAppFrame")) {
+if (!main.includes("cyber-tools:install") || !main.includes("cyber-tools:yara") || !main.includes("cyber-tools:forensics") || !main.includes("isTrustedAppFrame")) {
   throw new Error("The desktop Cyber Intelligence IPC boundary is missing.");
 }
-if (!cyberTools.includes("winget.exe") || !cyberTools.includes("runNmapInventory") || !cyberTools.includes("runLocalFolderScan") || !cyberTools.includes("TOOL_CATALOG") ||
+if (!cyberTools.includes("winget.exe") || !cyberTools.includes("runNmapInventory") || !cyberTools.includes("runLocalFolderScan") || !cyberTools.includes("runYaraScan") || !cyberTools.includes("runForensicFileAnalysis") || !cyberTools.includes("TOOL_CATALOG") ||
     !cyberTools.includes("Insecure.Nmap") || !cyberTools.includes("ZAP.ZAP")) {
   throw new Error("The approved local security tool catalogue is incomplete.");
 }
