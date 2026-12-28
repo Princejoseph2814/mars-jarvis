@@ -160,8 +160,72 @@
   if(typeof window.log==="function")window.log("you",prompt);
   if(typeof window.ask==="function"){out("cyberAuthStatus","Preparing your scoped security lab exercise…");await window.ask(prompt,[])}else{out("cyberAuthStatus",prompt)}
  }
+ async function initDesktopTools(){
+  const panel=$("cyberDesktopTools");
+  const bridge=window.ejNexusCyberTools;
+  if(!panel||!window.ejNexusDesktopApp?.isDesktop||!bridge)return;
+  panel.hidden=false;
+  const list=$("cyberToolsList"),status=$("cyberToolsStatus");
+  const refresh=$("cyberToolsRefresh");
+  const setMessage=value=>{if(status)status.textContent=value};
+  const render=items=>{
+   if(!list)return;
+   list.replaceChildren();
+   for(const tool of items){
+    const card=document.createElement("div");
+    card.className="row";
+    card.style.cssText="align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;flex-wrap:wrap";
+    const info=document.createElement("div");
+    info.style.cssText="min-width:180px;flex:1";
+    const name=document.createElement("div");
+    name.style.cssText="font-weight:700";
+    name.textContent=tool.name+" · "+(tool.installed?"Installed":"Not installed");
+    const desc=document.createElement("div");
+    desc.className="mut";
+    desc.textContent=tool.group+" — "+tool.purpose;
+    info.append(name,desc);
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="btn"+(tool.installed?"":" on");
+    button.textContent=tool.installed?"Installed":"Install";
+    button.disabled=!!tool.installed;
+    if(!tool.installed)button.addEventListener("click",async()=>{
+     button.disabled=true;
+     button.textContent="Installing…";
+     setMessage("Installing "+tool.name+" through Windows Package Manager. Follow any Windows permission prompt.");
+     try{
+      const result=await bridge.install(tool.id);
+      button.textContent="Installed";
+      setMessage(result.name+" installation completed. Refreshing tool status…");
+      await refreshTools();
+     }catch(error){
+      button.disabled=false;
+      button.textContent="Retry install";
+      setMessage(tool.name+" could not be installed: "+String(error.message||error).slice(0,500));
+     }
+    });
+    card.append(info,button);
+    list.append(card);
+   }
+  };
+  async function refreshTools(){
+   if(refresh)refresh.disabled=true;
+   setMessage("Checking which security tools are installed on this Windows laptop…");
+   try{
+    const items=await bridge.list();
+    render(items);
+    const count=items.filter(x=>x.installed).length;
+    setMessage(count+" of "+items.length+" tools installed.");
+   }catch(error){
+    setMessage(String(error.message||error));
+   }finally{if(refresh)refresh.disabled=false}
+  }
+  refresh?.addEventListener("click",refreshTools);
+  await refreshTools();
+ }
  function init(){
   if(!$("cyber"))return;
+  initDesktopTools();
   $("cyberSaveScope")?.addEventListener("click",authorised);
   $("cyberAuthorised")?.addEventListener("change",()=>{state.scope=null;setStatus("Permission confirmation changed. Confirm the scope again.")});
   $("cyberScope")?.addEventListener("input",()=>{state.scope=null;setStatus("Target changed. Confirm the exact scope again.")});
