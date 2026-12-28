@@ -102,7 +102,7 @@ def main() -> None:
         raise SystemExit("Offline chat must require offline status and the laptop-only eligibility gate.")
     if 'id="ejOfflineAISettings"' not in app_source or 'id="ejOfflineAIDownload"' not in app_source:
         raise SystemExit("Laptop Offline AI needs an explicit model preparation control.")
-    if 'const CACHE_NAME = "ej-nexus-shell-v252";' not in (ROOT / "sw.js").read_text(encoding="utf-8"):
+    if not re.search(r'const CACHE_NAME = "ej-nexus-shell-v\d+";', (ROOT / "sw.js").read_text(encoding="utf-8")):
         raise SystemExit("Service worker cache must be versioned for the Offline AI module cache.")
     worker_source = (ROOT / "sw.js").read_text(encoding="utf-8")
     if 'url.pathname.startsWith("/mlc-ai/binary-mlc-llm-libs/")' not in worker_source:
