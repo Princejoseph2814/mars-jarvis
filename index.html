@@ -1792,7 +1792,10 @@ async function ejAccountLinkGoogle(){
 }
 $("#ejAccountLink")?.addEventListener("click",ejAccountLinkGoogle);
 ejAccountUpdateStatus();
+const EJ_SENSITIVE_AGENT_ACTIONS={delete:"Delete this scheduled task?",call_trigger_create:"Create this scheduled call-in from Jarvis?",call_trigger_delete:"Delete this scheduled call-in?",memory_delete:"Delete this saved memory?"};
 async function ejAgentRequest(action,payload={}){
+  const question=EJ_SENSITIVE_AGENT_ACTIONS[action];
+  if(question&&!confirm(question+" Tap OK to continue, or Cancel to leave everything as it is."))throw new Error("Cancelled. Nothing was changed.");
   const session=await ejEnsureAgentProfile();
   const accountToken=action==="account_link"?"":await ejAccountFreshToken();
   const requestBody={action,...payload};
