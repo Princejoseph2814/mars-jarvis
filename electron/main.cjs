@@ -1,4 +1,5 @@
-const { app, BrowserWindow, protocol, shell } = require("electron");
+const { app, BrowserWindow, protocol, shell, ipcMain } = require("electron");
+const { listCyberTools, installCyberTool, runNmapInventory, runLocalFolderScan, runYaraScan, runForensicFileAnalysis } = require("./cyber-tools.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
@@ -80,6 +81,40 @@ function openExternalIfSafe(rawUrl) {
     if (url.protocol === "https:" || url.protocol === "http:") shell.openExternal(url.href);
   } catch (_) {}
 }
+
+function isTrustedAppFrame(event) {
+  try {
+    const url = new URL(event.senderFrame.url);
+    return url.protocol === APP_SCHEME && url.hostname === APP_HOST;
+  } catch (_) {
+    return false;
+  }
+}
+
+ipcMain.handle("cyber-tools:list", event => {
+  if (!isTrustedAppFrame(event)) throw new Error("Blocked an untrusted tool-manager request.");
+  return listCyberTools();
+});
+ipcMain.handle("cyber-tools:install", (event, id) => {
+  if (!isTrustedAppFrame(event)) throw new Error("Blocked an untrusted tool-manager request.");
+  return installCyberTool(id);
+});
+ipcMain.handle("cyber-tools:nmap-inventory", (event, target, authorised) => {
+  if (!isTrustedAppFrame(event)) throw new Error("Blocked an untrusted scan request.");
+  return runNmapInventory(target, authorised);
+});
+ipcMain.handle("cyber-tools:local-scan", (event, toolId) => {
+  if (!isTrustedAppFrame(event)) throw new Error("Blocked an untrusted scan request.");
+  return runLocalFolderScan(toolId);
+});
+ipcMain.handle("cyber-tools:yara", event => {
+  if (!isTrustedAppFrame(event)) throw new Error("Blocked an untrusted analysis request.");
+  return runYaraScan();
+});
+ipcMain.handle("cyber-tools:forensics", event => {
+  if (!isTrustedAppFrame(event)) throw new Error("Blocked an untrusted analysis request.");
+  return runForensicFileAnalysis();
+});
 
 function createWindow() {
   const window = new BrowserWindow({
