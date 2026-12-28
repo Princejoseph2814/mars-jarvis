@@ -34,7 +34,8 @@
       "icon-192.png",
       "icon-512.png",
       "icon-maskable-512.png",
-      "assets/**"
+      "assets/**",
+      "cyber-intel.js"
     ],
     "win": {
       "icon": "build/ej-nexus.ico",
