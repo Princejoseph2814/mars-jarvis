@@ -145,17 +145,19 @@
   catch(_){out("cyberAuthStatus","Clipboard unavailable. Select and copy the findings manually.")}
  }
  async function prepareAnalysis(){
-  if(!state.findings)return;
-  const prompt="Act as EJ Nexus Cyber Intelligence analyst. Analyse these passive public-source findings only. Separate verified facts from inference, explain uncertainty, identify relevant defensive risks, recommend safe validation and remediation steps, and do not claim that a system is vulnerable without version/configuration evidence. Do not propose unauthorised access or intrusive testing.\n\nAuthorised scope: "+(state.scope?.target||"not supplied")+"\nAuthority basis: "+(state.scope?.basis||"not supplied")+"\n\n"+state.findings;
-  try{await navigator.clipboard.writeText(prompt);out("cyberAuthStatus","AI analysis prompt copied. Open chat and paste it to request a detailed evidence-based analysis.")}
-  catch(_){out("cyberAuthStatus","Clipboard unavailable. Copy the findings and ask EJ Nexus to analyse them.")}
+  if(!state.findings||!requireScope())return;
+  const prompt="Act as EJ Nexus Cyber Intelligence analyst. Analyse these passive public-source findings only. Separate verified facts from inference, explain uncertainty, identify relevant defensive risks, recommend safe validation and remediation steps, and do not claim that a system is vulnerable without version/configuration evidence. Do not propose unauthorised access or intrusive testing.\\n\\nAuthorised scope: "+(state.scope?.target||"not supplied")+"\\nAuthority basis: "+(state.scope?.basis||"not supplied")+"\\n\\n"+state.findings;
+  if(typeof window.openChatMode==="function")window.openChatMode({preserve:true});
+  if(typeof window.log==="function")window.log("you",prompt);
+  if(typeof window.ask==="function"){out("cyberAuthStatus","Sending findings to EJ Nexus AI for evidence-based analysis…");await window.ask(prompt,[])}else{out("cyberAuthStatus","Chat integration is unavailable. Copy the findings and ask EJ Nexus to analyse them.")}
  }
  async function labPrompt(){
   if(!requireScope())return;
   const target=state.scope.target;
   const prompt="Design a beginner-to-advanced defensive cybersecurity lab for this explicitly authorised isolated target: "+target+". Assume it is a local lab/CTF or an environment with written permission. Provide learning objectives, safe setup, scope boundaries, non-destructive validation steps, expected observations, evidence to collect, and remediation. Do not include instructions to attack public systems, evade detection, steal credentials, persist, exfiltrate data or bypass real access controls.";
-  try{await navigator.clipboard.writeText(prompt);out("cyberAuthStatus","Safe lab exercise prompt copied. Paste it into EJ Nexus chat for a guided lab plan.")}
-  catch(_){out("cyberAuthStatus",prompt)}
+  if(typeof window.openChatMode==="function")window.openChatMode({preserve:true});
+  if(typeof window.log==="function")window.log("you",prompt);
+  if(typeof window.ask==="function"){out("cyberAuthStatus","Preparing your scoped security lab exercise…");await window.ask(prompt,[])}else{out("cyberAuthStatus",prompt)}
  }
  function init(){
   if(!$("cyber"))return;
