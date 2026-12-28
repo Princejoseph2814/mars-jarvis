@@ -1,28 +1,37 @@
-# EJ Nexus — Native Android
+# EJ Nexus — Android app
 
-This is the Flutter-based native Android application track. It is deliberately separate from the GitHub Pages PWA, which remains unchanged.
+The Android track is a Flutter host for the existing EJ Nexus app. It keeps the approved web experience intact while adding native Android capabilities around it.
 
-## Current foundation
+## Current implementation
 
-- Native Flutter app shell with Home, Chat, Agent Core, Study Hub and Settings.
-- Futuristic dark HUD styling.
-- Local preferred-name setting.
-- Native chat screen wired to the existing Supabase `ej-ai` Edge Function. Provider keys remain server-side.
-- Agent Core and Study Hub screens are scaffolds; authenticated memory, jobs, planning, camera scanning, voice and native background work are subsequent milestones.
+- Loads the official EJ Nexus app inside a Flutter WebView; the website remains the source of truth for the interface and feature behaviour.
+- Native speech recognition bridge for voice input.
+- Native camera and file picker integration for image/file attachments.
+- Native accessibility Pilot bridge with explicit enable/start/stop controls and sensitive-app protections.
+- Android notification and incoming-call handling when Firebase Android configuration is supplied to the build.
+- Android back navigation, external intent handling and permission checks restricted to the EJ Nexus origin.
+
+## What is not complete yet
+
+- The main screens are still rendered by the web app; this is not yet a full native Flutter rewrite.
+- Google sign-in, Device Link, push notifications, voice playback, camera analysis and Pilot need testing in the installed APK on a real Android phone.
+- Native background work and full offline AI are not implemented.
+- Do not replace the working web app while native parity is being developed.
 
 ## Build locally
 
-Install Flutter stable and Android SDK, then:
+Install Flutter stable and the Android SDK, then:
 
 ```sh
 cd mobile
 flutter pub get
 flutter run
-flutter build apk --debug
+flutter build apk --release
 ```
 
-APK output: `build/app/outputs/flutter-apk/app-debug.apk`.
+## Security and compatibility
 
-## Important
-
-The existing browser app and its Supabase backend are not removed. Native sign-in and migration of the existing anonymous device profile must be implemented before connecting private Agent Core memories and tasks. Do not put service-role keys, Gemini keys, OpenRouter keys, Eist keys or VAPID private keys in this app.
+- API provider secrets remain server-side; never add service-role, Gemini, OpenRouter, Éist or VAPID private keys to this app.
+- Native message handlers accept commands only from the official EJ Nexus origin.
+- Purchases, checkout, order submission and payment actions are not supported by EJ Nexus Pilot.
+- Firebase push delivery is optional and requires the owner-managed Android Firebase configuration at build time.
