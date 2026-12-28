@@ -2,12 +2,13 @@
    Core workspace assets are cached before activation; optional assets fail independently.
    User records remain in localStorage / IndexedDB. Network-only AI and cloud features
    are intentionally not faked when offline. */
-const CACHE_NAME = "ej-nexus-shell-v254";
+const CACHE_NAME = "ej-nexus-shell-v255";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./privacy.html",
+  "./cyber-intel.js",
   "./icon-192.png",
   "./icon-512.png",
   "./icon-maskable-512.png"
