@@ -200,6 +200,53 @@ def run_local_bridge():
         server.server_close()
     return 0
 
+
+LOCAL_PILOT_ORIGINS = {"https://princejoseph2814.github.io", "http://localhost", "http://127.0.0.1"}
+def start_local_pilot():
+    token_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ej-nexus-local-pilot.token")
+    try:
+        with open(token_path, "r", encoding="utf-8") as f:
+            token = f.read().strip()
+    except OSError:
+        token = secrets.token_urlsafe(32)
+        fd = os.open(token_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f: f.write(token)
+    if len(token) < 32: raise RuntimeError("Invalid local Pilot token file.")
+    class Handler(BaseHTTPRequestHandler):
+        def send_json(self, status, data, origin=""):
+            self.send_response(status); self.send_header("Content-Type","application/json")
+            self.send_header("Cache-Control","no-store")
+            if origin in LOCAL_PILOT_ORIGINS:
+                self.send_header("Access-Control-Allow-Origin",origin); self.send_header("Vary","Origin")
+                self.send_header("Access-Control-Allow-Headers","Authorization, Content-Type")
+                self.send_header("Access-Control-Allow-Methods","GET, POST, OPTIONS")
+            self.end_headers(); self.wfile.write(json.dumps(data).encode())
+        def do_OPTIONS(self):
+            o=self.headers.get("Origin","")
+            self.send_json(204,{},o) if o in LOCAL_PILOT_ORIGINS else self.send_json(403,{"error":"Origin denied."})
+        def do_GET(self):
+            o=self.headers.get("Origin","")
+            if self.path!="/health" or o not in LOCAL_PILOT_ORIGINS: return self.send_json(403,{"error":"Origin or path denied."},o)
+            self.send_json(200,{"ok":True,"mode":"local-only"},o)
+        def do_POST(self):
+            o=self.headers.get("Origin","")
+            if o not in LOCAL_PILOT_ORIGINS: return self.send_json(403,{"error":"Origin denied."})
+            if not secrets.compare_digest(self.headers.get("Authorization",""),"Bearer "+token): return self.send_json(401,{"error":"Invalid local token."},o)
+            if self.path!="/command": return self.send_json(404,{"error":"Unknown endpoint."},o)
+            try:
+                n=int(self.headers.get("Content-Length","0"))
+                if n<2 or n>8192: raise ValueError("Invalid request size.")
+                body=json.loads(self.rfile.read(n).decode())
+                if body.get("command_type") not in ("ping","system_info","launch_app","open_url","show_notification"): raise RuntimeError("Command is not allowlisted.")
+                self.send_json(200,{"ok":True,"result":execute(body)},o)
+            except Exception as e: self.send_json(400,{"ok":False,"error":str(e)[:300]},o)
+        def log_message(self,fmt,*args): print("[Local Pilot]",fmt%args)
+    server=ThreadingHTTPServer(("127.0.0.1",8765),Handler); server.daemon_threads=True
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    print("Local Pilot listening on 127.0.0.1:8765. Paste this token into EJ Nexus Settings → Laptop Pilot:")
+    print(token); print("Keep ej-nexus-local-pilot.token private. Stop the companion to disable local control.")
+    return server
+
 def main():
     if len(sys.argv) == 2 and sys.argv[1] == "--local":
         return run_local_bridge()
@@ -216,6 +263,7 @@ def main():
     if not (base.startswith("https://") and device_id and len(secret) >= 32):
         raise SystemExit("Invalid or incomplete EJ Nexus device configuration.")
     print("EJ Nexus companion is running. Press Ctrl+C to stop.")
+    start_local_pilot()
     while True:
         try:
             result = request(base, key, {"action":"poll", "deviceId":device_id,
