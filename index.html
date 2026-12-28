@@ -2002,7 +2002,7 @@ async function ejAIRequest(body,action="generate",model,fetchOptions={}){
   let chosen=model||localStorage.getItem("mj_model")||"gemini-3.8-flash";
   if(chosen==="gemini-3.5-flash-lite"||chosen==="gemini-2.5-flash")chosen="gemini-3.8-flash";
   if(chosen==="gemini-3.5-flash-lite"||chosen==="gemini-2.5-flash")chosen="gemini-3.8-flash";
-  const enriched={...body};
+  const enriched={...body,assistantName:typeof ejAssistantName==="function"?ejAssistantName():"Jarvis"};
   const savedMemories=Array.isArray(window.ejAgentMemoryCache)?window.ejAgentMemoryCache.slice(0,25):[];
   if(savedMemories.length){
     const existing=enriched.systemInstruction&&typeof enriched.systemInstruction==="object"?enriched.systemInstruction:{};
