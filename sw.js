@@ -1,6 +1,8 @@
 /* EJ Nexus offline app-shell cache.
-   Bump the version whenever the app shell or cached assets change. */
-const CACHE_NAME = "ej-nexus-shell-v247";
+   Core workspace assets are cached before activation; optional assets fail independently.
+   User records remain in localStorage / IndexedDB. Network-only AI and cloud features
+   are intentionally not faked when offline. */
+const CACHE_NAME = "ej-nexus-shell-v248";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -12,11 +14,18 @@ const APP_SHELL = [
 ];
 
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    // The main workspace is the one required asset. If this fails, keep the
+    // current worker active rather than installing a broken offline shell.
+    await cache.add("./index.html");
+    // Cache the root route and supporting assets opportunistically. A missing
+    // optional icon/privacy page must not prevent offline startup.
+    await Promise.all(APP_SHELL.filter(path => path !== "./index.html").map(async path => {
+      try { await cache.add(path); } catch (_) {}
+    }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", event => {
@@ -37,7 +46,6 @@ self.addEventListener("activate", event => {
         .forEach(notification => notification.close()))
   );
 });
-
 
 self.addEventListener("push", event => {
   let payload = {};
@@ -101,22 +109,30 @@ self.addEventListener("notificationclick", event => {
 
 self.addEventListener("fetch", event => {
   const request = event.request;
-  if (request.method !== "GET") return;
-
+  if (request.method !== "GET" || request.headers.has("range")) return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  event.respondWith(
-    fetch(request).then(response => {
-      if (response && response.ok && response.type === "basic" && !request.headers.get("authorization")) {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const isNavigation = request.mode === "navigate";
+    try {
+      const response = await fetch(request);
+      if (response && response.ok && response.type === "basic" && !request.headers.has("authorization")) {
+        await cache.put(request, response.clone()).catch(() => {});
       }
       return response;
-    }).catch(() =>
-      caches.match(request).then(cached =>
-        cached || (request.mode === "navigate" ? caches.match("./index.html") : undefined)
-      )
-    )
-  );
+    } catch (_) {
+      const cached = await caches.match(request, { ignoreSearch: isNavigation });
+      if (cached) return cached;
+      if (isNavigation) {
+        const shell = await cache.match("./index.html");
+        if (shell) return shell;
+      }
+      return new Response("EJ Nexus is offline. Reconnect to access this feature.", {
+        status: 503,
+        headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
+      });
+    }
+  })());
 });
