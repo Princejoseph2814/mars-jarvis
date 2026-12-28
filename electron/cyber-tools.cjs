@@ -48,7 +48,7 @@ let lastNmapRunAt = 0;
 
 function validateSingleTarget(raw) {
   const target = String(raw || "").trim().toLowerCase();
-  if (!target || target.length > 253 || /[\\s\\/\\\\:@*?#]/.test(target)) {
+  if (!target || target.length > 253 || /[\s\/:@*?#]/.test(target) || target.includes("\\")) {
     throw new Error("Enter one exact hostname or IP address. Ranges, URLs and wildcard targets are not accepted.");
   }
   if (net.isIP(target)) return target;
@@ -81,9 +81,9 @@ async function runNmapInventory(target, authorised) {
     const { stdout = "", stderr = "" } = await execFileAsync("nmap.exe", args, {
       windowsHide: true, timeout: 210000, maxBuffer: 2 * 1024 * 1024, encoding: "utf8"
     });
-    return { success: true, report, output: (stdout + "\\n" + stderr).trim().slice(-16000) || "Scan completed. Open the saved report for details." };
+    return { success: true, report, output: (stdout + "\n" + stderr).trim().slice(-16000) || "Scan completed. Open the saved report for details." };
   } catch (error) {
-    const output = (String(error.stdout || "") + "\\n" + String(error.stderr || "")).trim().slice(-16000);
+    const output = (String(error.stdout || "") + "\n" + String(error.stderr || "")).trim().slice(-16000);
     throw new Error(output || error.message || "Nmap inventory scan failed. Confirm Nmap is installed and restart EJ Nexus.");
   }
 }
@@ -111,10 +111,10 @@ async function runLocalFolderScan(toolId) {
     const { stdout = "", stderr = "" } = await execFileAsync(executable, args, {
       windowsHide: true, timeout: 10 * 60 * 1000, maxBuffer: 5 * 1024 * 1024, encoding: "utf8"
     });
-    if (toolId === "trivy") await fs.writeFile(report, (stdout + "\\n" + stderr).trim(), "utf8");
-    return { success: true, tool: toolId, report, output: (stdout + "\\n" + stderr).trim().slice(-20000) || "Scan completed. Open the saved report for details." };
+    if (toolId === "trivy") await fs.writeFile(report, (stdout + "\n" + stderr).trim(), "utf8");
+    return { success: true, tool: toolId, report, output: (stdout + "\n" + stderr).trim().slice(-20000) || "Scan completed. Open the saved report for details." };
   } catch (error) {
-    const output = (String(error.stdout || "") + "\\n" + String(error.stderr || "")).trim().slice(-20000);
+    const output = (String(error.stdout || "") + "\n" + String(error.stderr || "")).trim().slice(-20000);
     throw new Error(output || error.message || (toolId + " scan failed. Confirm the tool is installed and restart EJ Nexus."));
   }
 }
