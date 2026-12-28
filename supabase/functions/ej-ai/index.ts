@@ -693,10 +693,10 @@ Deno.serve(async (req: Request) => {
       const stopWords = new Set(["what","when","where","which","who","why","how","latest","recent","current","today","now","right","this","week","month","year","trending","trend","trends","viral","news","update","updates","search","web","online","internet","please","about","from","with","into","that","this","the","and","for","are","was","were","is","of","on","in","to","a","an"]);
       const terms = [...new Set((q.match(/[a-z0-9]{4,}/g) || []).filter(term => !stopWords.has(term)))];
       const mustMatch: RegExp[] = [];
-      if (/\\btik[\\s-]?tok\\b/i.test(q)) mustMatch.push(/tik[\\s-]?tok/i);
-      if (/\\b(?:nigeria|nigerian|naija)\\b/i.test(q)) mustMatch.push(/nigeria|nigerian|naija/i);
-      if (/\\blagos\\b/i.test(q)) mustMatch.push(/lagos/i);
-      if (/\\btrends?\\b|\\btrending\\b/i.test(q)) mustMatch.push(/trend|trending|viral/i);
+      if (/\btik[\s-]?tok\b/i.test(q)) mustMatch.push(/tik[\s-]?tok/i);
+      if (/\b(?:nigeria|nigerian|naija)\b/i.test(q)) mustMatch.push(/nigeria|nigerian|naija/i);
+      if (/\blagos\b/i.test(q)) mustMatch.push(/lagos/i);
+      if (/\btrends?\b|\btrending\b/i.test(q)) mustMatch.push(/trend|trending|viral/i);
       const minimumHits = terms.length >= 3 ? 2 : terms.length ? 1 : 0;
       return cleaned.map(item => {
         const haystack = (item.title + " " + item.snippet + " " + item.url).toLowerCase();
