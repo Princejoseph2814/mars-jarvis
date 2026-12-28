@@ -92,7 +92,24 @@ def main() -> None:
     for device in ("phone", "laptop", "tablet", "desktop", "tv"):
         if f'id="wDevice{device.title()}"' not in app_source:
             raise SystemExit(f"Missing onboarding device choice: {device}")
-    print("PASS Offline AI laptop-only eligibility and explicit device classification.")
+    if '<script src="./assets/ej-offline-ai.js" defer></script>' not in app_source:
+        raise SystemExit("Laptop Offline AI controller must be loaded from the same-origin app shell.")
+    offline_source = (ROOT / "assets" / "ej-offline-ai.js")
+    worker_source = (ROOT / "scripts" / "offline-ai.worker.js")
+    if not offline_source.exists() or not worker_source.exists():
+        raise SystemExit("Offline AI controller and worker source must both exist.")
+    if 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC' not in worker_source.read_text(encoding="utf-8"):
+        raise SystemExit("The approved lightweight local model ID is missing.")
+    offline_controller = offline_source.read_text(encoding="utf-8")
+    if 'localStorage.getItem("ej_device_type")==="laptop"' not in offline_controller or 'card.hidden=!allowed' not in offline_controller:
+        raise SystemExit("Offline AI controls must be hidden unless the explicit device profile is Laptop.")
+    if 'new Worker(workerUrl,{type:"module"' not in offline_controller:
+        raise SystemExit("Offline inference must run in a worker, not on the UI thread.")
+    if "OFFLINE LIMITATION" not in app_source or 'if(offlineMode||!navigator.onLine)' not in app_source:
+        raise SystemExit("Chat must route to the local model when Offline AI is enabled or the browser is offline.")
+    if "Offline AI" not in privacy_source or "processed locally on that laptop" not in privacy_source:
+        raise SystemExit("Privacy notice must explain local-only prompt processing.")
+    print("PASS Offline AI laptop-only eligibility, controller and model configuration.")
     service_worker = (ROOT / "sw.js").read_text(encoding="utf-8")
     cache_match = re.search(r'const CACHE_NAME = "ej-nexus-shell-v(\d+)";', service_worker)
     if not cache_match or int(cache_match.group(1)) < 1:

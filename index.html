@@ -2564,6 +2564,20 @@ async function ask(q,attachmentsOverride,requestOptions){
     const isTikTokTrendQuery=/\btik[\s-]?tok\b/i.test(q)&&/\b(trend(?:ing)?|viral|drama|gist|latest|recent|today|what.?s happening|what is happening)\b/i.test(q);
     const explicitWebRequest=/\b(search(?: on| the)? (?:web|internet)|search for|web search|browse(?: the)? (?:web|internet|internet sites|online)|look(?: this| that| it)? up(?: online| on (?:google|the internet|the web))?|find online|search online|check online|check the web|google (?:for|search)|on the internet|from the web|using the web|internet search|find out (?:online|on the internet))\b/i.test(q);
     const web=forceWebSearch||explicitWebRequest||ejNeedsWebSearch(q);
+    const offlineMode=localStorage.getItem("ej_offline_ai_mode")==="1";
+    if(offlineMode||!navigator.onLine){
+      if(!window.ejOfflineAI?.eligible?.())throw new Error("Offline AI is available only on a device explicitly selected as Laptop. Change the device type in Settings.");
+      if(requestAttachments.length)throw new Error("Offline AI currently supports text-only messages. Reconnect to use image, audio or file analysis.");
+      if(!window.ejOfflineAI.isReady())throw new Error("The Offline AI model is not loaded on this laptop yet. Connect to the internet, open Settings → Offline AI, and download the local model once.");
+      if(web)coreSystem+="\n\nOFFLINE LIMITATION: Live web search is unavailable. Do not invent current facts or pretend to have searched. Explain that this answer is generated locally from existing knowledge.";
+      const localMessages=[{role:"system",content:coreSystem},...contents.map(item=>({role:item.role==="model"?"assistant":"user",content:(item.parts||[]).map(part=>part.text||"").join("\n")})).filter(item=>item.content.trim())];
+      status("Offline AI · generating on this laptop…");
+      const localAnswer=await window.ejOfflineAI.generate(localMessages);
+      if(!localAnswer)throw new Error("The local model returned an empty response. Please try again.");
+      hideChatTyping();log("jarvis",localAnswer);lastAns={q:q,text:localAnswer};status("Offline AI · reply generated on this laptop. No cloud AI was used.");
+      if(voiceOutput)say(localAnswer);
+      return;
+    }
     if(!web)coreSystem+="\n\nWEB NOTE: Live web search did not run for this message. If the user asks for current or live information, say that you did not check live sources for this message and suggest they turn on Web search. Never say you have no internet access or cannot browse in general.";
     const lowData=!!window.EJNDataSaver?.isLowData?.();
     let liveSearchSources=[],liveSearchContext="";
@@ -6421,7 +6435,7 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
   }
   function setChoice(type){
     const isPhone=type==="phone",isLaptop=type==="laptop";
-    localStorage.setItem(typeKey,type);localStorage.setItem(profileKey,isPhone?"phone":"wide");syncDeviceStep();
+    localStorage.setItem(typeKey,type);localStorage.setItem(profileKey,isPhone?"phone":"wide");syncDeviceStep();window.dispatchEvent(new CustomEvent("ej-device-type-changed",{detail:{type:type}}));
     const labels={phone:"Phone",laptop:"Laptop",tablet:"Tablet",desktop:"Desktop",tv:"TV"},status=$id("wDeviceStatus");
     if(status)status.textContent=isPhone?"Phone workspace enabled. Offline AI is unavailable.":isLaptop?"Laptop selected. Offline AI eligibility is enabled; the local model is not released yet.":labels[type]+" selected. Large-screen workspace enabled; Offline AI is laptop-only.";
     updateAvailability();const p=$id("ejProfileStatus");if(p)p.textContent=labels[type]+" selected"+(isLaptop?" · Offline AI eligible":"");
@@ -6822,6 +6836,7 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
   setTimeout(function(){wrap.classList.add("done");setTimeout(function(){wrap.remove()},900)},5000);
 })();
 </script>
+<script src="./assets/ej-offline-ai.js" defer></script>
 </body>
 </html>
 
