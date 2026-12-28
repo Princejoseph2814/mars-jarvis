@@ -1,0 +1,47 @@
+# EJ Nexus — Remaining Tasks: Audit and Status
+
+Audit date: 2026-12-28. Status key: **Done** (built and verified), **Partial** (built, not fully verified or missing parts), **Missing** (not built), **Unverified** (code exists, behaviour not tested on a device).
+
+Nothing in this record has been tested on an Android phone. Items marked Unverified need a device test before they count as fixed.
+
+| # | Area | Status | What exists | What is missing or unverified |
+|---|------|--------|-------------|------------------------------|
+| 1 | AI Chat Engine | Partial | Provider fallback chain in `ej-ai` (Gemini first, then NVIDIA NIM, OpenRouter, NeuralAI); streaming replies; per-user quota | Provider ordering by measured reliability; duplicate-request guard; blank-response detection |
+| 2 | Voice Assistant | Partial | Éist voice with Fish Audio and device-voice fallback; speech queue; English-only rule; stale-reply fix (v211) | "Hearing you" stuck state not reproduced or fixed; barge-in unverified; Markdown stripping partly in `ejSpeechText` |
+| 3 | Live Web Search | Partial | `web-search` action with Tavily, DuckDuckGo, Gemini grounding; background search with follow-up answer | Bing RSS references still present (2 files) — needs audit; results shown as text, not in-app cards; date labels |
+| 4 | Device Link | Partial | `ej-device-link` function; device-type setting (Phone / Wide-screen) | New-device-only question not confirmed; screen-size safeguard only in gesture code; reconnect and expiry errors unverified |
+| 5 | Background Services | Partial | `ej-agent-worker` cron every minute; push via `ej-push`; daily briefing and reminder sync; push released on sign-out (PR #57) | Native Android background work missing; battery and enable/disable controls unverified |
+| 6 | Jarvis Calls | Partial | `ej-live-call` and incoming-call UI | Connection, answer/reject, end-call, and mic status unverified on a device |
+| 7 | Memory & Sync | Partial | Drive sync with local fallback; memory auto-capture; sensitive-topic filter (PR #55); deletes via `ej-agent` memory actions | Deleted-item resurrection not re-tested; cross-device deletion unverified; duplicate guard partial |
+| 8 | Camera & Vision | Partial | Camera flash and double-tap switching present; capture UI | Vision analysis failures not reproduced; Save/Delete/Analyse reliability unverified |
+| 9 | Android App | Partial | Flutter scaffold in `mobile/` (shell, chat via `ej-ai`) | Agent, Study, Settings are scaffolds; permissions, notifications, accessibility not built |
+| 10 | Agent Core | Partial | `ej-agent` actions (jobs, memories, preferences, call triggers) | Multi-step planning; confirmation before sensitive actions; clarification prompts; purchase code not yet confirmed absent (3 matches to check) |
+| 11 | Study Hub | Partial | Activities up to 100 questions; in-app study panel (PR #56); flashcards, quiz, notes, timed exam | OCR scanning is a stub (1 match); document-based questions missing; accuracy and explanation quality unverified |
+| 12 | Offline AI | Missing | Offline detection; attempts ordering when offline | No local model; no offline conversation access; no queued-task sync |
+| 13 | App Integrations | Partial | Google Drive and Calendar link; composio references | Integration management screen; reconnect flow; permission scoping |
+| 14 | Demigod | Partial | Demigod toggle and controls, disabled by default in settings | Exact disabled message ("Demigod feature is disabled please enable it to continue") not confirmed in the UI; gating of advanced features unverified |
+| 15 | Cross-platform | Partial | Responsive HUD; device profile setting | Windows, macOS, Linux, Chromebook testing; device pairing reliability |
+
+## Completed in this audit cycle (merged)
+- Dynamic study panel, EJ NEXUS intro, widget actions staying in place, app icons regenerated.
+- Review fixes: Google token refresh timeout, sensitive-topic memory filter, matchPA word-boundary regex, service worker cache limited to basic same-origin responses.
+- Sign-out releases the device push subscription.
+
+## Outstanding, in priority order
+1. Area 14: confirm the exact Demigod disabled message appears when disabled, and gate advanced features.
+2. Area 2: reproduce and fix the "Hearing you" stuck state; verify barge-in.
+3. Area 3: replace any Bing RSS source; show results with title, source, and date.
+4. Area 10: confirm purchase code is absent; add confirmation before sensitive actions.
+5. Area 1: order providers by measured success; add a duplicate-request guard.
+6. Area 11: implement OCR for study scans; add document-based questions.
+7. Area 4 and 5: verify device pairing and reconnect on a phone.
+8. Area 6: verify calls on a phone.
+9. Areas 7, 8, 13, 15: verify on device and fix what fails.
+10. Area 9: native Android build (Flutter SDK required).
+11. Area 12: offline AI (needs a decision on a local model).
+
+## Constraints from the brief
+- Do not change the approved Orb Home design, branding, colours, or animations.
+- Do not add purchase features.
+- Do not require ordinary users to supply API keys.
+- The `ej-ai` CORS change is deferred until the mobile origin is confirmed (the Flutter client is not browser-bound).
