@@ -3787,11 +3787,27 @@ async function signOutLocal(){
   const a=getAccts(),x=a.find(y=>y.email===activeEmail());if(x){x.tok=null;delete x.key;x.cal=localStorage.getItem("mj_cal")||"";setAccts(a)}
   ["mj_tok","mj_active","mj_key","mj_cal"].forEach(k=>localStorage.removeItem(k));
   token=null;fileId=null;data=blank();setOffline();render();showLogin()}
-async function switchTo(a){
-  await flushSave();stashPrefs();applyPrefs(a.email);localStorage.setItem("mj_active",a.email);
-  data=blank();fileId=null;token=null;clearTimeout(rt);setOffline();render();
-  if(a.tok&&a.tok.exp>Date.now()&&(a.tok.sc||SCOPE)===scope()){localStorage.setItem("mj_tok",JSON.stringify(a.tok));token=a.tok.t;setOnline();scheduleRefresh(a.tok.exp);await loadMemory()}
-  else{localStorage.removeItem("mj_tok");try{tc=null;await initTC();tc.requestAccessToken({prompt:"",hint:a.email})}catch(e){status(e.message)}}}
+function switchTo(a){
+  // A valid cached Drive token can be switched locally; preserve the existing save/load flow.
+  if(a.tok&&a.tok.exp>Date.now()&&(a.tok.sc||SCOPE)===scope()){
+    (async()=>{
+      await flushSave();stashPrefs();applyPrefs(a.email);localStorage.setItem("mj_active",a.email);
+      data=blank();fileId=null;token=null;clearTimeout(rt);setOffline();render();
+      localStorage.setItem("mj_tok",JSON.stringify(a.tok));token=a.tok.t;setOnline();scheduleRefresh(a.tok.exp);await loadMemory();
+    })().catch(e=>status(e.message));
+    return;
+  }
+  // For an expired/missing token, open Google's popup directly inside the tap handler.
+  // Do not await flushSave() or GIS loading first: mobile browsers drop popup activation.
+  if(!tc){
+    status("Preparing Google sign-in. Please tap this account again in a moment.");
+    initTC().catch(e=>status(e.message));
+    return;
+  }
+  addingAcct=true;
+  try{tc.requestAccessToken({prompt:"",hint:a.email})}
+  catch(e){addingAcct=false;status("Google sign-in could not start: "+String(e?.message||e)+". Please tap this account again.")}
+}
 async function addAccount(){
   if(!cid())return;await flushSave();addingAcct=true;
   try{tc=null;await initTC();tc.requestAccessToken({prompt:"select_account"})}catch(e){addingAcct=false;status(e.message)}}
