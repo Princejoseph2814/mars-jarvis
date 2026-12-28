@@ -1044,6 +1044,12 @@ button:active{transform:scale(.97)}
   <span class="mut" id="cyberToolsStatus" role="status" aria-live="polite">Checking desktop availability…</span>
  </div>
  <div id="cyberToolsList" style="margin-top:12px;display:grid;gap:9px"></div>
+ <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">
+  <button class="btn" id="cyberNmapRun" type="button">Run scoped Nmap inventory</button>
+  <button class="btn" id="cyberTrivyRun" type="button">Scan a local folder with Trivy</button>
+  <button class="btn" id="cyberGitleaksRun" type="button">Check a local repo with Gitleaks</button>
+ </div>
+ <div id="cyberToolsOutput" class="mut" role="status" aria-live="polite" style="margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere">Reports are saved locally in the EJ Nexus CyberReports folder.</div>
  <div class="mut" style="margin-top:10px">The tool manager is available only in the EJ Nexus Windows desktop app. Tool publishers retain their own licences and update schedules. Some features, such as packet capture, need additional drivers or elevation.</div>
 </div>
 </section>
