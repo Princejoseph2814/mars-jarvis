@@ -24,6 +24,8 @@ The local bridge binds only to `127.0.0.1:8765`, accepts requests only from the 
 
 The local action allowlist is limited to ping, basic computer information, opening HTTP(S) links, launching Calculator / the default text editor / file manager, and showing a local notification. It does not expose a shell, arbitrary file browsing, keyboard injection, screen capture, system settings changes, purchases or unrestricted remote desktop.
 
+Offline Voice is separate from the companion. Before disconnecting from the internet, use a supported Chrome browser to install/download its English (UK) on-device speech recognition language pack, and install an English local speech output voice in the laptop OS. Then prepare the EJ Nexus Offline AI model while online. Offline Voice refuses to use cloud speech and requires all three local components to be ready.
+
 ## Existing cloud Device Link mode
 
 1. Open EJ Nexus on the computer you want to control.
