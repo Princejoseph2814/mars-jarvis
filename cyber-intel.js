@@ -9,6 +9,10 @@
   if(status)status.textContent=message;
  };
  const cleanTarget=value=>String(value||"").trim().replace(/^https?:\/\//i,"").replace(/\/.*$/,"").replace(/\.$/,"").toLowerCase();
+ const isIPv4Address=value=>{
+  const p=String(value).split(".");
+  return p.length===4&&p.every(x=>/^(0|[1-9]\\d{0,2})$/.test(x)&&Number(x)<=255);
+ };
  const ipv4=value=>{
   const p=String(value).split(".");
   if(p.length!==4||p.some(x=>!/^(0|[1-9]\d{0,2})$/.test(x)||Number(x)>255))return false;
@@ -25,7 +29,7 @@
   const basis=$("cyberAuthority")?.value;
   const checked=$("cyberAuthorised")?.checked===true;
   const lab=basis==="lab";
-  const valid=!!basis&&checked&&t.length>0&&(isDomain(t)||ipv4(t)||(lab&&/^(?:localhost|[a-z0-9.-]+)$/.test(t)));
+  const valid=!!basis&&checked&&t.length>0&&(isDomain(t)||isIPv4Address(t)||(lab&&/^(?:localhost|[a-z0-9.-]+)$/.test(t)));
   if(!valid){state.scope=null;setStatus("Select an authority, enter a valid exact target and confirm permission.");return false}
   state.scope={target:t,basis,reference:String($("cyberPermissionRef")?.value||"").trim(),confirmedAt:Date.now()};
   setStatus("Scope confirmed for this browser session: "+t+". Reconfirm after changing targets or reloading.",true);
@@ -160,6 +164,33 @@
   if(typeof window.log==="function")window.log("you",prompt);
   if(typeof window.ask==="function"){out("cyberAuthStatus","Preparing your scoped security lab exercise…");await window.ask(prompt,[])}else{out("cyberAuthStatus",prompt)}
  }
+ async function runDesktopNmap(){
+  if(!requireScope())return;
+  const bridge=window.ejNexusCyberTools;
+  const output=$("cyberToolsOutput"),button=$("cyberNmapRun");
+  if(!bridge?.runNmapInventory){if(output)output.textContent="Nmap execution is available only in the Windows desktop app.";return}
+  if(button){button.disabled=true;button.textContent="Scanning…"}
+  if(output)output.textContent="Running a limited TCP service inventory against the one exact authorised target. This is an active scan; only continue if you have permission.";
+  try{
+   const result=await bridge.runNmapInventory(state.scope.target,$("cyberAuthorised")?.checked===true);
+   if(output)output.textContent="NMAP INVENTORY COMPLETE\\nReport: "+result.report+"\\n\\n"+result.output;
+  }catch(error){if(output)output.textContent="Nmap scan failed: "+String(error.message||error)}
+  finally{if(button){button.disabled=false;button.textContent="Run scoped Nmap inventory"}}
+ }
+ async function runDesktopFolderScan(toolId){
+  const bridge=window.ejNexusCyberTools;
+  const output=$("cyberToolsOutput");
+  const button=$(toolId==="trivy"?"cyberTrivyRun":"cyberGitleaksRun");
+  if(!bridge?.runLocalScan){if(output)output.textContent="Local scanning is available only in the Windows desktop app.";return}
+  if(button){button.disabled=true;button.textContent="Scanning…"}
+  if(output)output.textContent="Choose a local folder in the Windows file picker. Files are scanned locally; no folder is uploaded by this action.";
+  try{
+   const result=await bridge.runLocalScan(toolId);
+   if(result.canceled){if(output)output.textContent="Folder selection cancelled.";return}
+   if(output)output.textContent=toolId.toUpperCase()+" SCAN COMPLETE\\nReport: "+result.report+"\\n\\n"+result.output;
+  }catch(error){if(output)output.textContent=toolId.toUpperCase()+" scan failed: "+String(error.message||error)}
+  finally{if(button){button.disabled=false;button.textContent=toolId==="trivy"?"Scan a local folder with Trivy":"Check a local repo with Gitleaks"}}
+ }
  async function initDesktopTools(){
   const panel=$("cyberDesktopTools");
   const bridge=window.ejNexusCyberTools;
@@ -221,6 +252,9 @@
    }finally{if(refresh)refresh.disabled=false}
   }
   refresh?.addEventListener("click",refreshTools);
+  $("cyberNmapRun")?.addEventListener("click",runDesktopNmap);
+  $("cyberTrivyRun")?.addEventListener("click",()=>runDesktopFolderScan("trivy"));
+  $("cyberGitleaksRun")?.addEventListener("click",()=>runDesktopFolderScan("gitleaks"));
   await refreshTools();
  }
  function init(){
