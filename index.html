@@ -3811,9 +3811,18 @@ function switchTo(a){
   try{tc.requestAccessToken({prompt:"",hint:a.email})}
   catch(e){addingAcct=false;status("Google sign-in could not start: "+String(e?.message||e)+". Please tap this account again.")}
 }
-async function addAccount(){
-  if(!cid())return;await flushSave();addingAcct=true;
-  try{tc=null;await initTC();tc.requestAccessToken({prompt:"select_account"})}catch(e){addingAcct=false;status(e.message)}}
+function addAccount(){
+  if(!cid())return;
+  // Google OAuth popups must be opened directly from the user's click.
+  // Do not await a Drive save or re-create the token client before opening it.
+  if(!tc){
+    status("Google sign-in is still preparing. Please tap again when it is ready.");
+    initTC().then(()=>status("Google sign-in is ready. Tap Use another Google account again.")).catch(e=>status(e.message));
+    return;
+  }
+  addingAcct=true;
+  try{tc.requestAccessToken({prompt:"select_account"})}
+  catch(e){addingAcct=false;status("Google sign-in could not start: "+String(e?.message||e)+". Please try again.")}}
 async function removeAcct(a){
   if(!confirm("Remove "+a.email+" from this device? Jarvis will lose access to that Drive until they sign in again."))return;
   if(a.email===activeEmail())await signOutLocal();
