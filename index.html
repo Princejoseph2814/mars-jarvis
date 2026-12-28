@@ -1089,11 +1089,7 @@ button:active{transform:scale(.97)}
  <div class="row"><button class="btn on" id="ejOfflineVoiceStart" type="button">Start offline voice</button><button class="btn" id="ejOfflineVoiceStop" type="button">Stop offline voice</button></div>
  <div class="mut" id="ejOfflineVoiceStatus" aria-live="polite">Offline voice is stopped. Requires an offline AI model already prepared on this laptop and browser support for on-device speech recognition.</div>
 </div>
- <div class="row" style="margin-top:9px;flex-wrap:wrap"><button class="btn on" id="ejOfflineAIDownload" type="button">Download / prepare Offline AI</button><span class="mut" id="ejOfflineAIState" aria-live="polite">Not prepared on this laptop.</span></div>
- <div class="mut" id="ejOfflineAIProgress" style="margin-top:7px" aria-live="polite"></div>
- <div class="mut" style="margin-top:7px">Model: Qwen2.5 0.5B (compact). Requires a WebGPU-capable browser and roughly 1 GB of available GPU memory; performance depends on the laptop. First download can be large. Keep EJ Nexus open and online until preparation completes.</div>
- <div class="mut" style="margin-top:7px">Offline AI is for text chat only. Live search, cloud sync, camera analysis, calls and remote actions still need internet. It does not perform purchases.</div>
-</div>
+ 
 <h2>Features</h2>
 <div class="card glass"><label class="mut"><input type="checkbox" id="fMoney" style="width:auto"> Money tracker</label><label class="mut"><input type="checkbox" id="fWeather" style="width:auto"> Weather widget</label><label class="mut"><input type="checkbox" id="fCal" style="width:auto"> Calendar and schedule</label><div class="mut">Turn off what you do not use. Hidden features also stop answering voice commands.</div>
 <div class="ej-demigod-setting" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
@@ -1208,6 +1204,7 @@ const blank=()=>({notes:[],tasks:[],events:[],research:[],settings:{wake:"jarvis
 let data=(()=>{try{return {...blank(),...JSON.parse(localStorage.getItem("ej_local_data")||"{}")}}catch(e){return blank()}})(),token=null,fileId=null,tc=null,saveT=null,editId=null,activeChatId="";
 // Shared bridge for later enhancement scripts; keeps access to the live state and core save helpers.
 window.EJNexusBridge={get data(){return data},set data(value){data=value},queueSave:()=>queueSave(),uid:()=>uid(),blank:()=>blank(),render:()=>render()}; const ejAssistantName=()=>String(data?.settings?.assistantName||"Jarvis").trim()||"Jarvis";
+function ejRefreshAssistantNameUI(){const name=ejAssistantName(),input=$("#sAssistantName");if(input&&document.activeElement!==input)input.value=name;updateGreeting();ejApplyAssistantBranding();}
 function ejApplyAssistantBranding(root=document.body){const name=ejAssistantName();if(!root)return;const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;while((node=walker.nextNode())){if(node.parentElement&&/^(SCRIPT|STYLE|TEXTAREA)$/i.test(node.parentElement.tagName))continue;if(/\bjarvis\b/i.test(node.nodeValue))node.nodeValue=node.nodeValue.replace(/\bjarvis\b/gi,name)}const attrs=["placeholder","aria-label","title","alt"];root.querySelectorAll?.("*").forEach(el=>attrs.forEach(attr=>{const value=el.getAttribute(attr);if(value&&/\bjarvis\b/i.test(value))el.setAttribute(attr,value.replace(/\bjarvis\b/gi,name))}));}
 /* Permanently suppress the retired reminder that kept resurfacing from old Drive backups. */
 const EJ_RETIRED_REMINDER_TEXT="continue my work";
@@ -1755,6 +1752,7 @@ async function ejAccountCloudSyncRestore(mergeLocal=false){
         data=ejMergeAccountData(localSnapshot,remote.data);
         data.settings={...blank().settings,...data.settings};
         render();
+        ejRefreshAssistantNameUI();
         localStorage.setItem("ej_local_data",JSON.stringify(data));
         const saved=await ejAgentRequest("account_data_save",{data});
         localStorage.setItem("ej_account_cloud_revision",String(saved.revision||1));
@@ -2072,7 +2070,7 @@ function render(){
   $("#vMute").textContent=data.settings.muted?"Unmute voice":"Mute voice";$("#vWake").textContent="Wake word: "+(data.settings.noWake?"off":"on");
 }
 $("#mLoad").onclick=loadMemory;$("#mSave").onclick=saveMemory;$("#signin").onclick=signIn;
-function saveAssistantName(){const input=$("#sAssistantName"),label=$("#ejAssistantNameStatus");const oldName=ejAssistantName();const nextName=String(input?.value||"").trim().replace(/\s+/g," ").slice(0,32);if(!nextName){if(label)label.textContent="Enter a name before saving.";input?.focus();return false}data.settings=data.settings||{};data.settings.assistantName=nextName;data.settings.updatedAt=Date.now();if((data.settings.wake||"jarvis").toLowerCase()===oldName.toLowerCase())data.settings.wake=nextName.toLowerCase().replace(/[^a-z0-9 ]/g,"").trim()||"jarvis";if($("#sWake"))$("#sWake").value=data.settings.wake;try{localStorage.setItem("ej_local_data",JSON.stringify(data));queueSave();updateGreeting();if(label)label.textContent="Saved on this device. Cloud sync will follow when connected.";return true}catch(error){if(label)label.textContent="Could not save: "+String(error.message||error);return false}}
+function saveAssistantName(){const input=$("#sAssistantName"),label=$("#ejAssistantNameStatus");const oldName=ejAssistantName();const nextName=String(input?.value||"").trim().replace(/\s+/g," ").slice(0,32);if(!nextName){if(label)label.textContent="Enter a name before saving.";input?.focus();return false}data.settings=data.settings||{};data.settings.assistantName=nextName;data.settings.updatedAt=Date.now();if((data.settings.wake||"jarvis").toLowerCase()===oldName.toLowerCase())data.settings.wake=nextName.toLowerCase().replace(/[^a-z0-9 ]/g,"").trim()||"jarvis";if($("#sWake"))$("#sWake").value=data.settings.wake;try{localStorage.setItem("ej_local_data",JSON.stringify(data));queueSave();updateGreeting();ejRefreshAssistantNameUI();if(label)label.textContent=localStorage.getItem("ej_account_linked")==="1"?"Saved. Syncing your AI name across linked devices.":"Saved on this device. Link your EJ Nexus account to sync this name across devices.";return true}catch(error){if(label)label.textContent="Could not save: "+String(error.message||error);return false}}
 $("#ejAssistantNameSave").onclick=saveAssistantName;
 $("#sSave").onclick=()=>{const preferredName=$("#sPreferredName").value.trim().slice(0,40);if(preferredName)localStorage.setItem("ej_preferred_name",preferredName);else localStorage.removeItem("ej_preferred_name");const oldAssistantName=ejAssistantName(),assistantName=String($("#sAssistantName").value||"").trim().replace(/\s+/g," ").slice(0,32)||oldAssistantName;data.settings.assistantName=assistantName;data.settings.updatedAt=Date.now();if((data.settings.wake||"jarvis").toLowerCase()===oldAssistantName.toLowerCase())$("#sWake").value=assistantName.toLowerCase().replace(/[^a-z0-9 ]/g,"").trim()||"jarvis";localStorage.setItem("mj_cid",$("#sCid").value.trim());tc=null;localStorage.removeItem("mj_key");localStorage.setItem("mj_model",$("#sModel").value.trim()||"gemini-3.8-flash");data.settings.wake=($("#sWake").value.trim()||assistantName.toLowerCase()).toLowerCase();data.settings.rate=+$("#sRate").value;localStorage.setItem("mj_personality",$("#sPersonality").value);localStorage.setItem("mj_detail",$("#sDetail").value);updateGreeting();queueSave();status("Settings saved.")};
 
