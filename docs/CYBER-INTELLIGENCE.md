@@ -14,7 +14,7 @@ The Cyber Intelligence workspace provides a permission-scoped interface for defe
 
 ## Safety and scope
 
-The current implementation is intentionally passive. It does not scan ports, connect to target services, attempt logins, exploit vulnerabilities, bypass access controls, install software, track a person's device, or collect private data. The authorisation checkbox is an accountability reminder, not proof of permission. It does not grant access to any system.
+The workspace combines passive public-source research with a small set of bounded local/authorised checks. It can run a limited Nmap service inventory against one exact confirmed hostname or IP, and scan a folder selected by the user with Trivy or Gitleaks. It does not attempt logins, exploit vulnerabilities, bypass access controls, track a person's device or collect private data. The authorisation checkbox is an accountability reminder, not proof of permission. It does not grant access to any system.
 
 Lookups are restricted to the exact target entered in the session scope. Public IP lookups reject private and reserved IPv4 ranges. Domain and IP lookups contact public third-party services; those services may log the query. IP geolocation is approximate and cannot establish a person's identity or exact physical location.
 
