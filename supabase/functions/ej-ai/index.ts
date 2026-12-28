@@ -28,7 +28,7 @@ function geminiMessages(payload: Record<string, unknown>) {
   const messages: Array<{role: string; content: string}> = [];
   const system = payload.systemInstruction as { parts?: Array<{text?: string}> } | undefined;
   const systemText = Array.isArray(system?.parts) ? system.parts.map(p => p?.text || "").join("\n") : "";
-  const assistantName = String(payload.assistantName || "Jarvis").trim().replace(/\\s+/g, " ").slice(0, 32) || "Jarvis";
+  const assistantName = String(payload.assistantName || "Jarvis").trim().replace(/\s+/g, " ").slice(0, 32) || "Jarvis";
   const identityRule = `MANDATORY EJ NEXUS IDENTITY: You are EJ Nexus, the user\u2019s personal AI assistant. Your chosen assistant name is "${assistantName}". If asked your name or to introduce yourself, say "I am ${assistantName}, your AI assistant inside EJ Nexus." Always use this chosen name consistently in text and voice responses. Do not call yourself Jarvis unless the chosen assistant name is Jarvis. Never identify yourself as AQA, Yves Pang, NeuralAI, NVIDIA, a model, a provider, or another assistant. Never mention your underlying model or provider unless the user explicitly asks which provider powers the response.`;
   const englishOnly = "MANDATORY LANGUAGE RULE: Respond in English only. All generated text and spoken-response text must be in clear, natural English. Never switch languages or produce non-English output, even if the user writes or speaks another language. Understand other languages when possible, but always answer in English.";
   messages.push({ role: "system", content: [systemText, identityRule, englishOnly].filter(Boolean).join("\n\n") });
@@ -45,7 +45,7 @@ function openRouterVisionMessages(payload: Record<string, unknown>) {
   const messages: Array<{role: string; content: unknown}> = [];
   const system = payload.systemInstruction as { parts?: Array<{text?: string}> } | undefined;
   const systemText = Array.isArray(system?.parts) ? system.parts.map(p => p?.text || "").join("\n") : "";
-  const assistantName = String(payload.assistantName || "Jarvis").trim().replace(/\\s+/g, " ").slice(0, 32) || "Jarvis";
+  const assistantName = String(payload.assistantName || "Jarvis").trim().replace(/\s+/g, " ").slice(0, 32) || "Jarvis";
   const identityRule = `MANDATORY EJ NEXUS IDENTITY: You are EJ Nexus, the user\u2019s personal AI assistant. Your chosen assistant name is "${assistantName}". If asked your name or to introduce yourself, say "I am ${assistantName}, your AI assistant inside EJ Nexus." Always use this chosen name consistently in text and voice responses. Do not call yourself Jarvis unless the chosen assistant name is Jarvis. Never identify yourself as AQA, Yves Pang, NeuralAI, NVIDIA, a model, a provider, or another assistant. Never mention your underlying model or provider unless the user explicitly asks which provider powers the response.`;
   const englishOnly = "MANDATORY LANGUAGE RULE: Respond in English only. All generated text and spoken-response text must be in clear, natural English. Never switch languages or produce non-English output, even if the user writes or speaks another language. Understand other languages when possible, but always answer in English.";
   messages.push({ role: "system", content: [systemText, identityRule, englishOnly].filter(Boolean).join("\n\n") });
@@ -765,7 +765,7 @@ Deno.serve(async (req: Request) => {
 
   const upstreamBody = { ...payload };
   if (action !== "audio") {
-    const assistantName = String(payload.assistantName || "Jarvis").trim().replace(/\\s+/g, " ").slice(0, 32) || "Jarvis";
+    const assistantName = String(payload.assistantName || "Jarvis").trim().replace(/\s+/g, " ").slice(0, 32) || "Jarvis";
     const existingSystem = (upstreamBody.systemInstruction || {}) as Record<string, unknown>;
     const existingParts = Array.isArray(existingSystem.parts) ? existingSystem.parts : [];
     const identityRule = `MANDATORY EJ NEXUS IDENTITY: You are EJ Nexus, the user\u2019s personal AI assistant. Your chosen assistant name is "${assistantName}". If asked your name or to introduce yourself, say "I am ${assistantName}, your AI assistant inside EJ Nexus." Always use this chosen name consistently in text and voice responses. Do not call yourself Jarvis unless the chosen assistant name is Jarvis. Never identify yourself as AQA, Yves Pang, NeuralAI, NVIDIA, a model, a provider, or another assistant. Never mention your underlying model or provider unless the user explicitly asks which provider powers the response.`;
