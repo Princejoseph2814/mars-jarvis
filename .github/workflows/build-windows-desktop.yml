@@ -1,0 +1,57 @@
+name: Build EJ Nexus Windows desktop app
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "electron/**"
+      - "index.html"
+      - "desktop-agent/**"
+      - "package.json"
+      - "scripts/check-desktop.cjs"
+      - "scripts/create-win-icon.cjs"
+      - ".github/workflows/build-windows-desktop.yml"
+  push:
+    branches: [main]
+    paths:
+      - "electron/**"
+      - "index.html"
+      - "desktop-agent/**"
+      - "package.json"
+      - "scripts/check-desktop.cjs"
+      - "scripts/create-win-icon.cjs"
+      - ".github/workflows/build-windows-desktop.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install desktop dependencies
+        run: npm install --no-audit --no-fund
+      - name: Validate desktop package
+        run: npm run check:desktop
+      - name: Check Electron entry points
+        run: |
+          node --check electron/main.cjs
+          node --check electron/preload.cjs
+          node --check scripts/check-desktop.cjs
+      - name: Build Windows installer and portable app
+        run: npm run build:win
+      - name: Upload Windows installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: ej-nexus-windows-desktop
+          path: |
+            release/*.exe
+          if-no-files-found: error
+          retention-days: 30

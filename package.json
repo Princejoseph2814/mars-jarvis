@@ -1,0 +1,69 @@
+{
+  "name": "ej-nexus-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "EJ Nexus installable Windows desktop application",
+  "main": "electron/main.cjs",
+  "author": "Joseph Osemobor",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check:desktop": "node scripts/check-desktop.cjs",
+    "build:win": "node scripts/create-win-icon.cjs && electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "37.2.6",
+    "electron-builder": "26.0.12",
+    "png-to-ico": "2.1.8"
+  },
+  "build": {
+    "appId": "app.ejnexus.desktop",
+    "productName": "EJ Nexus",
+    "asar": true,
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**",
+      "index.html",
+      "sw.js",
+      "manifest.webmanifest",
+      "icon-192.png",
+      "icon-512.png",
+      "icon-maskable-512.png",
+      "assets/**"
+    ],
+    "win": {
+      "icon": "build/ej-nexus.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "EJ Nexus"
+    },
+    "portable": {
+      "artifactName": "EJ-Nexus-Portable-${version}-${arch}.${ext}"
+    },
+    "artifactName": "EJ-Nexus-Setup-${version}-${arch}.${ext}"
+  }
+}

@@ -102,7 +102,7 @@ def execute(command):
 
 LOCAL_BRIDGE_HOST = "127.0.0.1"
 LOCAL_BRIDGE_PORT = 8765
-LOCAL_ALLOWED_ORIGIN = "https://princejoseph2814.github.io"
+LOCAL_ALLOWED_ORIGINS = {"https://princejoseph2814.github.io", "ejnexus://app"}
 LOCAL_COMMANDS = {"ping", "system_info", "open_url", "launch_app", "show_notification"}
 
 class LocalBridgeHandler(BaseHTTPRequestHandler):
@@ -113,7 +113,7 @@ class LocalBridgeHandler(BaseHTTPRequestHandler):
         print("[local-pilot]", fmt % args)
 
     def _origin_ok(self):
-        return self.headers.get("Origin", "") == LOCAL_ALLOWED_ORIGIN
+        return self.headers.get("Origin", "") in LOCAL_ALLOWED_ORIGINS
 
     def _host_ok(self):
         return self.headers.get("Host", "") in (
@@ -125,7 +125,7 @@ class LocalBridgeHandler(BaseHTTPRequestHandler):
         raw = json.dumps(payload).encode("utf-8")
         self.send_response(status)
         if self._origin_ok():
-            self.send_header("Access-Control-Allow-Origin", LOCAL_ALLOWED_ORIGIN)
+            self.send_header("Access-Control-Allow-Origin", self.headers.get("Origin", ""))
             self.send_header("Vary", "Origin")
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
@@ -143,7 +143,7 @@ class LocalBridgeHandler(BaseHTTPRequestHandler):
             self._send(403, {"ok": False, "error": "This website origin is not allowed."})
             return
         self.send_response(204)
-        self.send_header("Access-Control-Allow-Origin", LOCAL_ALLOWED_ORIGIN)
+        self.send_header("Access-Control-Allow-Origin", self.headers.get("Origin", ""))
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
         self.send_header("Access-Control-Allow-Private-Network", "true")
