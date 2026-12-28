@@ -3387,7 +3387,7 @@ function ejVoiceFailoverToChat(reason){
   if(!ptt&&!rec){listening=true;try{startWake()}catch(error){console.warn("Chat voice input could not start automatically:",error);status("Chat is ready. Tap the microphone/voice control to speak.")}}
 }
 async function sayP(t){
-  if(ejOfflineVoiceMode){try{diag("Offline voice: installed local English voice");await ejOfflineSpeak(t)}catch(error){ejOfflineVoiceStatus(String(error?.message||error));ejOfflineVoiceFailoverToChat?.(error)}return}
+  if(ejOfflineVoiceMode){try{diag("Offline voice: installed local English voice");await ejOfflineSpeak(t)}catch(error){ejOfflineVoiceStatus(String(error?.message||error));}return}
   const engine=localStorage.getItem("mj_engine")||"eist";
   const selected=localStorage.getItem("ej_voice_choice")||"eist:bm_daniel";
   const provider=selected.split(":")[0];
