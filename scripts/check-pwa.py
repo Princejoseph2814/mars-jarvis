@@ -109,7 +109,7 @@ def main() -> None:
         raise SystemExit("The WebLLM WASM runtime must be cached for offline reloads.")
     if 'window.ejNexusOfflineAIEligible=()=>isLaptopDevice()' not in app_source or 'ejOfflineLooksMobile' not in app_source:
         raise SystemExit("Offline AI must reject mobile browser profiles, even if Laptop is selected.")
-    for required in ("id=\\"ejOfflinePilotSettings\\"", "id=\\"ejOfflineVoiceSettings\\"", "processLocally=true", "http://127.0.0.1:8765", "EJ_LOCAL_PILOT_TOKEN_KEY"):
+    for required in ('id="ejOfflinePilotSettings"', 'id="ejOfflineVoiceSettings"', "processLocally=true", "http://127.0.0.1:8765", "EJ_LOCAL_PILOT_TOKEN_KEY"):
         if required not in app_source:
             raise SystemExit(f"Missing laptop offline Pilot / voice safeguard: {required}")
     if 'if(!navigator.onLine||ejOfflineVoiceMode)' not in app_source:
