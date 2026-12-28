@@ -5394,7 +5394,14 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
     overlay.querySelector("#ejstSkip").focus();
   }
   function hideGuide(){
-    if(activeSection){let seen=[];try{seen=JSON.parse(localStorage.getItem("ej_nexus_section_guides_seen_v1")||"[]")}catch(_){}if(!seen.includes(activeSection)){seen.push(activeSection);try{localStorage.setItem("ej_nexus_section_guides_seen_v1",JSON.stringify(seen))}catch(_){}}}
+    if(activeSection){
+      let seen=[];
+      try{seen=JSON.parse(localStorage.getItem("ej_nexus_section_guides_seen_v1")||"[]")}catch(_){seen=[]}
+      if(!seen.includes(activeSection)){
+        seen.push(activeSection);
+        try{localStorage.setItem("ej_nexus_section_guides_seen_v1",JSON.stringify(seen))}catch(_){}
+      }
+    }
     overlay.hidden=true;activeSection="";
   }
   window.addEventListener("ej-overlay-closed",()=>{if(pendingSection){const key=pendingSection;pendingSection="";setTimeout(()=>showGuide(key),180)}});
