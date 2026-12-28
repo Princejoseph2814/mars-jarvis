@@ -6412,7 +6412,7 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
   };
   const wideLayout=()=>localStorage.getItem(profileKey)==="wide"&&wideScreen();
   const isLaptopDevice=()=>localStorage.getItem(typeKey)==="laptop";
-  window.ejNexusOfflineAIEligible=()=>isLaptopDevice()&&wideScreen();
+  window.ejNexusOfflineAIEligible=()=>isLaptopDevice();
   const eligible=()=>wideLayout()&&!!navigator.mediaDevices?.getUserMedia&&!!window.isSecureContext;
   function syncDeviceStep(){
     const saved=localStorage.getItem(profileKey),type=localStorage.getItem(typeKey),step=$id("wDeviceStep");
@@ -6437,6 +6437,7 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
   ["wDone","wSkip","wChat","wMic"].forEach(id=>$id(id)?.addEventListener("click",event=>{
     if(!localStorage.getItem(profileKey)||!localStorage.getItem(typeKey)){event.preventDefault();event.stopImmediatePropagation();const message=$id("wDeviceStatus");if(message)message.textContent="Choose your device type before continuing."}
   },true));
+  syncDeviceStep();updateAvailability();
   function ensureCursor(){
     if(cursor)return cursor;cursor=document.createElement("div");cursor.id="ejGestureCursor";
     cursor.style.cssText="position:fixed;z-index:2147483000;width:22px;height:22px;border:2px solid #65e7ff;border-radius:50%;box-shadow:0 0 16px #25cfff;background:#25cfff33;pointer-events:none;transform:translate(-50%,-50%);display:none";
