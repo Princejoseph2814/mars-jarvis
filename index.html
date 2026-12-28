@@ -6511,7 +6511,7 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
     localStorage.setItem(typeKey,type);localStorage.setItem(profileKey,isPhone?"phone":"wide");syncDeviceStep();
     const labels={phone:"Phone",laptop:"Laptop",tablet:"Tablet",desktop:"Desktop",tv:"TV"},status=$id("wDeviceStatus");
     if(status)status.textContent=isPhone?"Phone workspace enabled. Offline AI is unavailable.":isLaptop?(isLaptopDevice()?"Laptop selected. Offline AI eligibility is enabled; prepare the model below.":"This browser appears to be on a mobile device. Offline AI is blocked even if Laptop is selected.") :labels[type]+" selected. Large-screen workspace enabled; Offline AI is laptop-only.";
-    updateAvailability();const p=$id("ejProfileStatus");if(p)p.textContent=labels[type]+" selected"+(isLaptop?" · Offline AI eligible":"");
+    updateAvailability();const p=$id("ejProfileStatus");if(p)p.textContent=labels[type]+" selected"+(isLaptop?(isLaptopDevice()?" · Offline AI eligible":" · Offline AI blocked on this browser"):"");
     ["phone","laptop","tablet","desktop","tv"].forEach(t=>{const cap=t[0].toUpperCase()+t.slice(1),s=$id("ejProfile"+cap),w=$id("wDevice"+cap);if(s)s.classList.toggle("on",type===t);if(w)w.classList.toggle("on",type===t)});
   }
   function updateAvailability(){
