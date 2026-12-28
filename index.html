@@ -1036,6 +1036,16 @@ button:active{transform:scale(.97)}
  </ul>
  <button class="btn" id="cyberLabPrompt" type="button" style="margin-top:10px">Create a safe lab exercise</button>
 </div>
+<div class="card glass" id="cyberDesktopTools" hidden>
+ <h3>5. Windows security toolchain</h3>
+ <div class="mut">Real local security tools for your Windows laptop. Install only the tools you need. Downloads run through Windows Package Manager and may request Windows permission; nothing is installed silently.</div>
+ <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
+  <button class="btn on" id="cyberToolsRefresh" type="button">Check installed tools</button>
+  <span class="mut" id="cyberToolsStatus" role="status" aria-live="polite">Checking desktop availability…</span>
+ </div>
+ <div id="cyberToolsList" style="margin-top:12px;display:grid;gap:9px"></div>
+ <div class="mut" style="margin-top:10px">The tool manager is available only in the EJ Nexus Windows desktop app. Tool publishers retain their own licences and update schedules. Some features, such as packet capture, need additional drivers or elevation.</div>
+</div>
 </section>
 
 <section id="gesture" hidden>
