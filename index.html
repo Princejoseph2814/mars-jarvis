@@ -3242,10 +3242,33 @@ function recordStudyResult(){
   studyStore.history=studyStore.history.slice(0,100);
   saveStudyStore();renderStudyDashboard();
 }
+function openStudyPopup(){
+  let pop=document.getElementById("studyPopup");
+  if(!pop){
+    if(!document.getElementById("studyPopupStyle")){
+      const st=document.createElement("style");st.id="studyPopupStyle";
+      st.textContent="#studyPopup{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:rgba(1,6,18,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:12px;animation:spFade .25s ease both}#studyPopup .sp-card{width:min(100%,640px);max-height:calc(100vh - 24px);display:flex;flex-direction:column;border:1px solid rgba(0,229,255,.35);border-radius:18px;background:linear-gradient(160deg,#0b0624,#06122a);box-shadow:0 0 40px rgba(0,229,255,.2),0 0 60px rgba(139,92,255,.22);animation:spRise .35s cubic-bezier(.2,.8,.2,1) both;overflow:hidden}#studyPopup .sp-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid rgba(0,229,255,.2);color:#7ff6ff;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px}#studyPopup .sp-close{background:none;border:1px solid rgba(0,229,255,.4);color:#7ff6ff;border-radius:10px;width:34px;height:34px;cursor:pointer;transition:transform .15s ease,background .15s ease}#studyPopup .sp-close:hover{background:rgba(0,229,255,.12);transform:scale(1.06)}#studyPopup .sp-body{overflow:auto;padding:14px;-webkit-overflow-scrolling:touch}@keyframes spFade{from{opacity:0}}@keyframes spRise{from{opacity:0;transform:translateY(24px) scale(.97)}}";
+      document.head.appendChild(st);
+    }
+    pop=document.createElement("div");pop.id="studyPopup";
+    pop.innerHTML='<div class="sp-card"><div class="sp-head"><span>✦ Study</span><button type="button" class="sp-close" aria-label="Close study window">✕</button></div><div class="sp-body"></div></div>';
+    document.body.appendChild(pop);
+    pop.querySelector(".sp-close").onclick=closeStudyPopup;
+    pop.addEventListener("click",e=>{if(e.target===pop)closeStudyPopup()});
+  }
+  const ws=document.getElementById("studyWorkspace");
+  if(ws)pop.querySelector(".sp-body").appendChild(ws);
+  pop.hidden=false;
+}
+function closeStudyPopup(){
+  const pop=document.getElementById("studyPopup");if(!pop)return;
+  const ws=document.getElementById("studyWorkspace"),home=document.getElementById("studyDashboard");
+  if(ws&&home)home.parentNode.insertBefore(ws,home);
+  pop.remove();
+}
 async function createStudy(kind,exam=false){
   const subject=$("#studySubject").value.trim(),topic=$("#studyTopic").value.trim()||"All Topics",count=Math.min(100,Math.max(5,Number($("#studyCount").value)||10)),level=$("#studyLevel").value,examBoard=$("#studyExamBoard")?.value||"JAMB";
   if(!subject){studyStatus("Please choose a subject.");return}
-  const studyPopup=window.open("about:blank","ej-study","width=520,height=820");
   const labels={quiz:"multiple-choice quiz",flashcards:"flashcards",notes:"clear organised study notes",practice:"short-answer practice questions"};
   const schema=kind==="quiz"?
     'Return ONLY valid JSON: {"title":"...","items":[{"question":"...","options":["A. ...","B. ...","C. ...","D. ..."],"answer":0,"explanation":"..."}]}. answer is zero-based option index.':
@@ -3302,8 +3325,8 @@ async function createStudy(kind,exam=false){
       if(left<=0){clearInterval(studyTimerHandle);studyTimerHandle=null;finishStudyExam()}
     },1000);
     studyStatus("Your "+labels[kind]+" is ready.");
-    if(studyPopup&&!studyPopup.closed)studyPopup.location.href=location.href.split("?")[0]+"?study=1";
-  }catch(err){$("#studyWorkspace").innerHTML="";if(studyPopup&&!studyPopup.closed)studyPopup.close();studyStatus("Could not create the activity: "+err.message)}
+    openStudyPopup();
+  }catch(err){$("#studyWorkspace").innerHTML="";studyStatus("Could not create the activity: "+err.message)}
 }
 function finishStudyExam(){
   const items=studyData?.items||[],score=items.filter((x,i)=>studyAnswered[i]?.correct).length;
