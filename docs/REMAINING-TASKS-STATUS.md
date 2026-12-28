@@ -17,7 +17,7 @@ Web-first readiness is the current priority. Some Android features have been att
 | 9 | Android App | Paused | Flutter WebView host in `mobile/` with native speech recognition, camera/file picker, accessibility Pilot and optional Firebase notifications; version 1.0.3+4 APK built successfully in workflow #82 after the Hybrid Composition change (PR #104) | User reported the APK did not open on their phone and deleted it. Do not make further APK attempts until web readiness is complete; later diagnose the actual install/startup failure. This is not a full native rewrite; Firebase push needs owner-managed config |
 | 10 | Agent Core | Partial | `ej-agent` actions (jobs, memories, preferences, call triggers) | Multi-step planning; confirmation before sensitive actions; clarification prompts; purchase code confirmed absent in app, server and mobile (audit 2026-12-28; mobile policy comment in MainActivity.kt) |
 | 11 | Study Hub | Partial | Activities up to 100 questions; in-app study panel (PR #56); flashcards, quiz, notes, timed exam | No OCR code found in repo (audit 2026-12-28); document-based questions missing; accuracy and explanation quality unverified |
-| 12 | Offline AI | Missing | Offline detection; attempts ordering when offline | No local model; no offline conversation access; no queued-task sync |
+| 12 | Offline support | Partial | Versioned service-worker app shell; reliable offline fallback for the main workspace (PR pending); notes, tasks, reminders, planner and chats persist locally; chat media uses IndexedDB; cloud sync is retried when online | AI generation, live search, weather, cloud sync, calls and remote actions still require internet. No local AI model or queued remote-action execution; local-model feasibility remains to be evaluated |
 | 13 | App Integrations | Partial | Google Drive and Calendar link; composio references | Integration management screen; reconnect flow; permission scoping |
 | 14 | Demigod | Done (headless test) | On by default (owner request, overrides brief); toggle turns it on or off and is saved; gated controls show "Demigod feature is disabled please enable it to continue" when off (PR #59) | Device test on phone still needed; advanced features beyond the four gated controls not yet reviewed |
 | 15 | Cross-platform | Partial | Responsive HUD; device profile setting | Windows, macOS, Linux, Chromebook testing; device pairing reliability |
@@ -45,7 +45,7 @@ Web-first readiness is the current priority. Some Android features have been att
 6. Area 10: review Agent Core planning, confirmation gates and action boundaries; purchase functionality must remain absent.
 7. Area 11: implement OCR and document-based study questions.
 8. Areas 5, 6 and 13: audit background notifications, calls and integration reconnect flows; distinguish browser-capable work from native-only dependencies.
-9. Area 12: define a realistic offline mode and decide whether a local model is feasible.
+9. Area 12: test first-load caching and offline reopening in supported browsers; then evaluate optional local AI model feasibility and safe sync queueing.
 10. Areas 9 and 15: resume Android/TV/device testing only after web readiness; diagnose the failed APK launch before another build.
 
 ## Constraints from the brief
