@@ -119,7 +119,7 @@ self.addEventListener("fetch", event => {
     try {
       const response = await fetch(request);
       if (response && response.ok && response.type === "basic" && !request.headers.has("authorization")) {
-        event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
+        await cache.put(request, response.clone()).catch(() => {});
       }
       return response;
     } catch (_) {
