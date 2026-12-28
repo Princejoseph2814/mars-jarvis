@@ -2525,7 +2525,7 @@ async function ask(q,attachmentsOverride,requestOptions){
         status("The direct search route is unavailable. Trying Google Search grounding…");
       }
     }
-    const go=async(low,w,forceBackup=false,action="generate")=>{const opts={method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_tMujSlPno6v5MRvHScWBMw_YyvI_HjX",...(await ejChatAuthHeaders())},body:JSON.stringify({action,model,systemInstruction:{parts:[{text:coreSystem+liveSearchContext+(lowData?"\nData-saving preference: answer directly and concisely; avoid unnecessary detail.":"")}]},contents,...(w&&!lowData?{tools:[{google_search:{}}]}:{}),...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"},maxOutputTokens:lowData?500:900}}:{})}),signal:AbortSignal.timeout(60000)};for(let attempt=0;attempt<2;attempt++){try{const response=await fetch(url,opts);if(attempt===0&&[500,502,503,504].includes(response.status)){status("AI service is temporarily busy. Retrying once...");await new Promise(resolve=>setTimeout(resolve,250));continue}return response}catch(err){if(attempt===1)throw err;status("Connection interrupted. Retrying once...");await new Promise(resolve=>setTimeout(resolve,250))}}};
+    const go=async(low,w,forceBackup=false,action="generate")=>{const opts={method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_tMujSlPno6v5MRvHScWBMw_YyvI_HjX",...(await ejChatAuthHeaders())},body:JSON.stringify({action,model,systemInstruction:{parts:[{text:coreSystem+liveSearchContext+(lowData?"\nData-saving preference: answer directly and concisely; avoid unnecessary detail.":"")}]},contents,...(w&&!lowData?{tools:[{google_search:{}}]}:{}),...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"},maxOutputTokens:lowData?500:900}}:{})}),signal:AbortSignal.timeout(60000)};for(let attempt=0;attempt<2;attempt++){try{const response=await fetch(url,opts);if(attempt===0&&[500,502,503,504].includes(response.status)){return response}return response}catch(err){if(attempt===1)throw err;status("Connection interrupted. Retrying once...");await new Promise(resolve=>setTimeout(resolve,250))}}};
     const useGoogleGrounding=web&&!isTikTokTrendQuery;
     let r=await go(true,useGoogleGrounding,false,"generate");if(r.status===400)r=await go(false,useGoogleGrounding);if(r.status===400&&web&&!isTikTokTrendQuery)r=await go(false,false);
     if(r.status===429&&r.headers.get("X-EJ-AI-Provider")==="Gemini"){status("Gemini is rate-limited. Trying the free backup now…");r=await go(false,false)}
@@ -3626,9 +3626,14 @@ $("#homeChat").onclick=openChatMode;
 $("#chatExit").onclick=()=>{closeChatMode();go("home")};
 $("#chatVoiceMode").onclick=()=>{ejVoiceChatFallbackActive=false;$("#homeVoice").click();go("home")};
 function ejStartChatRequest(q,files){const task=Promise.resolve().then(()=>ask(q,files));task.catch(error=>{const reason=String(error?.message||error||"Unknown error").slice(0,220);console.error("EJ Nexus chat request failed before completion:",error);try{status("Chat error: "+reason)}catch(_){}try{log("jarvis","I couldn't start the reply: "+reason+". Please try again.")}catch(logError){console.error("Could not display chat startup error:",logError)}});return task}
+let ejLastChatSubmit={signature:"",at:0};
 function sendHomeChat(){
  const input=$("#homeChatInput"),q0=String(input?.value||"").trim(),files=Array.isArray(chatAttachments)?chatAttachments.slice():[];
  if(!input||(!q0&&!files.length))return;
+ const submitSignature=q0+"|"+files.map(f=>String(f.name||"")+"#"+String(f.size||"")).join("|");
+ const submitNow=Date.now();
+ if(submitSignature===ejLastChatSubmit.signature&&submitNow-ejLastChatSubmit.at<1100){status("That message was just sent. Please wait for the reply.");return}
+ ejLastChatSubmit={signature:submitSignature,at:submitNow};
  if(files.some(f=>!f||!f.data||!f.mime)){status("One of the selected attachments is not ready. Please remove it and select it again.");return}
  input.value="";input.dispatchEvent(new Event("input",{bubbles:true}));
  try{localStorage.removeItem("ej_nexus_chat_draft_v1")}catch(_){}
