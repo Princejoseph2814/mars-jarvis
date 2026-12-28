@@ -2097,7 +2097,7 @@ $("#ejAssistantNameSave").onclick=saveAssistantName;
 $("#sSave").onclick=()=>{const preferredName=$("#sPreferredName").value.trim().slice(0,40);if(preferredName)localStorage.setItem("ej_preferred_name",preferredName);else localStorage.removeItem("ej_preferred_name");const oldAssistantName=ejAssistantName(),assistantName=String($("#sAssistantName").value||"").trim().replace(/\s+/g," ").slice(0,32)||oldAssistantName;data.settings.assistantName=assistantName;data.settings.updatedAt=Date.now();if((data.settings.wake||"jarvis").toLowerCase()===oldAssistantName.toLowerCase())$("#sWake").value=assistantName.toLowerCase().replace(/[^a-z0-9 ]/g,"").trim()||"jarvis";localStorage.setItem("mj_cid",$("#sCid").value.trim());tc=null;localStorage.removeItem("mj_key");localStorage.setItem("mj_model",$("#sModel").value.trim()||"gemini-3.8-flash");data.settings.wake=($("#sWake").value.trim()||assistantName.toLowerCase()).toLowerCase();data.settings.rate=+$("#sRate").value;localStorage.setItem("mj_personality",$("#sPersonality").value);localStorage.setItem("mj_detail",$("#sDetail").value);updateGreeting();queueSave();status("Settings saved.")};
 
 /* ---------- Laptop local Pilot bridge and local speech test ---------- */
-(function(){
+setTimeout(()=>{
  const eligible=()=>typeof window.ejNexusOfflineAIEligible==="function"&&window.ejNexusOfflineAIEligible();
  const card=document.getElementById("ejLaptopLocalPilot"),voiceCard=document.getElementById("ejOfflineVoiceCard");
  const input=document.getElementById("ejLocalPilotToken"),out=document.getElementById("ejLocalPilotStatus");
@@ -2123,7 +2123,7 @@ $("#sSave").onclick=()=>{const preferredName=$("#sPreferredName").value.trim().s
   speechSynthesis.cancel();const u=new SpeechSynthesisUtterance("Hello. This is EJ Nexus speaking with a voice installed on this laptop.");u.voice=voice;u.lang=voice.lang;u.rate=1;
   u.onstart=()=>status.textContent="Speaking with local voice: "+voice.name;u.onend=()=>status.textContent="Local speech test complete: "+voice.name;u.onerror=()=>status.textContent="The installed voice could not start.";speechSynthesis.speak(u);
  });
-})();
+},0);
 /* ---------- voice ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let lastSpoken="",lastSpokeEnd=0,acked=false,awakeUntil=0,rec=null,listening=false,ptt=false,speaking=false,micLastActivity=Date.now(),micWatchdog=null,micRecovery=false;
