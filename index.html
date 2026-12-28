@@ -2142,19 +2142,40 @@ function openEJInAppBrowser(address) {
           queryNote.style.cssText = "font-size:11px;opacity:.75";
           resultsBox.appendChild(queryNote);
         }
+        let displayedCount = 0;
+        const seenUrls = new Set();
         data.results.forEach(item => {
-          if (!item || !/^https?:\/\//i.test(String(item.url || ""))) return;
+          const rawUrl = String(item?.url || "").trim();
+          let parsedUrl;
+          try { parsedUrl = new URL(rawUrl); } catch (_) { return; }
+          if (!/^https?:$/.test(parsedUrl.protocol) || seenUrls.has(parsedUrl.href)) return;
+          seenUrls.add(parsedUrl.href);
           const button = document.createElement("button");
           button.type = "button";
           button.className = "ej-browser-result";
           const name = document.createElement("strong");
-          name.textContent = item.title || item.url;
+          name.textContent = String(item.title || parsedUrl.hostname).slice(0, 180);
           const snippet = document.createElement("span");
-          snippet.textContent = (item.snippet || "") + (item.published ? " · " + item.published : "");
+          const source = parsedUrl.hostname.replace(/^www\\./i, "");
+          const published = String(item.published || "").trim();
+          let dateLabel = "Date not provided";
+          if (published) {
+            const date = new Date(published);
+            dateLabel = Number.isNaN(date.getTime()) ? published.slice(0, 40) : date.toLocaleDateString("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "short", year: "numeric" });
+          }
+          snippet.textContent = [source, dateLabel, String(item.snippet || "").trim()].filter(Boolean).join(" · ").slice(0, 700);
           button.append(name, snippet);
-          button.addEventListener("click", () => showPage(item.url));
+          button.addEventListener("click", () => showPage(parsedUrl.href));
           resultsBox.appendChild(button);
+          displayedCount++;
         });
+        if (!displayedCount) {
+          const note = document.createElement("p");
+          note.textContent = "The search provider returned links that could not be safely opened. Try a more specific search.";
+          resultsBox.appendChild(note);
+          status("No safe, usable web links were returned.");
+          return;
+        }
         status("Found " + data.results.length + " web sources.");
       } catch (error) {
         resultsBox.replaceChildren();
@@ -2230,10 +2251,14 @@ function ejSourceCards(sources){
   if(!document.getElementById("ejSourceCardStyle")){const st=document.createElement("style");st.id="ejSourceCardStyle";st.textContent=".ej-source-cards{display:grid;gap:6px;margin-top:8px}.ej-source-card{display:block;padding:8px 10px;border:1px solid rgba(34,211,238,.35);border-radius:10px;background:rgba(8,20,40,.6);color:inherit;text-decoration:none}.ej-source-card b{display:block;font-size:13px;line-height:1.3}.ej-source-card small{display:block;opacity:.75;font-size:11px;margin-top:2px}";document.head.appendChild(st)}
   const box=document.createElement("div");box.className="ej-source-cards";
   for(const x of sources){
-    let host="";try{host=new URL(x.uri).hostname.replace(/^www\./,"")}catch(e){}
-    const a=document.createElement("a");a.className="ej-source-card";a.href=x.uri;a.target="_blank";a.rel="noopener";a.setAttribute("data-ej-inapp","1");
-    const t=document.createElement("b");t.textContent=x.title||host;
-    const m=document.createElement("small");m.textContent=[host,x.published?new Date(x.published).toLocaleDateString("en-GB",{timeZone:"Africa/Lagos"}):""].filter(Boolean).join(" · ");
+    let parsed;try{parsed=new URL(String(x.uri||""))}catch(_){continue}
+    if(!/^https?:$/.test(parsed.protocol))continue;
+    const host=parsed.hostname.replace(/^www\\./i,"");
+    const a=document.createElement("a");a.className="ej-source-card";a.href=parsed.href;a.target="_self";a.rel="noopener noreferrer";a.setAttribute("data-ej-inapp","1");
+    const t=document.createElement("b");t.textContent=String(x.title||host).slice(0,180);
+    const rawDate=String(x.published||"").trim();let dateLabel="Date not provided";
+    if(rawDate){const date=new Date(rawDate);dateLabel=Number.isNaN(date.getTime())?rawDate.slice(0,40):date.toLocaleDateString("en-GB",{timeZone:"Africa/Lagos",day:"numeric",month:"short",year:"numeric"})}
+    const m=document.createElement("small");m.textContent=[host,dateLabel].join(" · ");
     a.append(t,m);box.appendChild(a);
   }
   return box;
