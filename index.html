@@ -2272,6 +2272,7 @@ function makeRec(){
   if(!SR){hud("off","Voice input is unavailable in this browser. Please use chat or open EJ Nexus in Chrome.");status("Voice recognition is not supported here. Chat remains available.");return null}
   const r=new SR();r.continuous=true;r.interimResults=true;r.lang=localStorage.getItem("mj_lang")||"en-US";
   const handle=(t,res)=>{
+    if(isChatMode()){const message=String(t||"").trim();if(message){awakeUntil=0;log("you",message);ejStartChatRequest(message,[]);status("Voice message sent. KRYON is replying in chat.");}return}
     const w=data.settings.wake.toLowerCase(),re=new RegExp(w==="jarvis"?"jarvis|jarvas|jervis|harvis|travis":w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"g");
     const m=[...t.toLowerCase().matchAll(re)].pop();
     if(ptt){log("you",t);ejDispatchCommand(t);return}
@@ -3015,17 +3016,27 @@ function browserPlay(t){return new Promise((resolve,reject)=>{
     },120);
   })().catch(e=>finish(e));
 })}
+let ejVoiceChatFallbackActive=false;
+function ejVoiceFailoverToChat(reason){
+  if(ejVoiceChatFallbackActive||isChatMode())return;
+  ejVoiceChatFallbackActive=true;
+  try{stopAudio()}catch(_){}
+  try{openChatMode({preserve:true})}catch(error){console.error("Could not switch to chat after voice failure:",error)}
+  status("Voice is unavailable. KRYON has switched to chat. You can keep speaking; your words will be sent as messages and replies will appear here.");
+  try{diag("Voice unavailable — continuing in text chat. Microphone input remains active.")}catch(_){}
+  if(!listening&&!ptt){try{startWake()}catch(error){console.warn("Chat voice input could not start automatically:",error);status("Chat is ready. Tap the microphone/voice control to speak.")}}
+}
 async function sayP(t){
   const engine=localStorage.getItem("mj_engine")||"eist";
   const selected=localStorage.getItem("ej_voice_choice")||"eist:bm_daniel";
   const provider=selected.split(":")[0];
   if(provider==="device"||engine==="device"){
     try{diag("Voice: selected device voice");await browserPlay(t);return}
-    catch(error){const message="Selected device voice unavailable: "+String(error?.message||error).slice(0,160);diag(message);status(message);try{log("kryon",message)}catch(_){}return}
+    catch(error){const message="Selected device voice unavailable: "+String(error?.message||error).slice(0,160);diag(message);status(message);try{log("kryon",message)}catch(_){}ejVoiceFailoverToChat(message);return}
   }
   if(provider==="gemini"||engine==="gemini"||engine==="gemini-all"){
     try{diag("Voice: selected Gemini AI voice");gemOff=0;await gemPlay(t);return}
-    catch(error){const message="Selected Gemini voice unavailable: "+String(error?.message||error).slice(0,160);diag(message);status(message);try{log("kryon",message)}catch(_){}return}
+    catch(error){const message="Selected Gemini voice unavailable: "+String(error?.message||error).slice(0,160);diag(message);status(message);try{log("kryon",message)}catch(_){}ejVoiceFailoverToChat(message);return}
   }
   try{
     diag("Voice: Daniel (British male)");await eistPlay(t,"bm_daniel");return;
@@ -3040,7 +3051,7 @@ async function sayP(t){
       try{await eistPlay(t,"bm_george");diag("Voice fallback active: George (British male). Daniel will be retried on the next reply.");return}
       catch(backupError){
         const message="Daniel and George voice services are unavailable. KRYON is still available in text chat. "+String(backupError?.message||detail).slice(0,150);
-        diag(message);status(message);try{log("kryon",message)}catch(_){}
+        diag(message);status(message);try{log("kryon",message)}catch(_){}ejVoiceFailoverToChat(message);
       }
     }
   }
@@ -3597,12 +3608,12 @@ function captureImportantConversation(sessionId){
   }
   return added;
 }
-function openChatMode(){ensureChatState();const previousSession=activeChatId;captureImportantConversation(previousSession);activeChatId=uid();data.chatSessions.push({id:activeChatId,title:"New conversation",created:Date.now(),updated:Date.now()});queueSave();renderChatSessions();chatAttachments=[];if(typeof chatStatus==="function")chatStatus();$("#homeVoicePanel").hidden=true;$("#homeChatPanel").hidden=false;$("#homeChat").classList.add("on");$("#homeVoice").classList.remove("on");document.body.classList.add("chat-fullscreen");renderHomeChat();setTimeout(()=>$("#homeChatInput").focus(),80);localStorage.setItem("mj_chat_used","1")}
+function openChatMode(options={}){ensureChatState();if(!options.preserve){const previousSession=activeChatId;captureImportantConversation(previousSession);activeChatId=uid();data.chatSessions.push({id:activeChatId,title:"New conversation",created:Date.now(),updated:Date.now()});queueSave();renderChatSessions();chatAttachments=[];if(typeof chatStatus==="function")chatStatus()}$("#homeVoicePanel").hidden=true;$("#homeChatPanel").hidden=false;$("#homeChat").classList.add("on");$("#homeVoice").classList.remove("on");document.body.classList.add("chat-fullscreen");renderHomeChat();if(!options.preserve)setTimeout(()=>$("#homeChatInput").focus(),80);localStorage.setItem("mj_chat_used","1")}
 function closeChatMode(){$("#homeChatPanel").hidden=true;document.body.classList.remove("chat-fullscreen")}
 $("#homeVoice").onclick=()=>{closeChatMode();$("#homeVoicePanel").hidden=false;$("#homeChat").classList.remove("on");$("#homeVoice").classList.add("on")};
 $("#homeChat").onclick=openChatMode;
 $("#chatExit").onclick=()=>{closeChatMode();go("home")};
-$("#chatVoiceMode").onclick=()=>{$("#homeVoice").click();go("home")};
+$("#chatVoiceMode").onclick=()=>{ejVoiceChatFallbackActive=false;$("#homeVoice").click();go("home")};
 function ejStartChatRequest(q,files){const task=Promise.resolve().then(()=>ask(q,files));task.catch(error=>{const reason=String(error?.message||error||"Unknown error").slice(0,220);console.error("EJ Nexus chat request failed before completion:",error);try{status("Chat error: "+reason)}catch(_){}try{log("jarvis","I couldn't start the reply: "+reason+". Please try again.")}catch(logError){console.error("Could not display chat startup error:",logError)}});return task}
 function sendHomeChat(){
  const input=$("#homeChatInput"),q0=String(input?.value||"").trim(),files=Array.isArray(chatAttachments)?chatAttachments.slice():[];
