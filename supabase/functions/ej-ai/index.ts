@@ -419,8 +419,9 @@ async function callBackupProviders(payload: Record<string, unknown>, action: str
       return jsonError(name + " could not be reached. Continuing to the next provider.", 502, cors);
     }
   };
-  // Start the two primary free providers together. The first successful response
-  // wins, so a slow provider no longer adds its full timeout to the other provider.
+
+  // Keep the two best-positioned primary providers racing. Their first valid
+  // response wins, so a healthy provider is never delayed by another timeout.
   const firstWave: Promise<Response>[] = [];
   if (Deno.env.get("NVIDIA_NIM_API_KEY") && action !== "audio" && !hasImageInput) {
     firstWave.push(measuredCall("NVIDIA NIM", () => callNvidiaNIM(payload, action, cors)));
@@ -428,21 +429,47 @@ async function callBackupProviders(payload: Record<string, unknown>, action: str
   if (Deno.env.get("OPENROUTER_API_KEY")) {
     firstWave.push(measuredCall("OpenRouter", () => callOpenRouter(payload, action, cors)));
   }
-  const firstSuccess = await Promise.any(firstWave.map(async pending => {
+
+  const firstWaveSuccess = Promise.any(firstWave.map(async pending => {
     const response = await pending;
     if (!response.ok) throw new Error("Primary free provider returned HTTP " + response.status);
     return response;
   })).catch(() => null);
-  if (firstSuccess) return firstSuccess;
 
-  // NeuralAI remains the next fallback, followed by Gemini in the caller.
-  let neuralResponse: Response | null = null;
-  if (Deno.env.get("NEURALAI_API_KEY") && action !== "audio" && !hasImageInput) {
-    neuralResponse = await measuredCall("NeuralAI", () => callNeuralAI(payload, action, cors));
-    if (neuralResponse.ok) return neuralResponse;
-  }
+  // Logs show NeuralAI is a useful but less reliable fallback. Start it after
+  // 2.5 seconds if the primary race is still unresolved, or immediately if all
+  // primary providers fail sooner. This shortens the long tail without making
+  // every normal request wait for a serial provider chain.
+  const neuralEnabled = Boolean(Deno.env.get("NEURALAI_API_KEY")) && action !== "audio" && !hasImageInput;
+  const neuralSuccess = (async () => {
+    if (!neuralEnabled) return null;
+    if (firstWave.length) {
+      const outcome = await Promise.race([
+        firstWaveSuccess.then(response => ({ settled: true, response })),
+        new Promise<{settled: boolean; response: Response | null}>(resolve =>
+          setTimeout(() => resolve({ settled: false, response: null }), 2500)
+        ),
+      ]);
+      if (outcome.settled && outcome.response) return null;
+    }
+    const response = await measuredCall("NeuralAI", () => callNeuralAI(payload, action, cors));
+    return response.ok ? response : null;
+  })();
+
+  const winner = await Promise.any([
+    firstWaveSuccess.then(response => {
+      if (!response) throw new Error("Primary free providers failed.");
+      return response;
+    }),
+    neuralSuccess.then(response => {
+      if (!response) throw new Error("NeuralAI fallback did not return a usable response.");
+      return response;
+    }),
+  ]).catch(() => null);
+
+  if (winner) return winner;
   // APInex is intentionally excluded because its configured model returned HTTP 402.
-  return neuralResponse || jsonError("No free backup AI provider is available. Please try again shortly.", 503, cors);
+  return jsonError("No free backup AI provider is available. Please try again shortly.", 503, cors);
 }
 function splitEistInput(input: string): string[] {
   const sentences = input.match(/[^.!?]+[.!?]+["'”’)]*|[^.!?]+$/g) || [input];
