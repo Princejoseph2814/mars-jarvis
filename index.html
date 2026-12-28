@@ -6370,7 +6370,32 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
 <script>
 (function(){
   const $id=id=>document.getElementById(id), profileKey="ej_device_class";
-  const visibilityStyle=document.createElement("style");visibilityStyle.textContent="#ejGestureNav[hidden],#gesture[hidden]{display:none!important}";document.head.appendChild(visibilityStyle);
+  const visibilityStyle=document.createElement("style");visibilityStyle.id="ej-device-mode-styles";visibilityStyle.textContent=`
+#ejGestureNav[hidden],#gesture[hidden]{display:none!important}
+body.ej-wide-mode{display:flex;flex-direction:row;overflow:hidden}
+body.ej-wide-mode #menuToggle,body.ej-wide-mode #menuShade{display:none!important}
+body.ej-wide-mode.chat-fullscreen{display:block}
+body.ej-wide-mode.chat-fullscreen nav#appMenu{display:none!important}
+body.ej-wide-mode.chat-fullscreen main{height:100dvh;width:100%;padding:0;overflow:hidden}
+body.ej-wide-mode nav#appMenu{display:flex!important;position:relative;inset:auto;flex:0 0 248px;width:248px;height:calc(100dvh - 24px);max-height:calc(100dvh - 24px);margin:12px 0 12px 12px;overflow-y:auto;z-index:5}
+body.ej-wide-mode nav#appMenu h1,body.ej-wide-mode nav#appMenu .sp,body.ej-wide-mode nav#appMenu #who{display:block}
+body.ej-wide-mode main{flex:1;min-width:0;height:100dvh;overflow:auto;padding:22px clamp(20px,3vw,48px)}
+body.ej-wide-mode main>section{width:100%;max-width:1600px;margin:0 auto}
+body.ej-wide-mode .dash{grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;align-items:stretch}
+body.ej-wide-mode .dash>.w{min-width:0;grid-column:span 2!important}
+body.ej-wide-mode .dash>.w[data-widget="identity"]{grid-column:1/-1!important}
+body.ej-wide-mode .dash>.w[data-widget="briefing"]{grid-column:span 4!important}
+body.ej-wide-mode .dash>.w[data-widget="actions"]{grid-column:span 2!important}
+body.ej-wide-mode .dash>.w-core{grid-column:span 3!important}
+body.ej-wide-mode .dash>.w-clock{grid-column:span 3!important}
+body.ej-wide-mode .dash>.w-launch{grid-column:1/-1!important}
+body.ej-wide-mode section:not(#home){max-width:1500px}
+body.ej-wide-mode .chat-feed{max-height:min(58vh,720px)}
+body.ej-wide-mode #homeChatPanel{max-width:1500px}
+body.ej-wide-mode .tiles{grid-template-columns:repeat(6,minmax(0,1fr))}
+body.ej-wide-mode .card{padding:20px}
+@media(max-width:1100px){body.ej-wide-mode nav#appMenu{flex-basis:210px;width:210px}body.ej-wide-mode .dash{grid-template-columns:repeat(4,minmax(0,1fr))}body.ej-wide-mode .dash>.w[data-widget="briefing"]{grid-column:span 2!important}body.ej-wide-mode .dash>.w[data-widget="actions"]{grid-column:span 2!important}}
+`;document.head.appendChild(visibilityStyle);
   let landmarker=null,stream=null,raf=0,lastFrame=-1,lastClick=0,wasPinching=false,cursor=null,smoothX=innerWidth/2,smoothY=innerHeight/2;
   // Gesture Control requires a genuinely usable wide layout: at least 1024 x 600 CSS pixels.
   // innerWidth/innerHeight measure the actual browser viewport, while screen dimensions
@@ -6380,7 +6405,8 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
     const height=Math.min(Number(innerHeight)||0,Number(window.visualViewport?.height)||Number(innerHeight)||0);
     return width>=1024&&height>=600&&Number(screen.width||0)>=1024&&Number(screen.height||0)>=600;
   };
-  const eligible=()=>localStorage.getItem(profileKey)==="wide"&&wideScreen()&&!!navigator.mediaDevices?.getUserMedia&&!!window.isSecureContext;
+  const wideLayout=()=>localStorage.getItem(profileKey)==="wide"&&wideScreen();
+  const eligible=()=>wideLayout()&&!!navigator.mediaDevices?.getUserMedia&&!!window.isSecureContext;
   function syncDeviceStep(){
     const saved=localStorage.getItem(profileKey),step=$id("wDeviceStep");
     if(step)step.hidden=!!saved;
@@ -6390,12 +6416,13 @@ body.chat-fullscreen #appMenu{top:calc(62px + env(safe-area-inset-top))!importan
     syncDeviceStep();
     const phone=$id("wDevicePhone"),wide=$id("wDeviceWide"),status=$id("wDeviceStatus");
     if(phone)phone.classList.toggle("on",value==="phone");if(wide)wide.classList.toggle("on",value==="wide");
-    if(status)status.textContent=value==="wide"?(wideScreen()?"Wide-screen profile saved. Gesture Control will be available on this display.":"Wide-screen profile saved. Open EJ Nexus on a wide display to use Gesture Control."):"Phone profile saved. Gesture Control is disabled on this device.";
+    if(status)status.textContent=value==="wide"?(wideScreen()?"Widescreen workspace enabled. Gesture Control is available when camera access is supported.":"Widescreen profile saved. Open EJ Nexus on a display at least 1024 × 600 to use desktop mode."):"Phone workspace enabled. Desktop-only controls are hidden on this device.";
     updateAvailability();
     const p=$id("ejProfileStatus");if(p)p.textContent=value==="wide"?"Wide-screen selected":"Phone selected";
     const pb=$id("ejProfilePhone"),wb=$id("ejProfileWide");if(pb)pb.classList.toggle("on",value==="phone");if(wb)wb.classList.toggle("on",value==="wide");
   }
   function updateAvailability(){
+    const layout=wideLayout();document.body.classList.toggle("ej-wide-mode",layout);document.body.dataset.deviceMode=layout?"wide":"phone";
     const ok=eligible(),nav=$id("ejGestureNav"),section=$id("gesture");
     if(nav)nav.hidden=!ok;if(section){section.hidden=!ok;if(!ok)section.classList.remove("on")}
     if(!ok&&document.body.classList.contains("ej-gesture-active"))stopGesture();
