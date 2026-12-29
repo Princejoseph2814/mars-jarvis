@@ -85,6 +85,34 @@ Deno.serve(async (req: Request) => {
     if (!response.ok) throw new Error(payload?.error?.message || ("EJ Nexus AI gateway returned " + response.status));
     return payload;
   };
+  const notifyJob = async (job: any, success: boolean) => {
+    if (!job?.owner_id) return;
+    try {
+      const prefResponse = await fetch(url + "/rest/v1/ej_agent_preferences?select=autonomous_enabled&owner_id=eq." + encodeURIComponent(job.owner_id) + "&limit=1", {
+        headers: { apikey: service, Authorization: "Bearer " + service },
+      });
+      const pref = (prefResponse.ok ? await prefResponse.json().catch(() => []) : [])[0];
+      if (pref?.autonomous_enabled === false) return;
+      const research = job.job_type === "research";
+      const title = success
+        ? (research ? "EJ Nexus · Your research is ready" : "EJ Nexus · Task completed")
+        : (research ? "EJ Nexus · Research needs attention" : "EJ Nexus · Task needs attention");
+      const body = (success
+        ? (research ? "Your research is ready: " : "Your task is ready: ")
+        : (research ? "EJ couldn't complete your research: " : "EJ couldn't complete your task: "))
+        + String(job.title || "Background task").slice(0, 160);
+      const response = await fetch(url + "/functions/v1/ej-push", {
+        method: "POST",
+        headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "agent_notify", user_id: job.owner_id, title, body, tag: "ej-agent-job-" + job.id }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok) console.error("[ej-agent-worker] Could not send task update notification", (await response.text()).slice(0, 500));
+    } catch (notifyError) {
+      console.error("[ej-agent-worker] Task update notification failed", String(notifyError).slice(0, 500));
+    }
+  };
+
   if (req.headers.get("authorization") !== "Bearer " + secret) return reply({ error: "Unauthorized." }, 401);
   if (req.method !== "POST") return reply({ error: "Method not allowed." }, 405);
 
@@ -168,26 +196,8 @@ Deno.serve(async (req: Request) => {
       } catch (repeatError) {
         console.error("[ej-agent-worker] Could not schedule the next repeat", String(repeatError).slice(0, 500));
       }
-      // Send a quiet push update for completed tasks when proactive work is enabled and the user allows useful/important alerts. This is a notification, not a live voice call.
-      if (job.owner_id) {
-        try {
-          const prefResponse = await fetch(url + "/rest/v1/ej_agent_preferences?select=independence,calling_preference,autonomous_enabled&owner_id=eq." + encodeURIComponent(job.owner_id) + "&limit=1", {
-            headers: { apikey: service, Authorization: "Bearer " + service },
-          });
-          const prefRows = prefResponse.ok ? await prefResponse.json() : [];
-          const pref = prefRows?.[0];
-          if (pref?.autonomous_enabled !== false) {
-            const notify = await fetch(url + "/functions/v1/ej-push", {
-              method: "POST",
-              headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
-              body: JSON.stringify({ action: "agent_notify", user_id: job.owner_id, title: "EJ Nexus · Jarvis has an update", body: "Your task is ready: " + String(job.title || "Scheduled reminder").slice(0, 180), tag: "ej-agent-job-" + job.id }),
-            });
-            if (!notify.ok) console.error("[ej-agent-worker] Could not send reminder completion notification", (await notify.text()).slice(0, 500));
-          }
-        } catch (notifyError) {
-          console.error("[ej-agent-worker] Reminder completion notification failed", String(notifyError).slice(0, 500));
-        }
-      }
+      // Send the appropriate completion message; this is a notification, not a live voice call.
+      await notifyJob(job, true);
     } catch (error) {
       await fetch(url + "/rest/v1/ej_agent_jobs?id=eq." + encodeURIComponent(job.id), {
         method: "PATCH",
@@ -196,6 +206,7 @@ Deno.serve(async (req: Request) => {
       });
       failed++;
       await requeueRepeatJob(url, service, job.id);
+      await notifyJob(job, false);
     }
   }
   // Deliver due EJ Nexus reminders through Web Push. Failure is isolated from Agent Core jobs.
