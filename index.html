@@ -845,7 +845,7 @@ button:active{transform:scale(.97)}
   document.body.appendChild(wrap);
   /* Reveal the page only after the intro overlay is already in place. */
   document.body.classList.add("ej-intro-ready");
-  setTimeout(function(){wrap.classList.add("done");setTimeout(function(){wrap.remove()},500)},1400);
+  setTimeout(function(){wrap.classList.add("done");setTimeout(function(){wrap.remove()},650)},5600);
 })();
 </script>
 <div class="nx-root" id="nxRoot">
@@ -5099,7 +5099,7 @@ function listenOnce(lang){
   r.onend=()=>{if(!done)finish(last);if(rec1===r){rec1=null;listening=false;updateVoiceUI()}};
   ejRequestMicPermission().then(()=>{if(done||rec1!==r)return;try{r.start()}catch(e){done=true;listening=false;updateVoiceUI();hud("off","Microphone could not start");status(e.message)}}).catch(error=>{done=true;listening=false;updateVoiceUI();hud("off","Microphone permission needed");showAct("Allow microphone access for EJ Nexus in your browser settings, then try again.");status("Microphone access failed: "+String(error?.message||error))})}
 let nativeSpeechActive=false;const stopOnce=()=>{if(nativeSpeechActive&&window.EJNative){window.EJNative.postMessage(JSON.stringify({action:"stopSpeech"}));return}try{rec1&&rec1.stop()}catch(e){}};
-function startListen(){modeTap()?listenOnce():startWake()}
+function startListen(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume().catch(()=>{})}catch(_){}try{if(window.speechSynthesis)speechSynthesis.resume()}catch(_){}modeTap()?listenOnce():startWake()}
 function stopListen(){if(modeTap()){stopOnce();listening=false;updateVoiceUI();hud("off","Voice idle")}else stopWake()}
 $("#sMode").value=localStorage.getItem("mj_mode")||"tap";
 $("#sMode").onchange=e=>{stopWake();stopOnce();listening=false;localStorage.setItem("mj_mode",e.target.value);updateVoiceUI();hud("off","Voice idle")};
@@ -7554,35 +7554,89 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
 <script src="cyber-intel.js" defer></script>
 <script src="ej-tools.js" defer></script>
 <!-- EJ Nexus in-app Cyber Intelligence map -->
-<style>#cyberGeoMap .leaflet-container{width:100%;height:100%;background:#08111f}#cyberGeoMap .leaflet-control-attribution{font-size:10px}</style>
+<style>
+#cyberGeoMap{min-height:260px}
+#cyberGeoMap .leaflet-container{width:100%;height:100%;min-height:260px;background:#08111f}
+#cyberGeoMap .leaflet-control-attribution{font-size:10px}
+</style>
 <script>
 (function(){
+"use strict";
 function init(){
-const el=document.getElementById("cyberGeoMap"),start=document.getElementById("cyberGeoStart");
-if(!el||!start||start.dataset.ejMapBound==="1")return;start.dataset.ejMapBound="1";
-document.querySelectorAll("[data-cyber-jump]").forEach(b=>b.addEventListener("click",()=>{const target=document.getElementById(b.dataset.cyberJump);if(target)target.scrollIntoView({behavior:"smooth",block:"start"})}));
-const stop=document.getElementById("cyberGeoStop"),status=document.getElementById("cyberGeoStatus"),details=document.getElementById("cyberGeoDetails"),hist=document.getElementById("cyberGeoHistory"),controls=document.getElementById("cyberMapControls"),sat=document.getElementById("cyberMapSatellite"),street=document.getElementById("cyberMapStreet"),open=document.getElementById("cyberMapOpen"),clear=document.getElementById("cyberGeoClear");
-let map=null,marker=null,circle=null,watch=null,streetLayer=null,satLayer=null;
-const key="ejCyberGeoHistoryV1";
-function read(){try{const x=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(x)?x:[]}catch(_){return[]}}
-function render(){const a=read();if(hist)hist.textContent=a.length?a.slice(0,8).map(x=>new Date(x.time).toLocaleString()+" · "+Number(x.lat).toFixed(5)+", "+Number(x.lng).toFixed(5)).join("\n"):"No locally saved location history."}
-function show(lat,lng,acc){
-if(!window.L){status.textContent="Map is loading. Please try again.";return}
-el.style.display="block";if(controls)controls.style.display="flex";
-if(!map){map=L.map(el,{zoomControl:true}).setView([lat,lng],16);streetLayer=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"});satLayer=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri"});satLayer.addTo(map)}
-map.setView([lat,lng],16);if(!marker)marker=L.marker([lat,lng]).addTo(map);else marker.setLatLng([lat,lng]);if(!circle)circle=L.circle([lat,lng],{radius:acc||35,color:"#38a8ff",fillOpacity:.12}).addTo(map);else{circle.setLatLng([lat,lng]);circle.setRadius(acc||35)}setTimeout(()=>map.invalidateSize(),120)
+ const el=document.getElementById("cyberGeoMap"),start=document.getElementById("cyberGeoStart");
+ if(!el||!start||start.dataset.ejMapBound==="1")return;
+ start.dataset.ejMapBound="1";
+ const stop=document.getElementById("cyberGeoStop"),status=document.getElementById("cyberGeoStatus"),details=document.getElementById("cyberGeoDetails"),hist=document.getElementById("cyberGeoHistory"),controls=document.getElementById("cyberMapControls"),sat=document.getElementById("cyberMapSatellite"),street=document.getElementById("cyberMapStreet"),open=document.getElementById("cyberMapOpen"),clear=document.getElementById("cyberGeoClear");
+ let map=null,marker=null,circle=null,watch=null,streetLayer=null,satLayer=null,leafletPromise=null,activeLayer="satellite";
+ const key="ejCyberGeoHistoryV1";
+ function read(){try{const x=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(x)?x:[]}catch(_){return[]}}
+ function render(){const a=read();if(hist)hist.textContent=a.length?a.slice(0,8).map(x=>new Date(x.time).toLocaleString()+" · "+Number(x.lat).toFixed(5)+", "+Number(x.lng).toFixed(5)).join("\n"):"No locally saved location history."}
+ function loadLeaflet(){
+  if(window.L)return Promise.resolve(window.L);
+  if(leafletPromise)return leafletPromise;
+  leafletPromise=new Promise((resolve,reject)=>{
+   if(!document.querySelector('link[data-ej-leaflet="1"]')){
+    const css=document.createElement("link");css.rel="stylesheet";css.href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css";css.dataset.ejLeaflet="1";
+    css.onerror=()=>{css.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"};document.head.appendChild(css);
+   }
+   const load=(url,fallback)=>{
+    const js=document.createElement("script");js.src=url;js.async=true;
+    js.onload=()=>window.L?resolve(window.L):reject(new Error("Map library loaded without its map engine."));
+    js.onerror=()=>{js.remove();if(fallback)load(fallback,null);else reject(new Error("Map library could not be downloaded. Check the connection and retry."))};
+    document.head.appendChild(js);
+   };
+   load("https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js","https://unpkg.com/leaflet@1.9.4/dist/leaflet.js");
+  }).catch(error=>{leafletPromise=null;throw error});
+  return leafletPromise;
+ }
+ function ensureMap(lat,lng,acc){
+  el.style.display="block";if(controls)controls.style.display="flex";
+  if(!window.L)throw new Error("Map engine is not ready.");
+  if(!map){
+   map=window.L.map(el,{zoomControl:true}).setView([lat,lng],16);
+   streetLayer=window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"});
+   satLayer=window.L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri"});
+   (activeLayer==="street"?streetLayer:satLayer).addTo(map);
+  }
+  map.setView([lat,lng],16);
+  if(!marker)marker=window.L.marker([lat,lng]).addTo(map);else marker.setLatLng([lat,lng]);
+  if(!circle)circle=window.L.circle([lat,lng],{radius:acc||35,color:"#38a8ff",fillOpacity:.12}).addTo(map);else{circle.setLatLng([lat,lng]);circle.setRadius(acc||35)}
+  requestAnimationFrame(()=>{if(map)map.invalidateSize(true)});
+  setTimeout(()=>{if(map)map.invalidateSize(true)},350);
+ }
+ async function show(lat,lng,acc){
+  el.style.display="block";if(controls)controls.style.display="flex";
+  if(!window.L){status.textContent="Loading the in-app map…";try{await loadLeaflet()}catch(error){status.textContent=error.message+" Tap Start location to retry.";return}}
+  try{ensureMap(lat,lng,acc);status.textContent="Location displayed on the map inside EJ Nexus."}
+  catch(error){status.textContent="The map could not be drawn: "+error.message}
+ }
+ function position(p){
+  const c=p.coords,lat=c.latitude,lng=c.longitude,acc=Math.round(c.accuracy||0),time=Date.now();
+  show(lat,lng,acc);
+  if(details)details.textContent="Latitude: "+lat.toFixed(6)+"\nLongitude: "+lng.toFixed(6)+"\nAccuracy: ±"+acc+" m\nUpdated: "+new Date(time).toLocaleString();
+  if(open)open.href="https://www.google.com/maps?q="+encodeURIComponent(lat+","+lng);
+  const a=read();a.unshift({lat:lat,lng:lng,time:time});try{localStorage.setItem(key,JSON.stringify(a.slice(0,30)))}catch(_){}
+  render();
+ }
+ function error(e){
+  if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;if(stop)stop.disabled=true;
+  status.textContent=e&&e.code===1?"Location permission was not granted. Allow location access for EJ Nexus, then try again.":e&&e.code===3?"Location request timed out. Check that phone location is on and try again.":"Could not get your location. Check location services and internet, then retry.";
+ }
+ start.addEventListener("click",function(){
+  if(!navigator.geolocation){error({code:2});return}
+  if(watch!==null)return;
+  status.textContent="Getting your location…";if(stop)stop.disabled=false;
+  watch=navigator.geolocation.watchPosition(position,error,{enableHighAccuracy:true,maximumAge:5000,timeout:25000});
+  loadLeaflet().catch(error=>{status.textContent="Map tiles are preparing. Your location can still be captured; the map will retry when ready."});
+ });
+ if(stop)stop.addEventListener("click",function(){if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;stop.disabled=true;status.textContent="Location updates stopped. Last map result remains visible."});
+ if(clear)clear.addEventListener("click",function(){localStorage.removeItem(key);render();if(details)details.textContent="Location history cleared."});
+ function layer(which){activeLayer=which;if(!map)return;if(which==="street"){if(map.hasLayer(satLayer))map.removeLayer(satLayer);streetLayer.addTo(map);if(sat)sat.setAttribute("aria-pressed","false");if(street)street.setAttribute("aria-pressed","true")}else{if(map.hasLayer(streetLayer))map.removeLayer(streetLayer);satLayer.addTo(map);if(sat)sat.setAttribute("aria-pressed","true");if(street)street.setAttribute("aria-pressed","false")}}
+ if(sat)sat.addEventListener("click",()=>layer("satellite"));if(street)street.addEventListener("click",()=>layer("street"));
+ document.querySelectorAll("[data-cyber-jump]").forEach(b=>b.addEventListener("click",()=>{const target=document.getElementById(b.dataset.cyberJump);if(target)target.scrollIntoView({behavior:"smooth",block:"start"})}));
+ render();
 }
-function position(p){const c=p.coords,lat=c.latitude,lng=c.longitude,acc=Math.round(c.accuracy||0),time=Date.now();show(lat,lng,acc);if(details)details.textContent="Latitude: "+lat.toFixed(6)+"\nLongitude: "+lng.toFixed(6)+"\nAccuracy: ±"+acc+" m\nUpdated: "+new Date(time).toLocaleString();if(open)open.href="https://www.google.com/maps?q="+encodeURIComponent(lat+","+lng);const a=read();a.unshift({lat:lat,lng:lng,time:time});localStorage.setItem(key,JSON.stringify(a.slice(0,30)));render();status.textContent="Location displayed on the map inside EJ Nexus."}
-function error(e){status.textContent=e&&e.code===1?"Location permission was not granted.":"Could not get your location. Check location services and try again."}
-start.addEventListener("click",function(){if(!navigator.geolocation){error({code:2});return}if(watch!==null)return;status.textContent="Getting your location…";watch=navigator.geolocation.watchPosition(position,error,{enableHighAccuracy:true,maximumAge:10000,timeout:15000});if(stop)stop.disabled=false});
-if(stop)stop.addEventListener("click",function(){if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;stop.disabled=true;status.textContent="Location updates stopped. Last map result remains visible."});
-if(clear)clear.addEventListener("click",function(){localStorage.removeItem(key);render();details.textContent="Location history cleared."});
-function layer(which){if(!map)return;if(which==="street"){if(map.hasLayer(satLayer))map.removeLayer(satLayer);streetLayer.addTo(map);sat.setAttribute("aria-pressed","false");street.setAttribute("aria-pressed","true")}else{if(map.hasLayer(streetLayer))map.removeLayer(streetLayer);satLayer.addTo(map);sat.setAttribute("aria-pressed","true");street.setAttribute("aria-pressed","false")}}
-if(sat)sat.addEventListener("click",()=>layer("satellite"));if(street)street.addEventListener("click",()=>layer("street"));render();
-const css=document.createElement("link");css.rel="stylesheet";css.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";document.head.appendChild(css);
-const js=document.createElement("script");js.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";js.defer=true;js.onerror=()=>status.textContent="In-app map could not load. Check your internet connection.";document.head.appendChild(js);
-}
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();
 </script>
 <script id="ej-wifi-qr-recovery">
@@ -7736,4 +7790,24 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 #cyber .mut{line-height:1.55}
 @media(prefers-reduced-motion:reduce){#cyber .card.glass{transition:none}#cyber .card.glass:hover{transform:none}}
 @media(min-width:900px){#cyberGeoMap{min-height:440px}}
+</style>
+<style id="ej-chat-sticky-composer-v4">
+body.chat-fullscreen #homeChatPanel:not([hidden]),
+body.nx-on #homeChatPanel:not([hidden]){
+ display:flex!important;flex-direction:column!important;overflow:hidden!important;
+}
+body.chat-fullscreen #homeChatFeed,
+body.nx-on #homeChatFeed{
+ flex:1 1 auto!important;min-height:0!important;max-height:none!important;
+ overflow-y:auto!important;overflow-x:hidden!important;
+ overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+}
+body.chat-fullscreen #chatComposer,
+body.nx-on #chatComposer{
+ position:sticky!important;bottom:0!important;flex:0 0 auto!important;
+ z-index:80!important;margin-top:8px!important;
+ padding-bottom:max(8px,env(safe-area-inset-bottom))!important;
+}
+body.chat-fullscreen #homeChatPanel{height:var(--ej-chat-vh,100dvh)!important}
+body.nx-on #homeChatPanel:not([hidden]){height:100dvh!important}
 </style>
