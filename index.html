@@ -1101,7 +1101,15 @@ button:active{transform:scale(.97)}
   <div id="cyberGeoMap" style="display:none;width:100%;height:260px;margin-top:10px;border-radius:12px;overflow:hidden;background:rgba(0,0,0,.18)"></div>
   <div id="cyberGeoDetails" class="mut" style="margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere">No location captured.</div>
   <div id="cyberGeoHistory" class="mut" style="margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere">No locally saved location history.</div>
-  <div class="mut" style="margin-top:8px">This cannot locate another phone using only its phone number or IMEI. To see another device, it must actively share its location through an authorised service such as Google Find Hub or Google Maps Location Sharing.</div>
+  <div class="divider" style="margin:14px 0"></div>
+  <h4 style="margin:0 0 6px">Request GPS from another device</h4>
+  <div class="mut">Works with any phone, tablet or computer that can open a web link. EJ Nexus creates a free location-request link. Send it to the device owner; they open it, choose Share my location and approve the browser's GPS prompt. They then send the map link back to you. No app install, account, API key or subscription is needed.</div>
+  <div class="row" style="margin-top:9px;flex-wrap:wrap">
+   <button class="btn on" id="cyberGeoRequest" type="button">Create location request link</button>
+   <button class="btn" id="cyberGeoCopyRequest" type="button" disabled>Copy link</button>
+  </div>
+  <div id="cyberGeoRequestStatus" class="mut" role="status" aria-live="polite" style="margin-top:8px">No request link created.</div>
+  <div class="mut" style="margin-top:8px">Important: the other device must be online, open the link and actively grant location permission. This is not covert tracking and cannot force GPS access or locate a device from its number/IMEI alone. For unattended recovery of your own Android device, use Google Find Hub.</div>
   
  <div class="mut" style="margin-top:6px">Open-source reference: <a href="https://github.com/sundowndev/phoneinfoga" target="_blank" rel="noopener noreferrer">PhoneInfoga</a> supports phone-number OSINT (country/format/carrier-related metadata via configured scanners), not live tracking. Its upstream project is unmaintained, so EJ Nexus uses local validation rather than bundling an unmaintained server.</div>
 </div>
