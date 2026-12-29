@@ -4852,7 +4852,8 @@ function applyTemplate(id){
 {const g=$("#tplGrid");TEMPLATES.forEach(t=>{const th=THEMES[t.theme]||THEMES.navy,acc=t.accent?hexRgb(t.accent):th.acc,c=document.createElement("button");c.className="tpl-card";c.dataset.id=t.id;c.type="button";
   c.style.background="linear-gradient(135deg,rgb("+th.bg3+"),rgb("+th.bg1+") 70%),rgb("+th.bg1+")";c.style.boxShadow="inset 0 -4px 0 rgb("+acc+")";
   c.innerHTML="<b></b><small></small><span class=\"tpl-preview\" aria-hidden=\"true\"><i style=\"height:35%\"></i><i style=\"height:75%\"></i><i style=\"height:52%\"></i><i style=\"height:90%\"></i></span>";c.querySelector("b").textContent=t.name;c.querySelector("small").textContent=t.tag;c.onclick=()=>applyTemplate(t.id);g.appendChild(c)})}
-applyLook();
+/* One-time rollout: make the approved Orb Home the starting template for every existing and new user. Other templates remain available in Settings. */
+if(localStorage.getItem("ej_orb_home_rollout_v1")!=="1"){localStorage.setItem("ej_orb_home_rollout_v1","1");applyTemplate("orb")}else applyLook();
 let batt=null;if(navigator.getBattery)navigator.getBattery().then(b=>batt=b).catch(()=>{});
 function deviceInfo(){const c=navigator.connection;return "battery "+(batt?Math.round(batt.level*100)+"%"+(batt.charging?" (charging)":""):"unknown")+", network "+(navigator.onLine?(c&&c.effectiveType?c.effectiveType:"online"):"offline")}
 function deviceSay(t){
