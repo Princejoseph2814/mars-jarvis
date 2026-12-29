@@ -345,6 +345,7 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
           final moved = await pilot.invokeMethod<bool>('scroll') ?? false;
           await _sendPilotEvent('scroll', {'moved': moved});
           break;
+        // Request scan permission only after the user explicitly starts a nearby-network scan.
         case 'wifiScan':
           final permission = await Permission.locationWhenInUse.request();
           if (!permission.isGranted) {
