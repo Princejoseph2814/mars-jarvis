@@ -146,6 +146,16 @@
   }catch(e){out("cyberThreatResults","Search failed: "+String(e.message||e))}
   finally{busy("cyberThreatSearch",false)}
  }
+ function openThreatPortal(kind){
+  const target=cleanTarget($("cyberScope")?.value);
+  if(!(isDomain(target)||ipv4(target))){out("cyberAuthStatus","Enter a public domain or public IPv4 address in the target field first.");return}
+  let url="";
+  if(kind==="virustotal")url="https://www.virustotal.com/gui/search/"+encodeURIComponent(target);
+  else if(kind==="urlscan")url="https://urlscan.io/search/#"+encodeURIComponent(target);
+  else if(kind==="certs"&&isDomain(target))url="https://crt.sh/?q="+encodeURIComponent("%."+target);
+  else{out("cyberAuthStatus","Certificate transparency search requires a domain name.");return}
+  window.open(url,"_blank","noopener,noreferrer");
+ }
  async function copyFindings(){
   if(!state.findings)return;
   try{await navigator.clipboard.writeText(state.findings);out("cyberAuthStatus","Findings copied to clipboard.")}
@@ -467,6 +477,9 @@
   $("cyberIpLookup")?.addEventListener("click",ipLookup);
   $("cyberCveLookup")?.addEventListener("click",cveLookup);
   $("cyberThreatSearch")?.addEventListener("click",threatSearch);
+  $("cyberVirusTotal")?.addEventListener("click",()=>openThreatPortal("virustotal"));
+  $("cyberUrlscan")?.addEventListener("click",()=>openThreatPortal("urlscan"));
+  $("cyberCertSearch")?.addEventListener("click",()=>openThreatPortal("certs"));
   $("cyberCopy")?.addEventListener("click",copyFindings);
   $("cyberExplain")?.addEventListener("click",prepareAnalysis);
   $("cyberLabPrompt")?.addEventListener("click",labPrompt);
