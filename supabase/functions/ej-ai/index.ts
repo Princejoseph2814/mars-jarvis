@@ -112,15 +112,15 @@ function geminiStream(upstream: Response, cors: HeadersInit, provider = "OpenRou
     async pull(controller) {
       try {
         while (true) {
-          const remaining = 30000 - (Date.now() - startedAt);
-          if (remaining <= 0) throw new Error("AI stream exceeded 30 seconds");
+          const remaining = 22000 - (Date.now() - startedAt);
+          if (remaining <= 0) throw new Error("AI stream exceeded 22 seconds");
           let idleTimer: ReturnType<typeof setTimeout> | undefined;
           let next: ReadableStreamReadResult<Uint8Array>;
           try {
             next = await Promise.race([
               reader.read(),
               new Promise<never>((_, reject) => {
-                idleTimer = setTimeout(() => reject(new Error("AI stream idle for 10 seconds")), Math.min(10000, remaining));
+                idleTimer = setTimeout(() => reject(new Error("AI stream idle for 7 seconds")), Math.min(7000, remaining));
               }),
             ]);
           } finally {
