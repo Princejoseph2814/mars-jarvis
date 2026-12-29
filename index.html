@@ -2071,6 +2071,7 @@ function ejCheckAgentDone(jobs){
     if(done&&before&&before!==job.status&&before!=="completed"&&before!=="done"){
       const msg=(job.title||"Your task")+" is ready.";
       ejAgentStatus(msg);
+      try{if(typeof say==="function")say(msg)}catch(_){}
       try{if("Notification" in window&&Notification.permission==="granted")new Notification("EJ Nexus",{body:msg})}catch(_){}
     }
   });
