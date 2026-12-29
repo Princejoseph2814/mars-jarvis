@@ -23,6 +23,12 @@ if(window.ejNexusDesktopApp?.isDesktop){try{localStorage.setItem("ej_device_type
     try{console.error("[EJ Nexus] "+kind,detail)}catch(_){}
     if(shown)return;
     shown=true;
+    /* Never let a startup failure leave the entire app hidden behind the
+       first-paint gate. Reveal the document so the recovery panel is visible. */
+    try{
+      if(document.body)document.body.classList.add("ej-intro-ready");
+      else document.addEventListener("DOMContentLoaded",function(){if(document.body)document.body.classList.add("ej-intro-ready")},{once:true});
+    }catch(_){}
     try{
       var panel=document.getElementById("ej-startup-error");
       if(!panel){
