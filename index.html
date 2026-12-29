@@ -7938,6 +7938,85 @@ body.nx-on #homeChatPanel #chatExit{position:relative!important;z-index:130!impo
 }
 </style>
 
+
+<style id="ej-chat-layout-v11-grid-fix">
+/* One bounded viewport; only the conversation row scrolls. */
+body.chat-fullscreen #homeChatPanel:not([hidden]){
+  position:fixed!important;
+  inset:var(--ej-chat-top,0px) 0 auto 0!important;
+  width:100%!important;
+  height:var(--ej-chat-vh,100dvh)!important;
+  max-height:var(--ej-chat-vh,100dvh)!important;
+  min-height:0!important;
+  box-sizing:border-box!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto auto auto auto auto auto minmax(0,1fr) auto auto!important;
+  align-content:stretch!important;
+  justify-content:stretch!important;
+  gap:0!important;
+  overflow:hidden!important;
+  padding:calc(8px + env(safe-area-inset-top)) 10px calc(6px + env(safe-area-inset-bottom))!important;
+}
+body.chat-fullscreen #homeChatPanel>*{
+  min-width:0!important;
+  min-height:0!important;
+  max-width:100%!important;
+}
+body.chat-fullscreen #homeChatPanel>.chat-topbar{grid-row:1!important;display:flex!important;flex:initial!important;min-height:42px!important}
+body.chat-fullscreen #homeChatPanel>.chat-suggestions{grid-row:2!important;display:flex!important;min-height:32px!important;max-height:44px!important;overflow-x:auto!important;overflow-y:hidden!important;padding:4px 0!important}
+body.chat-fullscreen #homeChatPanel>.chat-tools{grid-row:3!important;display:flex!important;flex-wrap:nowrap!important;min-height:34px!important;max-height:44px!important;overflow-x:auto!important;overflow-y:hidden!important}
+body.chat-fullscreen #homeChatPanel>#chatHistoryPanel{grid-row:4!important;min-height:0!important;max-height:16dvh!important;overflow:auto!important}
+body.chat-fullscreen #homeChatPanel>#chatAttachmentStatus{grid-row:5!important;min-height:0!important;max-height:22px!important;overflow:hidden!important}
+body.chat-fullscreen #homeChatPanel>.chat-quick-actions{grid-row:6!important;display:flex!important;min-height:30px!important;max-height:38px!important;overflow-x:auto!important;overflow-y:hidden!important}
+body.chat-fullscreen #homeChatPanel>#homeChatFeed{
+  grid-row:7!important;
+  display:block!important;
+  position:relative!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  align-self:stretch!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  pointer-events:auto!important;
+  margin:8px 0 10px!important;
+  padding:12px 8px 20px!important;
+  box-sizing:border-box!important;
+}
+body.chat-fullscreen #homeChatPanel>#chatComposer{
+  grid-row:8!important;
+  display:flex!important;
+  position:relative!important;
+  inset:auto!important;
+  align-self:stretch!important;
+  width:100%!important;
+  min-height:58px!important;
+  height:auto!important;
+  max-height:30dvh!important;
+  flex:none!important;
+  margin:0!important;
+  padding:7px 0!important;
+  z-index:80!important;
+  pointer-events:auto!important;
+}
+body.chat-fullscreen #homeChatPanel>#chatComposer textarea{min-height:40px!important;max-height:22dvh!important;overflow-y:auto!important}
+body.chat-fullscreen #homeChatPanel>#chatRecordStatus{grid-row:9!important;min-height:0!important;max-height:20px!important;overflow:hidden!important;padding:1px 6px!important}
+body.chat-fullscreen #homeChatPanel>.chat-quick-actions .chip,
+body.chat-fullscreen #homeChatPanel>.chat-suggestions .chip,
+body.chat-fullscreen #homeChatPanel>.chat-tools button{flex:0 0 auto!important;white-space:nowrap!important}
+body.chat-fullscreen #homeChatPanel>.chat-topbar,
+body.chat-fullscreen #homeChatPanel>.chat-topbar *{pointer-events:auto!important}
+@media(max-width:520px){
+ body.chat-fullscreen #homeChatPanel:not([hidden]){padding-left:8px!important;padding-right:8px!important}
+ body.chat-fullscreen #homeChatPanel>.chat-tools{gap:4px!important}
+}
+</style>
+
 </body>
 </html>
 
