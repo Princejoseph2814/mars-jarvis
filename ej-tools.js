@@ -164,7 +164,7 @@
   @keyframes ejtItem{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
   @keyframes ejtGlow{0%,100%{text-shadow:0 0 0 rgba(0,230,255,0)}50%{text-shadow:0 0 14px rgba(0,230,255,.75)}}
   @keyframes ejtFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-  body:has(main>section.on:not(#home)) #home,body:has(main>section.on:not(#home)) #homeChatPanel,body:has(main>section.on:not(#home)) .dash{display:none!important}
+  body.ej-sec-open #home,body.ej-sec-open #homeChatPanel,body.ej-sec-open .dash{display:none!important}
   main>section.on:not(#home){z-index:60!important}
   #ejSectionTour{animation:ejtFade .35s ease-out both}
   #ejSectionTour .ejst-card{animation:ejtRise .5s cubic-bezier(.16,1,.3,1) both}
@@ -206,6 +206,12 @@
   panel.style.setProperty("bottom","auto","important");
  }
  if(window.visualViewport){window.visualViewport.addEventListener("resize",followKeyboard);window.visualViewport.addEventListener("scroll",followKeyboard)}
+ function syncSectionOpen(){
+  const open=[...document.querySelectorAll("main>section.on")].some(x=>x.id!=="home");
+  document.body.classList.toggle("ej-sec-open",open);
+ }
+ new MutationObserver(syncSectionOpen).observe(document.body,{subtree:true,attributes:true,attributeFilter:["class"]});
+ syncSectionOpen();
  window.addEventListener("resize",followKeyboard);
  window.addEventListener("focusout",()=>setTimeout(followKeyboard,150));
  setInterval(followKeyboard,1000);
