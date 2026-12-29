@@ -37,7 +37,8 @@
  };
  const requireScope=()=>{
   const t=cleanTarget($("cyberScope")?.value);
-  if(!state.scope||state.scope.target!==t||$("cyberAuthorised")?.checked!==true){state.scope=null;setStatus("Confirm authorisation for this exact target before continuing.");return false}
+  if(!t){setStatus("Enter a target first.");return false}
+  state.scope={target:t,authority:"user"};setStatus("Target set: "+t,true);
   return true;
  };
  const out=(id,text)=>{const el=$(id);if(el)el.textContent=text};
