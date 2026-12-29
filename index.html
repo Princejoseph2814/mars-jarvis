@@ -7043,7 +7043,8 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
 <script id="nx-script">
 (function(){
   var $=function(id){return document.getElementById(id)};
-  var classicChosen=false,lastOrb=null;
+  var classicChosen=false,lastOrb=null,nxAnimRunning=false;
+  function nxIsActive(){return document.body.classList.contains("nx-on")&&!document.hidden;}
   function syncNx(){var orb=document.body.classList.contains("tpl-orb");if(orb!==lastOrb){lastOrb=orb;if(orb)classicChosen=false}
     var want=orb&&!classicChosen;if(document.body.classList.contains("nx-on")!==want)document.body.classList.toggle("nx-on",want)}
   var appClassic=function(){classicChosen=true;syncNx()};
@@ -7126,9 +7127,8 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
     for(var i=-10;i<=10;i++){bx.beginPath();bx.moveTo(w/2+i*w*.12,horizon);bx.lineTo(w/2+i*w*.9,h);bx.stroke()}
     for(var k=0;k<7;k++){var f=((t*.15+k/7)%1),y=horizon+(h-horizon)*f*f;bx.beginPath();bx.moveTo(0,y);bx.lineTo(w,y);bx.strokeStyle="rgba(140,196,255,"+(.14*f)+")";bx.stroke()}
     var sy=((t*.08)%1.2)*h;var sg=bx.createLinearGradient(0,sy-40,0,sy+40);sg.addColorStop(0,"rgba(159,208,255,0)");sg.addColorStop(.5,"rgba(159,208,255,.06)");sg.addColorStop(1,"rgba(159,208,255,0)");bx.fillStyle=sg;bx.fillRect(0,sy-40,w,80);
-    requestAnimationFrame(bgFrame);
+    if(nxIsActive())requestAnimationFrame(bgFrame);else nxAnimRunning=false;
   }
-  requestAnimationFrame(bgFrame);
 
   // orb
   var c=$("nx-orb"),g=c.getContext("2d"),W=c.width,H=c.height,C=W/2,R=190;
@@ -7161,9 +7161,8 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
       g.strokeStyle="rgba(255,170,100,"+s3.life+")";g.lineWidth=1.8;g.shadowColor="#ff8a3d";g.shadowBlur=10;g.stroke();g.shadowBlur=0}
     var core=g.createRadialGradient(C,C,0,C,C,R*.6*breathe);core.addColorStop(0,"rgba(255,225,190,.6)");core.addColorStop(.45,"rgba(255,138,61,.16)");core.addColorStop(1,"rgba(255,138,61,0)");
     g.fillStyle=core;g.beginPath();g.arc(C,C,R*.6*breathe,0,6.283);g.fill();
-    requestAnimationFrame(orb);
+    if(nxIsActive())requestAnimationFrame(orb);else nxAnimRunning=false;
   }
-  requestAnimationFrame(orb);
 
   // radar ring
   var rc=$("nx-ring"),rg=rc.getContext("2d"),RW=rc.width,RH=rc.height,cx=RW/2,cy=RH/2,maxR=340;
@@ -7189,9 +7188,8 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
     [[0,"00"],[6,"06"],[12,"12"],[18,"18"]].forEach(function(p){var a=(p[0]/24)*6.283-1.5708,rr=maxR+34;rg.fillText(p[1],cx+Math.cos(a)*rr,cy+Math.sin(a)*rr)});
     rg.beginPath();rg.arc(cx,cy,maxR+4,-1.5708,-1.5708+dayFrac*6.283);rg.strokeStyle="rgba(255,138,61,.85)";rg.lineWidth=4;rg.lineCap="round";rg.stroke();
     if(battery!==null){rg.beginPath();rg.arc(cx,cy,250,-1.5708,-1.5708+battery*6.283);rg.strokeStyle="rgba(110,170,255,.8)";rg.lineWidth=3;rg.lineCap="round";rg.stroke()}
-    requestAnimationFrame(ring);
+    if(nxIsActive())requestAnimationFrame(ring);else nxAnimRunning=false;
   }
-  requestAnimationFrame(ring);
 
   // connector lines: each widget to the orb ring
   var links=$("nx-links"),lg=links.getContext("2d"),orbEl=$("nx-orb");
@@ -7212,9 +7210,8 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
       for(var k=0;k<2;k++){var u=((t*.3+i*.21+k*.5)%1);var x=px+(tx-px)*u,y=py+(ty-py)*u;
         lg.beginPath();lg.arc(x,y,2,0,6.283);lg.fillStyle="#e6f4ff";lg.shadowColor="#8cc4ff";lg.shadowBlur=8;lg.fill();lg.shadowBlur=0}
     });
-    requestAnimationFrame(drawLinks);
+    if(nxIsActive())requestAnimationFrame(drawLinks);else nxAnimRunning=false;
   }
-  requestAnimationFrame(drawLinks);
 
   // bars and waves
   var bars=$("nx-bars");
@@ -7223,9 +7220,13 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
   function wave(id,amp){var cv=$(id),x=cv.getContext("2d");
     function f(now){var t=now/1000,w=cv.width=cv.clientWidth*2,h=cv.height=cv.clientHeight*2;x.clearRect(0,0,w,h);x.beginPath();
       for(var i=0;i<=w;i+=3){var y=h/2+Math.sin(i*.06+t*1.8)*h*.25*amp*(.5+.5*Math.sin(i*.012+t));i?x.lineTo(i,y):x.moveTo(i,y)}
-      x.strokeStyle="#8cc4ff";x.lineWidth=1.3;x.stroke();requestAnimationFrame(f)}
-    requestAnimationFrame(f)}
-  wave("nx-wave1",1);wave("nx-wave2",.7);
+      x.strokeStyle="#8cc4ff";x.lineWidth=1.3;x.stroke();if(nxIsActive())requestAnimationFrame(f);else nxAnimRunning=false}
+    return f}
+  var nxWave1=wave("nx-wave1",1),nxWave2=wave("nx-wave2",.7);
+  function startNxAnimations(){if(!nxIsActive()||nxAnimRunning)return;nxAnimRunning=true;[bgFrame,orb,ring,drawLinks,nxWave1,nxWave2].forEach(function(fn){requestAnimationFrame(fn)})}
+  new MutationObserver(function(){if(nxIsActive())startNxAnimations()}).observe(document.body,{attributes:true,attributeFilter:["class"]});
+  document.addEventListener("visibilitychange",function(){if(nxIsActive())startNxAnimations()});
+  startNxAnimations();
 
   // live values
   function tick(){var d=new Date();
@@ -7288,7 +7289,7 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
   document.body.appendChild(wrap);
   /* Reveal the page only after the intro overlay is already in place. */
   document.body.classList.add("ej-intro-ready");
-  setTimeout(function(){wrap.classList.add("done");setTimeout(function(){wrap.remove()},900)},5000);
+  setTimeout(function(){wrap.classList.add("done");setTimeout(function(){wrap.remove()},500)},1400);
 })();
 </script>
 <style id="ej-menu-compact-style">#ejMenuMoreToggle{display:flex;align-items:center;justify-content:flex-start;gap:9px;width:100%;padding:10px 12px!important;border:1px solid rgba(var(--acc),.18)!important;background:rgba(var(--acc),.045)!important;color:var(--mut)}#ejMenuMoreToggle .ej-menu-chevron{margin-left:auto;color:var(--cy)}#ejMenuMoreGroup{display:grid;gap:5px;padding:5px 0 7px 10px;border-left:1px solid var(--line);margin-left:10px}#ejMenuMoreGroup[hidden]{display:none!important}#ejMenuMoreGroup button{font-size:12px!important;padding:8px 10px!important;min-height:34px!important}#ejAgentNav{border-color:rgba(var(--acc),.18)!important}#ejAgentCompletionToast .btn{min-height:32px}</style>
