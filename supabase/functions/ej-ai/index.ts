@@ -107,11 +107,26 @@ function geminiStream(upstream: Response, cors: HeadersInit, provider = "OpenRou
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
   let buffer = "";
+  const startedAt = Date.now();
   const body = new ReadableStream<Uint8Array>({
     async pull(controller) {
       try {
         while (true) {
-          const { value, done } = await reader.read();
+          const remaining = 30000 - (Date.now() - startedAt);
+          if (remaining <= 0) throw new Error("AI stream exceeded 30 seconds");
+          let idleTimer: ReturnType<typeof setTimeout> | undefined;
+          let next: ReadableStreamReadResult<Uint8Array>;
+          try {
+            next = await Promise.race([
+              reader.read(),
+              new Promise<never>((_, reject) => {
+                idleTimer = setTimeout(() => reject(new Error("AI stream idle for 10 seconds")), Math.min(10000, remaining));
+              }),
+            ]);
+          } finally {
+            if (idleTimer) clearTimeout(idleTimer);
+          }
+          const { value, done } = next;
           if (done) {
             if (buffer.trim()) processLine(buffer, controller, encoder);
             controller.close();
@@ -123,8 +138,9 @@ function geminiStream(upstream: Response, cors: HeadersInit, provider = "OpenRou
           for (const line of lines) processLine(line, controller, encoder);
           if (lines.length) return;
         }
-      } catch {
-        controller.error(new Error("OpenRouter stream interrupted"));
+      } catch (error) {
+        try { await reader.cancel(error); } catch { /* upstream already closed */ }
+        controller.error(error instanceof Error ? error : new Error("AI stream interrupted"));
       }
     },
     async cancel() { await reader.cancel(); },
