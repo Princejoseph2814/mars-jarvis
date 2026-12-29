@@ -1113,6 +1113,15 @@ button:active{transform:scale(.97)}
  </div>
  <div class="mut" id="ejWifiAdminStatus" role="status" aria-live="polite" style="margin-top:6px">Use the gateway address shown in your device's Wi-Fi details or printed on the router. Sign in only with credentials you are authorised to use.</div>
  <div class="mut" style="margin-top:7px">This opens the router's own interface; it does not bypass login. Firmware status, WPS settings, connected-device lists and configuration findings can only be reported when the router exposes them to an authorised administrator or a supported vendor integration. These checks are not yet automatically collected by this scanner.</div>
+ <div class="divider" style="margin:14px 0"></div>
+ <h4 style="margin:0 0 6px">Wi-Fi password strength check</h4>
+ <div class="mut">Check a password you are authorised to assess. This runs locally in your browser; the value is not sent to EJ Nexus or stored.</div>
+ <div class="row" style="margin-top:9px;flex-wrap:wrap">
+  <input id="ejWifiPasswordCheck" type="password" autocomplete="off" placeholder="Enter a Wi-Fi password to assess" style="flex:1;min-width:190px">
+  <button class="btn" id="ejWifiPasswordToggle" type="button">Show</button>
+  <button class="btn on" id="ejWifiPasswordAssess" type="button">Check strength</button>
+ </div>
+ <div id="ejWifiPasswordResult" class="mut" role="status" aria-live="polite" style="margin-top:7px"></div>
 </div>
 <div class="card glass" id="cyberScopeCard">
  <h3>1. Authorization &amp; scope</h3>
@@ -7610,6 +7619,45 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  });
 })();
 </script>
+
+<script>
+(function(){
+ const input=document.getElementById('ejWifiPasswordCheck');
+ const toggle=document.getElementById('ejWifiPasswordToggle');
+ const assess=document.getElementById('ejWifiPasswordAssess');
+ const output=document.getElementById('ejWifiPasswordResult');
+ if(!input||!toggle||!assess||!output)return;
+ toggle.addEventListener('click',()=>{
+   const showing=input.type==='text';
+   input.type=showing?'password':'text';
+   toggle.textContent=showing?'Show':'Hide';
+ });
+ assess.addEventListener('click',()=>{
+   const value=input.value||'';
+   if(!value){output.textContent='Enter a password first.';return;}
+   let score=0;
+   if(value.length>=12)score++;
+   if(value.length>=16)score++;
+   if(/[a-z]/.test(value)&&/[A-Z]/.test(value))score++;
+   if(/\d/.test(value))score++;
+   if(/[^A-Za-z0-9]/.test(value))score++;
+   const common=/^(password|password123|12345678|123456789|qwerty|admin|letmein|welcome|iloveyou)/i.test(value);
+   const repeated=/(.)\1{3,}/.test(value);
+   const sequential=/^(?:012345|123456|abcdef|qwerty)/i.test(value);
+   if(common||repeated||sequential)score=Math.min(score,1);
+   const rating=score<=1?'Weak':score<=3?'Fair':score===4?'Good':'Strong';
+   const tips=[];
+   if(value.length<16)tips.push('Use at least 16 characters.');
+   if(!(/[a-z]/.test(value)&&/[A-Z]/.test(value)))tips.push('Mix upper- and lower-case letters.');
+   if(!/\d/.test(value))tips.push('Include numbers.');
+   if(!/[^A-Za-z0-9]/.test(value))tips.push('Include symbols.');
+   if(common||repeated||sequential)tips.push('Avoid common words, repeated characters and predictable sequences.');
+   output.textContent='Estimated strength: '+rating+'. '+(tips.length?'Suggestions: '+tips.join(' '):'Good characteristics detected. Prefer a unique password and WPA2-AES or WPA3.');
+ });
+ input.addEventListener('input',()=>{output.textContent='';});
+})();
+</script>
+
 </body>
 </html>
 
