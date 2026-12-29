@@ -3555,18 +3555,13 @@ async function sayP(t){
   try{
     diag("Voice: Daniel (British male)");await eistPlay(t,"bm_daniel");return;
   }catch(firstError){
-    diag("Daniel voice failed; retrying Daniel once…");status("KRYON voice connection interrupted. Retrying Daniel…");
-    await new Promise(resolve=>setTimeout(resolve,350));
-    try{await eistPlay(t,"bm_daniel");diag("Voice restored: Daniel (British male)");return}
-    catch(retryError){
-        const detail=String(retryError?.message||firstError?.message||"voice provider unavailable").slice(0,140);
-      diag("Daniel unavailable; switching temporarily to George (British male backup).");
-      status("Daniel is temporarily unavailable. Using George, the British male backup voice.");
-      try{await eistPlay(t,"bm_george");diag("Voice fallback active: George (British male). Daniel will be retried on the next reply.");return}
-      catch(backupError){
-        const message="Daniel and George voice services are unavailable. KRYON is still available in text chat. "+String(backupError?.message||detail).slice(0,150);
-        diag(message);status(message);try{log("kryon",message)}catch(_){}ejVoiceFailoverToChat(message);
-      }
+    const detail=String(firstError?.message||"voice provider unavailable").slice(0,140);
+    diag("Daniel unavailable; switching directly to George (British male backup).");
+    status("Daniel is temporarily unavailable. Trying George, the British male backup voice.");
+    try{await eistPlay(t,"bm_george");diag("Voice fallback active: George (British male).");return}
+    catch(backupError){
+      const message="Daniel and George voice services are unavailable. KRYON is still available in text chat. "+String(backupError?.message||detail).slice(0,150);
+      diag(message);status(message);try{log("kryon",message)}catch(_){}ejVoiceFailoverToChat(message);
     }
   }
 }
