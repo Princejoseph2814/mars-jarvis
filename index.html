@@ -1098,7 +1098,12 @@ button:active{transform:scale(.97)}
    <button class="btn" id="cyberGeoClear" type="button">Clear history</button>
   </div>
   <div id="cyberGeoStatus" class="mut" role="status" aria-live="polite" style="margin-top:8px">Location is off. Start manually when you want to capture your coordinates.</div>
-  <div id="cyberGeoMap" style="display:none;width:100%;height:260px;margin-top:10px;border-radius:12px;overflow:hidden;background:rgba(0,0,0,.18)"></div>
+  <div class="row" id="cyberMapControls" style="display:none;margin-top:10px;gap:7px;flex-wrap:wrap">
+   <button class="btn on" id="cyberMapSatellite" type="button" aria-pressed="true">Satellite</button>
+   <button class="btn" id="cyberMapStreet" type="button" aria-pressed="false">Street map</button>
+   <a class="btn" id="cyberMapOpen" href="https://maps.google.com/" target="_blank" rel="noopener noreferrer">Open full map</a>
+  </div>
+  <div id="cyberGeoMap" style="display:none;width:100%;height:clamp(260px,48vh,520px);margin-top:8px;border-radius:14px;overflow:hidden;background:rgba(0,0,0,.25);border:1px solid rgba(69,166,255,.25);box-shadow:0 12px 34px rgba(0,0,0,.28)"></div>
   <div id="cyberGeoDetails" class="mut" style="margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere">No location captured.</div>
   <div id="cyberGeoHistory" class="mut" style="margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere">No locally saved location history.</div>
   <div class="divider" style="margin:14px 0"></div>
@@ -7430,4 +7435,15 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
 .chat-history-actions{display:flex;align-items:center;gap:5px;flex:none}.chat-history-action{font-size:10px!important;line-height:1.2!important;padding:5px 8px!important;min-height:28px;border-radius:8px!important;white-space:nowrap;box-shadow:none!important;transform:none!important}
 .chat-history-delete{color:var(--red)!important}
 @media(max-width:480px){.chat-history-row{gap:7px;padding:9px}.chat-history-actions{gap:4px}.chat-history-action{font-size:9px!important;padding:5px 6px!important;min-height:26px}.chat-history-title{font-size:12px}}
+</style>
+<style id="ej-cyber-visual-polish">
+#cyber{position:relative;isolation:isolate}
+#cyber .card.glass{position:relative;overflow:hidden;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+#cyber .card.glass:before{content:"";position:absolute;inset:0 auto 0 0;width:2px;background:linear-gradient(180deg,transparent,var(--cy),transparent);opacity:.65;pointer-events:none}
+#cyber .card.glass:hover{transform:translateY(-2px);border-color:rgba(69,166,255,.42);box-shadow:0 14px 34px rgba(0,0,0,.22)}
+#cyberGeoMap iframe{display:block;width:100%;height:100%;border:0}
+#cyberMapControls .btn[aria-pressed="true"]{border-color:var(--cy);box-shadow:0 0 16px rgba(69,166,255,.2);color:var(--cy)}
+#cyber .mut{line-height:1.55}
+@media(prefers-reduced-motion:reduce){#cyber .card.glass{transition:none}#cyber .card.glass:hover{transform:none}}
+@media(min-width:900px){#cyberGeoMap{min-height:440px}}
 </style>
