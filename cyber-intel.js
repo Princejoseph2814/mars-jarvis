@@ -277,9 +277,58 @@
   $("cyberForensicsRun")?.addEventListener("click",runForensicDesktop);
   await refreshTools();
  }
+
+ function localPhoneCheck(){
+  const raw=String($("cyberLostPhone")?.value||"").trim();
+  const digits=raw.replace(/[\\s().-]/g,"");
+  const result=$("cyberPhoneResult");
+  if(!/^\\+[1-9]\\d{7,14}$/.test(digits)){
+   if(result)result.textContent="Enter an international number in E.164 format, e.g. +2348012345678. This checks format only; it cannot identify a subscriber or locate a phone.";
+   return;
+  }
+  if(result)result.textContent="Number format is valid (E.164): "+digits+". No carrier, subscriber identity or location lookup was performed.";
+ }
+ function imeiCheck(){
+  const raw=String($("cyberLostImei")?.value||"").replace(/\\D/g,"");
+  const result=$("cyberImeiResult");
+  if(!/^\\d{15}$/.test(raw)){
+   if(result)result.textContent="Enter exactly 15 digits. Most standard phone IMEIs use 15 digits.";
+   return;
+  }
+  let sum=0;
+  for(let i=0;i<raw.length;i++){
+   let n=Number(raw[i]);
+   if(i%2===1){n*=2;if(n>9)n-=9}
+   sum+=n;
+  }
+  const valid=sum%10===0;
+  if(result)result.textContent=valid?"IMEI checksum is valid. This does not confirm the device model, blacklist status, ownership or location.":"IMEI checksum is invalid. Recheck the digits against the device box, purchase record or *#06# on a device you own.";
+ }
+ let lostDeviceReport="";
+ function prepareLostDeviceReport(){
+  const phone=String($("cyberLostPhone")?.value||"").trim();
+  const imei=String($("cyberLostImei")?.value||"").replace(/\\D/g,"");
+  const model=String($("cyberLostModel")?.value||"").trim();
+  const lastSeen=String($("cyberLostLastSeen")?.value||"").trim();
+  const place=String($("cyberLostPlace")?.value||"").trim();
+  const lines=["EJ NEXUS — LOST / STOLEN DEVICE REPORT","Prepared locally: "+new Date().toLocaleString(),"","Device model: "+(model||"Not supplied"),"Phone number: "+(phone||"Not supplied"),"IMEI: "+(imei||"Not supplied"),"Last known time: "+(lastSeen||"Not supplied"),"Last known place: "+(place||"Not supplied"),"","Recovery actions:","1. Open Google Find Hub using the Google Account linked to the device: https://android.com/find","2. Mark the device as lost / secure it if the service offers that option.","3. Contact the mobile operator to suspend the SIM and ask about IMEI blocking.","4. Report the theft to local police and provide proof of ownership and the IMEI.","5. Do not confront a suspected thief or attempt an unauthorised recovery.","","Location limitation: this report contains only details entered by the owner. Phone number and IMEI do not reveal live GPS or historical locations."];
+  lostDeviceReport=lines.join("\\n");
+  const output=$("cyberLostReportOutput"),copy=$("cyberLostCopy");
+  if(output)output.textContent=lostDeviceReport;
+  if(copy)copy.disabled=false;
+ }
+ async function copyLostDeviceReport(){
+  if(!lostDeviceReport)return;
+  try{await navigator.clipboard.writeText(lostDeviceReport);out("cyberLostReportOutput",lostDeviceReport+"\\n\\nCopied to clipboard.");}
+  catch(_){out("cyberLostReportOutput",lostDeviceReport+"\\n\\nClipboard unavailable; select and copy the report manually.");}
+ }
  function init(){
   if(!$("cyber"))return;
   initDesktopTools();
+  $("cyberPhoneCheck")?.addEventListener("click",localPhoneCheck);
+  $("cyberImeiCheck")?.addEventListener("click",imeiCheck);
+  $("cyberLostReport")?.addEventListener("click",prepareLostDeviceReport);
+  $("cyberLostCopy")?.addEventListener("click",copyLostDeviceReport);
   $("cyberScope")?.addEventListener("input",()=>{state.scope=null;const ack=$("cyberAuthorised");if(ack)ack.checked=false;setStatus("Target changed. Public lookups are ready; confirm the new exact target only if you want to run an active scan.");});
   $("cyberAuthority")?.addEventListener("change",()=>{state.scope=null;const ack=$("cyberAuthorised");if(ack)ack.checked=false;setStatus("Scope basis updated. Confirm the target when you are ready for active testing.");});
   $("cyberAuthorised")?.addEventListener("change",()=>{const target=cleanTarget($("cyberScope")?.value);setStatus($("cyberAuthorised").checked?"Active-scan scope confirmed for "+(target||"the selected target")+".":"Active-scan scope not confirmed. Public lookups remain available.",$("cyberAuthorised").checked);});
