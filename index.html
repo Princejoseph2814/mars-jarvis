@@ -1059,8 +1059,35 @@ button:active{transform:scale(.97)}
  <label class="mut" style="display:flex;align-items:center;gap:8px;margin-top:8px"><input id="cyberAuthorised" type="checkbox" style="width:auto"> I confirm this exact target is within my scope for active testing</label>
  <div class="mut" style="margin-top:7px">This is a simple confirmation, not a request to prove anything. It stays selected until you change it or reload EJ Nexus.</div>
 </div>
+<div class="card glass" id="cyberLostDevice">
+ <h3>2. Lost phone &amp; device recovery</h3>
+ <div class="mut">Offline checks for phone numbers and IMEI numbers, plus a recovery report. This tool does not secretly locate a phone or query carrier location records.</div>
+ <div class="row" style="margin-top:10px;flex-wrap:wrap">
+  <label class="mut" for="cyberLostPhone">Phone number</label><input id="cyberLostPhone" inputmode="tel" autocomplete="off" placeholder="+2348012345678" style="flex:1;min-width:190px">
+  <button class="btn" id="cyberPhoneCheck" type="button">Check number</button>
+ </div>
+ <div id="cyberPhoneResult" class="mut" role="status" aria-live="polite" style="margin-top:6px">Phone check runs locally; no number is uploaded.</div>
+ <div class="row" style="margin-top:10px;flex-wrap:wrap">
+  <label class="mut" for="cyberLostImei">IMEI (15 digits)</label><input id="cyberLostImei" inputmode="numeric" autocomplete="off" maxlength="17" placeholder="Enter the device IMEI" style="flex:1;min-width:190px">
+  <button class="btn" id="cyberImeiCheck" type="button">Validate IMEI</button>
+ </div>
+ <div id="cyberImeiResult" class="mut" role="status" aria-live="polite" style="margin-top:6px">IMEI checksum validation runs locally. It does not reveal a live location or prove ownership.</div>
+ <div class="row" style="margin-top:10px;flex-wrap:wrap">
+  <input id="cyberLostModel" placeholder="Phone model (optional)" style="flex:1;min-width:140px">
+  <input id="cyberLostLastSeen" placeholder="Last seen date/time (optional)" style="flex:1;min-width:140px">
+ </div>
+ <input id="cyberLostPlace" placeholder="Last known place (only if already known)" style="width:100%;margin-top:8px">
+ <div class="row" style="margin-top:9px;flex-wrap:wrap">
+  <button class="btn on" id="cyberLostReport" type="button">Prepare stolen-device report</button>
+  <button class="btn" id="cyberLostCopy" type="button" disabled>Copy report</button>
+  <a class="btn" href="https://android.com/find" target="_blank" rel="noopener noreferrer">Open Google Find Hub</a>
+ </div>
+ <div id="cyberLostReportOutput" class="mut" role="status" aria-live="polite" style="margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere">No report prepared. Enter only details you are comfortable keeping on this device.</div>
+ <div class="mut" style="margin-top:8px">For live or recent location, use the owner's Google Find Hub account or an explicit location share. For a stolen phone, contact your mobile operator and police; ask the operator about SIM suspension and IMEI blocking. EJ Nexus cannot access telecom tower history.</div>
+ <div class="mut" style="margin-top:6px">Open-source reference: <a href="https://github.com/sundowndev/phoneinfoga" target="_blank" rel="noopener noreferrer">PhoneInfoga</a> supports phone-number OSINT (country/format/carrier-related metadata via configured scanners), not live tracking. Its upstream project is unmaintained, so EJ Nexus uses local validation rather than bundling an unmaintained server.</div>
+</div>
 <div class="card glass">
- <h3>2. Passive reconnaissance</h3>
+ <h3>3. Passive reconnaissance</h3>
  <div class="mut">Public-source lookups use the exact target above. They retrieve public records only and do not access or test the target.</div>
  <div class="row" style="margin-top:9px;flex-wrap:wrap">
   <button class="btn" id="cyberDomainLookup" type="button">Domain / DNS lookup</button>
@@ -1082,7 +1109,7 @@ button:active{transform:scale(.97)}
  <div id="cyberThreatResults" class="mut" aria-live="polite" style="margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere">Searches public NVD vulnerability records. Results need human verification against affected versions and vendor advisories.</div>
 </div>
 <div class="card glass">
- <h3>4. Controlled security lab</h3>
+ <h3>5. Controlled security lab</h3>
  <div class="mut">Use deliberately vulnerable local applications or CTF targets that you control. EJ Nexus can explain techniques, help interpret lab output, build a test plan and recommend remediation. It will not launch attacks against arbitrary systems.</div>
  <ul class="mut" style="margin:9px 0 0 18px;line-height:1.8">
   <li>Web security: authentication, access control, input validation and secure configuration.</li>
@@ -1093,7 +1120,7 @@ button:active{transform:scale(.97)}
  <button class="btn" id="cyberLabPrompt" type="button" style="margin-top:10px">Create a safe lab exercise</button>
 </div>
 <div class="card glass" id="cyberDesktopTools" hidden>
- <h3>5. Windows security toolchain</h3>
+ <h3>6. Windows security toolchain</h3>
  <div class="mut">Real local security tools for your Windows laptop. Install only the tools you need. Downloads run through Windows Package Manager and may request Windows permission; nothing is installed silently.</div>
  <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
   <button class="btn on" id="cyberToolsRefresh" type="button">Check installed tools</button>
