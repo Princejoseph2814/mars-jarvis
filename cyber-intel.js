@@ -292,9 +292,9 @@
 
  function localPhoneCheck(){
   const raw=String($("cyberLostPhone")?.value||"").trim();
-  const digits=raw.replace(/[\\s().-]/g,"");
+  const digits=raw.replace(/[\s().-]/g,"");
   const result=$("cyberPhoneResult");
-  if(!/^\\+[1-9]\\d{7,14}$/.test(digits)){
+  if(!/^\+[1-9]\d{7,14}$/.test(digits)){
    if(result)result.textContent="Enter an international number in E.164 format, e.g. +2348012345678. This check is local and does not identify a subscriber or locate a phone.";
    return;
   }
@@ -323,14 +323,14 @@
    "Number type: "+numberType,
    "Current carrier: Not available from a reliable free public lookup (number portability makes prefix guesses unreliable).",
    "Location: Not available. A phone number cannot reveal live GPS or a subscriber's address."
-  ].join("\\n");
+  ].join("\n");
  }
  function workbenchOutput(message){const el=$("cyberWorkbenchOutput");if(el)el.textContent=message;}
  async function runLocalHash(){
   const value=String($("cyberHashInput")?.value||"");
   if(!value){workbenchOutput("Enter text to calculate its SHA-256 hash.");return}
   if(!crypto?.subtle){workbenchOutput("SHA-256 requires a secure browser context (HTTPS).");return}
-  try{const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));const hash=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");workbenchOutput("SHA-256 (calculated locally):\\n"+hash+"\\n\\nInput length: "+new TextEncoder().encode(value).length+" bytes.")}
+  try{const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));const hash=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");workbenchOutput("SHA-256 (calculated locally):\n"+hash+"\n\nInput length: "+new TextEncoder().encode(value).length+" bytes.")}
   catch(e){workbenchOutput("Hash calculation failed: "+String(e.message||e))}
  }
  function decodeBase64Url(value){
@@ -345,7 +345,7 @@
    const lines=["JWT HEADER (decoded, not verified)",JSON.stringify(header,null,2),"","CLAIMS (decoded, not verified)",JSON.stringify(claims,null,2)];
    if(claims.exp){const date=new Date(Number(claims.exp)*1000);lines.push("","Expiry: "+date.toLocaleString()+(date.getTime()<Date.now()?" (expired)":" (not expired by local clock)"))}
    lines.push("","Security: Signature was NOT verified. Do not trust claims until verified by the issuing service. Keep tokens private.");
-   workbenchOutput(lines.join("\\n"));
+   workbenchOutput(lines.join("\n"));
   }catch(e){workbenchOutput("Could not decode JWT JSON: "+String(e.message||e))}
  }
  function runUrlInspect(){
@@ -353,27 +353,27 @@
   try{
    const u=new URL(raw);
    if(!["https:","http:"].includes(u.protocol))throw new Error("Only http:// and https:// URLs are accepted.");
-   const host=u.hostname.toLowerCase(),isIp=/^(?:\\d{1,3}\\.){3}\\d{1,3}$/.test(host);
-   const lines=["URL STRUCTURE (no network request made)","Protocol: "+u.protocol,"Host: "+host,"Port: "+(u.port||"default"),"Path: "+u.pathname,"Query keys: "+Array.from(u.searchParams.keys()).join(", "),"Fragment present: "+(!!u.hash),"Credentials embedded: "+(!!(u.username||u.password)),"HTTPS: "+(u.protocol==="https:"?"Yes":"No — avoid entering credentials or sensitive data"),"Host type: "+(isIp?"IP address":"Domain name"),"Internationalised hostname: "+(/[^\\x00-\\x7F]/.test(raw)?"Check carefully for lookalike characters":"Not detected")];
+   const host=u.hostname.toLowerCase(),isIp=/^(?:\d{1,3}\.){3}\d{1,3}$/.test(host);
+   const lines=["URL STRUCTURE (no network request made)","Protocol: "+u.protocol,"Host: "+host,"Port: "+(u.port||"default"),"Path: "+u.pathname,"Query keys: "+Array.from(u.searchParams.keys()).join(", "),"Fragment present: "+(!!u.hash),"Credentials embedded: "+(!!(u.username||u.password)),"HTTPS: "+(u.protocol==="https:"?"Yes":"No — avoid entering credentials or sensitive data"),"Host type: "+(isIp?"IP address":"Domain name"),"Internationalised hostname: "+(/[^\x00-\x7F]/.test(raw)?"Check carefully for lookalike characters":"Not detected")];
    if(u.username||u.password)lines.push("WARNING: URL contains embedded credentials.");
-   workbenchOutput(lines.join("\\n"));
+   workbenchOutput(lines.join("\n"));
   }catch(e){workbenchOutput("URL could not be parsed: "+String(e.message||e))}
  }
  function runPasswordCheck(){
   const value=String($("cyberPasswordInput")?.value||"");
   if(!value){workbenchOutput("Enter a password to estimate its strength. It stays in this browser and is not uploaded.");return}
   let score=0;
-  if(value.length>=12)score++;if(value.length>=16)score++;if(/[a-z]/.test(value)&&/[A-Z]/.test(value))score++;if(/\\d/.test(value))score++;if(/[^A-Za-z0-9]/.test(value))score++;
+  if(value.length>=12)score++;if(value.length>=16)score++;if(/[a-z]/.test(value)&&/[A-Z]/.test(value))score++;if(/\d/.test(value))score++;if(/[^A-Za-z0-9]/.test(value))score++;
   const common=/^(password|password123|123456|123456789|qwerty|letmein|admin|iloveyou)$/i.test(value);
-  const repeated=/(.)\\1{3,}/.test(value),sequence=/0123|1234|2345|3456|4567|5678|6789|abcd|qwer/i.test(value);
+  const repeated=/(.)\1{3,}/.test(value),sequence=/0123|1234|2345|3456|4567|5678|6789|abcd|qwer/i.test(value);
   if(common||repeated||sequence)score=Math.min(score,1);
   const rating=score<=1?"Weak":score<=3?"Fair":score===4?"Good":"Strong";
-  workbenchOutput("Estimated strength: "+rating+" ("+score+"/5)\\nLength: "+value.length+" characters\\n"+(common?"Warning: common password pattern detected.\\n":"")+(repeated?"Warning: repeated-character pattern detected.\\n":"")+(sequence?"Warning: predictable sequence detected.\\n":"")+"Use a unique passphrase, ideally 16+ characters, and a password manager. This is a local heuristic, not a breach-database check.");
+  workbenchOutput("Estimated strength: "+rating+" ("+score+"/5)\nLength: "+value.length+" characters\n"+(common?"Warning: common password pattern detected.\n":"")+(repeated?"Warning: repeated-character pattern detected.\n":"")+(sequence?"Warning: predictable sequence detected.\n":"")+"Use a unique passphrase, ideally 16+ characters, and a password manager. This is a local heuristic, not a breach-database check.");
  }
  function imeiCheck(){
-  const raw=String($("cyberLostImei")?.value||"").replace(/\\D/g,"");
+  const raw=String($("cyberLostImei")?.value||"").replace(/\D/g,"");
   const result=$("cyberImeiResult");
-  if(!/^\\d{15}$/.test(raw)){
+  if(!/^\d{15}$/.test(raw)){
    if(result)result.textContent="Enter exactly 15 digits. Most standard phone IMEIs use 15 digits.";
    return;
   }
