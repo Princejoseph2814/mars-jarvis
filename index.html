@@ -2080,6 +2080,7 @@ async function ejCreateAgentJob(){
 }
 $("#ejAgentCreate")?.addEventListener("click",ejCreateAgentJob);
 $("#ejAgentRefresh")?.addEventListener("click",ejRefreshAgentJobs);
+setTimeout(()=>{if($("#ejAgentPanel"))ejRefreshAgentJobs().catch(()=>{})},1500);
 if($("#ejAgentPanel")){
   // Restore the same private anonymous profile on later visits; do not sign users out.
   ejRefreshAgentJobs();
