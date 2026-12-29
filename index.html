@@ -3895,10 +3895,33 @@ async function sayP(t){
   }
 }
 async function sqPump(){
-  if(sqRun)return;const gen=sqGen;sqRun=1;speaking=true;hud("off","Preparing voice…");if(listening&&rec){const old=rec;rec=null;try{old.abort()}catch(_){}}if(listening&&!isChatMode())setTimeout(()=>{if(speaking&&!isChatMode()&&!interruptArmed)startInterruptListener()},120);
-  while(sq.length&&gen===sqGen){if(sq[1]&&useGem(sq[1]))gemAudio(sq[1]).catch(()=>{});await sayP(sq.shift())}
-  if(gen!==sqGen)return;
-  sqRun=0;stopInterruptListener();if(sqEnded&&!sq.length)endSpeak()}
+  if(sqRun)return;
+  const gen=sqGen;sqRun=1;speaking=true;hud("off","Preparing voice…");
+  if(listening&&rec){const old=rec;rec=null;try{old.abort()}catch(_){}}
+  if(listening&&!isChatMode())setTimeout(()=>{if(speaking&&!isChatMode()&&!interruptArmed)startInterruptListener()},120);
+  try{
+    while(sq.length&&gen===sqGen){
+      if(sq[1]&&useGem(sq[1]))gemAudio(sq[1]).catch(()=>{});
+      const part=sq.shift();
+      try{await sayP(part)}
+      catch(error){
+        console.error("EJ Nexus speech queue recovered from a provider error:",error);
+        diag("Voice provider failed; trying the installed English device voice.");
+        try{await browserPlay(part);diag("Device voice fallback active.")}
+        catch(deviceError){
+          console.error("EJ Nexus device speech fallback failed:",deviceError);
+          diag("Voice playback unavailable. Check that an English text-to-speech voice is installed and enabled.");
+          status("Voice playback is unavailable. Check your phone's Text-to-speech settings.");
+        }
+      }
+    }
+  }finally{
+    if(gen===sqGen){
+      sqRun=0;stopInterruptListener();
+      if(sqEnded&&!sq.length)endSpeak();
+    }
+  }
+}
 function ejSpeechText(t){
   let s=String(t??"");
   s=s.replace(/```[\s\S]*?```/g," ").replace(/`([^`]*)`/g,"$1")
@@ -6610,8 +6633,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
   return hello+(name?", "+name:"")+". I'm "+ejAssistantName()+", here and ready."+context;
  }
  function deliverGreeting(){
-  if(greetingDone||sessionStorage.getItem("ej_nexus_greeted_v2")==="1")return;
-  greetingDone=true;sessionStorage.setItem("ej_nexus_greeted_v2","1");
+  if(greetingDone||sessionStorage.getItem("ej_nexus_greeted_v3")==="1")return;
+  greetingDone=true;sessionStorage.setItem("ej_nexus_greeted_v3","1");
   const message=greetingText();
   const el=$("ejGreetingStatus");if(el)el.textContent=message;
   /* The greeting is an explicit spoken greeting, including when the user is already in Chat Mode.
@@ -8007,4 +8030,55 @@ body.chat-fullscreen #homeChatPanel>#chatRecordStatus,
 body.nx-on #homeChatPanel>#chatRecordStatus{grid-row:9!important;min-height:0!important;max-height:22px!important;overflow:hidden!important}
 body.chat-fullscreen #homeChatPanel>.chat-quick-actions .chip,
 body.nx-on #homeChatPanel>.chat-quick-actions .chip{white-space:nowrap!important;flex:0 0 auto!important}
+</style>
+
+
+<style id="ej-chat-layout-restored-v10">
+/* Restore the original complete chat control stack while keeping the message
+   feed flexible and the composer anchored to the bottom of the visual viewport. */
+body.chat-fullscreen #homeChatPanel:not([hidden]),
+body.nx-on #homeChatPanel:not([hidden]){
+  position:fixed!important;
+  top:var(--ej-chat-top,0px)!important;
+  right:0!important;bottom:auto!important;left:0!important;
+  width:100%!important;height:var(--ej-chat-vh,100dvh)!important;
+  max-height:var(--ej-chat-vh,100dvh)!important;
+  box-sizing:border-box!important;
+  display:flex!important;flex-direction:column!important;
+  align-items:stretch!important;justify-content:flex-start!important;
+  gap:0!important;overflow:hidden!important;
+  padding:calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom))!important;
+}
+body.chat-fullscreen #homeChatPanel>.chat-topbar,
+body.nx-on #homeChatPanel>.chat-topbar{order:1!important;display:flex!important;flex:0 0 auto!important;visibility:visible!important;min-height:44px!important}
+body.chat-fullscreen #homeChatPanel>.chat-suggestions,
+body.nx-on #homeChatPanel>.chat-suggestions{order:2!important;display:flex!important;flex:0 0 auto!important;visibility:visible!important;min-height:34px!important}
+body.chat-fullscreen #homeChatPanel>.chat-tools,
+body.nx-on #homeChatPanel>.chat-tools{order:3!important;display:flex!important;flex:0 0 auto!important;flex-wrap:wrap!important;visibility:visible!important;min-height:36px!important;gap:6px!important}
+body.chat-fullscreen #homeChatPanel>#chatHistoryPanel:not([hidden]),
+body.nx-on #homeChatPanel>#chatHistoryPanel:not([hidden]){order:4!important;display:block!important;flex:0 0 auto!important;max-height:22vh!important;overflow-y:auto!important}
+body.chat-fullscreen #homeChatPanel>#chatAttachmentStatus:not([hidden]),
+body.nx-on #homeChatPanel>#chatAttachmentStatus:not([hidden]){order:5!important;display:block!important;flex:0 0 auto!important}
+body.chat-fullscreen #homeChatPanel>.chat-quick-actions,
+body.nx-on #homeChatPanel>.chat-quick-actions{order:6!important;display:flex!important;flex:0 0 auto!important;flex-wrap:nowrap!important;overflow-x:auto!important;visibility:visible!important;min-height:34px!important;gap:7px!important}
+body.chat-fullscreen #homeChatPanel>#homeChatFeed,
+body.nx-on #homeChatPanel>#homeChatFeed{order:7!important;display:block!important;flex:1 1 0!important;min-height:0!important;height:auto!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;margin:8px 0!important}
+body.chat-fullscreen #homeChatPanel>#chatComposer,
+body.nx-on #homeChatPanel>#chatComposer{order:8!important;display:grid!important;position:relative!important;flex:0 0 auto!important;align-self:stretch!important;min-height:60px!important;margin:0!important;z-index:80!important}
+body.chat-fullscreen #homeChatPanel>#chatRecordStatus,
+body.nx-on #homeChatPanel>#chatRecordStatus{order:9!important;flex:0 0 auto!important;min-height:0!important;max-height:22px!important;overflow:hidden!important}
+body.chat-fullscreen #homeChatPanel>.chat-quick-actions .chip,
+body.nx-on #homeChatPanel>.chat-quick-actions .chip{white-space:nowrap!important;flex:0 0 auto!important}
+body.chat-fullscreen #homeChatPanel>.chat-topbar button,
+body.chat-fullscreen #homeChatPanel>.chat-suggestions button,
+body.chat-fullscreen #homeChatPanel>.chat-tools button,
+body.nx-on #homeChatPanel>.chat-topbar button,
+body.nx-on #homeChatPanel>.chat-suggestions button,
+body.nx-on #homeChatPanel>.chat-tools button{visibility:visible!important}
+@media(max-width:520px){
+ body.chat-fullscreen #homeChatPanel:not([hidden]),
+ body.nx-on #homeChatPanel:not([hidden]){padding-left:9px!important;padding-right:9px!important}
+ body.chat-fullscreen #homeChatPanel>.chat-tools,
+ body.nx-on #homeChatPanel>.chat-tools{gap:4px!important}
+}
 </style>
