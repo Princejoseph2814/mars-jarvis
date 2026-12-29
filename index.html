@@ -1859,6 +1859,12 @@ function ejMergeAccountData(localData,cloudData){
     }
   }
   merged.deletedItems=deleted;
+  const clearedAt=Math.max(Number(localData?.chatClearedAt||0),Number(cloudData?.chatClearedAt||0));
+  merged.chatClearedAt=clearedAt;
+  if(clearedAt){
+    merged.conversations=(merged.conversations||[]).filter(c=>Number(c.created||0)>=clearedAt);
+    merged.chatSessions=(merged.chatSessions||[]).filter(x=>Number(x.created||0)>=clearedAt);
+  }
   for(const key of keys){
     const map=new Map();
     const remote=Array.isArray(cloudData?.[key])?cloudData[key]:[];
@@ -2300,6 +2306,7 @@ function ejUnlockVoiceAudio(){try{const C=window.AudioContext||window.webkitAudi
 function speak(t){log("jarvis",t);lastSpoken=t;awakeUntil=Date.now()+10000;if(data.settings.muted||isChatMode())return;say(t)}
 function ensureChatState(){
   if(!Array.isArray(data.chatSessions))data.chatSessions=[];
+  if(data.chatClearedAt){data.conversations=(data.conversations||[]).filter(c=>Number(c.created||0)>=data.chatClearedAt);data.chatSessions=data.chatSessions.filter(x=>Number(x.created||0)>=data.chatClearedAt)}
   if(!activeChatId){
     if(data.conversations.length){const legacy="legacy-chat";data.conversations.forEach(c=>{if(!c.sessionId)c.sessionId=legacy});if(!data.chatSessions.some(x=>x.id===legacy))data.chatSessions.push({id:legacy,title:"Previous conversation",created:data.conversations[0].created||Date.now(),updated:data.conversations[data.conversations.length-1].created||Date.now()});activeChatId=legacy}
     else activeChatId=uid();
@@ -4254,7 +4261,7 @@ const ro=new MutationObserver(()=>action.classList.toggle("is-recording",record.
 })();
 
 document.querySelectorAll("[data-chat-prompt]").forEach(b=>b.onclick=()=>{const i=$("#homeChatInput");i.value=b.dataset.chatPrompt;sendHomeChat()});
-$("#clearHistory").onclick=()=>{if(!data.conversations.length){status("Command history is already empty.");return}if(!confirm("Clear all command and chat history on this device? This cannot be undone."))return;data.conversations.forEach(item=>ejRecordDeletion("conversations",item.id));data.chatSessions.forEach(item=>ejRecordDeletion("chatSessions",item.id));data.conversations=[];data.chatSessions=[];activeChatId=uid();data.chatSessions.push({id:activeChatId,title:"New conversation",created:Date.now(),updated:Date.now()});renderHist();renderHomeChat();renderChatSessions();queueSave();status("Command and chat history cleared.")};
+$("#clearHistory").onclick=()=>{if(!data.conversations.length){status("Command history is already empty.");return}if(!confirm("Clear all command and chat history on this device? This cannot be undone."))return;data.conversations.forEach(item=>ejRecordDeletion("conversations",item.id));data.chatSessions.forEach(item=>ejRecordDeletion("chatSessions",item.id));data.conversations=[];data.chatSessions=[];data.chatClearedAt=Date.now();activeChatId=uid();data.chatSessions.push({id:activeChatId,title:"New conversation",created:Date.now(),updated:Date.now()});renderHist();renderHomeChat();renderChatSessions();queueSave();status("Command and chat history cleared.")};
 setInterval(()=>{if($("#welcome").style.display==="flex")refreshWelcome()},1000);
 const welWarn=$("#welWarn");if(welWarn&&/FBAN|FBAV|Instagram|Snapchat|musical_ly|TikTok|Line\/|; wv\)/i.test(navigator.userAgent))welWarn.textContent="You seem to be inside another app browser. Open EJ Nexus in Chrome.";
 if(!localStorage.getItem("mj_welcomed"))showWelcome();
