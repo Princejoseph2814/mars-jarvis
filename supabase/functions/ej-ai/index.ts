@@ -600,7 +600,7 @@ async function checkAIQuota(req: Request, cors: HeadersInit): Promise<Response |
   if (authorization === "Bearer " + serviceKey) return null;
   if (authorization.startsWith("Bearer ")) {
     try {
-      const identity = await fetch(url + "/auth/v1/user", { headers: { apikey: anon, Authorization: authorization }, signal: AbortSignal.timeout(5000) });
+      const identity = await fetch(url + "/auth/v1/user", { headers: { apikey: anon, Authorization: authorization }, signal: AbortSignal.timeout(1800) });
       if (identity.ok) {
         const user = await identity.json();
         if (user?.id) { key = "u:" + String(user.id); limit = 50; }
@@ -620,7 +620,7 @@ async function checkAIQuota(req: Request, cors: HeadersInit): Promise<Response |
       method: "POST",
       headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey, "Content-Type": "application/json" },
       body: JSON.stringify({ p_key: key, p_limit: limit }),
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(2200),
     });
     if (!rpc.ok) {
       console.error("AI quota check failed", rpc.status);
