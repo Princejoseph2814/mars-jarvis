@@ -15,27 +15,32 @@
 <script>
 /* The Windows desktop package is a dedicated laptop build. Set its device profile before the app onboarding code runs. */
 if(window.ejNexusDesktopApp?.isDesktop){try{localStorage.setItem("ej_device_type","laptop");localStorage.setItem("ej_device_class","wide")}catch(_){}}
-/* Temporary startup diagnostics: reveal JavaScript errors instead of a silent blank screen. */
+/* Production-safe runtime diagnostics: keep technical details in the developer console,
+   and show users a generic recovery message without exposing source paths or internals. */
 (function(){
-  function showStartupError(message){
+  var shown=false;
+  function reportRuntimeFailure(kind, detail){
+    try{console.error("[EJ Nexus] "+kind,detail)}catch(_){}
+    if(shown)return;
+    shown=true;
     try{
       var panel=document.getElementById("ej-startup-error");
       if(!panel){
         panel=document.createElement("div");
         panel.id="ej-startup-error";
-        panel.style.cssText="position:fixed;z-index:2147483647;inset:12px;background:#101827;color:#fff;border:2px solid #ff5c7a;border-radius:14px;padding:18px;font:14px/1.5 system-ui,sans-serif;overflow:auto;white-space:pre-wrap";
-        var heading=document.createElement("strong");heading.textContent="EJ Nexus startup error";
-        var detail=document.createElement("pre");detail.id="ej-startup-error-detail";detail.style.cssText="white-space:pre-wrap;word-break:break-word;color:#ffd6df;margin:12px 0";
+        panel.style.cssText="position:fixed;z-index:2147483647;inset:12px;background:#101827;color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:18px;font:14px/1.5 system-ui,sans-serif;overflow:auto";
+        var heading=document.createElement("strong");heading.textContent="EJ Nexus needs to reload";
+        var detail=document.createElement("p");detail.id="ej-startup-error-detail";detail.style.cssText="margin:12px 0;color:#c7d5eb";
+        detail.textContent="Something went wrong while opening EJ Nexus. Reload the app and try again. If the problem continues, contact support.";
         var close=document.createElement("button");close.textContent="Close";close.style.cssText="padding:10px 18px;border:0;border-radius:8px;background:#fff;color:#111";
         close.onclick=function(){panel.remove()};
         panel.append(heading,detail,close);
         (document.body||document.documentElement).appendChild(panel);
       }
-      document.getElementById("ej-startup-error-detail").textContent=String(message).slice(0,1600);
     }catch(_){}
   }
-  window.addEventListener("error",function(e){showStartupError((e.message||"Script error")+"\n"+(e.filename||"")+" : "+(e.lineno||"")+":"+(e.colno||""))});
-  window.addEventListener("unhandledrejection",function(e){showStartupError("Unhandled promise rejection: "+(e.reason&&e.reason.message||e.reason||"Unknown error"))});
+  window.addEventListener("error",function(e){reportRuntimeFailure("runtime error",e.error||e.message||"Unknown error")});
+  window.addEventListener("unhandledrejection",function(e){reportRuntimeFailure("unhandled promise rejection",e.reason||"Unknown rejection")});
 })();
 </script>
 <style>
@@ -4021,8 +4026,8 @@ $("#studyScan").onclick=()=>$("#studyCamera").click();
 $("#studyCamera").onchange=async e=>{
   const files=Array.from(window.__EJNCompressedStudyFiles||e.target.files||[]);window.__EJNCompressedStudyFiles=null;e.target.value="";if(!files.length)return;
   if(files.length>6){studyStatus("Choose up to 6 pages or files at a time.");return}
-  if(files.some(f=>!(f.type.startsWith("image/")||f.type==="application/pdf"))){studyStatus("Choose image files or PDF documents only.");return}
-  if(files.reduce((n,f)=>n+f.size,0)>12*1024*1024){studyStatus("The combined file size must be below 18 MB.");return}
+  if(files.some(f=>!( /^image\\/(jpeg|png|webp|gif|heic|heif)$/i.test(f.type) || f.type==="application/pdf"))){studyStatus("Choose JPG, PNG, WebP, GIF, HEIC, HEIF images or PDF documents only.");return}
+  if(files.some(f=>!Number.isFinite(f.size)||f.size<=0||f.size>12*1024*1024)||files.reduce((n,f)=>n+f.size,0)>12*1024*1024){studyStatus("Each file and the combined upload must stay within 12 MB.");return}
   try{
     const attachments=[];
     for(const file of files){const dataUrl=await readDataUrl(file);attachments.push({name:file.name||"study-page",mime:file.type||"application/pdf",data:dataUrl.split(",")[1],bytes:file.size})}
