@@ -36,9 +36,9 @@
   return true;
  };
  const requireScope=()=>{
-  const t=cleanTarget($("cyberScope")?.value);
-  if(!t){setStatus("Enter a target first.");return false}
-  state.scope={target:t,authority:"user"};setStatus("Target set: "+t,true);
+  const t=cleanTarget($("#cyberScope")?.value);
+  if(!t){out("cyberResults","Enter a domain or public IP address first.");$("#cyberScope")?.focus();return false}
+  state.scope={target:t,basis:"public-source-lookup"};
   return true;
  };
  const out=(id,text)=>{const el=$(id);if(el)el.textContent=text};
@@ -167,6 +167,7 @@
  }
  async function runDesktopNmap(){
   if(!requireScope())return;
+  if($("#cyberAuthorised")?.checked!==true){out("cyberToolsOutput","Active Nmap scanning needs your confirmation that you own this exact target or have permission to test it. Public DNS/IP/CVE lookups do not need this confirmation.");return;}
   const bridge=window.ejNexusCyberTools;
   const output=$("cyberToolsOutput"),button=$("cyberNmapRun");
   if(!bridge?.runNmapInventory){if(output)output.textContent="Nmap execution is available only in the Windows desktop app.";return}
@@ -281,10 +282,7 @@
  function init(){
   if(!$("cyber"))return;
   initDesktopTools();
-  $("cyberSaveScope")?.addEventListener("click",authorised);
-  $("cyberAuthorised")?.addEventListener("change",()=>{state.scope=null;setStatus("Permission confirmation changed. Confirm the scope again.")});
-  $("cyberScope")?.addEventListener("input",()=>{state.scope=null;setStatus("Target changed. Confirm the exact scope again.")});
-  $("cyberAuthority")?.addEventListener("change",()=>{state.scope=null;setStatus("Authority basis changed. Confirm the scope again.")});
+  $("cyberScope")?.addEventListener("input",()=>{state.scope=null});
   $("cyberDomainLookup")?.addEventListener("click",domainLookup);
   $("cyberIpLookup")?.addEventListener("click",ipLookup);
   $("cyberCveLookup")?.addEventListener("click",cveLookup);
