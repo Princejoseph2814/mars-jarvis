@@ -1051,6 +1051,29 @@ button:active{transform:scale(.97)}
  <div class="mut" style="margin-top:5px">Public DNS, domain registration, IP metadata and vulnerability lookups are available without an authorisation form. Active testing uses the simple scope confirmation below.</div>
  <div class="mut" id="cyberAuthStatus" style="margin-top:8px">Ready. Choose a target below; public lookups are available immediately.</div>
 </div>
+<div class="card glass" id="cyberQuickStart">
+ <h3>Start here · Cyber Intelligence</h3>
+ <div class="mut">You do not need to understand every tool. Pick what you want EJ to help with:</div>
+ <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">
+  <button class="btn on" type="button" onclick="document.getElementById('cyberLostDevice').scrollIntoView({behavior:'smooth',block:'start'})">Find a device</button>
+  <button class="btn" type="button" onclick="document.getElementById('cyberScopeCard').scrollIntoView({behavior:'smooth',block:'start'})">Check a website or IP</button>
+  <button class="btn" type="button" onclick="document.getElementById('cyberExternalIntel').scrollIntoView({behavior:'smooth',block:'start'})">Threat intelligence</button>
+  <button class="btn" type="button" onclick="document.getElementById('cyberWifiHelp').scrollIntoView({behavior:'smooth',block:'start'})">Wi-Fi help</button>
+ </div>
+</div>
+<div class="card glass" id="cyberWifiHelp">
+ <h3>Wi-Fi &amp; router help</h3>
+ <div class="mut">Recover access to a network you own, or one you are allowed to administer. EJ can guide you through safe recovery and router security checks.</div>
+ <div style="margin-top:10px"><b>Forgot your own Wi-Fi password?</b>
+  <ol class="mut" style="margin:6px 0 0 18px;padding:0">
+   <li>On Android, open Settings → Wi-Fi / Network → tap the connected network → Share. Unlock your phone to reveal its QR code; scan it with another device you control.</li>
+   <li>Check the router label or the setup card from your internet provider.</li>
+   <li>If you administer the router, open its official app or admin page and view or change the Wi-Fi password.</li>
+   <li>If you cannot access the admin account, use the router maker or ISP's documented reset process. A factory reset may erase the connection settings.</li>
+  </ol>
+ </div>
+ <div class="mut" style="margin-top:10px">Password cracking against nearby or third-party networks is not included. A normal browser also cannot perform low-level Wi-Fi scans; deeper network diagnostics require a supported laptop or native app.</div>
+</div>
 <div class="card glass" id="cyberScopeCard">
  <h3>1. Authorization &amp; scope</h3>
  <div class="mut">Set the exact system you want to assess. No documents, screenshots, permission letters or proof are requested. Public lookups need no authorization; the confirmation is used only before active testing.</div>
