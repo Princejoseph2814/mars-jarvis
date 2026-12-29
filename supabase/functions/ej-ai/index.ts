@@ -652,17 +652,9 @@ Deno.serve(async (req: Request) => {
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
   const openrouterKey = Deno.env.get("OPENROUTER_API_KEY");
   if (req.method === "GET") {
-    return new Response(JSON.stringify({
-      ok: true,
-      service: "ej-ai",
-      providers: { gemini: Boolean(geminiKey), neuralAiFree: Boolean(Deno.env.get("NEURALAI_API_KEY")), nvidiaNimFree: Boolean(Deno.env.get("NVIDIA_NIM_API_KEY")), openrouterFree: Boolean(openrouterKey), apinexFree: Boolean(Deno.env.get("APINEX_API_KEY")), eistFreeVoice: Boolean(Deno.env.get("EIST_API_KEY")), fishAudioFreeVoice: Boolean(Deno.env.get("FISH_API_KEY")), grok: false },
-      routing: "NVIDIA NIM first; OpenRouter second; NeuralAI last free backup; Gemini final fallback. User-supplied Gemini keys are used directly.",
-      openrouterFallbackModel: "openrouter/free",
-      openrouterVisionModel: "openrouter/free (vision-capable routing)",
-      openrouterDailyLimit: 45,
-      openrouterPerMinuteLimit: 18,
-      grok: false,
-    }), {
+    // Public health checks must not disclose provider availability, routing order,
+    // quota thresholds, model names, or internal configuration.
+    return new Response(JSON.stringify({ ok: true, service: "ej-ai" }), {
       status: 200,
       headers: { ...Object.fromEntries(new Headers(cors)), "Content-Type": "application/json", "Cache-Control": "no-store" },
     });
