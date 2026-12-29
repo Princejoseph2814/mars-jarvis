@@ -1214,6 +1214,7 @@ button:active{transform:scale(.97)}
  </div>
  <div id="cyberLostReportOutput" class="mut" role="status" aria-live="polite" style="margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere">No report prepared. Enter only details you are comfortable keeping on this device.</div>
  <div class="divider" style="margin:14px 0"></div>
+  <details class="cyber-tool"><summary>Live location &amp; history on this device</summary>
   <h4 style="margin:0 0 6px">Live location &amp; location history (this device)</h4>
   <div class="mut">Use only on a device you own or have permission to locate. Nothing starts until you press Start and grant location permission. Tracking runs only while EJ Nexus is open; points are saved locally on this device.</div>
   <div class="row" style="margin-top:9px;flex-wrap:wrap">
@@ -1230,7 +1231,8 @@ button:active{transform:scale(.97)}
   <div id="cyberGeoMap" style="display:none;width:100%;height:clamp(260px,48vh,520px);margin-top:8px;border-radius:14px;overflow:hidden;background:rgba(0,0,0,.25);border:1px solid rgba(69,166,255,.25);box-shadow:0 12px 34px rgba(0,0,0,.28)"></div>
   <div id="cyberGeoDetails" class="mut" style="margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere">No location captured.</div>
   <div id="cyberGeoHistory" class="mut" style="margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere">No locally saved location history.</div>
-  <div class="divider" style="margin:14px 0"></div>
+  </details>
+  <details class="cyber-tool"><summary>Request GPS from another device</summary>
   <h4 style="margin:0 0 6px">Request GPS from another device</h4>
   <div class="mut">Works with any phone, tablet or computer that can open a web link. EJ Nexus creates a free location-request link. Send it to the device owner; they open it, choose Share my location and approve the browser's GPS prompt. They then send the map link back to you. No app install, account, API key or subscription is needed.</div>
   <div class="row" style="margin-top:9px;flex-wrap:wrap">
@@ -1239,6 +1241,7 @@ button:active{transform:scale(.97)}
   </div>
   <div id="cyberGeoRequestStatus" class="mut" role="status" aria-live="polite" style="margin-top:8px">No request link created.</div>
   <div class="mut" style="margin-top:8px">Important: the other device must be online, open the link and actively grant location permission. This is not covert tracking and cannot force GPS access or locate a device from its number/IMEI alone. For unattended recovery of your own Android device, use Google Find Hub.</div>
+  </details>
   
  <div class="mut" style="margin-top:6px">Open-source reference: <a href="https://github.com/sundowndev/phoneinfoga" target="_blank" rel="noopener noreferrer">PhoneInfoga</a> supports phone-number OSINT (country/format/carrier-related metadata via configured scanners), not live tracking. Its upstream project is unmaintained, so EJ Nexus uses local validation rather than bundling an unmaintained server.</div>
 </div>
@@ -3382,7 +3385,7 @@ async function ask(q,attachmentsOverride,requestOptions){
     if(!full)throw new Error("The AI providers returned an empty reply twice. Please try again shortly.");
     // The normal JSON route returns the complete answer without SSE chunks.
     // Queue that answer for TTS when no streamed text was already queued.
-    if(voiceOutput&&!pend.trim())pend=full;
+    if(voiceOutput&&!pend.trim()&&!lastSpoken.trim())pend=full;
     if(voiceOutput)feed(true);
     const relevantGrounding=isTikTokTrendQuery?liveSearchSources.map(x=>({title:x.title,uri:x.uri})):chatGrounding.map(x=>x.web).filter(x=>x?.uri&&/^https?:\/\//i.test(x.uri));const groundedLinks=[...new Map(relevantGrounding.map(x=>[x.uri,{title:x.title||x.uri,uri:x.uri}])).values()].slice(0,6);
     if(!groundedLinks.length&&web)full+="\n\nLive-source note: I could not verify this answer against live web results in this response. Treat current or social-media claims as unverified until checked against accessible sources.";
