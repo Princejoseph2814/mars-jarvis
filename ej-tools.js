@@ -155,6 +155,31 @@
   return el("div",{},[row(pw),res,tips]);
  }
 
+/* Tutorial motion: soft fade-in, card rise, staggered items and a gentle icon glow. */
+ (function(){
+  const st=document.createElement("style");st.id="ej-tour-motion";
+  st.textContent=`
+  @keyframes ejtFade{from{opacity:0}to{opacity:1}}
+  @keyframes ejtRise{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
+  @keyframes ejtItem{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+  @keyframes ejtGlow{0%,100%{text-shadow:0 0 0 rgba(0,230,255,0)}50%{text-shadow:0 0 14px rgba(0,230,255,.75)}}
+  @keyframes ejtFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  #ejSectionTour{animation:ejtFade .35s ease-out both}
+  #ejSectionTour .ejst-card{animation:ejtRise .5s cubic-bezier(.16,1,.3,1) both}
+  #ejSectionTour .ejst-item{opacity:0;animation:ejtItem .45s cubic-bezier(.22,1,.36,1) both}
+  #ejSectionTour .ejst-item:nth-child(1){animation-delay:.12s}
+  #ejSectionTour .ejst-item:nth-child(2){animation-delay:.2s}
+  #ejSectionTour .ejst-item:nth-child(3){animation-delay:.28s}
+  #ejSectionTour .ejst-item:nth-child(4){animation-delay:.36s}
+  #ejSectionTour .ejst-item:nth-child(5){animation-delay:.44s}
+  #ejSectionTour .ejst-item:nth-child(6){animation-delay:.52s}
+  #ejSectionTour .ejst-item:nth-child(n+7){animation-delay:.6s}
+  #ejSectionTour .ejst-icon{display:inline-block;animation:ejtFloat 3.2s ease-in-out infinite,ejtGlow 3.2s ease-in-out infinite}
+  #ejSectionTour h2{animation:ejtItem .5s .05s both}
+  @media (prefers-reduced-motion:reduce){#ejSectionTour,#ejSectionTour *{animation-duration:.01s!important;animation-iteration-count:1!important;animation-delay:0s!important}}
+  `;
+  document.head.appendChild(st);
+ })();
  /* Chat composer follows the visible screen: it rises with the keyboard and drops back when it closes. */
  function followKeyboard(){
   const vv=window.visualViewport;const panel=document.getElementById("homeChatPanel");
