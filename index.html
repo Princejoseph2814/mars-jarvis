@@ -2134,7 +2134,7 @@ if($("#ejAgentPanel")){
   ejRefreshCallTriggers();
   ejRefreshAgentMemories();
   ejLoadAgentPreferences().catch(e=>{const status=$("#ejAgentPrefsStatus");if(status)status.textContent=e.message});
-  ejAgentPoll=setInterval(()=>{if(!document.hidden&&$("#agent")?.classList.contains("on"))ejRefreshAgentJobs()},45000);
+  ejAgentPoll=setInterval(()=>{if(!document.hidden&&localStorage.getItem("ej_nexus_agent_auth"))ejRefreshAgentJobs()},45000);
 }
 
 async function testSharedAIService(statusEl){
