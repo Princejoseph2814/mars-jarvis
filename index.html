@@ -6604,7 +6604,9 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
   greetingDone=true;sessionStorage.setItem("ej_nexus_greeted_v1","1");
   const message=greetingText();
   const el=$("ejGreetingStatus");if(el)el.textContent=message;
-  /* The greeting is an explicit spoken greeting, including when the user is already in Chat Mode.\n     Use the voice queue directly: speak() intentionally keeps ordinary typed chat silent. */\n  if(!data.settings.muted){try{ejUnlockVoiceAudio();say(message)}catch(error){console.warn("EJ Nexus greeting audio could not start:",error)}}
+  /* The greeting is an explicit spoken greeting, including when the user is already in Chat Mode.
+     Use the voice queue directly: speak() intentionally keeps ordinary typed chat silent. */
+  if(!data.settings.muted){try{ejUnlockVoiceAudio();say(message)}catch(error){console.warn("EJ Nexus greeting audio could not start:",error)}}
  }
  const greetEl=$("greet");
  if(greetEl&&!$("ejGreetingStatus")){
