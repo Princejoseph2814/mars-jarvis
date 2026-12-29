@@ -345,6 +345,19 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
           final moved = await pilot.invokeMethod<bool>('scroll') ?? false;
           await _sendPilotEvent('scroll', {'moved': moved});
           break;
+        case 'wifiScan':
+          final permission = await Permission.locationWhenInUse.request();
+          if (!permission.isGranted) {
+            await _sendWifiEvent('error', {'message': 'Android requires location permission to expose nearby Wi-Fi scan results. EJ Nexus will use it only for this scan.'});
+            break;
+          }
+          try {
+            final networks = await const MethodChannel('ej_nexus/wifi').invokeMethod<List<dynamic>>('scanNetworks') ?? <dynamic>[];
+            await _sendWifiEvent('results', {'networks': networks});
+          } catch (error) {
+            await _sendWifiEvent('error', {'message': 'Wi-Fi scan unavailable: $error'});
+          }
+          break;
         case 'startSpeech':
           await _startNativeSpeech((message['lang'] ?? 'en-NG').toString());
           break;
@@ -355,6 +368,15 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
     } catch (_) {
       await _sendSpeechEvent('error', 'The native voice request could not be processed.');
     }
+  }
+
+  Future<void> _sendWifiEvent(String type, Map<String, dynamic> detail) async {
+    final encoded = jsonEncode(detail);
+    try {
+      await _controller.runJavaScript(
+        "window.dispatchEvent(new CustomEvent('ej-native-wifi', {detail: {type: ${jsonEncode(type)}, data: $encoded}}));",
+      );
+    } catch (_) {}
   }
 
   Future<void> _sendPilotEvent(String type, Map<String, dynamic> detail) async {
