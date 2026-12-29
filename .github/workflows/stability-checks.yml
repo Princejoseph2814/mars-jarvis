@@ -24,5 +24,13 @@ jobs:
         run: python scripts/check-pwa.py
       - name: Check Cyber Intelligence module syntax
         run: node --check cyber-intel.js
+      - name: Check on-device Tools module syntax
+        run: node --check ej-tools.js
+      - name: Set up Deno for Agent Core worker validation
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check Agent Core worker
+        run: deno check supabase/functions/ej-agent-worker/index.ts
       - name: Test desktop companion
         run: python -m unittest discover -s desktop-agent -p "test_*.py"

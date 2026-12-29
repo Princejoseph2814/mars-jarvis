@@ -982,16 +982,14 @@ button:active{transform:scale(.97)}
 <section id="cyber">
 <h2>Cyber Intelligence</h2>
 <div class="card glass" style="border-color:var(--line)">
- <div style="font-weight:750;letter-spacing:1px;color:var(--cy)">AUTHORISED SECURITY OPERATIONS</div>
- <div class="mut" style="margin-top:5px">Passive reconnaissance, threat research and security analysis. Active testing is not enabled in this module. Only investigate systems you own or have explicit permission to assess.</div>
- <div class="row" style="margin-top:10px;align-items:center;gap:8px;flex-wrap:wrap">
-  <span class="badge" id="cyberAuthBadge">SCOPE NOT VERIFIED</span>
-  <span class="mut" id="cyberAuthStatus">Declare your authorisation and exact scope before running an investigation.</span>
- </div>
+ <div style="font-weight:750;letter-spacing:1px;color:var(--cy)">PUBLIC INTELLIGENCE</div>
+ <div class="mut" style="margin-top:5px">Public DNS, domain registration, IP metadata and vulnerability lookups are available without an authorisation form. Active testing of a system is different: Nmap asks you to confirm permission for the exact target before it runs.</div>
+ <div class="mut" id="cyberAuthStatus" style="margin-top:8px">Ready for public-source lookups.</div>
 </div>
 <div class="card glass">
  <h3>2. Passive reconnaissance</h3>
- <div class="mut">Queries public registration and DNS records only. No port scanning, device probing or login attempts.</div>
+ <div class="mut">Public-source lookups do not require an authorisation form. Enter a domain or public IP below. These lookups retrieve public records only; they do not access or test the target.</div>
+ <div class="row" style="margin-top:9px"><label class="mut" for="cyberScope">Domain or public IP</label><input id="cyberScope" placeholder="example.com or 8.8.8.8" autocomplete="off" style="flex:1;min-width:180px"></div>
  <div class="row" style="margin-top:9px;flex-wrap:wrap">
   <button class="btn" id="cyberDomainLookup" type="button">Domain / DNS lookup</button>
   <button class="btn" id="cyberIpLookup" type="button">Public IP intelligence</button>
@@ -1031,7 +1029,7 @@ button:active{transform:scale(.97)}
  </div>
  <div id="cyberToolsList" style="margin-top:12px;display:grid;gap:9px"></div>
  <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">
-  <button class="btn" id="cyberNmapRun" type="button">Run scoped Nmap inventory</button>
+  <label class="mut" style="display:flex;align-items:center;gap:7px"><input id="cyberAuthorised" type="checkbox" style="width:auto"> I have permission to actively scan this exact target</label><button class="btn" id="cyberNmapRun" type="button">Run scoped Nmap inventory</button>
   <button class="btn" id="cyberTrivyRun" type="button">Scan a local folder with Trivy</button>
   <button class="btn" id="cyberGitleaksRun" type="button">Check a local repo with Gitleaks</button>
   <button class="btn" id="cyberYaraRun" type="button">Analyse with YARA rules</button>
@@ -1493,8 +1491,31 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)ejLinkPoll
 ejLinkStartPolling();
 
 /* navigation */
-function go(s){if(typeof closeAppMenu==="function")closeAppMenu();window.dispatchEvent(new CustomEvent("ej-section-open",{detail:s}));document.body.classList.remove("chat-fullscreen");const chatPanel=$("#homeChatPanel");if(chatPanel)chatPanel.hidden=true;if(s==="memory"){s="settings";const d=$("#memorySettings");if(d)d.open=true}document.querySelectorAll("section").forEach(e=>e.classList.toggle("on",e.id===s));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));try{localStorage.setItem("ej_nexus_last_section_v1",s)}catch(_){}if(s==="devices")ejLinkLoadDevices()}
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.s));
+function go(s){if(!s)return;if(typeof closeAppMenu==="function")closeAppMenu();window.dispatchEvent(new CustomEvent("ej-section-open",{detail:s}));document.body.classList.remove("chat-fullscreen");const chatPanel=$("#homeChatPanel");if(chatPanel)chatPanel.hidden=true;if(s==="memory"){s="settings";const d=$("#memorySettings");if(d)d.open=true}document.querySelectorAll("section").forEach(e=>e.classList.toggle("on",e.id===s));document.querySelectorAll("nav button[data-s]").forEach(b=>b.classList.toggle("on",b.dataset.s===s));try{localStorage.setItem("ej_nexus_last_section_v1",s)}catch(_){}if(s==="devices")ejLinkLoadDevices()}
+document.querySelectorAll("nav button[data-s]").forEach(b=>b.onclick=()=>go(b.dataset.s));
+(function setupEJCompactMenu(){
+  const nav=$("#appMenu");if(!nav||nav.dataset.ejCompactReady)return;nav.dataset.ejCompactReady="1";
+  const more=document.createElement("button");more.type="button";more.id="ejMenuMoreToggle";more.className="ej-menu-more";more.innerHTML='<span class="ic">⋯</span><span>More</span><span class="ej-menu-chevron">＋</span>';
+  const group=document.createElement("div");group.id="ejMenuMoreGroup";group.hidden=true;group.setAttribute("aria-label","More EJ Nexus workspaces");
+  const secondarySelectors=['button[data-s="cyber"]',"#ejOpenBrowser","#ejGestureNav",'button[data-s="commands"]','button[data-s="devices"]',"#insightsNav"];
+  const moveItems=()=>{secondarySelectors.forEach(selector=>{const item=nav.querySelector(selector);if(item&&item.parentElement!==group)group.appendChild(item)});};
+  const sp=nav.querySelector(".sp");moveItems();
+  if(sp){nav.insertBefore(more,sp);nav.insertBefore(group,sp)}else{nav.append(more,group)}
+  more.setAttribute("aria-expanded","false");more.onclick=()=>{group.hidden=!group.hidden;more.setAttribute("aria-expanded",String(!group.hidden));more.querySelector(".ej-menu-chevron").textContent=group.hidden?"＋":"−"};
+  const workspace=document.querySelector(".ej-agent-workspace");
+  if(workspace&&!$("#agent")){
+    const agentSection=document.createElement("section");agentSection.id="agent";
+    agentSection.appendChild(workspace);
+    const callPanel=$("#ejCallTriggerPanel");if(callPanel)agentSection.appendChild(callPanel);
+    const remindersTitle=document.querySelector(".ej-reminders-title");
+    if(remindersTitle){const reminderCard=remindersTitle.nextElementSibling;agentSection.appendChild(remindersTitle);if(reminderCard)agentSection.appendChild(reminderCard);const reminderList=$("#rmList");if(reminderList)agentSection.appendChild(reminderList);}
+    document.querySelector("main")?.appendChild(agentSection);
+  }
+  const agent=document.createElement("button");agent.type="button";agent.id="ejAgentNav";agent.dataset.s="agent";agent.innerHTML='<span class="ic">✦</span><span>Agent Core</span>';
+  const tasks=nav.querySelector('button[data-s="tasks"]');if(tasks)tasks.insertAdjacentElement("afterend",agent);
+  agent.addEventListener("click",()=>go("agent"));
+  const observer=new MutationObserver(()=>moveItems());observer.observe(nav,{childList:true});
+})();
 window.addEventListener("load",()=>{try{const saved=localStorage.getItem("ej_nexus_last_section_v1");if(saved&&document.getElementById(saved))go(saved)}catch(_){}},{once:true});
 
 /* ---------- Google auth + Drive ---------- */
@@ -1973,7 +1994,7 @@ function ejRenderAgentJobs(jobs){
   const host=$("#ejAgentJobs");if(!host)return;host.replaceChildren();
   if(!jobs?.length){const empty=document.createElement("div");empty.className="mut";empty.textContent="No background tasks yet. Schedule one above.";host.appendChild(empty);return}
   jobs.forEach(job=>{
-    const card=document.createElement("div");card.className="item glass";card.style.display="block";
+    const card=document.createElement("div");card.className="item glass";card.dataset.jobId=String(job.id);card.style.display="block";
     const top=document.createElement("div");top.style.cssText="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap";
     const title=document.createElement("strong");title.textContent=job.title;
     const statusTag=document.createElement("span");statusTag.className="mut";statusTag.textContent=(job.status||"pending").toUpperCase();
@@ -2043,27 +2064,53 @@ $("#ejAgentThinkRun")?.addEventListener("click",ejRunAgentThink);
 $("#ejAgentMemorySave")?.addEventListener("click",ejSaveAgentMemory);
 $("#ejAgentMemoryRefresh")?.addEventListener("click",ejRefreshAgentMemories);
 
+function ejShowAgentCompletion(job){
+  const title=String(job.title||"Your background task"),failed=job.status==="failed";
+  const message=failed
+    ? (job.job_type==="research"?"EJ couldn't complete your research: ":"EJ couldn't complete your task: ")+title
+    : (job.job_type==="research"?"Your research is ready: ":"Your task is ready: ")+title;
+  ejAgentStatus(message);
+  let toast=document.getElementById("ejAgentCompletionToast");
+  if(!toast){
+    toast=document.createElement("div");toast.id="ejAgentCompletionToast";toast.setAttribute("role","alert");
+    toast.style.cssText="position:fixed;z-index:2147483005;right:14px;bottom:18px;width:min(420px,calc(100vw - 28px));padding:13px 14px;border:1px solid var(--line);border-left:4px solid "+(failed?"var(--red)":"var(--grn)")+";border-radius:14px;background:linear-gradient(145deg,rgba(var(--bg3),.98),rgba(var(--bg1),.99));box-shadow:0 14px 42px #0009;color:var(--tx)";
+    const line=document.createElement("div");line.id="ejAgentCompletionText";line.style.cssText="font-weight:700;font-size:13px;line-height:1.45";
+    const actions=document.createElement("div");actions.className="row";actions.style.cssText="justify-content:flex-end;margin:9px 0 0";
+    const open=document.createElement("button");open.type="button";open.className="btn on";open.textContent="Open result";open.id="ejAgentCompletionOpen";
+    const close=document.createElement("button");close.type="button";close.className="btn";close.textContent="Dismiss";close.onclick=()=>toast.remove();
+    actions.append(open,close);toast.append(line,actions);document.body.appendChild(toast);
+  }
+  toast.querySelector("#ejAgentCompletionText").textContent=message;
+  toast.querySelector("#ejAgentCompletionOpen").onclick=()=>{
+    toast.remove();go("agent");
+    if(job.job_type==="research"&&typeof showEJResearchResults==="function")showEJResearchResults(title,String(job.result||job.last_error||"No result was saved."),[]);
+    else setTimeout(()=>{const host=$("#ejAgentJobs"),card=host&&Array.from(host.children).find(item=>item.dataset.jobId===String(job.id));if(card){card.scrollIntoView({behavior:"smooth",block:"center"});card.style.outline="1px solid var(--cy)";setTimeout(()=>card.style.outline="",2200)}},100);
+  };
+  try{if("Notification" in window&&Notification.permission==="granted")new Notification("EJ Nexus",{body:message,tag:"ej-agent-"+job.id})}catch(_){}
+}
 function ejCheckAgentDone(jobs){
   let seen={};try{seen=JSON.parse(localStorage.getItem("ej_agent_seen")||"{}")}catch(_){seen={}}
-  const next={};
+  const next={...seen},completed=[];
   (jobs||[]).forEach(job=>{
-    const done=job.status==="completed"||job.status==="done";
-    next[job.id]=job.status;
+    const done=job.status==="completed"||job.status==="done",failed=job.status==="failed";
     const before=seen[job.id];
-    if(done&&before&&before!==job.status&&before!=="completed"&&before!=="done"){
-      const msg=(job.title||"Your task")+" is ready.";
-      ejAgentStatus(msg);
-      try{if(typeof say==="function")say(msg)}catch(_){}
-      try{if("Notification" in window&&Notification.permission==="granted")new Notification("EJ Nexus",{body:msg})}catch(_){}
-    }
+    if((done||failed)&&before&&!["completed","done","failed"].includes(before))completed.push(job);
+    next[job.id]=job.status;
   });
   try{localStorage.setItem("ej_agent_seen",JSON.stringify(next))}catch(_){}
+  completed.forEach(ejShowAgentCompletion);
+  return completed;
 }
 async function ejRefreshAgentJobs(){
   if(ejAgentBusy)return;
   ejAgentBusy=true;
-  try{ejAgentStatus("Connecting to your private Agent Core…");const result=await ejAgentRequest("list");ejRenderAgentJobs(result.jobs||[]);ejCheckAgentDone(result.jobs||[]);ejAgentStatus("Private profile connected · "+(result.jobs||[]).length+" background task(s).")}
-  catch(e){ejAgentStatus(e.message,true)}
+  try{
+    ejAgentStatus("Checking your background work…");
+    const result=await ejAgentRequest("list"),jobs=result.jobs||[];
+    ejRenderAgentJobs(jobs);
+    const completed=ejCheckAgentDone(jobs);
+    if(!completed.length)ejAgentStatus("Agent Core connected · "+jobs.length+" background task(s).");
+  }catch(e){ejAgentStatus(e.message,true)}
   finally{ejAgentBusy=false}
 }
 async function ejCreateAgentJob(){
@@ -2073,7 +2120,8 @@ async function ejCreateAgentJob(){
   try{
     const dueAt=dueValue?new Date(dueValue):new Date();
     if(!Number.isFinite(dueAt.getTime()))throw new Error("Choose a valid date and time.");
-    await ejAgentRequest("create",{title,instructions,job_type:$("#ejAgentType").value,due_at:dueAt.toISOString(),repeat_rule:$("#ejAgentRepeat").value||null});
+    const created=await ejAgentRequest("create",{title,instructions,job_type:$("#ejAgentType").value,due_at:dueAt.toISOString(),repeat_rule:$("#ejAgentRepeat").value||null});
+    if(created?.job?.id){let seen={};try{seen=JSON.parse(localStorage.getItem("ej_agent_seen")||"{}")}catch(_){}seen[created.job.id]="pending";try{localStorage.setItem("ej_agent_seen",JSON.stringify(seen))}catch(_){}}
     $("#ejAgentTitle").value="";$("#ejAgentInstructions").value="";$("#ejAgentDue").value="";
     ejAgentStatus("Task saved to your private Agent Core.");
     await ejRefreshAgentJobs();
@@ -2084,14 +2132,14 @@ $("#ejAgentCreate")?.addEventListener("click",ejCreateAgentJob);
 $("#ejAgentRefresh")?.addEventListener("click",ejRefreshAgentJobs);
 setTimeout(()=>{if($("#ejAgentPanel"))ejRefreshAgentJobs().catch(()=>{})},1500);
 setInterval(()=>{if($("#ejAgentPanel")&&!document.hidden)ejRefreshAgentJobs().catch(()=>{})},60000);
-window.addEventListener("ej-section-open",e=>{if(e.detail==="tasks")ejRefreshAgentJobs().catch(()=>{})});
+window.addEventListener("ej-section-open",e=>{if(e.detail==="agent")ejRefreshAgentJobs().catch(()=>{})});
 if($("#ejAgentPanel")){
   // Restore the same private anonymous profile on later visits; do not sign users out.
   ejRefreshAgentJobs();
   ejRefreshCallTriggers();
   ejRefreshAgentMemories();
   ejLoadAgentPreferences().catch(e=>{const status=$("#ejAgentPrefsStatus");if(status)status.textContent=e.message});
-  ejAgentPoll=setInterval(()=>{if(!document.hidden&&$("#tasks")?.classList.contains("on"))ejRefreshAgentJobs()},45000);
+  ejAgentPoll=setInterval(()=>{if(!document.hidden&&localStorage.getItem("ej_nexus_agent_auth"))ejRefreshAgentJobs()},45000);
 }
 
 async function testSharedAIService(statusEl){
@@ -3036,9 +3084,9 @@ function renderResearch(){
   const q=$("#rSearch").value.toLowerCase(),box=$("#rList");box.innerHTML="";
   const list=data.research.map((x,i)=>({x,i})).filter(({x})=>(x.topic+" "+x.summary).toLowerCase().includes(q)).sort((a,b)=>(b.x.created||0)-(a.x.created||0));
   if(!list.length){box.innerHTML='<div class="mut">No research yet. Type a topic above or say "Jarvis, research ...".</div>';return}
-  list.forEach(({x,i})=>{const d=document.createElement("div");d.className="item glass";
+  list.forEach(({x,i},displayIndex)=>{const d=document.createElement("div");d.className="item glass";
     const t=document.createElement("div");t.className="t";
-    const h=document.createElement("b");h.textContent="#"+(i+1)+" "+x.topic;t.appendChild(h);
+    const h=document.createElement("b");h.textContent="#"+(displayIndex+1)+" "+x.topic;t.appendChild(h);
     t.appendChild(document.createElement("br"));t.appendChild(document.createTextNode(x.summary));
     const m=document.createElement("div");m.className="mut";m.textContent=new Date(x.created).toLocaleString()+" · "+(x.sourceType==="google"?"Google Search checked":x.sourceType==="reference"?"free reference sources attached":"AI only, not web-checked");t.appendChild(m);
     (x.sources||[]).filter(s=>/^https:\/\//.test(s.uri)).forEach(s=>{const a=document.createElement("a");a.href=s.uri;a.target="_self";a.dataset.ejInapp="1";a.rel="noopener noreferrer";a.textContent=s.title||s.uri;a.style.cssText="display:block;color:var(--cy);font-size:13px;word-break:break-all";t.appendChild(a)});
@@ -7208,6 +7256,7 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
   setTimeout(function(){wrap.classList.add("done");setTimeout(function(){wrap.remove()},900)},5000);
 })();
 </script>
+<style id="ej-menu-compact-style">#ejMenuMoreToggle{display:flex;align-items:center;justify-content:flex-start;gap:9px;width:100%;padding:10px 12px!important;border:1px solid rgba(var(--acc),.18)!important;background:rgba(var(--acc),.045)!important;color:var(--mut)}#ejMenuMoreToggle .ej-menu-chevron{margin-left:auto;color:var(--cy)}#ejMenuMoreGroup{display:grid;gap:5px;padding:5px 0 7px 10px;border-left:1px solid var(--line);margin-left:10px}#ejMenuMoreGroup[hidden]{display:none!important}#ejMenuMoreGroup button{font-size:12px!important;padding:8px 10px!important;min-height:34px!important}#ejAgentNav{border-color:rgba(var(--acc),.18)!important}#ejAgentCompletionToast .btn{min-height:32px}</style>
 <script src="cyber-intel.js" defer></script>
 <script src="ej-tools.js" defer></script>
 </body>
