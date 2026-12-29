@@ -6604,7 +6604,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
   greetingDone=true;sessionStorage.setItem("ej_nexus_greeted_v1","1");
   const message=greetingText();
   const el=$("ejGreetingStatus");if(el)el.textContent=message;
-  if(typeof window.speak==="function"&&!document.body.classList.contains("chat-fullscreen"))window.speak(message);
+  /* The greeting is an explicit spoken greeting, including when the user is already in Chat Mode.\n     Use the voice queue directly: speak() intentionally keeps ordinary typed chat silent. */\n  if(!data.settings.muted){try{ejUnlockVoiceAudio();say(message)}catch(error){console.warn("EJ Nexus greeting audio could not start:",error)}}
  }
  const greetEl=$("greet");
  if(greetEl&&!$("ejGreetingStatus")){
@@ -7791,23 +7791,40 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 @media(prefers-reduced-motion:reduce){#cyber .card.glass{transition:none}#cyber .card.glass:hover{transform:none}}
 @media(min-width:900px){#cyberGeoMap{min-height:440px}}
 </style>
-<style id="ej-chat-sticky-composer-v4">
+<style id="ej-chat-sticky-composer-v5">
+/* The message list is the only vertical scroller. The composer stays in the
+   panel's flex layout at the bottom, while the outer panel itself never scrolls. */
 body.chat-fullscreen #homeChatPanel:not([hidden]),
 body.nx-on #homeChatPanel:not([hidden]){
+ position:fixed!important;inset:0!important;width:100%!important;
+ height:100dvh!important;max-height:100dvh!important;min-height:0!important;
  display:flex!important;flex-direction:column!important;overflow:hidden!important;
+ box-sizing:border-box!important;pointer-events:auto!important;
 }
+body.chat-fullscreen #homeChatPanel:not([hidden])>*,
+body.nx-on #homeChatPanel:not([hidden])>*{flex-shrink:0}
 body.chat-fullscreen #homeChatFeed,
 body.nx-on #homeChatFeed{
- flex:1 1 auto!important;min-height:0!important;max-height:none!important;
- overflow-y:auto!important;overflow-x:hidden!important;
- overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+ display:block!important;position:relative!important;
+ flex:1 1 0%!important;min-height:0!important;height:0!important;
+ max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;
+ overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;
+ touch-action:pan-y!important;pointer-events:auto!important;
+}
+body.chat-fullscreen #chatHistoryPanel:not([hidden]),
+body.nx-on #chatHistoryPanel:not([hidden]){
+ max-height:22dvh!important;overflow-y:auto!important;flex:0 1 auto!important;
 }
 body.chat-fullscreen #chatComposer,
 body.nx-on #chatComposer{
- position:sticky!important;bottom:0!important;flex:0 0 auto!important;
- z-index:80!important;margin-top:8px!important;
+ position:relative!important;inset:auto!important;bottom:auto!important;
+ display:flex!important;flex:0 0 auto!important;min-height:58px!important;
+ z-index:80!important;margin:8px 0 0!important;
  padding-bottom:max(8px,env(safe-area-inset-bottom))!important;
+ pointer-events:auto!important;
 }
-body.chat-fullscreen #homeChatPanel{height:var(--ej-chat-vh,100dvh)!important}
-body.nx-on #homeChatPanel:not([hidden]){height:100dvh!important}
+body.chat-fullscreen #chatComposer *,
+body.nx-on #chatComposer *{pointer-events:auto}
+body.chat-fullscreen #chatRecordStatus,
+body.nx-on #chatRecordStatus{flex:0 0 auto!important}
 </style>
