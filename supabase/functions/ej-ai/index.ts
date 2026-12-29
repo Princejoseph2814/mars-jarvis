@@ -504,60 +504,27 @@ async function callBackupProviders(payload: Record<string, unknown>, action: str
     }
   };
 
-  // Race the fastest available free providers. Groq (LPU) is preferred when configured
-  // because it delivers Cerebras/OpenAI-Ultrafast-class latency for interactive chat.
-  // First valid response wins so a healthy fast provider is never delayed by slower ones.
-  const firstWave: Promise<Response>[] = [];
+  // Strict sequential routing: never contact a backup while a faster provider is still being tried.
+  // A successful Groq response returns immediately; backups are called only after a real failure.
   if (Deno.env.get("GROQ_API_KEY") && action !== "audio" && !hasImageInput) {
-    firstWave.push(measuredCall("Groq", () => callGroq(payload, action, cors)));
+    const response = await measuredCall("Groq", () => callGroq(payload, action, cors));
+    if (response.ok) return response;
   }
   if (Deno.env.get("NVIDIA_NIM_API_KEY") && action !== "audio" && !hasImageInput) {
-    firstWave.push(measuredCall("NVIDIA NIM", () => callNvidiaNIM(payload, action, cors)));
+    const response = await measuredCall("NVIDIA NIM", () => callNvidiaNIM(payload, action, cors));
+    if (response.ok) return response;
   }
   if (Deno.env.get("OPENROUTER_API_KEY")) {
-    firstWave.push(measuredCall("OpenRouter", () => callOpenRouter(payload, action, cors)));
+    const response = await measuredCall("OpenRouter", () => callOpenRouter(payload, action, cors));
+    if (response.ok) return response;
+  }
+  if (Deno.env.get("NEURALAI_API_KEY") && action !== "audio" && !hasImageInput) {
+    const response = await measuredCall("NeuralAI", () => callNeuralAI(payload, action, cors));
+    if (response.ok) return response;
   }
 
-  const firstWaveSuccess = Promise.any(firstWave.map(async pending => {
-    const response = await pending;
-    if (!response.ok) throw new Error("Primary free provider returned HTTP " + response.status);
-    return response;
-  })).catch(() => null);
-
-  // Groq is preferred for speed when available. OpenRouter remains a strong reliability
-  // hedge; NeuralAI starts after a short delay if the primary race is unresolved.
-  // Cap timeouts (Groq ~6s, OpenRouter 7s, NVIDIA NIM 5s) to avoid long waitss.
-  // NeuralAI still starts after 2.5s when the primary race is unresolved.
-  const neuralEnabled = Boolean(Deno.env.get("NEURALAI_API_KEY")) && action !== "audio" && !hasImageInput;
-  const neuralSuccess = (async () => {
-    if (!neuralEnabled) return null;
-    if (firstWave.length) {
-      const outcome = await Promise.race([
-        firstWaveSuccess.then(response => ({ settled: true, response })),
-        new Promise<{settled: boolean; response: Response | null}>(resolve =>
-          setTimeout(() => resolve({ settled: false, response: null }), 2500)
-        ),
-      ]);
-      if (outcome.settled && outcome.response) return null;
-    }
-    const response = await measuredCall("NeuralAI", () => callNeuralAI(payload, action, cors));
-    return response.ok ? response : null;
-  })();
-
-  const winner = await Promise.any([
-    firstWaveSuccess.then(response => {
-      if (!response) throw new Error("Primary free providers failed.");
-      return response;
-    }),
-    neuralSuccess.then(response => {
-      if (!response) throw new Error("NeuralAI fallback did not return a usable response.");
-      return response;
-    }),
-  ]).catch(() => null);
-
-  if (winner) return winner;
   // APInex is intentionally excluded because its configured model returned HTTP 402.
-  return jsonError("No free backup AI provider is available. Please try again shortly.", 503, cors);
+  return jsonError("No free AI provider is available right now. Please try again shortly.", 503, cors);
 }
 function splitEistInput(input: string): string[] {
   const sentences = input.match(/[^.!?]+[.!?]+["'”’)]*|[^.!?]+$/g) || [input];
