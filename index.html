@@ -1051,6 +1051,29 @@ button:active{transform:scale(.97)}
  <div class="mut" style="margin-top:5px">Public DNS, domain registration, IP metadata and vulnerability lookups are available without an authorisation form. Active testing uses the simple scope confirmation below.</div>
  <div class="mut" id="cyberAuthStatus" style="margin-top:8px">Ready. Choose a target below; public lookups are available immediately.</div>
 </div>
+<div class="card glass" id="cyberQuickStart">
+ <h3>Start here · Cyber Intelligence</h3>
+ <div class="mut">You do not need to understand every tool. Pick what you want EJ to help with:</div>
+ <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">
+  <button class="btn on" type="button" data-cyber-jump="cyberLostDevice">Find a device</button>
+  <button class="btn" type="button" data-cyber-jump="cyberScopeCard">Check a website or IP</button>
+  <button class="btn" type="button" data-cyber-jump="cyberExternalIntel">Threat intelligence</button>
+  <button class="btn" type="button" data-cyber-jump="cyberWifiHelp">Wi-Fi help</button>
+ </div>
+</div>
+<div class="card glass" id="cyberWifiHelp">
+ <h3>Wi-Fi &amp; router help</h3>
+ <div class="mut">Recover access to a network you own, or one you are allowed to administer. EJ can guide you through safe recovery and router security checks.</div>
+ <div style="margin-top:10px"><b>Forgot your own Wi-Fi password?</b>
+  <ol class="mut" style="margin:6px 0 0 18px;padding:0">
+   <li>On Android, open Settings → Wi-Fi / Network → tap the connected network → Share. Unlock your phone to reveal its QR code; scan it with another device you control.</li>
+   <li>Check the router label or the setup card from your internet provider.</li>
+   <li>If you administer the router, open its official app or admin page and view or change the Wi-Fi password.</li>
+   <li>If you cannot access the admin account, use the router maker or ISP's documented reset process. A factory reset may erase the connection settings.</li>
+  </ol>
+ </div>
+ <div class="mut" style="margin-top:10px">Password cracking against nearby or third-party networks is not included. A normal browser also cannot perform low-level Wi-Fi scans; deeper network diagnostics require a supported laptop or native app.</div>
+</div>
 <div class="card glass" id="cyberScopeCard">
  <h3>1. Authorization &amp; scope</h3>
  <div class="mut">Set the exact system you want to assess. No documents, screenshots, permission letters or proof are requested. Public lookups need no authorization; the confirmation is used only before active testing.</div>
@@ -3739,9 +3762,12 @@ async function sayP(t){
     diag("Voice: "+selectedVoice);await eistPlay(t,selectedVoice);return;
   }catch(firstError){
     const detail=String(firstError?.message||"voice provider unavailable").slice(0,140);
-    if(/timed out|timeout|connection failed|aborted/i.test(detail)){
+    if(/Fish Audio|Fish Audio fallback|could not reach the Fish/i.test(detail)){
+      diag("Cloud voice is unavailable; switching directly to the installed English device voice.");
+      try{await browserPlay(t);diag("Device voice fallback active.");return}catch(localError){console.warn("Device voice fallback failed:",localError)}
+    }else if(/timed out|timeout|connection failed|aborted/i.test(detail)){
       diag("Cloud voice is slow; switching to the local English voice.");
-      try{await browserPlay(t);return}catch(localError){console.warn("Local voice fallback failed:",localError)}
+      try{await browserPlay(t);diag("Device voice fallback active.");return}catch(localError){console.warn("Local voice fallback failed:",localError)}
     }else if(selectedVoice==="bm_daniel"){
       diag("Daniel unavailable; trying George (British male backup).");
       try{await eistPlay(t,"bm_george");diag("Voice fallback active: George (British male).");return}
@@ -7423,6 +7449,38 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
 <style id="ej-menu-compact-style">#ejMenuMoreToggle{display:flex;align-items:center;justify-content:flex-start;gap:9px;width:100%;padding:10px 12px!important;border:1px solid rgba(var(--acc),.18)!important;background:rgba(var(--acc),.045)!important;color:var(--mut)}#ejMenuMoreToggle .ej-menu-chevron{margin-left:auto;color:var(--cy)}#ejMenuMoreGroup{display:grid;gap:5px;padding:5px 0 7px 10px;border-left:1px solid var(--line);margin-left:10px}#ejMenuMoreGroup[hidden]{display:none!important}#ejMenuMoreGroup button{font-size:12px!important;padding:8px 10px!important;min-height:34px!important}#ejAgentNav{border-color:rgba(var(--acc),.18)!important}#ejAgentCompletionToast .btn{min-height:32px}</style>
 <script src="cyber-intel.js" defer></script>
 <script src="ej-tools.js" defer></script>
+<!-- EJ Nexus in-app Cyber Intelligence map -->
+<style>#cyberGeoMap .leaflet-container{width:100%;height:100%;background:#08111f}#cyberGeoMap .leaflet-control-attribution{font-size:10px}</style>
+<script>
+(function(){
+function init(){
+const el=document.getElementById("cyberGeoMap"),start=document.getElementById("cyberGeoStart");
+if(!el||!start||start.dataset.ejMapBound==="1")return;start.dataset.ejMapBound="1";
+document.querySelectorAll("[data-cyber-jump]").forEach(b=>b.addEventListener("click",()=>{const target=document.getElementById(b.dataset.cyberJump);if(target)target.scrollIntoView({behavior:"smooth",block:"start"})}));
+const stop=document.getElementById("cyberGeoStop"),status=document.getElementById("cyberGeoStatus"),details=document.getElementById("cyberGeoDetails"),hist=document.getElementById("cyberGeoHistory"),controls=document.getElementById("cyberMapControls"),sat=document.getElementById("cyberMapSatellite"),street=document.getElementById("cyberMapStreet"),open=document.getElementById("cyberMapOpen"),clear=document.getElementById("cyberGeoClear");
+let map=null,marker=null,circle=null,watch=null,streetLayer=null,satLayer=null;
+const key="ejCyberGeoHistoryV1";
+function read(){try{const x=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(x)?x:[]}catch(_){return[]}}
+function render(){const a=read();if(hist)hist.textContent=a.length?a.slice(0,8).map(x=>new Date(x.time).toLocaleString()+" · "+Number(x.lat).toFixed(5)+", "+Number(x.lng).toFixed(5)).join("\n"):"No locally saved location history."}
+function show(lat,lng,acc){
+if(!window.L){status.textContent="Map is loading. Please try again.";return}
+el.style.display="block";if(controls)controls.style.display="flex";
+if(!map){map=L.map(el,{zoomControl:true}).setView([lat,lng],16);streetLayer=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"});satLayer=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri"});satLayer.addTo(map)}
+map.setView([lat,lng],16);if(!marker)marker=L.marker([lat,lng]).addTo(map);else marker.setLatLng([lat,lng]);if(!circle)circle=L.circle([lat,lng],{radius:acc||35,color:"#38a8ff",fillOpacity:.12}).addTo(map);else{circle.setLatLng([lat,lng]);circle.setRadius(acc||35)}setTimeout(()=>map.invalidateSize(),120)
+}
+function position(p){const c=p.coords,lat=c.latitude,lng=c.longitude,acc=Math.round(c.accuracy||0),time=Date.now();show(lat,lng,acc);if(details)details.textContent="Latitude: "+lat.toFixed(6)+"\nLongitude: "+lng.toFixed(6)+"\nAccuracy: ±"+acc+" m\nUpdated: "+new Date(time).toLocaleString();if(open)open.href="https://www.google.com/maps?q="+encodeURIComponent(lat+","+lng);const a=read();a.unshift({lat:lat,lng:lng,time:time});localStorage.setItem(key,JSON.stringify(a.slice(0,30)));render();status.textContent="Location displayed on the map inside EJ Nexus."}
+function error(e){status.textContent=e&&e.code===1?"Location permission was not granted.":"Could not get your location. Check location services and try again."}
+start.addEventListener("click",function(){if(!navigator.geolocation){error({code:2});return}if(watch!==null)return;status.textContent="Getting your location…";watch=navigator.geolocation.watchPosition(position,error,{enableHighAccuracy:true,maximumAge:10000,timeout:15000});if(stop)stop.disabled=false});
+if(stop)stop.addEventListener("click",function(){if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;stop.disabled=true;status.textContent="Location updates stopped. Last map result remains visible."});
+if(clear)clear.addEventListener("click",function(){localStorage.removeItem(key);render();details.textContent="Location history cleared."});
+function layer(which){if(!map)return;if(which==="street"){if(map.hasLayer(satLayer))map.removeLayer(satLayer);streetLayer.addTo(map);sat.setAttribute("aria-pressed","false");street.setAttribute("aria-pressed","true")}else{if(map.hasLayer(streetLayer))map.removeLayer(streetLayer);satLayer.addTo(map);sat.setAttribute("aria-pressed","true");street.setAttribute("aria-pressed","false")}}
+if(sat)sat.addEventListener("click",()=>layer("satellite"));if(street)street.addEventListener("click",()=>layer("street"));render();
+const css=document.createElement("link");css.rel="stylesheet";css.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";document.head.appendChild(css);
+const js=document.createElement("script");js.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";js.defer=true;js.onerror=()=>status.textContent="In-app map could not load. Check your internet connection.";document.head.appendChild(js);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
 </body>
 </html>
 
