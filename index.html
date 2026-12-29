@@ -1502,9 +1502,14 @@ document.querySelectorAll("nav button[data-s]").forEach(b=>b.onclick=()=>go(b.da
   const sp=nav.querySelector(".sp");moveItems();
   if(sp){nav.insertBefore(more,sp);nav.insertBefore(group,sp)}else{nav.append(more,group)}
   more.setAttribute("aria-expanded","false");more.onclick=()=>{group.hidden=!group.hidden;more.setAttribute("aria-expanded",String(!group.hidden));more.querySelector(".ej-menu-chevron").textContent=group.hidden?"＋":"−"};
-  const agent=document.createElement("button");agent.type="button";agent.id="ejAgentNav";agent.dataset.s="tasks";agent.innerHTML='<span class="ic">✦</span><span>Agent Core</span>';
+  const workspace=document.querySelector(".ej-agent-workspace");
+  if(workspace&&!$("#agent")){
+    const agentSection=document.createElement("section");agentSection.id="agent";
+    agentSection.innerHTML='<h2>Agent Core</h2><p class="mut" style="margin:-5px 0 12px">Your intelligent workspace for planning, memory, background research and proactive tasks.</p>';
+    agentSection.appendChild(workspace);document.querySelector("main")?.appendChild(agentSection);
+  }
+  const agent=document.createElement("button");agent.type="button";agent.id="ejAgentNav";agent.dataset.s="agent";agent.innerHTML='<span class="ic">✦</span><span>Agent Core</span>';
   const tasks=nav.querySelector('button[data-s="tasks"]');if(tasks)tasks.insertAdjacentElement("afterend",agent);
-  agent.onclick=()=>{go("tasks");setTimeout(()=>$("#ejAgentPanel")?.scrollIntoView({behavior:"smooth",block:"start"}),80)};
   const observer=new MutationObserver(()=>moveItems());observer.observe(nav,{childList:true});
 })();
 window.addEventListener("load",()=>{try{const saved=localStorage.getItem("ej_nexus_last_section_v1");if(saved&&document.getElementById(saved))go(saved)}catch(_){}},{once:true});
@@ -2118,14 +2123,14 @@ $("#ejAgentCreate")?.addEventListener("click",ejCreateAgentJob);
 $("#ejAgentRefresh")?.addEventListener("click",ejRefreshAgentJobs);
 setTimeout(()=>{if($("#ejAgentPanel"))ejRefreshAgentJobs().catch(()=>{})},1500);
 setInterval(()=>{if($("#ejAgentPanel")&&!document.hidden)ejRefreshAgentJobs().catch(()=>{})},60000);
-window.addEventListener("ej-section-open",e=>{if(e.detail==="tasks")ejRefreshAgentJobs().catch(()=>{})});
+window.addEventListener("ej-section-open",e=>{if(e.detail==="agent")ejRefreshAgentJobs().catch(()=>{})});
 if($("#ejAgentPanel")){
   // Restore the same private anonymous profile on later visits; do not sign users out.
   ejRefreshAgentJobs();
   ejRefreshCallTriggers();
   ejRefreshAgentMemories();
   ejLoadAgentPreferences().catch(e=>{const status=$("#ejAgentPrefsStatus");if(status)status.textContent=e.message});
-  ejAgentPoll=setInterval(()=>{if(!document.hidden&&$("#tasks")?.classList.contains("on"))ejRefreshAgentJobs()},45000);
+  ejAgentPoll=setInterval(()=>{if(!document.hidden&&$("#agent")?.classList.contains("on"))ejRefreshAgentJobs()},45000);
 }
 
 async function testSharedAIService(statusEl){
