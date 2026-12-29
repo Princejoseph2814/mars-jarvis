@@ -8017,8 +8017,330 @@ body.chat-fullscreen #homeChatPanel>.chat-topbar *{pointer-events:auto!important
 }
 </style>
 
+
+
+<style id="ej-history-polish">
+#chatHistoryPanel{border-radius:16px!important;background:linear-gradient(145deg,rgba(var(--bg3),.96),rgba(var(--bg1),.98))!important;border:1px solid var(--line);box-shadow:0 16px 44px rgba(0,0,0,.42)}
+#chatHistoryList{gap:8px!important;max-height:min(48vh,430px);overflow:auto;padding:2px 3px 5px}
+.chat-history-row{display:flex;align-items:center;gap:10px;min-width:0;padding:10px 11px;border:1px solid rgba(var(--acc),.16);border-radius:13px;background:rgba(var(--acc),.055);transition:background .18s,border-color .18s}
+.chat-history-row:hover{background:rgba(var(--acc),.11);border-color:var(--line)}
+.chat-history-info{flex:1;min-width:0}.chat-history-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600}.chat-history-date{font-size:10px;margin-top:2px}
+.chat-history-actions{display:flex;align-items:center;gap:5px;flex:none}.chat-history-action{font-size:10px!important;line-height:1.2!important;padding:5px 8px!important;min-height:28px;border-radius:8px!important;white-space:nowrap;box-shadow:none!important;transform:none!important}
+.chat-history-delete{color:var(--red)!important}
+@media(max-width:480px){.chat-history-row{gap:7px;padding:9px}.chat-history-actions{gap:4px}.chat-history-action{font-size:9px!important;padding:5px 6px!important;min-height:26px}.chat-history-title{font-size:12px}}
+</style>
+<style id="ej-cyber-visual-polish">
+#cyber{position:relative;isolation:isolate}
+#cyber .card.glass{position:relative;overflow:hidden;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+#cyber .card.glass:before{content:"";position:absolute;inset:0 auto 0 0;width:2px;background:linear-gradient(180deg,transparent,var(--cy),transparent);opacity:.65;pointer-events:none}
+#cyber .card.glass:hover{transform:translateY(-2px);border-color:rgba(69,166,255,.42);box-shadow:0 14px 34px rgba(0,0,0,.22)}
+#cyberGeoMap iframe{display:block;width:100%;height:100%;border:0}
+#cyberMapControls .btn[aria-pressed="true"]{border-color:var(--cy);box-shadow:0 0 16px rgba(69,166,255,.2);color:var(--cy)}
+#cyber .mut{line-height:1.55}
+@media(prefers-reduced-motion:reduce){#cyber .card.glass{transition:none}#cyber .card.glass:hover{transform:none}}
+@media(min-width:900px){#cyberGeoMap{min-height:440px}}
+</style>
+<style id="ej-chat-sticky-composer-v5">
+/* The message list is the only vertical scroller. The composer stays in the
+   panel's flex layout at the bottom, while the outer panel itself never scrolls. */
+body.chat-fullscreen #homeChatPanel:not([hidden]),
+body.nx-on #homeChatPanel:not([hidden]){
+ position:fixed!important;inset:0!important;width:100%!important;
+ height:100dvh!important;max-height:100dvh!important;min-height:0!important;
+ display:flex!important;flex-direction:column!important;overflow:hidden!important;
+ box-sizing:border-box!important;pointer-events:auto!important;
+}
+body.chat-fullscreen #homeChatPanel:not([hidden])>*,
+body.nx-on #homeChatPanel:not([hidden])>*{flex-shrink:0}
+body.chat-fullscreen #homeChatFeed,
+body.nx-on #homeChatFeed{
+ display:block!important;position:relative!important;
+ flex:1 1 0%!important;min-height:0!important;height:0!important;
+ max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;
+ overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;
+ touch-action:pan-y!important;pointer-events:auto!important;
+}
+body.chat-fullscreen #chatHistoryPanel:not([hidden]),
+body.nx-on #chatHistoryPanel:not([hidden]){
+ max-height:22dvh!important;overflow-y:auto!important;flex:0 1 auto!important;
+}
+body.chat-fullscreen #chatComposer,
+body.nx-on #chatComposer{
+ position:relative!important;inset:auto!important;bottom:auto!important;
+ display:flex!important;flex:0 0 auto!important;min-height:58px!important;
+ z-index:80!important;margin:8px 0 0!important;
+ padding-bottom:max(8px,env(safe-area-inset-bottom))!important;
+ pointer-events:auto!important;
+}
+body.chat-fullscreen #chatComposer *,
+body.nx-on #chatComposer *{pointer-events:auto}
+body.chat-fullscreen #chatRecordStatus,
+body.nx-on #chatRecordStatus{flex:0 0 auto!important}
+</style>
+
+<style id="ej-chat-layout-v6">
+/* Chat layout: keep the composer anchored to the visible screen edge while
+   allowing the entire message history to be the independently scrolling area. */
+body.chat-fullscreen #homeChatPanel:not([hidden]){
+  position:fixed!important;
+  top:var(--ej-chat-top,0px)!important;
+  right:0!important;bottom:auto!important;left:0!important;
+  width:100%!important;
+  height:var(--ej-chat-vh,100dvh)!important;
+  max-height:var(--ej-chat-vh,100dvh)!important;
+  min-height:0!important;
+  display:flex!important;flex-direction:column!important;
+  overflow:hidden!important;box-sizing:border-box!important;
+  padding-top:calc(10px + env(safe-area-inset-top))!important;
+  padding-bottom:calc(8px + env(safe-area-inset-bottom))!important;
+}
+body.chat-fullscreen #homeChatPanel:not([hidden])>*{flex-shrink:0!important}
+body.chat-fullscreen #homeChatFeed{
+  display:block!important;position:relative!important;
+  flex:1 1 0%!important;flex-shrink:1!important;
+  height:0!important;min-height:0!important;max-height:none!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;scrollbar-gutter:stable;
+  padding-bottom:18px!important;
+}
+body.chat-fullscreen #chatComposer{
+  position:relative!important;top:auto!important;right:auto!important;
+  bottom:auto!important;left:auto!important;
+  display:flex!important;flex:0 0 auto!important;
+  width:100%!important;min-height:56px!important;
+  margin:6px 0 0!important;
+  z-index:80!important;pointer-events:auto!important;
+}
+body.chat-fullscreen #chatComposer textarea,
+body.chat-fullscreen #chatComposer input{max-height:30dvh!important;overflow-y:auto!important}
+body.chat-fullscreen #chatRecordStatus{flex:0 0 auto!important;max-height:36px!important;overflow:auto!important}
+body.chat-fullscreen #chatHistoryPanel:not([hidden]){
+  flex:0 1 auto!important;min-height:0!important;
+  max-height:22dvh!important;overflow:auto!important;
+}
+@media(max-width:720px){
+  body.chat-fullscreen #homeChatPanel:not([hidden]){
+    padding-left:12px!important;padding-right:12px!important;
+  }
+  body.chat-fullscreen #homeChatFeed{overscroll-behavior-y:contain!important}
+}
+</style>
+
+
+<style id="ej-chat-layout-v7">
+/* Pin the composer to the bottom row; the conversation gets all remaining height. */
+body.chat-fullscreen #homeChatPanel:not([hidden]),
+body.nx-on #homeChatPanel:not([hidden]){
+  position:fixed!important;
+  top:var(--ej-chat-top,0px)!important;
+  right:0!important;bottom:auto!important;left:0!important;
+  width:100%!important;
+  height:var(--ej-chat-vh,100dvh)!important;
+  max-height:var(--ej-chat-vh,100dvh)!important;
+  min-height:0!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto auto!important;
+  align-content:stretch!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+  padding:calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom))!important;
+  row-gap:0!important;
+}
+body.chat-fullscreen #homeChatPanel:not([hidden])>*,
+body.nx-on #homeChatPanel:not([hidden])>*{
+  min-width:0!important;min-height:0!important;
+}
+body.chat-fullscreen #homeChatFeed,
+body.nx-on #homeChatFeed{
+  grid-row:6!important;
+  display:block!important;position:relative!important;
+  width:100%!important;height:100%!important;min-height:0!important;
+  max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;
+  padding:16px 0 24px!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+}
+body.chat-fullscreen #chatComposer,
+body.nx-on #chatComposer{
+  grid-row:7!important;
+  align-self:end!important;
+  position:relative!important;inset:auto!important;
+  display:flex!important;width:100%!important;
+  min-height:60px!important;height:auto!important;
+  margin:0!important;padding:8px 0 max(8px,env(safe-area-inset-bottom))!important;
+  z-index:80!important;pointer-events:auto!important;
+}
+body.chat-fullscreen #chatRecordStatus,
+body.nx-on #chatRecordStatus{grid-row:8!important;min-height:0!important;max-height:28px!important;overflow:auto!important}
+body.chat-fullscreen #chatHistoryPanel:not([hidden]),
+body.nx-on #chatHistoryPanel:not([hidden]){grid-row:4!important;min-height:0!important;max-height:18dvh!important;overflow:auto!important}
+body.chat-fullscreen #chatComposer textarea,
+body.nx-on #chatComposer textarea{max-height:28dvh!important;overflow-y:auto!important}
+@media(max-width:720px){
+ body.chat-fullscreen #homeChatPanel:not([hidden]),
+ body.nx-on #homeChatPanel:not([hidden]){padding-left:10px!important;padding-right:10px!important}
+}
+</style>
+
+
+<style id="ej-chat-top-controls-restore-v8">
+/* Keep every original chat header/control visible, with the composer last. */
+body.chat-fullscreen #homeChatPanel:not([hidden]),
+body.nx-on #homeChatPanel:not([hidden]){
+  grid-template-rows:auto auto auto auto auto auto minmax(0,1fr) auto auto!important;
+}
+body.chat-fullscreen #homeChatPanel>.chat-topbar,
+body.nx-on #homeChatPanel>.chat-topbar{grid-row:1!important;display:flex!important;visibility:visible!important}
+body.chat-fullscreen #homeChatPanel>.chat-suggestions,
+body.nx-on #homeChatPanel>.chat-suggestions{grid-row:2!important;display:flex!important;visibility:visible!important}
+body.chat-fullscreen #homeChatPanel>.chat-tools,
+body.nx-on #homeChatPanel>.chat-tools{grid-row:3!important;display:flex!important;visibility:visible!important}
+body.chat-fullscreen #homeChatPanel>#chatHistoryPanel,
+body.nx-on #homeChatPanel>#chatHistoryPanel{grid-row:4!important}
+body.chat-fullscreen #homeChatPanel>#chatAttachmentStatus,
+body.nx-on #homeChatPanel>#chatAttachmentStatus{grid-row:5!important;display:block!important}
+body.chat-fullscreen #homeChatPanel>.chips,
+body.nx-on #homeChatPanel>.chips{grid-row:6!important;display:flex!important;visibility:visible!important}
+body.chat-fullscreen #homeChatPanel>#homeChatFeed,
+body.nx-on #homeChatPanel>#homeChatFeed{grid-row:7!important}
+body.chat-fullscreen #homeChatPanel>#chatComposer,
+body.nx-on #homeChatPanel>#chatComposer{grid-row:8!important}
+body.chat-fullscreen #homeChatPanel>#chatRecordStatus,
+body.nx-on #homeChatPanel>#chatRecordStatus{grid-row:9!important}
+</style>
+
+<style id="ej-chat-visible-controls-v9">
+/* The dashboard shortcuts live outside #homeChatPanel; this chat-local copy
+   keeps them visible without moving or removing the dashboard shortcuts. */
+body.chat-fullscreen #homeChatPanel:not([hidden]),
+body.nx-on #homeChatPanel:not([hidden]){
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto auto auto auto auto auto minmax(0,1fr) auto auto!important;
+  align-content:stretch!important;
+  overflow:hidden!important;
+}
+body.chat-fullscreen #homeChatPanel>.chat-topbar,
+body.nx-on #homeChatPanel>.chat-topbar{grid-row:1!important;display:flex!important;visibility:visible!important;min-height:44px!important}
+body.chat-fullscreen #homeChatPanel>.chat-suggestions,
+body.nx-on #homeChatPanel>.chat-suggestions{grid-row:2!important;display:flex!important;visibility:visible!important;min-height:34px!important}
+body.chat-fullscreen #homeChatPanel>.chat-tools,
+body.nx-on #homeChatPanel>.chat-tools{grid-row:3!important;display:flex!important;visibility:visible!important;flex-wrap:wrap!important;min-height:36px!important}
+body.chat-fullscreen #homeChatPanel>#chatHistoryPanel,
+body.nx-on #homeChatPanel>#chatHistoryPanel{grid-row:4!important;min-height:0!important}
+body.chat-fullscreen #homeChatPanel>#chatAttachmentStatus,
+body.nx-on #homeChatPanel>#chatAttachmentStatus{grid-row:5!important;display:block!important;min-height:0!important}
+body.chat-fullscreen #homeChatPanel>.chat-quick-actions,
+body.nx-on #homeChatPanel>.chat-quick-actions{grid-row:6!important;display:flex!important;visibility:visible!important;flex-wrap:nowrap!important;overflow-x:auto!important;min-height:34px!important;gap:7px!important}
+body.chat-fullscreen #homeChatPanel>#homeChatFeed,
+body.nx-on #homeChatPanel>#homeChatFeed{grid-row:7!important;min-height:0!important;height:100%!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
+body.chat-fullscreen #homeChatPanel>#chatComposer,
+body.nx-on #homeChatPanel>#chatComposer{grid-row:8!important;align-self:end!important;display:grid!important;min-height:60px!important;margin:0!important;z-index:80!important}
+body.chat-fullscreen #homeChatPanel>#chatRecordStatus,
+body.nx-on #homeChatPanel>#chatRecordStatus{grid-row:9!important;min-height:0!important;max-height:22px!important;overflow:hidden!important}
+body.chat-fullscreen #homeChatPanel>.chat-quick-actions .chip,
+body.nx-on #homeChatPanel>.chat-quick-actions .chip{white-space:nowrap!important;flex:0 0 auto!important}
+</style>
+
+
+<style id="ej-chat-layout-restored-v10">
+/* Restore the original complete chat control stack while keeping the message
+   feed flexible and the composer anchored to the bottom of the visual viewport. */
+body.chat-fullscreen #homeChatPanel:not([hidden]),
+body.nx-on #homeChatPanel:not([hidden]){
+  position:fixed!important;
+  top:var(--ej-chat-top,0px)!important;
+  right:0!important;bottom:auto!important;left:0!important;
+  width:100%!important;height:var(--ej-chat-vh,100dvh)!important;
+  max-height:var(--ej-chat-vh,100dvh)!important;
+  box-sizing:border-box!important;
+  display:flex!important;flex-direction:column!important;
+  align-items:stretch!important;justify-content:flex-start!important;
+  gap:0!important;overflow:hidden!important;
+  padding:calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom))!important;
+}
+body.chat-fullscreen #homeChatPanel>.chat-topbar,
+body.nx-on #homeChatPanel>.chat-topbar{order:1!important;display:flex!important;flex:0 0 auto!important;visibility:visible!important;min-height:44px!important}
+body.chat-fullscreen #homeChatPanel>.chat-suggestions,
+body.nx-on #homeChatPanel>.chat-suggestions{order:2!important;display:flex!important;flex:0 0 auto!important;visibility:visible!important;min-height:34px!important}
+body.chat-fullscreen #homeChatPanel>.chat-tools,
+body.nx-on #homeChatPanel>.chat-tools{order:3!important;display:flex!important;flex:0 0 auto!important;flex-wrap:wrap!important;visibility:visible!important;min-height:36px!important;gap:6px!important}
+body.chat-fullscreen #homeChatPanel>#chatHistoryPanel:not([hidden]),
+body.nx-on #homeChatPanel>#chatHistoryPanel:not([hidden]){order:4!important;display:block!important;flex:0 0 auto!important;max-height:22vh!important;overflow-y:auto!important}
+body.chat-fullscreen #homeChatPanel>#chatAttachmentStatus:not([hidden]),
+body.nx-on #homeChatPanel>#chatAttachmentStatus:not([hidden]){order:5!important;display:block!important;flex:0 0 auto!important}
+body.chat-fullscreen #homeChatPanel>.chat-quick-actions,
+body.nx-on #homeChatPanel>.chat-quick-actions{order:6!important;display:flex!important;flex:0 0 auto!important;flex-wrap:nowrap!important;overflow-x:auto!important;visibility:visible!important;min-height:34px!important;gap:7px!important}
+body.chat-fullscreen #homeChatPanel>#homeChatFeed,
+body.nx-on #homeChatPanel>#homeChatFeed{order:7!important;display:block!important;flex:1 1 0!important;min-height:0!important;height:auto!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;margin:8px 0!important}
+body.chat-fullscreen #homeChatPanel>#chatComposer,
+body.nx-on #homeChatPanel>#chatComposer{order:8!important;display:grid!important;position:relative!important;flex:0 0 auto!important;align-self:stretch!important;min-height:60px!important;margin:0!important;z-index:80!important}
+body.chat-fullscreen #homeChatPanel>#chatRecordStatus,
+body.nx-on #homeChatPanel>#chatRecordStatus{order:9!important;flex:0 0 auto!important;min-height:0!important;max-height:22px!important;overflow:hidden!important}
+body.chat-fullscreen #homeChatPanel>.chat-quick-actions .chip,
+body.nx-on #homeChatPanel>.chat-quick-actions .chip{white-space:nowrap!important;flex:0 0 auto!important}
+body.chat-fullscreen #homeChatPanel>.chat-topbar button,
+body.chat-fullscreen #homeChatPanel>.chat-suggestions button,
+body.chat-fullscreen #homeChatPanel>.chat-tools button,
+body.nx-on #homeChatPanel>.chat-topbar button,
+body.nx-on #homeChatPanel>.chat-suggestions button,
+body.nx-on #homeChatPanel>.chat-tools button{visibility:visible!important}
+@media(max-width:520px){
+ body.chat-fullscreen #homeChatPanel:not([hidden]),
+ body.nx-on #homeChatPanel:not([hidden]){padding-left:9px!important;padding-right:9px!important}
+ body.chat-fullscreen #homeChatPanel>.chat-tools,
+ body.nx-on #homeChatPanel>.chat-tools{gap:4px!important}
+}
+</style>
+
+<style id="ej-document-and-responsive-orb-fix">
+/* Keep all style blocks inside the document; the prior tail contained styles
+   after </html>, which is invalid document structure. */
+.w-core .hud{
+  width:clamp(128px,min(24vw,36vh),380px)!important;
+  height:clamp(128px,min(24vw,36vh),380px)!important;
+  max-width:72vw;max-height:52vh;
+  margin:clamp(4px,1.2vh,18px) auto clamp(8px,1.8vh,22px)!important;
+}
+.w-core .hud i:nth-child(2){inset:12%!important}
+.w-core .hud i:nth-child(3){inset:26%!important}
+.w-core .hud b{inset:39%!important}
+.w-core .hud::after{inset:3%!important}
+.w-core{min-width:0}
+.w-core .hud,.w-core .hud *{box-sizing:border-box}
+@media(min-width:721px) and (max-width:1099px){
+  section#home{max-width:100%!important}
+  #home .dash{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.2vw,14px)}
+  #home .w-core{min-height:clamp(330px,48vh,560px);display:flex;flex-direction:column;justify-content:center}
+}
+@media(min-width:1100px){
+  main{padding:clamp(16px,2vw,40px)}
+  section#home{max-width:min(100%,1800px)!important}
+  #home .dash{width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.1vw,24px)}
+  #home .w-core{min-height:clamp(420px,58vh,760px);display:flex;flex-direction:column;justify-content:center;padding:clamp(18px,2vw,36px)}
+  #home .w-core .hud{margin-left:auto!important;margin-right:auto!important;filter:drop-shadow(0 0 clamp(8px,1.2vw,24px) rgba(var(--acc),.25))}
+}
+@media(min-width:1800px){
+  section#home{max-width:1800px!important}
+  #home .dash{gap:22px}
+  #home .w-core{min-height:min(72vh,900px)}
+}
+@media(max-height:620px) and (orientation:landscape){
+  .w-core .hud{width:clamp(116px,min(20vw,30vh),240px)!important;height:clamp(116px,min(20vw,30vh),240px)!important}
+  #home .w-core{min-height:0!important}
+}
+@media(max-width:720px){
+  section#home{max-width:100%!important}
+  #home .w-core{min-height:0}
+  .w-core .hud{max-width:58vw;max-height:34vh}
+}
+</style>
 </body>
-</html>
+
 
 <style id="ej-history-polish">
 #chatHistoryPanel{border-radius:16px!important;background:linear-gradient(145deg,rgba(var(--bg3),.96),rgba(var(--bg1),.98))!important;border:1px solid var(--line);box-shadow:0 16px 44px rgba(0,0,0,.42)}
