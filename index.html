@@ -1497,8 +1497,8 @@ document.querySelectorAll("nav button[data-s]").forEach(b=>b.onclick=()=>go(b.da
   const nav=$("#appMenu");if(!nav||nav.dataset.ejCompactReady)return;nav.dataset.ejCompactReady="1";
   const more=document.createElement("button");more.type="button";more.id="ejMenuMoreToggle";more.className="ej-menu-more";more.innerHTML='<span class="ic">⋯</span><span>More</span><span class="ej-menu-chevron">＋</span>';
   const group=document.createElement("div");group.id="ejMenuMoreGroup";group.hidden=true;group.setAttribute("aria-label","More EJ Nexus workspaces");
-  const secondaryIds=["cyber","ejOpenBrowser","ejGestureNav","commands","devices","insightsNav"];
-  const moveItems=()=>{secondaryIds.forEach(id=>{const item=$("#"+id);if(item&&item.parentElement!==group)group.appendChild(item)});};
+  const secondarySelectors=['button[data-s="cyber"]',"#ejOpenBrowser","#ejGestureNav",'button[data-s="commands"]','button[data-s="devices"]',"#insightsNav"];
+  const moveItems=()=>{secondarySelectors.forEach(selector=>{const item=nav.querySelector(selector);if(item&&item.parentElement!==group)group.appendChild(item)});};
   const sp=nav.querySelector(".sp");moveItems();
   if(sp){nav.insertBefore(more,sp);nav.insertBefore(group,sp)}else{nav.append(more,group)}
   more.setAttribute("aria-expanded","false");more.onclick=()=>{group.hidden=!group.hidden;more.setAttribute("aria-expanded",String(!group.hidden));more.querySelector(".ej-menu-chevron").textContent=group.hidden?"＋":"−"};
