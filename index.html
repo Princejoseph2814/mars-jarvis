@@ -2633,7 +2633,7 @@ function makeRec(){
     for(let i=e.resultIndex;i<e.results.length;i++){
       const res=e.results[i],t=res[0].transcript.trim();
       if(!t||speaking)continue;
-      if(window.nxHeard&&!isChatMode())window.nxHeard(t,res.isFinal);
+      if(window.nxHeard)window.nxHeard(t,res.isFinal);
       if(!res.isFinal){pendI=t;clearTimeout(pendT);pendT=setTimeout(flush,900);if(!ptt)hud("listen","Hearing you...");clearTimeout(hudT);hudT=setTimeout(()=>{if(listening||ptt)hud("listen",ptt?"Push to talk: speak now":"Listening")},2500);continue}
       clearTimeout(pendT);pendI="";
       if(Date.now()-lastHandled<3000)continue;
