@@ -1105,14 +1105,13 @@ button:active{transform:scale(.97)}
  <div id="ejWifiNativeResults" style="margin-top:8px"></div>
  <div class="mut" style="margin-top:8px">Passwords are shown only when the owner shares them (for example, through the QR recovery tool above) or through an authorised credential source. A nearby router does not broadcast its Wi-Fi or administrator password. Hidden SSIDs may still appear with their BSSID and radio details when Android exposes them.</div>
  <div class="divider" style="margin:14px 0"></div>
- <h4 style="margin:0 0 6px">Authorised router access</h4>
- <div class="mut">For a deeper owner-approved review, connect to the router's network, obtain permission from its owner, and enter the router's management address below. EJ Nexus does not collect or store administrator credentials. Sign in directly on the router's own page.</div>
- <label class="mut" style="display:flex;align-items:center;gap:8px;margin-top:9px"><input id="ejWifiOwnerAuth" type="checkbox" style="width:auto"> I own/manage this router or have the owner's explicit permission to access its administration page and review its settings.</label>
+ <h4 style="margin:0 0 6px">Router management page (optional)</h4>
+ <div class="mut">If you already have the router's management address and login details, enter the address below to open its administration page. EJ Nexus does not collect or store administrator credentials; sign in directly on the router page. This shortcut does not bypass authentication or grant access by itself.</div>
  <div class="row" style="margin-top:9px;flex-wrap:wrap">
   <input id="ejWifiAdminAddress" type="text" inputmode="url" autocomplete="off" placeholder="Router address e.g. 192.168.1.1" style="flex:1;min-width:190px">
   <button class="btn" id="ejWifiOpenAdmin" type="button">Open router admin page</button>
  </div>
- <div class="mut" id="ejWifiAdminStatus" role="status" aria-live="polite" style="margin-top:6px">Use the gateway address shown in your device's Wi-Fi details or printed on the router. Only sign in with credentials supplied by the owner.</div>
+ <div class="mut" id="ejWifiAdminStatus" role="status" aria-live="polite" style="margin-top:6px">Use the gateway address shown in your device's Wi-Fi details or printed on the router. Sign in only with credentials you are authorised to use.</div>
  <div class="mut" style="margin-top:7px">This opens the router's own interface; it does not bypass login. Firmware status, WPS settings, connected-device lists and configuration findings can only be reported when the router exposes them to an authorised administrator or a supported vendor integration. These checks are not yet automatically collected by this scanner.</div>
 </div>
 <div class="card glass" id="cyberScopeCard">
@@ -7560,12 +7559,10 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 </script>
 <script>
 (function(){
- const ownerCheck=document.getElementById('ejWifiOwnerAuth');
  const adminInput=document.getElementById('ejWifiAdminAddress');
  const adminButton=document.getElementById('ejWifiOpenAdmin');
  const adminStatus=document.getElementById('ejWifiAdminStatus');
  if(adminButton) adminButton.addEventListener('click',()=>{
-   if(!ownerCheck || !ownerCheck.checked){adminStatus.textContent='Confirm that you own or have explicit permission to administer this router first.';return;}
    let raw=(adminInput.value||'').trim();
    if(!raw){adminStatus.textContent='Enter the router management address, such as 192.168.1.1.';return;}
    if(!/^https?:\/\//i.test(raw)) raw='http://'+raw;
