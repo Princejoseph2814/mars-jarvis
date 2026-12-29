@@ -2070,6 +2070,11 @@ function ejShowAgentCompletion(job){
     ? (job.job_type==="research"?"EJ couldn't complete your research: ":"EJ couldn't complete your task: ")+title
     : (job.job_type==="research"?"Your research is ready: ":"Your task is ready: ")+title;
   ejAgentStatus(message);
+  // Background-task announcements are an explicit voice exception to chat auto-readout.
+  // Respect mute, and don't interrupt an active voice reply or microphone session.
+  try{
+    if(!document.hidden&&data?.settings?.muted!==true&&!speaking&&!listening&&typeof say==="function")say(message);
+  }catch(error){console.warn("[EJ Agent] Completion voice announcement unavailable",error)}
   let toast=document.getElementById("ejAgentCompletionToast");
   if(!toast){
     toast=document.createElement("div");toast.id="ejAgentCompletionToast";toast.setAttribute("role","alert");
