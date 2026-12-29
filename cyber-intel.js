@@ -165,8 +165,7 @@
   if(typeof window.ask==="function"){out("cyberAuthStatus","Preparing your scoped security lab exercise…");await window.ask(prompt,[])}else{out("cyberAuthStatus",prompt)}
  }
  async function runDesktopNmap(){
-  if(!requireScope())return;
-  if($("cyberAuthorised")?.checked!==true){out("cyberToolsOutput","Active Nmap scanning needs your confirmation that you own this exact target or have permission to test it. Public DNS/IP/CVE lookups do not need this confirmation.");return;}
+  if(!authorised()){out("cyberToolsOutput","Choose the scope basis and tick the simple confirmation above before active testing. No documents or proof are required.");return;}
   const bridge=window.ejNexusCyberTools;
   const output=$("cyberToolsOutput"),button=$("cyberNmapRun");
   if(!bridge?.runNmapInventory){if(output)output.textContent="Nmap execution is available only in the Windows desktop app.";return}
@@ -281,7 +280,9 @@
  function init(){
   if(!$("cyber"))return;
   initDesktopTools();
-  $("cyberScope")?.addEventListener("input",()=>{state.scope=null});
+  $("cyberScope")?.addEventListener("input",()=>{state.scope=null;const ack=$("cyberAuthorised");if(ack)ack.checked=false;setStatus("Target changed. Public lookups are ready; confirm the new exact target only if you want to run an active scan.");});
+  $("cyberAuthority")?.addEventListener("change",()=>{state.scope=null;const ack=$("cyberAuthorised");if(ack)ack.checked=false;setStatus("Scope basis updated. Confirm the target when you are ready for active testing.");});
+  $("cyberAuthorised")?.addEventListener("change",()=>{const target=cleanTarget($("cyberScope")?.value);setStatus($("cyberAuthorised").checked?"Active-scan scope confirmed for "+(target||"the selected target")+".":"Active-scan scope not confirmed. Public lookups remain available.",$("cyberAuthorised").checked);});
   $("cyberDomainLookup")?.addEventListener("click",domainLookup);
   $("cyberIpLookup")?.addEventListener("click",ipLookup);
   $("cyberCveLookup")?.addEventListener("click",cveLookup);
