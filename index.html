@@ -2666,12 +2666,12 @@ function makeRec(){
     if(c==="network"){listening=false;ptt=false;stopMicWatchdog();$("#vToggle").textContent="Start listening";hud("off","Speech service unavailable");status("Speech recognition could not connect. Check your internet connection and tap the microphone to try again.");return}
     status("Mic error: "+c)};
   return r}
-function startWake(){if(listening||micStarting)return;ejStartRecognition("listen")}
+function startWake(){if(isChatMode()){stopWake();return}if(listening||micStarting)return;ejStartRecognition("listen")}
 function stopWake(){micStartToken++;micStarting=false;micStartMode="";listening=false;ptt=false;stopMicWatchdog();if(rec)try{rec.stop()}catch(_){}$("#vToggle").textContent="Start listening";hud("off","Voice idle")}
 $("#vToggle").onclick=()=>listening?stopListen():startListen();
 $("#vWake").onclick=()=>{data.settings.noWake=!data.settings.noWake;render();queueSave()};
 $("#vMute").onclick=()=>{data.settings.muted=!data.settings.muted;if(data.settings.muted)speechSynthesis.cancel();render();queueSave()};
-const pttOn=()=>{if(ptt||micStarting)return;ejStartRecognition("ptt")};
+const pttOn=()=>{if(isChatMode()||ptt||micStarting)return;ejStartRecognition("ptt")};
 const pttOff=()=>{if(micStarting&&micStartMode==="ptt"){micStartToken++;micStarting=false;micStartMode="";if(rec)try{rec.abort()}catch(_){}hud(listening?"listen":"off",listening?"Listening":"Voice idle");return}ptt=false;if(!listening){stopMicWatchdog();if(rec)setTimeout(()=>{try{rec.stop()}catch(_){}},250)}hud(listening?"listen":"off",listening?"Listening":"Voice idle")};
 const pb=$("#vPtt");pb.onmousedown=pttOn;pb.onmouseup=pttOff;pb.onmouseleave=()=>ptt&&pttOff();pb.ontouchstart=e=>{e.preventDefault();pttOn()};pb.ontouchend=pttOff;
 
@@ -3624,11 +3624,11 @@ let ejVoiceChatFallbackActive=false;
 function ejVoiceFailoverToChat(reason){
   if(ejVoiceChatFallbackActive||isChatMode())return;
   ejVoiceChatFallbackActive=true;
+  try{stopWake()}catch(_){}
   try{stopAudio()}catch(_){}
   try{openChatMode({preserve:true})}catch(error){console.error("Could not switch to chat after voice failure:",error)}
-  status("Voice is unavailable. KRYON has switched to chat. You can keep speaking; your words will be sent as messages and replies will appear here.");
-  try{diag("Voice unavailable — continuing in text chat. Microphone input remains active.")}catch(_){}
-  if(!ptt&&!rec){listening=true;try{startWake()}catch(error){console.warn("Chat voice input could not start automatically:",error);status("Chat is ready. Tap the microphone/voice control to speak.")}}
+  status("Voice is unavailable. KRYON has switched to text chat. Tap Record voice only when you want to send a voice message.");
+  try{diag("Voice unavailable — text chat is active. Microphone remains off until you tap Record voice.")}catch(_){}
 }
 async function sayP(t){
   if(ejOfflineVoiceMode){try{diag("Offline voice: installed local English voice");await ejOfflineSpeak(t)}catch(error){ejOfflineVoiceStatus(String(error?.message||error));}return}
@@ -4218,7 +4218,7 @@ function captureImportantConversation(sessionId){
   }
   return added;
 }
-function openChatMode(options={}){ensureChatState();if(!options.preserve){const previousSession=activeChatId;captureImportantConversation(previousSession);activeChatId=uid();data.chatSessions.push({id:activeChatId,title:"New conversation",created:Date.now(),updated:Date.now()});queueSave();renderChatSessions();chatAttachments=[];if(typeof chatStatus==="function")chatStatus()}$("#homeVoicePanel").hidden=true;$("#homeChatPanel").hidden=false;$("#homeChat").classList.add("on");$("#homeVoice").classList.remove("on");document.body.classList.add("chat-fullscreen");renderHomeChat();if(!options.preserve)setTimeout(()=>$("#homeChatInput").focus(),80);localStorage.setItem("mj_chat_used","1")}
+function openChatMode(options={}){try{stopWake()}catch(_){}ensureChatState();if(!options.preserve){const previousSession=activeChatId;captureImportantConversation(previousSession);activeChatId=uid();data.chatSessions.push({id:activeChatId,title:"New conversation",created:Date.now(),updated:Date.now()});queueSave();renderChatSessions();chatAttachments=[];if(typeof chatStatus==="function")chatStatus()}$("#homeVoicePanel").hidden=true;$("#homeChatPanel").hidden=false;$("#homeChat").classList.add("on");$("#homeVoice").classList.remove("on");document.body.classList.add("chat-fullscreen");renderHomeChat();if(!options.preserve)setTimeout(()=>$("#homeChatInput").focus(),80);localStorage.setItem("mj_chat_used","1")}
 function closeChatMode(){$("#homeChatPanel").hidden=true;document.body.classList.remove("chat-fullscreen")}
 $("#homeVoice").onclick=()=>{closeChatMode();$("#homeVoicePanel").hidden=false;$("#homeChat").classList.remove("on");$("#homeVoice").classList.add("on")};
 $("#homeChat").onclick=openChatMode;
@@ -4974,7 +4974,7 @@ async function torchCmd(on){
 {const P=[["screenshot","Needs Accessibility permission in MacroDroid"],["lock screen","Needs Accessibility permission in MacroDroid"],["wifi on",""],["wifi off",""],["bluetooth on",""],["bluetooth off",""],["volume up",""],["volume down",""],["silent mode",""],["do not disturb on",""],["do not disturb off",""],["brightness up",""],["brightness down",""],["airplane mode on",""]],box=$("#paPresets");
   P.forEach(([n,h])=>{const b=document.createElement("button");b.className="chip";b.type="button";b.textContent=n;b.onclick=()=>{$("#paName").value=n;$("#paHint").textContent='Name it "'+n+'". In MacroDroid, make a macro with a Webhook (URL) trigger and the matching action (search the action list for the keyword). '+(h?h+". ":"")+"Paste its link above and save.";$("#paUrl").focus()};box.appendChild(b)})}
 document.querySelector("#hud1").addEventListener("click",e=>{if(speaking||sqRun){stopAudio();endSpeak();e.stopImmediatePropagation()}},true);
-let ejWasChat=false;new MutationObserver(()=>{const c=isChatMode();if(c&&!ejWasChat&&!ejVoiceChatFallbackActive){listening=false;ptt=false;stopMicWatchdog();try{rec&&rec.abort()}catch(_){}rec=null;stopAudio();const t=$("#vToggle");if(t)t.textContent="Start listening";hud("off","Voice idle")}ejWasChat=c}).observe(document.body,{attributes:true,attributeFilter:["class"]});
+let ejWasChat=false;new MutationObserver(()=>{const c=isChatMode();if(c&&!ejWasChat){listening=false;ptt=false;micStarting=false;micStartMode="";micStartToken++;stopMicWatchdog();try{rec&&rec.abort()}catch(_){}rec=null;try{if(typeof stopOnce==="function")stopOnce()}catch(_){}stopAudio();const t=$("#vToggle");if(t)t.textContent="Start listening";hud("off","Chat mode · microphone off")}ejWasChat=c}).observe(document.body,{attributes:true,attributeFilter:["class"]});
 if(!(window.SpeechRecognition||window.webkitSpeechRecognition||(window.EJNative&&window.EJNative.postMessage))&&!sessionStorage.getItem("mj_nosr")){sessionStorage.setItem("mj_nosr","1");setTimeout(()=>showAct("Voice input is not supported in this browser, so use Chat. For voice, open EJ Nexus in Chrome or Edge."),1500)}
 
 /* ---------- command parser ---------- */
