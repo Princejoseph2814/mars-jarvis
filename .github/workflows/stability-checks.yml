@@ -24,5 +24,7 @@ jobs:
         run: python scripts/check-pwa.py
       - name: Check Cyber Intelligence module syntax
         run: node --check cyber-intel.js
+      - name: Check on-device Tools module syntax
+        run: node --check ej-tools.js
       - name: Test desktop companion
         run: python -m unittest discover -s desktop-agent -p "test_*.py"
