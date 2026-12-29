@@ -2065,13 +2065,15 @@ $("#ejAgentMemorySave")?.addEventListener("click",ejSaveAgentMemory);
 $("#ejAgentMemoryRefresh")?.addEventListener("click",ejRefreshAgentMemories);
 
 function ejShowAgentCompletion(job){
-  const title=String(job.title||"Your background task");
-  const message=(job.job_type==="research"?"Your research is ready: ":"Your task is ready: ")+title;
+  const title=String(job.title||"Your background task"),failed=job.status==="failed";
+  const message=failed
+    ? (job.job_type==="research"?"EJ couldn't complete your research: ":"EJ couldn't complete your task: ")+title
+    : (job.job_type==="research"?"Your research is ready: ":"Your task is ready: ")+title;
   ejAgentStatus(message);
   let toast=document.getElementById("ejAgentCompletionToast");
   if(!toast){
     toast=document.createElement("div");toast.id="ejAgentCompletionToast";toast.setAttribute("role","alert");
-    toast.style.cssText="position:fixed;z-index:2147483005;right:14px;bottom:18px;width:min(420px,calc(100vw - 28px));padding:13px 14px;border:1px solid var(--line);border-left:4px solid var(--grn);border-radius:14px;background:linear-gradient(145deg,rgba(var(--bg3),.98),rgba(var(--bg1),.99));box-shadow:0 14px 42px #0009;color:var(--tx)";
+    toast.style.cssText="position:fixed;z-index:2147483005;right:14px;bottom:18px;width:min(420px,calc(100vw - 28px));padding:13px 14px;border:1px solid var(--line);border-left:4px solid "+(failed?"var(--red)":"var(--grn)")+";border-radius:14px;background:linear-gradient(145deg,rgba(var(--bg3),.98),rgba(var(--bg1),.99));box-shadow:0 14px 42px #0009;color:var(--tx)";
     const line=document.createElement("div");line.id="ejAgentCompletionText";line.style.cssText="font-weight:700;font-size:13px;line-height:1.45";
     const actions=document.createElement("div");actions.className="row";actions.style.cssText="justify-content:flex-end;margin:9px 0 0";
     const open=document.createElement("button");open.type="button";open.className="btn on";open.textContent="Open result";open.id="ejAgentCompletionOpen";
@@ -2086,9 +2088,9 @@ function ejCheckAgentDone(jobs){
   let seen={};try{seen=JSON.parse(localStorage.getItem("ej_agent_seen")||"{}")}catch(_){seen={}}
   const next={...seen},completed=[];
   (jobs||[]).forEach(job=>{
-    const done=job.status==="completed"||job.status==="done";
+    const done=job.status==="completed"||job.status==="done",failed=job.status==="failed";
     const before=seen[job.id];
-    if(done&&before&&before!=="completed"&&before!=="done")completed.push(job);
+    if((done||failed)&&before&&!["completed","done","failed"].includes(before))completed.push(job);
     next[job.id]=job.status;
   });
   try{localStorage.setItem("ej_agent_seen",JSON.stringify(next))}catch(_){}
