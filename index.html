@@ -1072,6 +1072,29 @@ button:active{transform:scale(.97)}
    <li>If you cannot access the admin account, use the router maker or ISP's documented reset process. A factory reset may erase the connection settings.</li>
   </ol>
  </div>
+ <div class="divider" style="margin:14px 0"></div>
+ <h4 style="margin:0 0 6px">Recover a saved Wi-Fi password</h4>
+ <div class="mut">On Android, open Settings → Wi-Fi → your connected or saved network → Share. Unlock your phone and show its Wi-Fi QR code here. EJ reads the QR locally on this device; it does not upload or save the password.</div>
+ <div class="row" style="margin-top:9px;flex-wrap:wrap">
+  <button class="btn on" id="ejWifiScanStart" type="button">Scan QR with camera</button>
+  <button class="btn" id="ejWifiScanStop" type="button" disabled>Stop camera</button>
+  <label class="btn" for="ejWifiQrFile" style="cursor:pointer">Choose QR screenshot</label>
+  <input id="ejWifiQrFile" type="file" accept="image/*" capture="environment" style="display:none">
+ </div>
+ <video id="ejWifiQrVideo" playsinline muted style="display:none;width:100%;max-height:260px;object-fit:contain;margin-top:8px;border-radius:12px;background:#000"></video>
+ <div id="ejWifiQrStatus" class="mut" role="status" aria-live="polite" style="margin-top:8px">Ready. Scan the QR code shown by your phone's Wi-Fi Share screen.</div>
+ <div id="ejWifiQrResult" style="display:none;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(var(--acc),.06)">
+  <div class="mut">Network name (SSID)</div>
+  <div id="ejWifiQrSsid" style="font-weight:700;overflow-wrap:anywhere"></div>
+  <div class="mut" style="margin-top:8px">Saved password</div>
+  <div class="row" style="margin-top:4px">
+   <input id="ejWifiQrPassword" type="password" readonly autocomplete="off" style="flex:1;min-width:130px">
+   <button class="btn" id="ejWifiQrReveal" type="button">Show</button>
+   <button class="btn" id="ejWifiQrCopy" type="button">Copy</button>
+  </div>
+  <div id="ejWifiQrSecurity" class="mut" style="margin-top:5px"></div>
+ </div>
+ <div class="mut" style="margin-top:8px">For viewing every saved network, <a href="https://github.com/zacharee/WiFiList" target="_blank" rel="noopener noreferrer">WiFiList on GitHub</a> is an open-source Android companion. It requires Shizuku and wireless debugging on supported Android versions; EJ's QR recovery above does not need root or Shizuku.</div>
  <div class="mut" style="margin-top:10px">Password cracking against nearby or third-party networks is not included. A normal browser also cannot perform low-level Wi-Fi scans; deeper network diagnostics require a supported laptop or native app.</div>
 </div>
 <div class="card glass" id="cyberScopeCard">
@@ -7479,6 +7502,42 @@ const css=document.createElement("link");css.rel="stylesheet";css.href="https://
 const js=document.createElement("script");js.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";js.defer=true;js.onerror=()=>status.textContent="In-app map could not load. Check your internet connection.";document.head.appendChild(js);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
+<script id="ej-wifi-qr-recovery">
+(function(){
+ "use strict";
+ function init(){
+  const $=id=>document.getElementById(id);
+  const start=$("ejWifiScanStart"),stop=$("ejWifiScanStop"),video=$("ejWifiQrVideo"),file=$("ejWifiQrFile"),status=$("ejWifiQrStatus"),result=$("ejWifiQrResult"),ssid=$("ejWifiQrSsid"),password=$("ejWifiQrPassword"),reveal=$("ejWifiQrReveal"),copy=$("ejWifiQrCopy"),security=$("ejWifiQrSecurity");
+  if(!start||start.dataset.bound==="1")return;start.dataset.bound="1";
+  let stream=null,raf=0,detector=null,scanning=false;
+  function stopCamera(){scanning=false;if(raf)cancelAnimationFrame(raf);raf=0;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.pause();video.srcObject=null;video.style.display="none";stop.disabled=true;start.disabled=false}
+  function splitEscaped(value,separator){const out=[];let part="",escaped=false;for(const ch of value){if(escaped){part+=ch;escaped=false}else if(ch==="\\"){part+=ch;escaped=true}else if(ch===separator){out.push(part);part=""}else part+=ch}out.push(part);return out}
+  function unescapeValue(v){return String(v||"").replace(/\\([\\;,:"])/g,"$1")}
+  function decodeWifi(raw){
+   if(!/^WIFI:/i.test(raw))return null;
+   const fields={};splitEscaped(raw.slice(5),";").forEach(part=>{const i=part.indexOf(":");if(i>0)fields[part.slice(0,i).toUpperCase()]=unescapeValue(part.slice(i+1))});
+   if(!fields.S)return null;
+   return {ssid:fields.S,password:fields.P||"",type:fields.T||"Unknown",hidden:fields.H==="true"};
+  }
+  function show(raw){
+   const data=decodeWifi(raw);if(!data){status.textContent="That QR code is not a Wi-Fi share code. Open the network's Share screen and scan its Wi-Fi QR.";return false}
+   stopCamera();ssid.textContent=data.ssid;password.value=data.password;password.type="password";reveal.textContent="Show";security.textContent="Security: "+data.type+(data.hidden?" · Hidden network":"")+(data.password?"":" · This is an open network or the QR contains no password.");result.style.display="block";status.textContent="Wi-Fi details decoded locally. The password has not been uploaded or saved.";return true
+  }
+  async function frame(){if(!scanning||!detector)return;try{if(video.readyState>=2){const codes=await detector.detect(video);if(codes.length&&show(codes[0].rawValue))return}}catch(e){}if(scanning)raf=requestAnimationFrame(frame)}
+  start.addEventListener("click",async()=>{
+   if(!("BarcodeDetector" in window)){status.textContent="QR scanning is not supported by this browser. Update Chrome or use the screenshot option if supported.";return}
+   try{detector=new BarcodeDetector({formats:["qr_code"]});stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});video.srcObject=stream;video.style.display="block";await video.play();scanning=true;stop.disabled=false;start.disabled=true;status.textContent="Camera active. Hold the Wi-Fi QR code inside the camera view.";raf=requestAnimationFrame(frame)}
+   catch(e){stopCamera();status.textContent="Could not start the camera. Allow camera access in your browser, or choose a screenshot of the Wi-Fi QR code."}
+  });
+  stop.addEventListener("click",()=>{stopCamera();status.textContent="Camera stopped."});
+  file.addEventListener("change",async()=>{const f=file.files&&file.files[0];if(!f)return;try{if(!("BarcodeDetector" in window))throw new Error("QR image scanning is not supported in this browser.");detector=detector||new BarcodeDetector({formats:["qr_code"]});const bitmap=await createImageBitmap(f);const codes=await detector.detect(bitmap);bitmap.close();if(!codes.length)status.textContent="No Wi-Fi QR code found in that image.";else show(codes[0].rawValue)}catch(e){status.textContent=e.message||"Could not read that image."}finally{file.value=""}});
+  reveal.addEventListener("click",()=>{const hidden=password.type==="password";password.type=hidden?"text":"password";reveal.textContent=hidden?"Hide":"Show"});
+  copy.addEventListener("click",async()=>{if(!password.value){status.textContent="This QR code does not contain a password.";return}try{await navigator.clipboard.writeText(password.value);status.textContent="Password copied to clipboard."}catch(e){password.type="text";password.select();status.textContent="Select and copy the password manually; clipboard access was unavailable."}});
+  window.addEventListener("pagehide",stopCamera);
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();
 </script>
 </body>
