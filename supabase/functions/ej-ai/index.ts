@@ -616,7 +616,7 @@ async function callEist(payload: Record<string, unknown>, cors: HeadersInit) {
     for(let attempt=0;attempt<2&&!bytes;attempt++){
       let res:Response;
       try {
-        res=await fetch("https://speech.eist.app/v1/audio/speech",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model:"eist-1",voice,input:pieces[i],response_format:"mp3",speed:1}),signal:AbortSignal.timeout(8500)});
+        res=await fetch("https://speech.eist.app/v1/audio/speech",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model:"eist-1",voice,input:pieces[i],response_format:"mp3",speed:1}),signal:AbortSignal.timeout(4500)});
       } catch(e) { problem="Éist connection failed: "+String(e).slice(0,150); break; }
       if(res.ok){
         try { const buf=new Uint8Array(await res.arrayBuffer()); const ct=(res.headers.get("content-type")||"").toLowerCase();
