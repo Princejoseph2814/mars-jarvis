@@ -2057,10 +2057,25 @@ $("#ejAgentThinkRun")?.addEventListener("click",ejRunAgentThink);
 $("#ejAgentMemorySave")?.addEventListener("click",ejSaveAgentMemory);
 $("#ejAgentMemoryRefresh")?.addEventListener("click",ejRefreshAgentMemories);
 
+function ejCheckAgentDone(jobs){
+  let seen={};try{seen=JSON.parse(localStorage.getItem("ej_agent_seen")||"{}")}catch(_){seen={}}
+  const next={};
+  (jobs||[]).forEach(job=>{
+    const done=job.status==="completed"||job.status==="done";
+    next[job.id]=job.status;
+    const before=seen[job.id];
+    if(done&&before&&before!==job.status&&before!=="completed"&&before!=="done"){
+      const msg=(job.title||"Your task")+" is ready.";
+      ejAgentStatus(msg);
+      try{if("Notification" in window&&Notification.permission==="granted")new Notification("EJ Nexus",{body:msg})}catch(_){}
+    }
+  });
+  try{localStorage.setItem("ej_agent_seen",JSON.stringify(next))}catch(_){}
+}
 async function ejRefreshAgentJobs(){
   if(ejAgentBusy)return;
   ejAgentBusy=true;
-  try{ejAgentStatus("Connecting to your private Agent Core…");const result=await ejAgentRequest("list");ejRenderAgentJobs(result.jobs||[]);ejAgentStatus("Private profile connected · "+(result.jobs||[]).length+" background task(s).")}
+  try{ejAgentStatus("Connecting to your private Agent Core…");const result=await ejAgentRequest("list");ejRenderAgentJobs(result.jobs||[]);ejCheckAgentDone(result.jobs||[]);ejAgentStatus("Private profile connected · "+(result.jobs||[]).length+" background task(s).")}
   catch(e){ejAgentStatus(e.message,true)}
   finally{ejAgentBusy=false}
 }
@@ -2081,6 +2096,7 @@ async function ejCreateAgentJob(){
 $("#ejAgentCreate")?.addEventListener("click",ejCreateAgentJob);
 $("#ejAgentRefresh")?.addEventListener("click",ejRefreshAgentJobs);
 setTimeout(()=>{if($("#ejAgentPanel"))ejRefreshAgentJobs().catch(()=>{})},1500);
+setInterval(()=>{if($("#ejAgentPanel")&&!document.hidden)ejRefreshAgentJobs().catch(()=>{})},60000);
 if($("#ejAgentPanel")){
   // Restore the same private anonymous profile on later visits; do not sign users out.
   ejRefreshAgentJobs();
