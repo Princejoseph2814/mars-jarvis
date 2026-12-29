@@ -3116,7 +3116,7 @@ async function ask(q,attachmentsOverride,requestOptions){
         status("The direct search route is unavailable. Trying Google Search grounding…");
       }
     }
-    const go=async(low,w,forceBackup=false,action="stream")=>{const opts={method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_tMujSlPno6v5MRvHScWBMw_YyvI_HjX",...(await ejChatAuthHeaders())},body:JSON.stringify({action,model,systemInstruction:{parts:[{text:coreSystem+liveSearchContext+(lowData?"\nData-saving preference: answer directly and concisely; avoid unnecessary detail.":"")}]},contents,...(w&&!lowData?{tools:[{google_search:{}}]}:{}),...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"},maxOutputTokens:lowData?500:900}}:{})}),signal:AbortSignal.timeout(22000)};for(let attempt=0;attempt<2;attempt++){try{const response=await fetch(url,opts);if(attempt===0&&[500,502,503,504].includes(response.status)){return response}return response}catch(err){if(attempt===1)throw err;status("Connection interrupted. Retrying once...");await new Promise(resolve=>setTimeout(resolve,250))}}};
+    const go=async(low,w,forceBackup=false,action="stream")=>{const opts={method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_tMujSlPno6v5MRvHScWBMw_YyvI_HjX",...(await ejChatAuthHeaders())},body:JSON.stringify({action,model,systemInstruction:{parts:[{text:coreSystem+liveSearchContext+(lowData?"\nData-saving preference: answer directly and concisely; avoid unnecessary detail.":"")}]},contents,...(w&&!lowData?{tools:[{google_search:{}}]}:{}),...(low?{generationConfig:{thinkingConfig:{thinkingLevel:"low"},maxOutputTokens:lowData?500:900}}:{})}),signal:AbortSignal.timeout(35000)};for(let attempt=0;attempt<2;attempt++){try{const response=await fetch(url,opts);if(attempt===0&&[500,502,503,504].includes(response.status)){return response}return response}catch(err){if(attempt===1)throw err;status("Connection interrupted. Retrying once...");await new Promise(resolve=>setTimeout(resolve,250))}}};
     const useGoogleGrounding=web&&!isTikTokTrendQuery;
     let r=await go(true,useGoogleGrounding,false,"stream");if(r.status===400)r=await go(false,useGoogleGrounding);if(r.status===400&&web&&!isTikTokTrendQuery)r=await go(false,false);
     if(r.status===429&&r.headers.get("X-EJ-AI-Provider")==="Gemini"){status("Gemini is rate-limited. Trying the free backup now…");r=await go(false,false)}
@@ -3141,11 +3141,11 @@ async function ask(q,attachmentsOverride,requestOptions){
         if(candidate?.groundingMetadata?.groundingChunks)chatGrounding.push(...candidate.groundingMetadata.groundingChunks);
         if(chunk){answer+=chunk;pend+=chunk;updateChatTyping(answer);if(voiceOutput)feed(false)}
       };
-      const deadline=Date.now()+20000;
+      const deadline=Date.now()+32000;
       for(;;){
         const remaining=deadline-Date.now();if(remaining<=0)throw new Error("The AI reply exceeded 20 seconds. Please try again.");
         let idleTimer;let next;
-        try{next=await Promise.race([reader.read(),new Promise((_,reject)=>{idleTimer=setTimeout(()=>reject(new Error("The AI stream stopped sending data for 7 seconds. Switching to a fresh reply attempt.")),Math.min(7000,remaining))})])}finally{clearTimeout(idleTimer)}
+        try{next=await Promise.race([reader.read(),new Promise((_,reject)=>{idleTimer=setTimeout(()=>reject(new Error("The AI stream stopped sending data for 7 seconds. Switching to a fresh reply attempt.")),Math.min(12000,remaining))})])}finally{clearTimeout(idleTimer)}
         const {done,value}=next;
         if(done)break;
         buffer+=decoder.decode(value,{stream:true}).replace(/\r\n/g,"\n");
@@ -3572,7 +3572,7 @@ async function gemPlay(t){
   ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")await Promise.race([ac.resume(),new Promise(r=>setTimeout(r,1500))]);if(ac.state!=="running")throw new Error("audio is blocked, tap the screen once");
   await new Promise(res=>{const b=ac.createBuffer(1,f.length,24000);b.copyToChannel(f,0);const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=1.12;s.connect(ac.destination);curSrc=s;s.onended=()=>{if(curSrc===s)curSrc=null;res()};setTimeout(res,f.length/24+2000);hud("speak","Speaking");s.start()})}
 async function eistPlay(t,voiceOverride){
-  const seq=ttsSeq,controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),7000);
+  const seq=ttsSeq,controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),17000);
   const selected=voiceOverride||localStorage.getItem("mj_eistvoice")||"bm_daniel";
   try{
     const r=await ejAIRequest({contents:[{parts:[{text:String(t)}]}],voice:selected},"eist-audio","eist-1",{signal:controller.signal});
