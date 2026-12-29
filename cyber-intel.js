@@ -127,7 +127,6 @@
   finally{busy("cyberCveLookup",false)}
  }
  async function threatSearch(){
-  if(!requireScope())return;
   const q=String($("cyberThreatQuery")?.value||"").trim().slice(0,100);
   if(q.length<3){out("cyberThreatResults","Enter at least three characters.");return}
   busy("cyberThreatSearch",true);out("cyberThreatResults","Searching NIST NVD…");
