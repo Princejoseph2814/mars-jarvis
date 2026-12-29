@@ -7889,3 +7889,61 @@ body.chat-fullscreen #chatHistoryPanel:not([hidden]){
   body.chat-fullscreen #homeChatFeed{overscroll-behavior-y:contain!important}
 }
 </style>
+
+
+<style id="ej-chat-layout-v7">
+/* Pin the composer to the bottom row; the conversation gets all remaining height. */
+body.chat-fullscreen #homeChatPanel:not([hidden]),
+body.nx-on #homeChatPanel:not([hidden]){
+  position:fixed!important;
+  top:var(--ej-chat-top,0px)!important;
+  right:0!important;bottom:auto!important;left:0!important;
+  width:100%!important;
+  height:var(--ej-chat-vh,100dvh)!important;
+  max-height:var(--ej-chat-vh,100dvh)!important;
+  min-height:0!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto auto!important;
+  align-content:stretch!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+  padding:calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom))!important;
+  row-gap:0!important;
+}
+body.chat-fullscreen #homeChatPanel:not([hidden])>*,
+body.nx-on #homeChatPanel:not([hidden])>*{
+  min-width:0!important;min-height:0!important;
+}
+body.chat-fullscreen #homeChatFeed,
+body.nx-on #homeChatFeed{
+  grid-row:6!important;
+  display:block!important;position:relative!important;
+  width:100%!important;height:100%!important;min-height:0!important;
+  max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;
+  padding:16px 0 24px!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+}
+body.chat-fullscreen #chatComposer,
+body.nx-on #chatComposer{
+  grid-row:7!important;
+  align-self:end!important;
+  position:relative!important;inset:auto!important;
+  display:flex!important;width:100%!important;
+  min-height:60px!important;height:auto!important;
+  margin:0!important;padding:8px 0 max(8px,env(safe-area-inset-bottom))!important;
+  z-index:80!important;pointer-events:auto!important;
+}
+body.chat-fullscreen #chatRecordStatus,
+body.nx-on #chatRecordStatus{grid-row:8!important;min-height:0!important;max-height:28px!important;overflow:auto!important}
+body.chat-fullscreen #chatHistoryPanel:not([hidden]),
+body.nx-on #chatHistoryPanel:not([hidden]){grid-row:4!important;min-height:0!important;max-height:18dvh!important;overflow:auto!important}
+body.chat-fullscreen #chatComposer textarea,
+body.nx-on #chatComposer textarea{max-height:28dvh!important;overflow-y:auto!important}
+@media(max-width:720px){
+ body.chat-fullscreen #homeChatPanel:not([hidden]),
+ body.nx-on #homeChatPanel:not([hidden]){padding-left:10px!important;padding-right:10px!important}
+}
+</style>
