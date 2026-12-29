@@ -465,6 +465,9 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
   Future<void> _configureAndroidFilePicker() async {
     if (WebViewPlatform.instance is! AndroidWebViewPlatform) return;
     final androidController = _controller.platform as AndroidWebViewController;
+    // Voice replies are generated after network work; Android WebView must not
+    // reject audio playback merely because it is no longer in the original tap.
+    await androidController.setMediaPlaybackRequiresUserGesture(false);
     await androidController.setGeolocationPermissionsPromptCallbacks(
       onShowPrompt: (request) async {
         final origin = Uri.tryParse(request.origin);
