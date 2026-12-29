@@ -990,24 +990,6 @@ button:active{transform:scale(.97)}
  </div>
 </div>
 <div class="card glass">
- <h3>1. Authorisation & scope</h3>
- <label class="mut" for="cyberAuthority">Your authority</label>
- <select id="cyberAuthority" class="input" style="width:100%;margin-top:5px">
-  <option value="">Select the basis for access</option>
-  <option value="owner">I own or administer this system</option>
-  <option value="written">I have written permission from the owner</option>
-  <option value="client">I am working under an approved client engagement</option>
-  <option value="lab">This is my isolated training lab / CTF</option>
- </select>
- <label class="mut" for="cyberScope" style="display:block;margin-top:9px">Exact authorised target (domain or public IP)</label>
- <input id="cyberScope" class="input" autocomplete="off" placeholder="example.com or 203.0.113.10" style="width:100%;margin-top:5px">
- <label class="mut" for="cyberPermissionRef" style="display:block;margin-top:9px">Permission / engagement reference (optional)</label>
- <input id="cyberPermissionRef" class="input" placeholder="Ticket, contract, lab name or owner approval" style="width:100%;margin-top:5px">
- <label class="mut" style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input id="cyberAuthorised" type="checkbox" style="width:auto;margin-top:4px"> I confirm I have permission to investigate this exact target, and will stay within the approved scope.</label>
- <div class="mut" style="margin-top:8px">This declaration is an accountability check, not proof of permission. EJ Nexus will not scan unrelated hosts or attempt access, exploitation, password attacks, stealth, persistence or data extraction.</div>
- <button class="btn on" id="cyberSaveScope" type="button" style="margin-top:10px">Confirm scope for this session</button>
-</div>
-<div class="card glass">
  <h3>2. Passive reconnaissance</h3>
  <div class="mut">Queries public registration and DNS records only. No port scanning, device probing or login attempts.</div>
  <div class="row" style="margin-top:9px;flex-wrap:wrap">
@@ -1511,7 +1493,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)ejLinkPoll
 ejLinkStartPolling();
 
 /* navigation */
-function go(s){if(typeof closeAppMenu==="function")closeAppMenu();document.body.classList.remove("chat-fullscreen");const chatPanel=$("#homeChatPanel");if(chatPanel)chatPanel.hidden=true;if(s==="memory"){s="settings";const d=$("#memorySettings");if(d)d.open=true}document.querySelectorAll("section").forEach(e=>e.classList.toggle("on",e.id===s));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));try{localStorage.setItem("ej_nexus_last_section_v1",s)}catch(_){}if(s==="devices")ejLinkLoadDevices()}
+function go(s){if(typeof closeAppMenu==="function")closeAppMenu();window.dispatchEvent(new CustomEvent("ej-section-open",{detail:s}));document.body.classList.remove("chat-fullscreen");const chatPanel=$("#homeChatPanel");if(chatPanel)chatPanel.hidden=true;if(s==="memory"){s="settings";const d=$("#memorySettings");if(d)d.open=true}document.querySelectorAll("section").forEach(e=>e.classList.toggle("on",e.id===s));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));try{localStorage.setItem("ej_nexus_last_section_v1",s)}catch(_){}if(s==="devices")ejLinkLoadDevices()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.s));
 window.addEventListener("load",()=>{try{const saved=localStorage.getItem("ej_nexus_last_section_v1");if(saved&&document.getElementById(saved))go(saved)}catch(_){}},{once:true});
 
@@ -2102,6 +2084,7 @@ $("#ejAgentCreate")?.addEventListener("click",ejCreateAgentJob);
 $("#ejAgentRefresh")?.addEventListener("click",ejRefreshAgentJobs);
 setTimeout(()=>{if($("#ejAgentPanel"))ejRefreshAgentJobs().catch(()=>{})},1500);
 setInterval(()=>{if($("#ejAgentPanel")&&!document.hidden)ejRefreshAgentJobs().catch(()=>{})},60000);
+window.addEventListener("ej-section-open",e=>{if(e.detail==="tasks")ejRefreshAgentJobs().catch(()=>{})});
 if($("#ejAgentPanel")){
   // Restore the same private anonymous profile on later visits; do not sign users out.
   ejRefreshAgentJobs();
