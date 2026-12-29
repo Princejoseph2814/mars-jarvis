@@ -1994,7 +1994,7 @@ function ejRenderAgentJobs(jobs){
   const host=$("#ejAgentJobs");if(!host)return;host.replaceChildren();
   if(!jobs?.length){const empty=document.createElement("div");empty.className="mut";empty.textContent="No background tasks yet. Schedule one above.";host.appendChild(empty);return}
   jobs.forEach(job=>{
-    const card=document.createElement("div");card.className="item glass";card.style.display="block";
+    const card=document.createElement("div");card.className="item glass";card.dataset.jobId=String(job.id);card.style.display="block";
     const top=document.createElement("div");top.style.cssText="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap";
     const title=document.createElement("strong");title.textContent=job.title;
     const statusTag=document.createElement("span");statusTag.className="mut";statusTag.textContent=(job.status||"pending").toUpperCase();
@@ -2081,7 +2081,11 @@ function ejShowAgentCompletion(job){
     actions.append(open,close);toast.append(line,actions);document.body.appendChild(toast);
   }
   toast.querySelector("#ejAgentCompletionText").textContent=message;
-  toast.querySelector("#ejAgentCompletionOpen").onclick=()=>{if(typeof showEJResearchResults==="function")showEJResearchResults(title,String(job.result||job.last_error||"No result was saved."),[]);toast.remove();go("tasks")};
+  toast.querySelector("#ejAgentCompletionOpen").onclick=()=>{
+    toast.remove();go("agent");
+    if(job.job_type==="research"&&typeof showEJResearchResults==="function")showEJResearchResults(title,String(job.result||job.last_error||"No result was saved."),[]);
+    else setTimeout(()=>{const host=$("#ejAgentJobs"),card=host&&Array.from(host.children).find(item=>item.dataset.jobId===String(job.id));if(card){card.scrollIntoView({behavior:"smooth",block:"center"});card.style.outline="1px solid var(--cy)";setTimeout(()=>card.style.outline="",2200)}},100);
+  };
   try{if("Notification" in window&&Notification.permission==="granted")new Notification("EJ Nexus",{body:message,tag:"ej-agent-"+job.id})}catch(_){}
 }
 function ejCheckAgentDone(jobs){
