@@ -180,11 +180,25 @@
   `;
   document.head.appendChild(st);
  })();
+   /* Live "what I heard" preview above the composer. */
+  (function(){
+   let box=null,timer=0;
+   function show(text,final){
+    if(!box){box=document.createElement("div");box.id="ejHearing";
+     box.style.cssText="position:fixed;left:12px;right:12px;bottom:92px;z-index:80;padding:10px 14px;border-radius:14px;background:rgba(8,20,44,.94);border:1px solid rgba(0,230,255,.35);color:#dff9ff;font-size:14px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.45);opacity:0;transform:translateY(10px);transition:opacity .25s,transform .25s;pointer-events:none";
+     document.body.appendChild(box)}
+    box.textContent=(final?"Heard: ":"Hearing: ")+String(text||"").slice(0,300);
+    requestAnimationFrame(()=>{box.style.opacity="1";box.style.transform="none"});
+    clearTimeout(timer);timer=setTimeout(()=>{box.style.opacity="0";box.style.transform="translateY(10px)"},final?3500:6000);
+   }
+   window.nxHeard=function(text,isFinal){show(text,!!isFinal)};
+  })();
  /* Chat composer follows the visible screen: it rises with the keyboard and drops back when it closes. */
  function followKeyboard(){
   const vv=window.visualViewport;const panel=document.getElementById("homeChatPanel");
   if(!vv||!panel)return;
   const h=Math.round(vv.height),t=Math.round(vv.offsetTop||0);
+  if(h>=window.innerHeight-80&&t<=2){["top","height","bottom"].forEach(p=>panel.style.removeProperty(p));return}
   panel.style.setProperty("top",t+"px","important");
   panel.style.setProperty("height",h+"px","important");
   panel.style.setProperty("bottom","auto","important");
