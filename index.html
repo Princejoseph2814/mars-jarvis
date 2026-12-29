@@ -1095,7 +1095,15 @@ button:active{transform:scale(.97)}
   <div id="ejWifiQrSecurity" class="mut" style="margin-top:5px"></div>
  </div>
  <div class="mut" style="margin-top:8px">For viewing every saved network, <a href="https://github.com/zacharee/WiFiList" target="_blank" rel="noopener noreferrer">WiFiList on GitHub</a> is an open-source Android companion. It requires Shizuku and wireless debugging on supported Android versions; EJ's QR recovery above does not need root or Shizuku.</div>
- <div class="mut" style="margin-top:10px">Password cracking against nearby or third-party networks is not included. A normal browser also cannot perform low-level Wi-Fi scans; deeper network diagnostics require a supported laptop or native app.</div>
+ <div class="divider" style="margin:14px 0"></div>
+ <h4 style="margin:0 0 6px">Nearby Wi-Fi security scan (Android app)</h4>
+ <div class="mut">The EJ Nexus Android app can read Android's latest nearby-network scan and report SSID, signal strength, frequency and advertised security type. This is passive discovery; it does not attempt to connect to or attack networks.</div>
+ <div class="row" style="margin-top:9px;flex-wrap:wrap">
+  <button class="btn on" id="ejWifiNativeScan" type="button">Scan nearby networks</button>
+  <span class="mut" id="ejWifiNativeStatus" role="status" aria-live="polite">Available in the EJ Nexus Android app.</span>
+ </div>
+ <div id="ejWifiNativeResults" style="margin-top:8px"></div>
+ <div class="mut" style="margin-top:8px">Passwords are shown only when you share a saved network from Android Settings and scan its Wi-Fi QR code above. Android does not expose passwords for arbitrary nearby networks. For saved networks across the device, a separately authorised Shizuku/root integration would be required and is not included in this build.</div>
 </div>
 <div class="card glass" id="cyberScopeCard">
  <h3>1. Authorization &amp; scope</h3>
@@ -7538,6 +7546,43 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   window.addEventListener("pagehide",stopCamera);
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
+})();
+</script>
+<script>
+(function(){
+ const button=document.getElementById('ejWifiNativeScan');
+ const status=document.getElementById('ejWifiNativeStatus');
+ const results=document.getElementById('ejWifiNativeResults');
+ if(!button) return;
+ button.addEventListener('click',()=>{
+   if(!window.EJNative || typeof window.EJNative.postMessage!=='function'){
+     status.textContent='Open this feature in the installed EJ Nexus Android app to scan nearby networks.';
+     return;
+   }
+   status.textContent='Reading Android Wi-Fi scan results…';
+   results.replaceChildren();
+   window.EJNative.postMessage(JSON.stringify({action:'wifiScan'}));
+ });
+ window.addEventListener('ej-native-wifi',(event)=>{
+   const detail=event.detail||{}, data=detail.data||{};
+   if(detail.type==='error'){status.textContent=data.message||'Wi-Fi scan failed.';return;}
+   if(detail.type!=='results') return;
+   const networks=Array.isArray(data.networks)?data.networks:[];
+   status.textContent=networks.length+' visible network(s) returned by Android.';
+   results.replaceChildren();
+   if(!networks.length){results.textContent='No networks returned. Turn Wi-Fi on and retry after Android refreshes its scan.';return;}
+   networks.forEach((network)=>{
+     const card=document.createElement('div');
+     card.style.cssText='padding:10px;margin:7px 0;border:1px solid var(--line);border-radius:10px;background:rgba(var(--acc),.04)';
+     const name=document.createElement('b'); name.textContent=network.ssid||'(hidden network)';
+     const meta=document.createElement('div'); meta.className='mut';
+     const bars=Math.max(0,Math.min(4,Number(network.signal)||0));
+     meta.textContent=(network.security||'Unknown')+' · '+(network.rssi??'—')+' dBm · '+(network.frequencyMhz??'—')+' MHz · '+bars+'/4 signal';
+     const assessment=document.createElement('div'); assessment.className='mut';
+     assessment.textContent=network.security==='Open / unknown'?'No WPA/WPA2/WPA3 protection was advertised; avoid sending sensitive traffic unless the network is trusted.':network.security==='WEP (outdated)'?'WEP is obsolete and should be replaced with WPA2-AES or WPA3.':network.security==='WPA'?'Legacy WPA detected; upgrade router security to WPA2-AES or WPA3.':'Advertised security: '+network.security+'. Verify router settings and firmware for a full assessment.';
+     card.append(name,meta,assessment); results.append(card);
+   });
+ });
 })();
 </script>
 </body>
