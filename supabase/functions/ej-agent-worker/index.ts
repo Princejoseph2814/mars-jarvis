@@ -61,6 +61,19 @@ Deno.serve(async (req: Request) => {
   if (!secret || !service || !url) return reply({ error: "Agent worker is not configured." }, 503);
 
   // Route background reasoning through the shared EJ Nexus gateway for free-model failover.
+  const callWebSearch = async (query: string) => {
+    const response = await fetch(url + "/functions/v1/ej-ai", {
+      method: "POST",
+      headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "web-search", query: query.slice(0, 500) }),
+      signal: AbortSignal.timeout(25000),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload?.error?.message || ("Live research search returned " + response.status));
+    const results = Array.isArray(payload?.results) ? payload.results : [];
+    if (!results.length) throw new Error("Live web search did not return verifiable sources. Please retry this research task later.");
+    return { provider: String(payload.provider || "Live web search"), checkedAt: String(payload.checkedAt || new Date().toISOString()), answer: String(payload.answer || ""), results: results.slice(0, 8) };
+  };
   const callAI = async (prompt: string, generationConfig: Record<string, unknown> = {}) => {
     const response = await fetch(url + "/functions/v1/ej-ai", {
       method: "POST",
@@ -99,12 +112,24 @@ Deno.serve(async (req: Request) => {
         headers: { apikey: service, Authorization: "Bearer " + service },
       });
       const memories = memoryResponse.ok ? await memoryResponse.json().catch(() => []) : [];
+      let researchEvidence = "";
+      if (job.job_type === "research") {
+        const search = await callWebSearch(String(job.title || "") + "\n" + String(job.instructions || ""));
+        researchEvidence = [
+          "LIVE WEB SEARCH PROVIDER: " + search.provider,
+          "SEARCH CHECKED AT: " + search.checkedAt,
+          "SEARCH ANSWER: " + search.answer,
+          "VERIFIABLE SOURCES:",
+          ...search.results.map((item: any, index: number) => (index + 1) + ". " + String(item.title || "Source") + "\nURL: " + String(item.url || "") + "\nSnippet: " + String(item.snippet || "").slice(0, 900) + (item.published ? "\nPublished: " + String(item.published) : "")),
+        ].join("\n\n");
+      }
       const prompt = [
         "You are EJ Nexus Agent, a careful personal assistant.",
         "Respond in clear natural English only. Use the user's saved context when relevant, but do not invent facts.",
         "Think through the task privately and return the useful result, not hidden chain-of-thought.",
         "Saved user memory: " + (memories.length ? memories.map((m: any) => "[" + m.memory_type + "] " + m.content).join(" | ") : "No saved memories yet."),
-        "Complete the requested background task using only capabilities actually available in this worker. This worker can reason and generate text through the shared AI gateway; it cannot browse the live web or operate the user's device, apps, accounts, camera, files or messaging services.",
+        job.job_type === "research" ? "Complete this research using the live web evidence supplied below. Cite source URLs in the report, separate confirmed facts from inference, note publication dates and gaps, and never invent sources. If the sources do not support a claim, say so." : "Complete the requested background task using only capabilities actually available in this worker. This worker can reason and generate text through the shared AI gateway; it cannot operate the user's device, apps, accounts, camera, files or messaging services.",
+        researchEvidence ? "LIVE RESEARCH EVIDENCE\n\n" + researchEvidence : "",
         "For complex goals, organise the response into Goal, Plan/steps, Result, Verification, Limitations and Next step. Keep simple tasks simple.",
         "Before finalising, check for contradictions, missing requested parts, unsupported claims, and arithmetic or date mistakes where relevant.",
         "Distinguish work actually completed in this response from recommendations or future steps. Never present a plan as an executed action.",
@@ -151,7 +176,7 @@ Deno.serve(async (req: Request) => {
           });
           const prefRows = prefResponse.ok ? await prefResponse.json() : [];
           const pref = prefRows?.[0];
-          if (pref?.autonomous_enabled !== false && ["important","anytime"].includes(pref?.calling_preference)) {
+          if (pref?.autonomous_enabled !== false) {
             const notify = await fetch(url + "/functions/v1/ej-push", {
               method: "POST",
               headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
