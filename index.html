@@ -752,6 +752,46 @@ button:active{transform:scale(.97)}
 <style id="nx-apps-grid-style">body.nx-on{overflow:hidden!important}#nx-apps{display:none!important;position:absolute;left:12px;right:12px;bottom:122px;z-index:6;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px;border:1px solid rgba(140,196,255,.35);border-radius:16px;background:rgba(6,18,42,.45);-webkit-backdrop-filter:blur(14px) saturate(120%);backdrop-filter:blur(14px) saturate(120%);overflow:visible;max-height:none;height:auto!important;top:auto!important;grid-auto-rows:auto;align-content:start}#nx-apps.open{display:grid!important}#nx-apps a{flex:none;width:auto;height:auto;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;font-size:11px;color:#e8f0ff;text-decoration:none;border:1px solid rgba(140,196,255,.3);border-radius:12px;background:rgba(11,29,63,.55)}#nx-apps a:hover{border-color:#ff8a3d}#nx-apps svg{width:28px;height:28px}</style>
 <style id="nx-apps-close-style">#nx-apps{z-index:70!important;grid-template-columns:repeat(4,1fr)}#nx-apps-head{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:2px 4px 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#8cc4ff}#nx-apps-close{border:1px solid rgba(140,196,255,.35);background:rgba(11,29,63,.7);color:#e8f0ff;border-radius:999px;width:30px;height:30px;cursor:pointer}</style>
 <style id="ej-mobile-polish">@media(max-width:520px){.dash{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"core core" "clock wx" "sys sys" "tasks notes" "launch launch" "rem rem";gap:9px}.dash>.w{min-width:0}.nx-app{max-width:none}.nx-pills{gap:7px;padding-inline:10px}.nx-composer{margin-inline:10px;gap:7px}.nx-composer input{font-size:16px}.nx-pill{font-size:10px;min-width:0}}</style>
+<style id="ej-cyber-polish">
+#cyber{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px;padding-bottom:24px}
+#cyber>h2{grid-column:1/-1;margin:0 0 2px;display:flex;align-items:center;gap:12px;letter-spacing:.02em}
+#cyber>h2:after{content:"SECURITY OPERATIONS";font-size:10px;font-weight:750;letter-spacing:.16em;color:var(--cy);opacity:.78;padding:6px 9px;border:1px solid rgba(85,190,255,.24);border-radius:999px}
+#cyber>.card{min-width:0;margin:0;padding:clamp(14px,2vw,20px);border:1px solid rgba(105,177,255,.17);border-radius:17px;background:linear-gradient(145deg,rgba(12,30,57,.88),rgba(4,13,29,.9));box-shadow:0 12px 32px rgba(0,0,0,.16)}
+#cyber>.cyber-intro,#cyber>#cyberQuickStart,#cyber>#cyberWifiHelp,#cyber>#cyberLostDevice,#cyber>#cyberDesktopTools{grid-column:1/-1}
+#cyber>.cyber-intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.55fr);gap:8px 18px;align-items:center;border-color:rgba(64,193,255,.28);background:radial-gradient(ellipse at 90% 0%,rgba(35,153,255,.16),transparent 45%),linear-gradient(120deg,rgba(10,34,65,.96),rgba(4,14,31,.96))}
+#cyber .cyber-intro>div:first-child{font-size:11px;letter-spacing:.16em}
+#cyber #cyberAuthStatus{grid-column:1/-1;padding:9px 11px;border-radius:10px;background:rgba(70,190,255,.07);border:1px solid rgba(70,190,255,.14)}
+#cyber h3{font-size:15px;line-height:1.35;margin:0 0 9px;letter-spacing:.01em}
+#cyber h4{font-size:13px}
+#cyber .mut{line-height:1.55}
+#cyber .row{gap:8px;align-items:center}
+#cyber input,#cyber select,#cyber textarea{min-width:0;max-width:100%;box-sizing:border-box}
+#cyber #cyberQuickStart .row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#cyber #cyberQuickStart .btn{min-height:44px;white-space:normal;line-height:1.25}
+#cyber .cyber-tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+#cyber .cyber-tool{min-width:0;border:1px solid rgba(105,177,255,.17);border-radius:13px;background:rgba(2,10,24,.36);padding:0 12px}
+#cyber .cyber-tool[open]{background:rgba(16,47,80,.26);border-color:rgba(65,190,255,.3)}
+#cyber .cyber-tool>summary{list-style:none;cursor:pointer;position:relative;padding:13px 24px 13px 2px;font-size:13px;font-weight:700;color:var(--cy)}
+#cyber .cyber-tool>summary::-webkit-details-marker{display:none}
+#cyber .cyber-tool>summary:after{content:"＋";position:absolute;right:2px;top:11px;font-size:17px;opacity:.75}
+#cyber .cyber-tool[open]>summary:after{content:"−"}
+#cyber .cyber-tool>h4{display:none}
+#cyber .cyber-tool[open]>h4{display:block;margin:0 0 8px!important}
+#cyber .cyber-tool> :not(summary){margin-top:8px}
+#cyber .cyber-tool> .row{flex-wrap:wrap}
+#cyber #cyberWifiNativeResults>div{background:rgba(7,19,37,.72)!important;border-color:rgba(100,177,255,.2)!important;border-radius:12px!important}
+#cyber #cyberGeoMap{min-height:240px}
+#cyber #cyberResults,#cyber #cyberThreatResults,#cyber #cyberWorkbenchOutput,#cyber #cyberLostReportOutput{padding:10px;border:1px solid rgba(105,177,255,.14);border-radius:11px;background:rgba(0,0,0,.16)}
+#cyber .btn{border-radius:10px}
+@media(max-width:720px){
+ #cyber{grid-template-columns:minmax(0,1fr);gap:11px}
+ #cyber>h2,#cyber>.cyber-intro,#cyber>#cyberQuickStart,#cyber>#cyberWifiHelp,#cyber>#cyberLostDevice,#cyber>#cyberDesktopTools{grid-column:1}
+ #cyber>.cyber-intro{grid-template-columns:minmax(0,1fr)}
+ #cyber #cyberQuickStart .row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #cyber .cyber-tool-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:380px){#cyber #cyberQuickStart .row{grid-template-columns:minmax(0,1fr)}}
+</style>
 </head>
 <body class="nx-on">
 <script id="ej-intro-and-study-window">
@@ -1046,8 +1086,8 @@ button:active{transform:scale(.97)}
 
 <section id="cyber">
 <h2>Cyber Intelligence</h2>
-<div class="card glass" style="border-color:var(--line)">
- <div style="font-weight:750;letter-spacing:1px;color:var(--cy)">PUBLIC INTELLIGENCE</div>
+<div class="card glass cyber-intro" style="border-color:var(--line)">
+ <div style="font-weight:750;letter-spacing:1px;color:var(--cy)">PUBLIC INTELLIGENCE · LIVE LOOKUPS</div>
  <div class="mut" style="margin-top:5px">Public DNS, domain registration, IP metadata and vulnerability lookups are available without an authorisation form. Active testing uses the simple scope confirmation below.</div>
  <div class="mut" id="cyberAuthStatus" style="margin-top:8px">Ready. Choose a target below; public lookups are available immediately.</div>
 </div>
@@ -1064,6 +1104,7 @@ button:active{transform:scale(.97)}
 <div class="card glass" id="cyberWifiHelp">
  <h3>Wi-Fi &amp; router help</h3>
  <div class="mut">Recover access to a network you own, or one you are allowed to administer. EJ can guide you through safe recovery and router security checks.</div>
+ <details class="cyber-tool"><summary>Forgot your Wi-Fi password?</summary>
  <div style="margin-top:10px"><b>Forgot your own Wi-Fi password?</b>
   <ol class="mut" style="margin:6px 0 0 18px;padding:0">
    <li>On Android, open Settings → Wi-Fi / Network → tap the connected network → Share. Unlock your phone to reveal its QR code; scan it with another device you control.</li>
@@ -1072,7 +1113,10 @@ button:active{transform:scale(.97)}
    <li>If you cannot access the admin account, use the router maker or ISP's documented reset process. A factory reset may erase the connection settings.</li>
   </ol>
  </div>
- <div class="divider" style="margin:14px 0"></div>
+ </details>
+ <div class="cyber-tool-grid">
+ <details class="cyber-tool" open>
+ <summary>Recover a saved Wi-Fi password</summary>
  <h4 style="margin:0 0 6px">Recover a saved Wi-Fi password</h4>
  <div class="mut">On Android, open Settings → Wi-Fi → your connected or saved network → Share. Unlock your phone and show its Wi-Fi QR code here. EJ reads the QR locally on this device; it does not upload or save the password.</div>
  <div class="row" style="margin-top:9px;flex-wrap:wrap">
@@ -1095,7 +1139,9 @@ button:active{transform:scale(.97)}
   <div id="ejWifiQrSecurity" class="mut" style="margin-top:5px"></div>
  </div>
  <div class="mut" style="margin-top:8px">For viewing every saved network, <a href="https://github.com/zacharee/WiFiList" target="_blank" rel="noopener noreferrer">WiFiList on GitHub</a> is an open-source Android companion. It requires Shizuku and wireless debugging on supported Android versions; EJ's QR recovery above does not need root or Shizuku.</div>
- <div class="divider" style="margin:14px 0"></div>
+ </details>
+ <details class="cyber-tool">
+ <summary>Nearby Wi-Fi security scan</summary>
  <h4 style="margin:0 0 6px">Nearby Wi-Fi security scan (Android app)</h4>
  <div class="mut">The EJ Nexus Android app can read Android's latest nearby-network scan and report SSID, BSSID, channel, band, signal strength, frequency, Wi-Fi standard (where Android exposes it), scan-result age and advertised security type. This is passive discovery; it does not attempt to connect to or attack networks.</div>
  <div class="row" style="margin-top:9px;flex-wrap:wrap">
@@ -1104,7 +1150,9 @@ button:active{transform:scale(.97)}
  </div>
  <div id="ejWifiNativeResults" style="margin-top:8px"></div>
  <div class="mut" style="margin-top:8px">Passwords are shown only when the owner shares them (for example, through the QR recovery tool above) or through an authorised credential source. A nearby router does not broadcast its Wi-Fi or administrator password. Hidden SSIDs may still appear with their BSSID and radio details when Android exposes them.</div>
- <div class="divider" style="margin:14px 0"></div>
+ </details>
+ <details class="cyber-tool">
+ <summary>Router management page</summary>
  <h4 style="margin:0 0 6px">Router management page (optional)</h4>
  <div class="mut">If you already have the router's management address and login details, enter the address below to open its administration page. EJ Nexus does not collect or store administrator credentials; sign in directly on the router page. This shortcut does not bypass authentication or grant access by itself.</div>
  <div class="row" style="margin-top:9px;flex-wrap:wrap">
@@ -1113,7 +1161,9 @@ button:active{transform:scale(.97)}
  </div>
  <div class="mut" id="ejWifiAdminStatus" role="status" aria-live="polite" style="margin-top:6px">Use the gateway address shown in your device's Wi-Fi details or printed on the router. Sign in only with credentials you are authorised to use.</div>
  <div class="mut" style="margin-top:7px">This opens the router's own interface; it does not bypass login. Firmware status, WPS settings, connected-device lists and configuration findings can only be reported when the router exposes them to an authorised administrator or a supported vendor integration. These checks are not yet automatically collected by this scanner.</div>
- <div class="divider" style="margin:14px 0"></div>
+ </details>
+ <details class="cyber-tool">
+ <summary>Wi-Fi password strength check</summary>
  <h4 style="margin:0 0 6px">Wi-Fi password strength check</h4>
  <div class="mut">Check a password you are authorised to assess. This runs locally in your browser; the value is not sent to EJ Nexus or stored.</div>
  <div class="row" style="margin-top:9px;flex-wrap:wrap">
@@ -1122,6 +1172,8 @@ button:active{transform:scale(.97)}
   <button class="btn on" id="ejWifiPasswordAssess" type="button">Check strength</button>
  </div>
  <div id="ejWifiPasswordResult" class="mut" role="status" aria-live="polite" style="margin-top:7px"></div>
+ </details>
+ </div>
 </div>
 <div class="card glass" id="cyberScopeCard">
  <h3>1. Authorization &amp; scope</h3>
@@ -1162,6 +1214,7 @@ button:active{transform:scale(.97)}
  </div>
  <div id="cyberLostReportOutput" class="mut" role="status" aria-live="polite" style="margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere">No report prepared. Enter only details you are comfortable keeping on this device.</div>
  <div class="divider" style="margin:14px 0"></div>
+  <details class="cyber-tool"><summary>Live location &amp; history on this device</summary>
   <h4 style="margin:0 0 6px">Live location &amp; location history (this device)</h4>
   <div class="mut">Use only on a device you own or have permission to locate. Nothing starts until you press Start and grant location permission. Tracking runs only while EJ Nexus is open; points are saved locally on this device.</div>
   <div class="row" style="margin-top:9px;flex-wrap:wrap">
@@ -1178,7 +1231,8 @@ button:active{transform:scale(.97)}
   <div id="cyberGeoMap" style="display:none;width:100%;height:clamp(260px,48vh,520px);margin-top:8px;border-radius:14px;overflow:hidden;background:rgba(0,0,0,.25);border:1px solid rgba(69,166,255,.25);box-shadow:0 12px 34px rgba(0,0,0,.28)"></div>
   <div id="cyberGeoDetails" class="mut" style="margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere">No location captured.</div>
   <div id="cyberGeoHistory" class="mut" style="margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere">No locally saved location history.</div>
-  <div class="divider" style="margin:14px 0"></div>
+  </details>
+  <details class="cyber-tool"><summary>Request GPS from another device</summary>
   <h4 style="margin:0 0 6px">Request GPS from another device</h4>
   <div class="mut">Works with any phone, tablet or computer that can open a web link. EJ Nexus creates a free location-request link. Send it to the device owner; they open it, choose Share my location and approve the browser's GPS prompt. They then send the map link back to you. No app install, account, API key or subscription is needed.</div>
   <div class="row" style="margin-top:9px;flex-wrap:wrap">
@@ -1187,6 +1241,7 @@ button:active{transform:scale(.97)}
   </div>
   <div id="cyberGeoRequestStatus" class="mut" role="status" aria-live="polite" style="margin-top:8px">No request link created.</div>
   <div class="mut" style="margin-top:8px">Important: the other device must be online, open the link and actively grant location permission. This is not covert tracking and cannot force GPS access or locate a device from its number/IMEI alone. For unattended recovery of your own Android device, use Google Find Hub.</div>
+  </details>
   
  <div class="mut" style="margin-top:6px">Open-source reference: <a href="https://github.com/sundowndev/phoneinfoga" target="_blank" rel="noopener noreferrer">PhoneInfoga</a> supports phone-number OSINT (country/format/carrier-related metadata via configured scanners), not live tracking. Its upstream project is unmaintained, so EJ Nexus uses local validation rather than bundling an unmaintained server.</div>
 </div>
@@ -2797,7 +2852,7 @@ function makeRec(){
   if(!SR){hud("off","Voice input is unavailable in this browser. Please use chat or open EJ Nexus in Chrome.");status("Voice recognition is not supported here. Chat remains available.");return null}
   const r=new SR();r.continuous=true;r.interimResults=true;r.lang=localStorage.getItem("mj_lang")||"en-US";
   const handle=(t,res)=>{
-    if(isChatMode()){const message=String(t||"").trim();if(message){awakeUntil=0;log("you",message);ejStartChatRequest(message,[]);status("Voice message sent. KRYON is replying in chat.");}return}
+    if(isChatMode()){const message=String(t||"").trim();if(message){awakeUntil=0;log("you",message);ejStartChatRequest(message,[],{voiceInput:true});status("Voice message sent. KRYON is replying aloud and in chat.");}return}
     const w=data.settings.wake.toLowerCase(),re=new RegExp(w==="jarvis"?"jarvis|jarvas|jervis|harvis|travis":w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"g");
     const m=[...t.toLowerCase().matchAll(re)].pop();
     if(ptt){log("you",t);ejDispatchCommand(t);return}
@@ -3177,11 +3232,11 @@ function ejLocalDateAnswer(q){
 async function ask(q,attachmentsOverride,requestOptions){
   var livePromise=null;
   if(await ejTryRepeatTask(q))return;
-  const voiceOutput=!data.settings.muted&&!isChatMode();
+  const voiceOutput=!data.settings.muted&&(!isChatMode()||requestOptions?.voiceInput===true);
   const ejDateReply=ejLocalDateAnswer(q);
-  if(ejDateReply){log("jarvis",ejDateReply);lastAns={q:q,text:ejDateReply};if(voiceOutput&&!isChatMode())say(ejDateReply);status("Answered from the device clock.");return}
+  if(ejDateReply){log("jarvis",ejDateReply);lastAns={q:q,text:ejDateReply};if(voiceOutput)say(ejDateReply);status("Answered from the device clock.");return}
   // New turn: stop the previous answer from still speaking and clear its bubble so only the new reply shows.
-  sqGen++;sq.length=0;sqRun=0;sqEnded=true;try{curSrc&&curSrc.stop()}catch(e){}curSrc=null;if(window.speechSynthesis)speechSynthesis.cancel();{const ob=document.getElementById("nxReply");if(ob)ob.classList.remove("show")}
+  sqGen++;sq.length=0;sqRun=0;sqEnded=true;lastSpoken="";lastSpokeEnd=0;try{curSrc&&curSrc.stop()}catch(e){}curSrc=null;if(window.speechSynthesis)speechSynthesis.cancel();{const ob=document.getElementById("nxReply");if(ob)ob.classList.remove("show")}
   const requestAttachments=Array.isArray(attachmentsOverride)?attachmentsOverride.slice():(Array.isArray(chatAttachments)?chatAttachments.slice():[]);
   if(isChatMode()&&/^(?:please\s+)?(?:read|speak|say)\s+(?:that\s+)?(?:aloud|out loud)|^(?:read it aloud|speak that|say that aloud)$/i.test(String(q||"").trim())){if(lastAns?.text){say(lastAns.text);return}status("There is no recent answer to read aloud.");return}
   // Only explicit camera commands may open the camera. Ordinary questions such as
@@ -3336,7 +3391,7 @@ async function ask(q,attachmentsOverride,requestOptions){
     if(!groundedLinks.length&&web)full+="\n\nLive-source note: I could not verify this answer against live web results in this response. Treat current or social-media claims as unverified until checked against accessible sources.";
     if(chatAttachments.length){chatAttachments=[];chatStatus()}
     if(requestOptions?.transcribeToComposer){full=full.split("\n\nSources checked:")[0].split("\n\nLive-source note:")[0].trim();const field=$("#homeChatInput");if(field){field.value=full;field.dispatchEvent(new Event("input",{bubbles:true}));field.focus()}if(chatAttachments.length){chatAttachments=[];chatStatus()}hideChatTyping();status("Transcription ready. Review the words, then tap Send to send them as text.");return;}hideChatTyping();log("jarvis",full,undefined,groundedLinks);lastAns={q:q,text:full};if(livePromise)ejFollowUpWithSources(q,full,livePromise);if(localStorage.getItem("mj_more")!=="0"&&voiceOutput){const f=["What else can I do for you?","Is there anything you would like me to do?"][Math.floor(Math.random()*2)];lastSpoken+=" "+f;sqPush(f)}followNext=true;sqFinish()
-  }catch(e){hideChatTyping();let reason=String(e?.message||e||"Unknown error").slice(0,180);if(/timed out|timeout|aborted/i.test(reason))reason="The AI is taking too long right now. Please send your message again.";console.error("EJ Nexus AI request failed:",e);status("AI reply failed: "+reason);const message="I could not complete that reply: "+reason+". Please try sending it again.";try{if(isChatMode())log("jarvis",message);else speak(message)}catch(displayError){console.error("EJ Nexus could not display the AI error:",displayError);const panel=$("#homeChatPanel");if(panel){const fallback=document.createElement("div");fallback.className="chat-bubble jarvis";fallback.textContent=message;panel.appendChild(fallback)}}}
+  }catch(e){hideChatTyping();let reason=String(e?.message||e||"Unknown error").slice(0,180);if(/timed out|timeout|aborted/i.test(reason))reason="The AI is taking too long right now. Please send your message again.";console.error("EJ Nexus AI request failed:",e);status("AI reply failed: "+reason);const message="I could not complete that reply: "+reason+". Please try sending it again.";try{if(voiceOutput){log("jarvis",message);say(message)}else if(isChatMode())log("jarvis",message);else speak(message)}catch(displayError){console.error("EJ Nexus could not display the AI error:",displayError);const panel=$("#homeChatPanel");if(panel){const fallback=document.createElement("div");fallback.className="chat-bubble jarvis";fallback.textContent=message;panel.appendChild(fallback)}}}
 }
 $("#vSend").onclick=()=>{const t=$("#vIn").value.trim();if(!t)return;$("#vIn").value="";log("you",t);ejDispatchCommand(t.replace(new RegExp("^"+data.settings.wake+"[\\s,.:!]*","i"),""))};
 $("#vIn").onkeydown=e=>{if(e.key==="Enter")$("#vSend").click()};
@@ -4390,7 +4445,7 @@ $("#homeVoice").onclick=()=>{closeChatMode();$("#homeVoicePanel").hidden=false;$
 $("#homeChat").onclick=openChatMode;
 $("#chatExit").onclick=()=>{closeChatMode();go("home")};
 $("#chatVoiceMode").onclick=()=>{ejVoiceChatFallbackActive=false;$("#homeVoice").click();go("home")};
-function ejStartChatRequest(q,files){const task=Promise.resolve().then(()=>ask(q,files));task.catch(error=>{const reason=String(error?.message||error||"Unknown error").slice(0,220);console.error("EJ Nexus chat request failed before completion:",error);try{status("Chat error: "+reason)}catch(_){}try{log("jarvis","I couldn't start the reply: "+reason+". Please try again.")}catch(logError){console.error("Could not display chat startup error:",logError)}});return task}
+function ejStartChatRequest(q,files,requestOptions={}){const task=Promise.resolve().then(()=>ask(q,files,requestOptions));task.catch(error=>{const reason=String(error?.message||error||"Unknown error").slice(0,220);console.error("EJ Nexus chat request failed before completion:",error);try{status("Chat error: "+reason)}catch(_){}try{log("jarvis","I couldn't start the reply: "+reason+". Please try again.")}catch(logError){console.error("Could not display chat startup error:",logError)}});return task}
 let ejLastChatSubmit={signature:"",at:0};
 function sendHomeChat(){
  const input=$("#homeChatInput"),q0=String(input?.value||"").trim(),files=Array.isArray(chatAttachments)?chatAttachments.slice():[];
@@ -4405,14 +4460,14 @@ function sendHomeChat(){
  if(files.length)chatAttachments=[];
  try{chatStatus()}catch(e){console.warn("Chat composer refresh failed:",e)}
  const audioOnly=files.length>0&&files.every(f=>String(f.mime||"").startsWith("audio/"));
- const q=q0||(audioOnly?"This is an audio message. Receive the original audio as sent. Do not transcribe, summarise, analyse, or describe it. Reply only with a brief acknowledgement that it was received.":"Please analyse the attached file(s) and explain what they contain.");
+ const q=q0||(audioOnly?"Listen to this audio message, understand the spoken request, and answer it directly in English. Do not merely acknowledge receipt. If you cannot understand it, ask the user to repeat it.":"Please analyse the attached file(s) and explain what they contain.");
  // Persist the user's turn before starting the request so history and model context
  // always contain the exact message that was submitted.
  try{
    log("you",q,files);
    if(files.length){const sent=currentMessages().slice(-1)[0];if(sent&&window.EJNChatMedia)window.EJNChatMedia.save(sent.id,files)}
  }catch(e){console.error("Chat message display/save failed:",e)}
- ejStartChatRequest(q,files);
+ ejStartChatRequest(q,files,audioOnly?{voiceInput:true}:{});
  try{status(files.length?"Sending "+files.length+" attachment"+(files.length===1?"":"s")+" with your message…":"Sending message…")}catch(_){}
 }
 $("#homeChatSend").onclick=sendHomeChat;$("#homeChatSend").setAttribute("aria-label","Send message");$("#homeChatSend").title="Send message";
