@@ -60,6 +60,7 @@ class MainActivity : io.flutter.embedding.android.FlutterActivity() {
                     "bssid" to item.BSSID.orEmpty(),
                     "security" to security,
                     "capabilities" to caps,
+                    "wpsAdvertised" to caps.contains("WPS", true),
                     "rssi" to item.level,
                     "signal" to WifiManager.calculateSignalLevel(item.level, 5),
                     "frequencyMhz" to item.frequency,
