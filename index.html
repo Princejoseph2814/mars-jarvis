@@ -8632,7 +8632,7 @@ body.nx-on #homeChatPanel:not([hidden]){
   max-height:var(--ej-chat-vh,100dvh)!important;min-height:0!important;
   display:grid!important;
   grid-template-columns:minmax(0,1fr)!important;
-  grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto!important;
+  grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto auto!important;
   align-content:stretch!important;justify-items:stretch!important;
   gap:0!important;overflow:hidden!important;
   box-sizing:border-box!important;
@@ -8649,10 +8649,10 @@ body.nx-on #homeChatPanel>#chatHistoryPanel:not([hidden]){grid-row:4!important;m
 body.chat-fullscreen #homeChatPanel>#chatAttachmentStatus,
 body.nx-on #homeChatPanel>#chatAttachmentStatus{display:none!important}
 body.chat-fullscreen #homeChatPanel>.chat-quick-actions,
-body.nx-on #homeChatPanel>.chat-quick-actions{grid-row:4!important;display:flex!important;flex:0 0 auto!important;min-height:28px!important;max-height:32px!important;overflow-x:auto!important;overflow-y:hidden!important;margin:0!important;gap:5px!important}
+body.nx-on #homeChatPanel>.chat-quick-actions{grid-row:5!important;display:flex!important;flex:0 0 auto!important;min-height:28px!important;max-height:32px!important;overflow-x:auto!important;overflow-y:hidden!important;margin:0!important;gap:5px!important}
 body.chat-fullscreen #homeChatPanel>#homeChatFeed,
 body.nx-on #homeChatPanel>#homeChatFeed{
-  grid-row:5!important;display:block!important;position:relative!important;
+  grid-row:6!important;display:block!important;position:relative!important;
   width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
   overflow-x:hidden!important;overflow-y:auto!important;
   overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;
@@ -8662,7 +8662,7 @@ body.nx-on #homeChatPanel>#homeChatFeed{
 }
 body.chat-fullscreen #homeChatPanel>#chatComposer,
 body.nx-on #homeChatPanel>#chatComposer{
-  grid-row:6!important;display:flex!important;position:relative!important;
+  grid-row:7!important;display:flex!important;position:relative!important;
   inset:auto!important;align-self:stretch!important;justify-self:stretch!important;
   width:100%!important;height:auto!important;min-height:58px!important;max-height:30dvh!important;
   flex:none!important;visibility:visible!important;opacity:1!important;
@@ -8681,7 +8681,7 @@ body.nx-on #homeChatPanel>#chatComposer textarea{
 body.chat-fullscreen #homeChatPanel>#chatComposer button,
 body.nx-on #homeChatPanel>#chatComposer button{display:inline-flex!important;visibility:visible!important;opacity:1!important;flex:0 0 auto!important;pointer-events:auto!important}
 body.chat-fullscreen #homeChatPanel>#chatRecordStatus,
-body.nx-on #homeChatPanel>#chatRecordStatus{grid-row:7!important;display:block!important;min-height:0!important;max-height:18px!important;overflow:hidden!important}
+body.nx-on #homeChatPanel>#chatRecordStatus{grid-row:8!important;display:block!important;min-height:0!important;max-height:18px!important;overflow:hidden!important}
 body.chat-fullscreen #homeChatPanel>.chat-quick-actions .chip,
 body.nx-on #homeChatPanel>.chat-quick-actions .chip{flex:0 0 auto!important;white-space:nowrap!important}
 @media(max-height:520px){
