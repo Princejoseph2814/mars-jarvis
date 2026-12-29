@@ -173,7 +173,7 @@ async function callGroq(payload: Record<string, unknown>, action: string, cors: 
   const generation = (payload.generationConfig || {}) as Record<string, unknown>;
   // Prefer the fastest high-quality open model on Groq. llama-3.3-70b is strong; 8b-instant is even faster if needed later.
   const body: Record<string, unknown> = {
-    model: "llama-3.3-70b-versatile",
+    model: "openai/gpt-oss-20b",
     messages,
     stream: action === "stream",
     max_tokens: typeof generation.maxOutputTokens === "number" ? Math.min(generation.maxOutputTokens, 800) : 600,
