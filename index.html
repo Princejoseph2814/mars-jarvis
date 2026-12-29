@@ -1510,6 +1510,7 @@ document.querySelectorAll("nav button[data-s]").forEach(b=>b.onclick=()=>go(b.da
   }
   const agent=document.createElement("button");agent.type="button";agent.id="ejAgentNav";agent.dataset.s="agent";agent.innerHTML='<span class="ic">✦</span><span>Agent Core</span>';
   const tasks=nav.querySelector('button[data-s="tasks"]');if(tasks)tasks.insertAdjacentElement("afterend",agent);
+  agent.addEventListener("click",()=>go("agent"));
   const observer=new MutationObserver(()=>moveItems());observer.observe(nav,{childList:true});
 })();
 window.addEventListener("load",()=>{try{const saved=localStorage.getItem("ej_nexus_last_section_v1");if(saved&&document.getElementById(saved))go(saved)}catch(_){}},{once:true});
