@@ -4026,7 +4026,7 @@ $("#studyScan").onclick=()=>$("#studyCamera").click();
 $("#studyCamera").onchange=async e=>{
   const files=Array.from(window.__EJNCompressedStudyFiles||e.target.files||[]);window.__EJNCompressedStudyFiles=null;e.target.value="";if(!files.length)return;
   if(files.length>6){studyStatus("Choose up to 6 pages or files at a time.");return}
-  if(files.some(f=>!( /^image\\/(jpeg|png|webp|gif|heic|heif)$/i.test(f.type) || f.type==="application/pdf"))){studyStatus("Choose JPG, PNG, WebP, GIF, HEIC, HEIF images or PDF documents only.");return}
+  if(files.some(f=>!( /^image\/(jpeg|png|webp|gif|heic|heif)$/i.test(f.type) || f.type==="application/pdf"))){studyStatus("Choose JPG, PNG, WebP, GIF, HEIC, HEIF images or PDF documents only.");return}
   if(files.some(f=>!Number.isFinite(f.size)||f.size<=0||f.size>12*1024*1024)||files.reduce((n,f)=>n+f.size,0)>12*1024*1024){studyStatus("Each file and the combined upload must stay within 12 MB.");return}
   try{
     const attachments=[];
