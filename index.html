@@ -6600,8 +6600,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
   return hello+(name?", "+name:"")+". I'm "+ejAssistantName()+", here and ready."+context;
  }
  function deliverGreeting(){
-  if(greetingDone||sessionStorage.getItem("ej_nexus_greeted_v1")==="1")return;
-  greetingDone=true;sessionStorage.setItem("ej_nexus_greeted_v1","1");
+  if(greetingDone||sessionStorage.getItem("ej_nexus_greeted_v2")==="1")return;
+  greetingDone=true;sessionStorage.setItem("ej_nexus_greeted_v2","1");
   const message=greetingText();
   const el=$("ejGreetingStatus");if(el)el.textContent=message;
   /* The greeting is an explicit spoken greeting, including when the user is already in Chat Mode.
