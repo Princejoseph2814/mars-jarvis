@@ -99,9 +99,11 @@
     "ISP: "+(geo.connection?.isp||"Not published"),
     "Organisation: "+(geo.connection?.org||"Not published"),
     "Approximate region: "+[geo.city,geo.region,geo.country].filter(Boolean).join(", "),
+    "Approximate coordinates: "+(Number.isFinite(Number(geo.latitude))&&Number.isFinite(Number(geo.longitude))?Number(geo.latitude).toFixed(5)+", "+Number(geo.longitude).toFixed(5):"Not provided"),
     "Timezone: "+(geo.timezone?.id||"Not published"),
     "","Privacy/accuracy: IP geolocation is approximate and usually describes a network endpoint, VPN, proxy or provider—not a person's exact location or identity."];
    const result=lines.join("\n");out("cyberResults",result);saveFindings("ip",result);
+   if(Number.isFinite(Number(geo.latitude))&&Number.isFinite(Number(geo.longitude)))showGeoPoint({lat:geo.latitude,lon:geo.longitude,time:Date.now()},"Approximate public-IP network geolocation (not device GPS)");
   }catch(e){out("cyberResults","Lookup failed: "+String(e.message||e)+". No connection was made to the target IP.");saveFindings("ip","")}
   finally{busy("cyberIpLookup",false)}
  }
@@ -339,7 +341,7 @@
    map.style.display="block";
    map.innerHTML='<iframe title="Location map" loading="lazy" referrerpolicy="no-referrer" style="border:0;width:100%;height:100%" src="https://www.openstreetmap.org/export/embed.html?bbox='+bbox+'&layer=mapnik&marker='+lat+'%2C'+lon+'"></iframe>';
   }
-  out("cyberGeoDetails","Latitude: "+lat.toFixed(6)+"\\nLongitude: "+lon.toFixed(6)+"\\nAccuracy: ±"+Math.round(point.accuracy||0)+" m\\nCaptured: "+new Date(point.time||Date.now()).toLocaleString()+"\\nSource: "+source+"\\nMap: https://www.openstreetmap.org/?mlat="+lat+"&mlon="+lon+"#map=16/"+lat+"/"+lon);
+  out("cyberGeoDetails","Latitude: "+lat.toFixed(6)+"\\nLongitude: "+lon.toFixed(6)+(Number.isFinite(Number(point.accuracy))?"\\nAccuracy: ±"+Math.round(point.accuracy)+" m":"\\nAccuracy: not supplied") +"\\nCaptured: "+new Date(point.time||Date.now()).toLocaleString()+"\\nSource: "+source+"\\nMap: https://www.openstreetmap.org/?mlat="+lat+"&mlon="+lon+"#map=16/"+lat+"/"+lon);
  }
  function geoError(error){
   const messages={1:"Location permission denied. Allow location access in your browser/app settings, then try again.",2:"Your device could not determine its location. Check GPS/location services and try outdoors.",3:"Location request timed out. Try again."};
