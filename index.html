@@ -1103,7 +1103,17 @@ button:active{transform:scale(.97)}
   <span class="mut" id="ejWifiNativeStatus" role="status" aria-live="polite">Available in the EJ Nexus Android app.</span>
  </div>
  <div id="ejWifiNativeResults" style="margin-top:8px"></div>
- <div class="mut" style="margin-top:8px">Passwords are shown only when you share a saved network from Android Settings and scan its Wi-Fi QR code above. A nearby router's Wi-Fi password is not broadcast over the air, so a passive scan cannot display it. Passwords require the owner to share them or an authorised credential-management route. The scan reports observable radio/security details, not hidden admin settings.</div>
+ <div class="mut" style="margin-top:8px">Passwords are shown only when the owner shares them (for example, through the QR recovery tool above) or through an authorised credential source. A nearby router does not broadcast its Wi-Fi or administrator password. Hidden SSIDs may still appear with their BSSID and radio details when Android exposes them.</div>
+ <div class="divider" style="margin:14px 0"></div>
+ <h4 style="margin:0 0 6px">Authorised router access</h4>
+ <div class="mut">For a deeper owner-approved review, connect to the router's network, obtain permission from its owner, and enter the router's management address below. EJ Nexus does not collect or store administrator credentials. Sign in directly on the router's own page.</div>
+ <label class="mut" style="display:flex;align-items:center;gap:8px;margin-top:9px"><input id="ejWifiOwnerAuth" type="checkbox" style="width:auto"> I own/manage this router or have the owner's explicit permission to access its administration page and review its settings.</label>
+ <div class="row" style="margin-top:9px;flex-wrap:wrap">
+  <input id="ejWifiAdminAddress" type="text" inputmode="url" autocomplete="off" placeholder="Router address e.g. 192.168.1.1" style="flex:1;min-width:190px">
+  <button class="btn" id="ejWifiOpenAdmin" type="button">Open router admin page</button>
+ </div>
+ <div class="mut" id="ejWifiAdminStatus" role="status" aria-live="polite" style="margin-top:6px">Use the gateway address shown in your device's Wi-Fi details or printed on the router. Only sign in with credentials supplied by the owner.</div>
+ <div class="mut" style="margin-top:7px">This opens the router's own interface; it does not bypass login. Firmware status, WPS settings, connected-device lists and configuration findings can only be reported when the router exposes them to an authorised administrator or a supported vendor integration. These checks are not yet automatically collected by this scanner.</div>
 </div>
 <div class="card glass" id="cyberScopeCard">
  <h3>1. Authorization &amp; scope</h3>
@@ -7550,6 +7560,22 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 </script>
 <script>
 (function(){
+ const ownerCheck=document.getElementById('ejWifiOwnerAuth');
+ const adminInput=document.getElementById('ejWifiAdminAddress');
+ const adminButton=document.getElementById('ejWifiOpenAdmin');
+ const adminStatus=document.getElementById('ejWifiAdminStatus');
+ if(adminButton) adminButton.addEventListener('click',()=>{
+   if(!ownerCheck || !ownerCheck.checked){adminStatus.textContent='Confirm that you own or have explicit permission to administer this router first.';return;}
+   let raw=(adminInput.value||'').trim();
+   if(!raw){adminStatus.textContent='Enter the router management address, such as 192.168.1.1.';return;}
+   if(!/^https?:\\/\\//i.test(raw)) raw='http://'+raw;
+   let parsed;
+   try{parsed=new URL(raw);}catch(_){adminStatus.textContent='That address is not valid.';return;}
+   if(!['http:','https:'].includes(parsed.protocol) || !parsed.hostname){adminStatus.textContent='Enter a valid router HTTP or HTTPS address.';return;}
+   adminStatus.textContent='Opening the router page. Sign in directly with owner-provided credentials; EJ Nexus does not see or save them.';
+   const opened=window.open(parsed.href,'_blank','noopener');
+   if(!opened) window.location.href=parsed.href;
+ });
  const button=document.getElementById('ejWifiNativeScan');
  const status=document.getElementById('ejWifiNativeStatus');
  const results=document.getElementById('ejWifiNativeResults');
@@ -7579,7 +7605,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
      const bars=Math.max(0,Math.min(4,Number(network.signal)||0));
      meta.textContent=(network.security||'Unknown')+' · '+(network.rssi??'—')+' dBm · '+(network.band||'—')+' · Ch '+(network.channel??'—')+' · '+(network.frequencyMhz??'—')+' MHz · '+bars+'/4 signal';
      const details=document.createElement('div'); details.className='mut';
-     details.textContent='BSSID: '+(network.bssid||'not exposed')+' · Wi-Fi standard code: '+(network.wifiStandard??'not exposed')+' · channel width code: '+(network.channelWidth??'not exposed')+' · scan data age: '+(network.ageSeconds??'—')+'s';
+     details.textContent='BSSID: '+(network.bssid||'not exposed')+' · Vendor: not reliably exposed by Android scan · Wi-Fi standard code: '+(network.wifiStandard??'not exposed')+' · channel width code: '+(network.channelWidth??'not exposed')+' · scan data age: '+(network.ageSeconds??'—')+'s · capabilities: '+(network.capabilities||'not reported');
      const assessment=document.createElement('div'); assessment.className='mut';
      assessment.textContent=network.security==='Open / unknown'?'Potential risk: no WPA/WPA2/WPA3 protection was advertised. Use a trusted encrypted connection for sensitive activity.':network.security==='WEP (outdated)'?'High risk: WEP is obsolete. Replace it with WPA2-AES or WPA3.':network.security==='WPA'?'Warning: legacy WPA detected. Upgrade to WPA2-AES or WPA3.':network.security==='WPA2'?'Baseline protection detected. Prefer WPA3 where supported; verify router configuration and firmware for a complete audit.':network.security==='WPA3'?'Stronger modern protection advertised. A passive scan cannot verify password strength, firmware or admin exposure.':'Advertised security: '+network.security+'. Additional configuration checks require authorised router admin access.';
      card.append(name,meta,details,assessment); results.append(card);
