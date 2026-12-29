@@ -1055,10 +1055,10 @@ button:active{transform:scale(.97)}
  <h3>Start here · Cyber Intelligence</h3>
  <div class="mut">You do not need to understand every tool. Pick what you want EJ to help with:</div>
  <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">
-  <button class="btn on" type="button" onclick="document.getElementById('cyberLostDevice').scrollIntoView({behavior:'smooth',block:'start'})">Find a device</button>
-  <button class="btn" type="button" onclick="document.getElementById('cyberScopeCard').scrollIntoView({behavior:'smooth',block:'start'})">Check a website or IP</button>
-  <button class="btn" type="button" onclick="document.getElementById('cyberExternalIntel').scrollIntoView({behavior:'smooth',block:'start'})">Threat intelligence</button>
-  <button class="btn" type="button" onclick="document.getElementById('cyberWifiHelp').scrollIntoView({behavior:'smooth',block:'start'})">Wi-Fi help</button>
+  <button class="btn on" type="button" data-cyber-jump="cyberLostDevice">Find a device</button>
+  <button class="btn" type="button" data-cyber-jump="cyberScopeCard">Check a website or IP</button>
+  <button class="btn" type="button" data-cyber-jump="cyberExternalIntel">Threat intelligence</button>
+  <button class="btn" type="button" data-cyber-jump="cyberWifiHelp">Wi-Fi help</button>
  </div>
 </div>
 <div class="card glass" id="cyberWifiHelp">
@@ -7456,6 +7456,7 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
 function init(){
 const el=document.getElementById("cyberGeoMap"),start=document.getElementById("cyberGeoStart");
 if(!el||!start||start.dataset.ejMapBound==="1")return;start.dataset.ejMapBound="1";
+document.querySelectorAll("[data-cyber-jump]").forEach(b=>b.addEventListener("click",()=>{const target=document.getElementById(b.dataset.cyberJump);if(target)target.scrollIntoView({behavior:"smooth",block:"start"})}));
 const stop=document.getElementById("cyberGeoStop"),status=document.getElementById("cyberGeoStatus"),details=document.getElementById("cyberGeoDetails"),hist=document.getElementById("cyberGeoHistory"),controls=document.getElementById("cyberMapControls"),sat=document.getElementById("cyberMapSatellite"),street=document.getElementById("cyberMapStreet"),open=document.getElementById("cyberMapOpen"),clear=document.getElementById("cyberGeoClear");
 let map=null,marker=null,circle=null,watch=null,streetLayer=null,satLayer=null;
 const key="ejCyberGeoHistoryV1";
