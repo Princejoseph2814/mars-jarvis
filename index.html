@@ -3555,7 +3555,7 @@ async function gemPlay(t){
   ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")await Promise.race([ac.resume(),new Promise(r=>setTimeout(r,1500))]);if(ac.state!=="running")throw new Error("audio is blocked, tap the screen once");
   await new Promise(res=>{const b=ac.createBuffer(1,f.length,24000);b.copyToChannel(f,0);const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=1.12;s.connect(ac.destination);curSrc=s;s.onended=()=>{if(curSrc===s)curSrc=null;res()};setTimeout(res,f.length/24+2000);hud("speak","Speaking");s.start()})}
 async function eistPlay(t,voiceOverride){
-  const seq=ttsSeq,controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+  const seq=ttsSeq,controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),5000);
   const selected=voiceOverride||localStorage.getItem("mj_eistvoice")||"bm_daniel";
   let r;
   try{r=await ejAIRequest({contents:[{parts:[{text:String(t)}]}],voice:selected},"eist-audio","eist-1",{signal:controller.signal})}
@@ -3628,13 +3628,16 @@ async function sayP(t){
     diag("Voice: Daniel (British male)");await eistPlay(t,"bm_daniel");return;
   }catch(firstError){
     const detail=String(firstError?.message||"voice provider unavailable").slice(0,140);
-    diag("Daniel unavailable; switching directly to George (British male backup).");
-    status("Daniel is temporarily unavailable. Trying George, the British male backup voice.");
-    try{await eistPlay(t,"bm_george");diag("Voice fallback active: George (British male).");return}
-    catch(backupError){
-      const message="Daniel and George voice services are unavailable. KRYON is still available in text chat. "+String(backupError?.message||detail).slice(0,150);
-      diag(message);status(message);try{log("kryon",message)}catch(_){}ejVoiceFailoverToChat(message);
+    if(/timed out|timeout|connection failed|aborted/i.test(detail)){
+      diag("Daniel voice is slow; switching to the local English voice.");
+      try{await browserPlay(t);return}catch(localError){console.warn("Local voice fallback failed:",localError)}
+    }else{
+      diag("Daniel unavailable; trying George (British male backup).");
+      try{await eistPlay(t,"bm_george");diag("Voice fallback active: George (British male).");return}
+      catch(backupError){console.warn("George voice fallback failed:",backupError)}
     }
+    const message="Cloud voice is unavailable. Continuing with text chat. "+detail;
+    diag(message);status(message);try{log("kryon",message)}catch(_){}ejVoiceFailoverToChat(message);
   }
 }
 async function sqPump(){
