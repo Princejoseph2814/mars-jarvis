@@ -21,7 +21,7 @@
    card("Password check",passCard()));
   if(anchor)anchor.insertAdjacentElement("afterend",section);else document.querySelector("main,body")?.appendChild(section);
   const nav=document.querySelector('button[data-s="cyber"]');
-  if(nav){const btn=el("button",{type:"button","data-s":"ejtools"});btn.innerHTML='<span class="ic">⚒</span>Tools';nav.querySelector('button[data-s="research"]')?.insertAdjacentElement("afterend",btn)}
+  if(nav){const btn=el("button",{type:"button","data-s":"ejtools"});btn.innerHTML='<span class="ic">⚒</span>Tools';btn.addEventListener("click",()=>{if(typeof window.go==="function")window.go("ejtools")});nav.querySelector('button[data-s="research"]')?.insertAdjacentElement("afterend",btn)}
  }
  function card(title,body){const c=el("div",{className:"card glass",style:"margin-bottom:12px"});c.append(el("h3",{text:title}),body);return c}
  function row(...kids){return el("div",{className:"row",style:"flex-wrap:wrap;gap:8px;margin-top:8px"},kids)}
