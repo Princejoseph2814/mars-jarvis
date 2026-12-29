@@ -4473,7 +4473,7 @@ function captureImportantConversation(sessionId){
   return added;
 }
 function openChatMode(options={}){try{stopWake()}catch(_){}ensureChatState();if(!options.preserve){const previousSession=activeChatId;captureImportantConversation(previousSession);activeChatId=uid();data.chatSessions.push({id:activeChatId,title:"New conversation",created:Date.now(),updated:Date.now()});queueSave();renderChatSessions();chatAttachments=[];if(typeof chatStatus==="function")chatStatus()}$("#homeVoicePanel").hidden=true;$("#homeChatPanel").hidden=false;$("#homeChat").classList.add("on");$("#homeVoice").classList.remove("on");document.body.classList.add("chat-fullscreen");renderHomeChat();if(!options.preserve)setTimeout(()=>$("#homeChatInput").focus(),80);localStorage.setItem("mj_chat_used","1")}
-function closeChatMode(){$("#homeChatPanel").hidden=true;document.body.classList.remove("chat-fullscreen")}
+function closeChatMode(){const panel=$("#homeChatPanel");if(panel)panel.hidden=true;document.body.classList.remove("chat-fullscreen");$("#homeChat")?.classList.remove("on");$("#homeVoice")?.classList.remove("on");try{const feed=$("#homeChatFeed");if(feed)feed.style.overflowY="";}catch(_){}}
 $("#homeVoice").onclick=()=>{closeChatMode();$("#homeVoicePanel").hidden=false;$("#homeChat").classList.remove("on");$("#homeVoice").classList.add("on")};
 $("#homeChat").onclick=openChatMode;
 $("#chatExit").onclick=()=>{closeChatMode();go("home")};
@@ -7801,6 +7801,62 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  input.addEventListener('input',()=>{output.textContent='';});
 })();
 </script>
+
+
+
+<style id="ej-chat-independent-scroll-v11">
+/* The open conversation is the only flexible/scrolling region. The composer
+   remains visible at the bottom; controls above it retain their natural size. */
+body.chat-fullscreen #homeChatPanel:not([hidden]),
+body.nx-on #homeChatPanel:not([hidden]){
+  display:flex!important;
+  flex-direction:column!important;
+  height:var(--ej-chat-vh,100dvh)!important;
+  max-height:var(--ej-chat-vh,100dvh)!important;
+  overflow:hidden!important;
+  overscroll-behavior:none!important;
+}
+body.chat-fullscreen #homeChatPanel:not([hidden])>*,
+body.nx-on #homeChatPanel:not([hidden])>*{flex-shrink:0!important}
+body.chat-fullscreen #homeChatPanel>#homeChatFeed,
+body.nx-on #homeChatPanel>#homeChatFeed{
+  display:block!important;
+  position:relative!important;
+  order:7!important;
+  flex:1 1 0px!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:0!important;
+  max-height:none!important;
+  overflow-x:hidden!important;
+  overflow-y:scroll!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  pointer-events:auto!important;
+  contain:layout paint!important;
+}
+body.chat-fullscreen #homeChatPanel>#chatComposer,
+body.nx-on #homeChatPanel>#chatComposer{
+  order:8!important;
+  position:relative!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  min-height:62px!important;
+  margin:0!important;
+  padding-bottom:max(8px,env(safe-area-inset-bottom))!important;
+  z-index:100!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
+body.chat-fullscreen #homeChatPanel>.chat-topbar,
+body.nx-on #homeChatPanel>.chat-topbar{flex:0 0 auto!important}
+body.chat-fullscreen #homeChatPanel .chat-actions,
+body.nx-on #homeChatPanel .chat-actions{position:relative!important;z-index:110!important}
+body.chat-fullscreen #homeChatPanel #chatExit,
+body.nx-on #homeChatPanel #chatExit{position:relative!important;z-index:120!important;pointer-events:auto!important;touch-action:manipulation!important}
+</style>
 
 </body>
 </html>
