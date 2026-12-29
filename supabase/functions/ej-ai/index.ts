@@ -564,7 +564,11 @@ async function callEist(payload: Record<string, unknown>, cors: HeadersInit) {
     else { failures.push("Piece "+(i+1)+": "+problem); if(daily) break; }
   }
   if(!done.length){
-    const extra=daily?" Daily allowance resets at "+(daily.reset?new Date(daily.reset).toISOString():"the next reset")+"; "+daily.fit+" seconds still fit.":"";
+    const connectionTimedOut=failures.some(message=>/connection failed|timed out|timeout/i.test(message));
+    if(connectionTimedOut){
+      console.warn("Éist connection timed out; skipping the slow Fish Audio fallback so the client can try George.");
+      return jsonError("Éist voice connection timed out. Trying the backup voice.",502,cors);
+    }
     console.warn("Éist voice unavailable; trying Fish Audio free TTS fallback", failures[0] || "No audio returned");
     return await callFishAudio(input, cors);
   }
