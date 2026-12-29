@@ -2797,7 +2797,7 @@ function makeRec(){
   if(!SR){hud("off","Voice input is unavailable in this browser. Please use chat or open EJ Nexus in Chrome.");status("Voice recognition is not supported here. Chat remains available.");return null}
   const r=new SR();r.continuous=true;r.interimResults=true;r.lang=localStorage.getItem("mj_lang")||"en-US";
   const handle=(t,res)=>{
-    if(isChatMode()){const message=String(t||"").trim();if(message){awakeUntil=0;log("you",message);ejStartChatRequest(message,[]);status("Voice message sent. KRYON is replying in chat.");}return}
+    if(isChatMode()){const message=String(t||"").trim();if(message){awakeUntil=0;log("you",message);ejStartChatRequest(message,[],{voiceInput:true});status("Voice message sent. KRYON is replying aloud and in chat.");}return}
     const w=data.settings.wake.toLowerCase(),re=new RegExp(w==="jarvis"?"jarvis|jarvas|jervis|harvis|travis":w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"g");
     const m=[...t.toLowerCase().matchAll(re)].pop();
     if(ptt){log("you",t);ejDispatchCommand(t);return}
@@ -3177,11 +3177,11 @@ function ejLocalDateAnswer(q){
 async function ask(q,attachmentsOverride,requestOptions){
   var livePromise=null;
   if(await ejTryRepeatTask(q))return;
-  const voiceOutput=!data.settings.muted&&!isChatMode();
+  const voiceOutput=!data.settings.muted&&(!isChatMode()||requestOptions?.voiceInput===true);
   const ejDateReply=ejLocalDateAnswer(q);
-  if(ejDateReply){log("jarvis",ejDateReply);lastAns={q:q,text:ejDateReply};if(voiceOutput&&!isChatMode())say(ejDateReply);status("Answered from the device clock.");return}
+  if(ejDateReply){log("jarvis",ejDateReply);lastAns={q:q,text:ejDateReply};if(voiceOutput)say(ejDateReply);status("Answered from the device clock.");return}
   // New turn: stop the previous answer from still speaking and clear its bubble so only the new reply shows.
-  sqGen++;sq.length=0;sqRun=0;sqEnded=true;try{curSrc&&curSrc.stop()}catch(e){}curSrc=null;if(window.speechSynthesis)speechSynthesis.cancel();{const ob=document.getElementById("nxReply");if(ob)ob.classList.remove("show")}
+  sqGen++;sq.length=0;sqRun=0;sqEnded=true;lastSpoken="";lastSpokeEnd=0;try{curSrc&&curSrc.stop()}catch(e){}curSrc=null;if(window.speechSynthesis)speechSynthesis.cancel();{const ob=document.getElementById("nxReply");if(ob)ob.classList.remove("show")}
   const requestAttachments=Array.isArray(attachmentsOverride)?attachmentsOverride.slice():(Array.isArray(chatAttachments)?chatAttachments.slice():[]);
   if(isChatMode()&&/^(?:please\s+)?(?:read|speak|say)\s+(?:that\s+)?(?:aloud|out loud)|^(?:read it aloud|speak that|say that aloud)$/i.test(String(q||"").trim())){if(lastAns?.text){say(lastAns.text);return}status("There is no recent answer to read aloud.");return}
   // Only explicit camera commands may open the camera. Ordinary questions such as
@@ -3330,13 +3330,13 @@ async function ask(q,attachmentsOverride,requestOptions){
     if(!full)throw new Error("The AI providers returned an empty reply twice. Please try again shortly.");
     // The normal JSON route returns the complete answer without SSE chunks.
     // Queue that answer for TTS when no streamed text was already queued.
-    if(voiceOutput&&!pend.trim()&&!lastSpoken.trim())pend=full;
+    if(voiceOutput&&!pend.trim())pend=full;
     if(voiceOutput)feed(true);
     const relevantGrounding=isTikTokTrendQuery?liveSearchSources.map(x=>({title:x.title,uri:x.uri})):chatGrounding.map(x=>x.web).filter(x=>x?.uri&&/^https?:\/\//i.test(x.uri));const groundedLinks=[...new Map(relevantGrounding.map(x=>[x.uri,{title:x.title||x.uri,uri:x.uri}])).values()].slice(0,6);
     if(!groundedLinks.length&&web)full+="\n\nLive-source note: I could not verify this answer against live web results in this response. Treat current or social-media claims as unverified until checked against accessible sources.";
     if(chatAttachments.length){chatAttachments=[];chatStatus()}
     if(requestOptions?.transcribeToComposer){full=full.split("\n\nSources checked:")[0].split("\n\nLive-source note:")[0].trim();const field=$("#homeChatInput");if(field){field.value=full;field.dispatchEvent(new Event("input",{bubbles:true}));field.focus()}if(chatAttachments.length){chatAttachments=[];chatStatus()}hideChatTyping();status("Transcription ready. Review the words, then tap Send to send them as text.");return;}hideChatTyping();log("jarvis",full,undefined,groundedLinks);lastAns={q:q,text:full};if(livePromise)ejFollowUpWithSources(q,full,livePromise);if(localStorage.getItem("mj_more")!=="0"&&voiceOutput){const f=["What else can I do for you?","Is there anything you would like me to do?"][Math.floor(Math.random()*2)];lastSpoken+=" "+f;sqPush(f)}followNext=true;sqFinish()
-  }catch(e){hideChatTyping();let reason=String(e?.message||e||"Unknown error").slice(0,180);if(/timed out|timeout|aborted/i.test(reason))reason="The AI is taking too long right now. Please send your message again.";console.error("EJ Nexus AI request failed:",e);status("AI reply failed: "+reason);const message="I could not complete that reply: "+reason+". Please try sending it again.";try{if(isChatMode())log("jarvis",message);else speak(message)}catch(displayError){console.error("EJ Nexus could not display the AI error:",displayError);const panel=$("#homeChatPanel");if(panel){const fallback=document.createElement("div");fallback.className="chat-bubble jarvis";fallback.textContent=message;panel.appendChild(fallback)}}}
+  }catch(e){hideChatTyping();let reason=String(e?.message||e||"Unknown error").slice(0,180);if(/timed out|timeout|aborted/i.test(reason))reason="The AI is taking too long right now. Please send your message again.";console.error("EJ Nexus AI request failed:",e);status("AI reply failed: "+reason);const message="I could not complete that reply: "+reason+". Please try sending it again.";try{if(voiceOutput){log("jarvis",message);say(message)}else if(isChatMode())log("jarvis",message);else speak(message)}catch(displayError){console.error("EJ Nexus could not display the AI error:",displayError);const panel=$("#homeChatPanel");if(panel){const fallback=document.createElement("div");fallback.className="chat-bubble jarvis";fallback.textContent=message;panel.appendChild(fallback)}}}
 }
 $("#vSend").onclick=()=>{const t=$("#vIn").value.trim();if(!t)return;$("#vIn").value="";log("you",t);ejDispatchCommand(t.replace(new RegExp("^"+data.settings.wake+"[\\s,.:!]*","i"),""))};
 $("#vIn").onkeydown=e=>{if(e.key==="Enter")$("#vSend").click()};
@@ -4390,7 +4390,7 @@ $("#homeVoice").onclick=()=>{closeChatMode();$("#homeVoicePanel").hidden=false;$
 $("#homeChat").onclick=openChatMode;
 $("#chatExit").onclick=()=>{closeChatMode();go("home")};
 $("#chatVoiceMode").onclick=()=>{ejVoiceChatFallbackActive=false;$("#homeVoice").click();go("home")};
-function ejStartChatRequest(q,files){const task=Promise.resolve().then(()=>ask(q,files));task.catch(error=>{const reason=String(error?.message||error||"Unknown error").slice(0,220);console.error("EJ Nexus chat request failed before completion:",error);try{status("Chat error: "+reason)}catch(_){}try{log("jarvis","I couldn't start the reply: "+reason+". Please try again.")}catch(logError){console.error("Could not display chat startup error:",logError)}});return task}
+function ejStartChatRequest(q,files,requestOptions={}){const task=Promise.resolve().then(()=>ask(q,files,requestOptions));task.catch(error=>{const reason=String(error?.message||error||"Unknown error").slice(0,220);console.error("EJ Nexus chat request failed before completion:",error);try{status("Chat error: "+reason)}catch(_){}try{log("jarvis","I couldn't start the reply: "+reason+". Please try again.")}catch(logError){console.error("Could not display chat startup error:",logError)}});return task}
 let ejLastChatSubmit={signature:"",at:0};
 function sendHomeChat(){
  const input=$("#homeChatInput"),q0=String(input?.value||"").trim(),files=Array.isArray(chatAttachments)?chatAttachments.slice():[];
@@ -4405,14 +4405,14 @@ function sendHomeChat(){
  if(files.length)chatAttachments=[];
  try{chatStatus()}catch(e){console.warn("Chat composer refresh failed:",e)}
  const audioOnly=files.length>0&&files.every(f=>String(f.mime||"").startsWith("audio/"));
- const q=q0||(audioOnly?"This is an audio message. Receive the original audio as sent. Do not transcribe, summarise, analyse, or describe it. Reply only with a brief acknowledgement that it was received.":"Please analyse the attached file(s) and explain what they contain.");
+ const q=q0||(audioOnly?"Listen to this audio message, understand the spoken request, and answer it directly in English. Do not merely acknowledge receipt. If you cannot understand it, ask the user to repeat it.":"Please analyse the attached file(s) and explain what they contain.");
  // Persist the user's turn before starting the request so history and model context
  // always contain the exact message that was submitted.
  try{
    log("you",q,files);
    if(files.length){const sent=currentMessages().slice(-1)[0];if(sent&&window.EJNChatMedia)window.EJNChatMedia.save(sent.id,files)}
  }catch(e){console.error("Chat message display/save failed:",e)}
- ejStartChatRequest(q,files);
+ ejStartChatRequest(q,files,audioOnly?{voiceInput:true}:{});
  try{status(files.length?"Sending "+files.length+" attachment"+(files.length===1?"":"s")+" with your message…":"Sending message…")}catch(_){}
 }
 $("#homeChatSend").onclick=sendHomeChat;$("#homeChatSend").setAttribute("aria-label","Send message");$("#homeChatSend").title="Send message";
