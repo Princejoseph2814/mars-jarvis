@@ -14,7 +14,6 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.provider.Settings
 import android.Manifest
 import android.net.wifi.WifiManager
-import android.os.Build
 import android.content.pm.PackageManager
 
 class MainActivity : io.flutter.embedding.android.FlutterActivity() {
@@ -62,7 +61,23 @@ class MainActivity : io.flutter.embedding.android.FlutterActivity() {
                     "capabilities" to caps,
                     "rssi" to item.level,
                     "signal" to WifiManager.calculateSignalLevel(item.level, 5),
-                    "frequencyMhz" to item.frequency
+                    "frequencyMhz" to item.frequency,
+                    "channel" to when {
+                      item.frequency in 2412..2472 -> (item.frequency - 2407) / 5
+                      item.frequency == 2484 -> 14
+                      item.frequency in 5000..5895 -> (item.frequency - 5000) / 5
+                      item.frequency in 5955..7115 -> (item.frequency - 5950) / 5
+                      else -> null
+                    },
+                    "band" to when {
+                      item.frequency in 2400..2500 -> "2.4 GHz"
+                      item.frequency in 4900..5900 -> "5 GHz"
+                      item.frequency in 5925..7125 -> "6 GHz"
+                      else -> "Unknown"
+                    },
+                    "wifiStandard" to if (Build.VERSION.SDK_INT >= 30) item.wifiStandard else null,
+                    "channelWidth" to if (Build.VERSION.SDK_INT >= 23) item.channelWidth else null,
+                    "ageSeconds" to ((android.os.SystemClock.elapsedRealtimeNanos() - item.timestamp) / 1_000_000_000L).coerceAtLeast(0L)
                   )
                 }.filter { (it["ssid"] as String).isNotBlank() }
                   .distinctBy { it["bssid"] }
