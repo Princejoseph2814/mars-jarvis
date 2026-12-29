@@ -1505,7 +1505,6 @@ document.querySelectorAll("nav button[data-s]").forEach(b=>b.onclick=()=>go(b.da
   const workspace=document.querySelector(".ej-agent-workspace");
   if(workspace&&!$("#agent")){
     const agentSection=document.createElement("section");agentSection.id="agent";
-    agentSection.innerHTML='<h2>Agent Core</h2><p class="mut" style="margin:-5px 0 12px">Your intelligent workspace for planning, memory, background research and proactive tasks.</p>';
     agentSection.appendChild(workspace);document.querySelector("main")?.appendChild(agentSection);
   }
   const agent=document.createElement("button");agent.type="button";agent.id="ejAgentNav";agent.dataset.s="agent";agent.innerHTML='<span class="ic">✦</span><span>Agent Core</span>';
