@@ -3071,7 +3071,7 @@ async function ask(q,attachmentsOverride,requestOptions){
     try{full=await readChatResponse(r)}catch(streamError){streamFailure=streamError;console.warn("EJ streaming reply failed; switching to standard response:",streamError)}
     if(!full){
       status("The live reply stream failed. Switching to the standard reply route…");
-      const retry=await go(false,false,true,"stream");
+      const retry=await go(false,false,true,"generate");
       if(!retry.ok){const detail=await retry.json().catch(()=>({}));throw new Error(detail.error?.message||("Standard reply failed with HTTP "+retry.status)+(streamFailure?"; stream error: "+String(streamFailure.message||streamFailure):""))}
       full=await readChatResponse(retry);
     }
