@@ -3570,18 +3570,20 @@ async function gemPlay(t){
   ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")await Promise.race([ac.resume(),new Promise(r=>setTimeout(r,1500))]);if(ac.state!=="running")throw new Error("audio is blocked, tap the screen once");
   await new Promise(res=>{const b=ac.createBuffer(1,f.length,24000);b.copyToChannel(f,0);const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=1.12;s.connect(ac.destination);curSrc=s;s.onended=()=>{if(curSrc===s)curSrc=null;res()};setTimeout(res,f.length/24+2000);hud("speak","Speaking");s.start()})}
 async function eistPlay(t,voiceOverride){
-  const seq=ttsSeq,controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),5000);
+  const seq=ttsSeq,controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),7000);
   const selected=voiceOverride||localStorage.getItem("mj_eistvoice")||"bm_daniel";
-  let r;
-  try{r=await ejAIRequest({contents:[{parts:[{text:String(t)}]}],voice:selected},"eist-audio","eist-1",{signal:controller.signal})}
-  catch(error){throw new Error(error?.name==="AbortError"?"Éist voice timed out; switching voice.":String(error?.message||error))}
-  finally{clearTimeout(timeout)}
-  if(!r.ok){let j={};try{j=await r.json()}catch(_){}const message=j?.error?.message||"Éist voice unavailable ("+r.status+")";throw new Error(message.slice(0,220))}
-  const partial=r.headers.get("X-EJ-Eist-Partial");if(partial){const note="Éist returned partial audio: "+partial;status(note);diag(note)}
-  const blob=await r.blob();if(!blob.size)throw new Error("Éist returned empty audio");
-  ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")await ac.resume();
-  const decoded=await ac.decodeAudioData(await blob.arrayBuffer());if(seq!==ttsSeq)return;
-  await new Promise((resolve,reject)=>{const source=ac.createBufferSource();source.buffer=decoded;source.playbackRate.value=1;source.connect(ac.destination);curSrc=source;source.onended=()=>{if(curSrc===source)curSrc=null;resolve()};hud("speak","Speaking");source.start()});
+  try{
+    const r=await ejAIRequest({contents:[{parts:[{text:String(t)}]}],voice:selected},"eist-audio","eist-1",{signal:controller.signal});
+    if(!r.ok){let j={};try{j=await r.json()}catch(_){}const message=j?.error?.message||"Éist voice unavailable ("+r.status+")";throw new Error(message.slice(0,220))}
+    const partial=r.headers.get("X-EJ-Eist-Partial");if(partial){const note="Éist returned partial audio: "+partial;status(note);diag(note)}
+    const blob=await r.blob();if(!blob.size)throw new Error("Éist returned empty audio");
+    ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")await ac.resume();
+    const decoded=await ac.decodeAudioData(await blob.arrayBuffer());if(seq!==ttsSeq)return;
+    await new Promise((resolve,reject)=>{const source=ac.createBufferSource();source.buffer=decoded;source.playbackRate.value=1;source.connect(ac.destination);curSrc=source;source.onended=()=>{if(curSrc===source)curSrc=null;resolve()};hud("speak","Speaking");source.start()});
+  }catch(error){
+    if(error?.name==="AbortError")throw new Error("Éist voice timed out; switching voice.");
+    throw new Error(String(error?.message||error));
+  }finally{clearTimeout(timeout)}
 }
 function browserPlay(t){return new Promise((resolve,reject)=>{
   if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined")return reject(new Error("Device speech is not supported in this browser"));
@@ -3639,19 +3641,23 @@ async function sayP(t){
     try{diag("Voice: selected Gemini AI voice");gemOff=0;await gemPlay(t);return}
     catch(error){const message="Selected Gemini voice unavailable: "+String(error?.message||error).slice(0,160);diag(message);status(message);try{log("kryon",message)}catch(_){}ejVoiceFailoverToChat(message);return}
   }
+  const selectedVoice=selected.startsWith("eist:")?selected.slice(5):(localStorage.getItem("mj_eistvoice")||"bm_daniel");
   try{
-    diag("Voice: Daniel (British male)");await eistPlay(t,"bm_daniel");return;
+    diag("Voice: "+selectedVoice);await eistPlay(t,selectedVoice);return;
   }catch(firstError){
     const detail=String(firstError?.message||"voice provider unavailable").slice(0,140);
     if(/timed out|timeout|connection failed|aborted/i.test(detail)){
-      diag("Daniel voice is slow; switching to the local English voice.");
+      diag("Cloud voice is slow; switching to the local English voice.");
       try{await browserPlay(t);return}catch(localError){console.warn("Local voice fallback failed:",localError)}
-    }else{
+    }else if(selectedVoice==="bm_daniel"){
       diag("Daniel unavailable; trying George (British male backup).");
       try{await eistPlay(t,"bm_george");diag("Voice fallback active: George (British male).");return}
       catch(backupError){console.warn("George voice fallback failed:",backupError)}
+      try{await browserPlay(t);return}catch(localError){console.warn("Local voice fallback failed:",localError)}
+    }else{
+      try{await browserPlay(t);return}catch(localError){console.warn("Local voice fallback failed:",localError)}
     }
-    const message="Cloud voice is unavailable. Continuing with text chat. "+detail;
+    const message="Cloud and device voice are unavailable. Continuing with text chat. "+detail;
     diag(message);status(message);try{log("kryon",message)}catch(_){}ejVoiceFailoverToChat(message);
   }
 }
