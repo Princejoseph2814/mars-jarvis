@@ -155,5 +155,18 @@
   return el("div",{},[row(pw),res,tips]);
  }
 
+ /* Chat composer follows the visible screen: it rises with the keyboard and drops back when it closes. */
+ function followKeyboard(){
+  const vv=window.visualViewport;const panel=document.getElementById("homeChatPanel");
+  if(!vv||!panel)return;
+  const h=Math.round(vv.height),t=Math.round(vv.offsetTop||0);
+  panel.style.setProperty("top",t+"px","important");
+  panel.style.setProperty("height",h+"px","important");
+  panel.style.setProperty("bottom","auto","important");
+ }
+ if(window.visualViewport){window.visualViewport.addEventListener("resize",followKeyboard);window.visualViewport.addEventListener("scroll",followKeyboard)}
+ window.addEventListener("resize",followKeyboard);
+ window.addEventListener("focusout",()=>setTimeout(followKeyboard,150));
+ setInterval(followKeyboard,1000);
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);else build();
 })();
