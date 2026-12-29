@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#030918">
+<title>EJ Nexus — Share GPS location</title>
+<style>
+:root{color-scheme:dark;--bg:#030918;--panel:#0b1830;--line:rgba(69,166,255,.35);--blue:#45a6ff;--text:#e7f1ff;--muted:#9bb1d0}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:22px;display:grid;place-items:center;background:radial-gradient(900px 600px at 50% -10%,#102b50,transparent 60%),var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}
+main{width:min(100%,560px);padding:24px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,rgba(17,40,70,.96),rgba(5,14,30,.98));box-shadow:0 12px 40px #0008}
+h1{font-size:22px;color:var(--blue);margin:0 0 8px}p{color:var(--muted)}button,a{display:inline-block;border:1px solid var(--line);border-radius:11px;padding:11px 16px;background:rgba(69,166,255,.13);color:var(--text);font:inherit;text-decoration:none;cursor:pointer;margin:6px 6px 6px 0}button.primary{background:var(--blue);color:#001426;font-weight:700}button:disabled{opacity:.45;cursor:not-allowed}#status{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px}small{color:var(--muted)}a{color:var(--blue)}
+</style>
+</head>
+<body>
+<main>
+ <h1>EJ Nexus · GPS location sharing</h1>
+ <p>Someone has asked you to share your device's current location. Nothing is collected or sent until you choose to continue and approve your device's location permission.</p>
+ <p><strong>Your choice:</strong> share your current GPS coordinates once. EJ Nexus does not track you in the background.</p>
+ <button class="primary" id="share">Share my current location</button>
+ <button id="cancel">Cancel</button>
+ <div id="status" role="status" aria-live="polite">Location has not been requested.</div>
+ <small>GPS accuracy depends on your device, settings, browser and surroundings. You can close this page at any time.</small>
+</main>
+<script>
+(function(){
+ const status=document.getElementById("status"),share=document.getElementById("share");
+ function say(message){status.textContent=message}
+ function mapUrl(lat,lon){return "https://www.google.com/maps?q="+encodeURIComponent(lat+","+lon)}
+ share.addEventListener("click",function(){
+  if(!navigator.geolocation){say("This browser does not support GPS location. Try opening this link in Chrome or another modern browser.");return}
+  share.disabled=true;say("Waiting for your permission and GPS fix…");
+  navigator.geolocation.getCurrentPosition(async function(position){
+   const c=position.coords,link=mapUrl(c.latitude,c.longitude);
+   const message="My location shared with your permission: "+link+" (GPS accuracy ±"+Math.round(c.accuracy)+" m; captured "+new Date(position.timestamp||Date.now()).toLocaleString()+").";
+   say("Location obtained. Choose the person or app to send this map link to.\n\n"+link+"\n\nAccuracy: ±"+Math.round(c.accuracy)+" metres.");
+   try{
+    if(navigator.share){await navigator.share({title:"My shared location",text:message,url:link});say("Location was shared using your device's share sheet. If you cancelled it, copy the map link above and send it yourself.");}
+    else if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(message);say("Map link copied. Return to the person who requested it and paste/send this link.\n\n"+link);}
+    else{say("Copy this map link and send it to the requester:\n"+link);}
+   }catch(error){if(error&&error.name==="AbortError")say("Share cancelled. You can still copy and send this map link:\n"+link);else say("Location obtained. Copy and send this map link:\n"+link);}
+   share.disabled=false;
+  },function(error){
+   const messages={1:"You denied location permission. Allow it in browser settings if you want to share.",2:"Your device could not determine its location. Check Location/GPS and try again outdoors.",3:"The GPS request timed out. Try again."};
+   say(messages[error.code]||"Could not get location: "+error.message);share.disabled=false;
+  },{enableHighAccuracy:true,maximumAge:0,timeout:30000});
+ });
+ document.getElementById("cancel").addEventListener("click",function(){say("Cancelled. No location was collected or shared.");share.disabled=false});
+})();
+</script>
+</body>
+</html>
