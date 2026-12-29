@@ -230,10 +230,20 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
             return NavigationDecision.navigate;
           },
         ),
-      )
-      ..loadRequest(Uri.parse(_siteUrl));
-    unawaited(_configureAndroidFilePicker());
+      );
+    unawaited(_prepareWebViewAndLoad());
     unawaited(_configureNativePush());
+  }
+
+  Future<void> _prepareWebViewAndLoad() async {
+    // Register Android geolocation and media policies before the page can
+    // request location or start its voice services.
+    try {
+      await _configureAndroidFilePicker();
+    } catch (error) {
+      debugPrint('EJ Nexus WebView permission setup unavailable: $error');
+    }
+    await _controller.loadRequest(Uri.parse(_siteUrl));
   }
 
   Future<void> _configureNativePush() async {
