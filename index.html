@@ -1099,6 +1099,28 @@ button:active{transform:scale(.97)}
   
  <div class="mut" style="margin-top:6px">Open-source reference: <a href="https://github.com/sundowndev/phoneinfoga" target="_blank" rel="noopener noreferrer">PhoneInfoga</a> supports phone-number OSINT (country/format/carrier-related metadata via configured scanners), not live tracking. Its upstream project is unmaintained, so EJ Nexus uses local validation rather than bundling an unmaintained server.</div>
 </div>
+<div class="card glass" id="cyberLocalWorkbench">
+ <h3>Local security workbench</h3>
+ <div class="mut">Offline utilities for defensive analysis. Inputs stay in this browser; these tools do not upload passwords, tokens, URLs or files.</div>
+ <div class="row" style="margin-top:10px;flex-wrap:wrap">
+  <input id="cyberHashInput" placeholder="Text to hash with SHA-256" style="flex:1;min-width:190px">
+  <button class="btn" id="cyberHashRun" type="button">Calculate SHA-256</button>
+ </div>
+ <div class="row" style="margin-top:8px;flex-wrap:wrap">
+  <input id="cyberJwtInput" placeholder="Paste a JWT to inspect its header and claims locally" style="flex:1;min-width:190px">
+  <button class="btn" id="cyberJwtRun" type="button">Decode JWT</button>
+ </div>
+ <div class="row" style="margin-top:8px;flex-wrap:wrap">
+  <input id="cyberUrlInput" placeholder="https://example.com/path?query=1" style="flex:1;min-width:190px">
+  <button class="btn" id="cyberUrlRun" type="button">Inspect URL</button>
+ </div>
+ <div class="row" style="margin-top:8px;flex-wrap:wrap">
+  <input id="cyberPasswordInput" type="password" autocomplete="new-password" placeholder="Check password strength locally" style="flex:1;min-width:190px">
+  <button class="btn" id="cyberPasswordRun" type="button">Check strength</button>
+ </div>
+ <div id="cyberWorkbenchOutput" class="mut" role="status" aria-live="polite" style="margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere">Choose a local analysis tool. Nothing is sent to a server.</div>
+ <div class="mut" style="margin-top:8px">Password strength is an estimate, not a breach check. JWT decoding does not verify signatures. URL inspection does not visit the site or prove it is safe.</div>
+</div>
 <div class="card glass">
  <h3>3. Passive reconnaissance</h3>
  <div class="mut">Public-source lookups use the exact target above. They retrieve public records only and do not access or test the target.</div>
