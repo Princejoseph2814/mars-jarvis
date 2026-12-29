@@ -2072,7 +2072,7 @@ function ejShowAgentCompletion(job){
   toast.querySelector("#ejAgentCompletionText").textContent=message;
   toast.querySelector("#ejAgentCompletionOpen").onclick=()=>{if(typeof showEJResearchResults==="function")showEJResearchResults(title,String(job.result||job.last_error||"No result was saved."),[]);toast.remove();go("tasks")};
   try{if("Notification" in window&&Notification.permission==="granted")new Notification("EJ Nexus",{body:message,tag:"ej-agent-"+job.id})}catch(_){}
-  try{if(!isChatMode()&&!data?.settings?.muted&&typeof say==="function")say(message)}catch(_){}
+  try{if(!isChatMode()&&typeof data!=="undefined"&&data.settings?.muted!==true&&typeof say==="function")say(message)}catch(_){}
 }
 function ejCheckAgentDone(jobs){
   let seen={};try{seen=JSON.parse(localStorage.getItem("ej_agent_seen")||"{}")}catch(_){seen={}}
@@ -2106,7 +2106,8 @@ async function ejCreateAgentJob(){
   try{
     const dueAt=dueValue?new Date(dueValue):new Date();
     if(!Number.isFinite(dueAt.getTime()))throw new Error("Choose a valid date and time.");
-    await ejAgentRequest("create",{title,instructions,job_type:$("#ejAgentType").value,due_at:dueAt.toISOString(),repeat_rule:$("#ejAgentRepeat").value||null});
+    const created=await ejAgentRequest("create",{title,instructions,job_type:$("#ejAgentType").value,due_at:dueAt.toISOString(),repeat_rule:$("#ejAgentRepeat").value||null});
+    if(created?.job?.id){let seen={};try{seen=JSON.parse(localStorage.getItem("ej_agent_seen")||"{}")}catch(_){}seen[created.job.id]="pending";try{localStorage.setItem("ej_agent_seen",JSON.stringify(seen))}catch(_){}}
     $("#ejAgentTitle").value="";$("#ejAgentInstructions").value="";$("#ejAgentDue").value="";
     ejAgentStatus("Task saved to your private Agent Core.");
     await ejRefreshAgentJobs();
