@@ -14,7 +14,7 @@ const corsHeaders = (origin: string | null) => ({
   // prevent preflight failures on GitHub Pages, installed PWAs and preview hosts.
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-ej-device, x-ej-own-key, x-supabase-api-version",
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin",
   "X-Content-Type-Options": "nosniff",
