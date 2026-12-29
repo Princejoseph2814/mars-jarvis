@@ -221,7 +221,7 @@ body.chat-fullscreen #home .dash>:not(.w-core){display:none!important}
 body.chat-fullscreen #home .w-core{height:100%;width:100%;max-width:none;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;display:block}
 body.chat-fullscreen #home .w-core:before,body.chat-fullscreen #home .w-core:after{display:none}
 body.chat-fullscreen .w-core>div:first-child,body.chat-fullscreen .w-core>.mode-choice,body.chat-fullscreen #homeVoicePanel,body.chat-fullscreen .w-core>.chips{display:none!important}
-body.chat-fullscreen #homeChatPanel{position:fixed;inset:0;z-index:50;display:flex!important;flex-direction:column;gap:0;padding:calc(12px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom));background:radial-gradient(900px 600px at 90% -15%,rgba(var(--acc),.18),transparent 60%),var(--bg)}
+body.chat-fullscreen #homeChatPanel{position:fixed;top:var(--ej-chat-top,0px);right:0;bottom:auto;left:0;height:var(--ej-chat-vh,100dvh);z-index:50;display:flex!important;flex-direction:column;gap:0;padding:calc(12px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom));background:radial-gradient(900px 600px at 90% -15%,rgba(var(--acc),.18),transparent 60%),var(--bg)}
 body.chat-fullscreen #homeChatPanel[hidden]{display:none!important}
 body.chat-fullscreen .chat-feed{flex:1;min-height:0;max-height:none;margin:10px 0;padding:12px;border:0;background:rgba(0,0,0,.12)}
 body.chat-fullscreen .chat-bubble{font-size:15px;line-height:1.55;padding:11px 14px;max-width:min(88%,720px);border-radius:17px}
@@ -1561,6 +1561,21 @@ $("#ejLinkEditor").onclick=()=>ejLinkSend($("#ejLinkTarget").value,"launch_app",
 $("#ejLinkFiles").onclick=()=>ejLinkSend($("#ejLinkTarget").value,"launch_app",{app:"file_manager"});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)ejLinkPoll()});
 ejLinkStartPolling();
+
+/* Keep the full-screen chat composer inside Android's visible viewport when the keyboard opens. */
+(function setupEJChatVisualViewport(){
+  const viewport=window.visualViewport;
+  const sync=()=>{
+    const height=Math.max(240,Number(viewport?.height)||window.innerHeight||0);
+    const top=Math.max(0,Number(viewport?.offsetTop)||0);
+    document.documentElement.style.setProperty("--ej-chat-vh",height+"px");
+    document.documentElement.style.setProperty("--ej-chat-top",top+"px");
+  };
+  sync();
+  viewport?.addEventListener("resize",sync,{passive:true});
+  viewport?.addEventListener("scroll",sync,{passive:true});
+  window.addEventListener("resize",sync,{passive:true});
+})();
 
 /* navigation */
 function go(s){if(!s)return;if(typeof closeAppMenu==="function")closeAppMenu();window.dispatchEvent(new CustomEvent("ej-section-open",{detail:s}));document.body.classList.remove("chat-fullscreen");const chatPanel=$("#homeChatPanel");if(chatPanel)chatPanel.hidden=true;if(s==="memory"){s="settings";const d=$("#memorySettings");if(d)d.open=true}document.querySelectorAll("section").forEach(e=>e.classList.toggle("on",e.id===s));document.querySelectorAll("nav button[data-s]").forEach(b=>b.classList.toggle("on",b.dataset.s===s));try{localStorage.setItem("ej_nexus_last_section_v1",s)}catch(_){}if(s==="devices")ejLinkLoadDevices()}
