@@ -1505,7 +1505,11 @@ document.querySelectorAll("nav button[data-s]").forEach(b=>b.onclick=()=>go(b.da
   const workspace=document.querySelector(".ej-agent-workspace");
   if(workspace&&!$("#agent")){
     const agentSection=document.createElement("section");agentSection.id="agent";
-    agentSection.appendChild(workspace);document.querySelector("main")?.appendChild(agentSection);
+    agentSection.appendChild(workspace);
+    const callPanel=$("#ejCallTriggerPanel");if(callPanel)agentSection.appendChild(callPanel);
+    const remindersTitle=document.querySelector(".ej-reminders-title");
+    if(remindersTitle){const reminderCard=remindersTitle.nextElementSibling;agentSection.appendChild(remindersTitle);if(reminderCard)agentSection.appendChild(reminderCard);const reminderList=$("#rmList");if(reminderList)agentSection.appendChild(reminderList);}
+    document.querySelector("main")?.appendChild(agentSection);
   }
   const agent=document.createElement("button");agent.type="button";agent.id="ejAgentNav";agent.dataset.s="agent";agent.innerHTML='<span class="ic">✦</span><span>Agent Core</span>';
   const tasks=nav.querySelector('button[data-s="tasks"]');if(tasks)tasks.insertAdjacentElement("afterend",agent);
