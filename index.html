@@ -1099,6 +1099,16 @@ button:active{transform:scale(.97)}
   
  <div class="mut" style="margin-top:6px">Open-source reference: <a href="https://github.com/sundowndev/phoneinfoga" target="_blank" rel="noopener noreferrer">PhoneInfoga</a> supports phone-number OSINT (country/format/carrier-related metadata via configured scanners), not live tracking. Its upstream project is unmaintained, so EJ Nexus uses local validation rather than bundling an unmaintained server.</div>
 </div>
+<div class="card glass" id="cyberExternalIntel">
+ <h3>External threat-intelligence portals</h3>
+ <div class="mut">Open reputable public databases for a domain or public IP. EJ Nexus sends nothing automatically; a portal receives the search only when you tap a link. Do not submit private systems or sensitive indicators.</div>
+ <div class="row" style="margin-top:10px;flex-wrap:wrap">
+  <button class="btn" id="cyberVirusTotal" type="button">VirusTotal search</button>
+  <button class="btn" id="cyberUrlscan" type="button">urlscan.io search</button>
+  <button class="btn" id="cyberCertSearch" type="button">Certificate transparency</button>
+ </div>
+ <div class="mut" style="margin-top:8px">VirusTotal and urlscan results may be community-visible. Certificate transparency records show publicly logged certificates, not proof that a site is safe.</div>
+</div>
 <div class="card glass" id="cyberLocalWorkbench">
  <h3>Local security workbench</h3>
  <div class="mut">Offline utilities for defensive analysis. Inputs stay in this browser; these tools do not upload passwords, tokens, URLs or files.</div>
