@@ -983,13 +983,20 @@ button:active{transform:scale(.97)}
 <h2>Cyber Intelligence</h2>
 <div class="card glass" style="border-color:var(--line)">
  <div style="font-weight:750;letter-spacing:1px;color:var(--cy)">PUBLIC INTELLIGENCE</div>
- <div class="mut" style="margin-top:5px">Public DNS, domain registration, IP metadata and vulnerability lookups are available without an authorisation form. Active testing of a system is different: Nmap asks you to confirm permission for the exact target before it runs.</div>
- <div class="mut" id="cyberAuthStatus" style="margin-top:8px">Ready for public-source lookups.</div>
+ <div class="mut" style="margin-top:5px">Public DNS, domain registration, IP metadata and vulnerability lookups are available without an authorisation form. Active testing uses the simple scope confirmation below.</div>
+ <div class="mut" id="cyberAuthStatus" style="margin-top:8px">Ready. Choose a target below; public lookups are available immediately.</div>
+</div>
+<div class="card glass" id="cyberScopeCard">
+ <h3>1. Authorization &amp; scope</h3>
+ <div class="mut">Set the exact system you want to assess. No documents, screenshots, permission letters or proof are requested. Public lookups need no authorization; the confirmation is used only before active testing.</div>
+ <div class="row" style="margin-top:9px"><label class="mut" for="cyberScope">Exact domain or IP</label><input id="cyberScope" placeholder="example.com, 8.8.8.8 or a lab host" autocomplete="off" style="flex:1;min-width:180px"></div>
+ <div class="row" style="margin-top:9px"><label class="mut" for="cyberAuthority">Scope basis</label><select id="cyberAuthority" style="flex:1;min-width:180px"><option value="">Choose one (for active testing)</option><option value="owner">I own or manage this system</option><option value="permission">I have permission to test it</option><option value="lab">My local lab or CTF target</option></select></div>
+ <label class="mut" style="display:flex;align-items:center;gap:8px;margin-top:8px"><input id="cyberAuthorised" type="checkbox" style="width:auto"> I confirm this exact target is within my scope for active testing</label>
+ <div class="mut" style="margin-top:7px">This is a simple confirmation, not a request to prove anything. It stays selected until you change it or reload EJ Nexus.</div>
 </div>
 <div class="card glass">
  <h3>2. Passive reconnaissance</h3>
- <div class="mut">Public-source lookups do not require an authorisation form. Enter a domain or public IP below. These lookups retrieve public records only; they do not access or test the target.</div>
- <div class="row" style="margin-top:9px"><label class="mut" for="cyberScope">Domain or public IP</label><input id="cyberScope" placeholder="example.com or 8.8.8.8" autocomplete="off" style="flex:1;min-width:180px"></div>
+ <div class="mut">Public-source lookups use the exact target above. They retrieve public records only and do not access or test the target.</div>
  <div class="row" style="margin-top:9px;flex-wrap:wrap">
   <button class="btn" id="cyberDomainLookup" type="button">Domain / DNS lookup</button>
   <button class="btn" id="cyberIpLookup" type="button">Public IP intelligence</button>
@@ -1029,7 +1036,7 @@ button:active{transform:scale(.97)}
  </div>
  <div id="cyberToolsList" style="margin-top:12px;display:grid;gap:9px"></div>
  <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">
-  <label class="mut" style="display:flex;align-items:center;gap:7px"><input id="cyberAuthorised" type="checkbox" style="width:auto"> I have permission to actively scan this exact target</label><button class="btn" id="cyberNmapRun" type="button">Run scoped Nmap inventory</button>
+  <button class="btn" id="cyberNmapRun" type="button">Run scoped Nmap inventory</button>
   <button class="btn" id="cyberTrivyRun" type="button">Scan a local folder with Trivy</button>
   <button class="btn" id="cyberGitleaksRun" type="button">Check a local repo with Gitleaks</button>
   <button class="btn" id="cyberYaraRun" type="button">Analyse with YARA rules</button>
@@ -5872,6 +5879,23 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
    });
    section.style.display="none";
  });
+ // Consolidate the legacy Agent Core section into this single tabbed workspace.
+ // Keep the original controls and their event listeners; remove the duplicate section/nav item.
+ const legacyAgentSection=document.getElementById("agent");
+ const legacyWorkspace=legacyAgentSection?.querySelector(".ej-agent-workspace")||document.querySelector(".ej-agent-workspace");
+ if(legacyWorkspace)panels.background.appendChild(legacyWorkspace);
+ const legacyCallPanel=legacyAgentSection?.querySelector("#ejCallTriggerPanel")||document.getElementById("ejCallTriggerPanel");
+ if(legacyCallPanel)panels.background.appendChild(legacyCallPanel);
+ const legacyReminderTitle=legacyAgentSection?.querySelector(".ej-reminders-title")||document.querySelector(".ej-reminders-title");
+ if(legacyReminderTitle){
+   const reminderCard=legacyReminderTitle.nextElementSibling;
+   panels.reminders.appendChild(legacyReminderTitle);
+   if(reminderCard)panels.reminders.appendChild(reminderCard);
+   const reminderList=legacyAgentSection?.querySelector("#rmList")||document.getElementById("rmList");
+   if(reminderList)panels.reminders.appendChild(reminderList);
+ }
+ legacyAgentSection?.remove();
+ nav?.querySelector("#ejAgentNav")?.remove();
  // Replace the original task section contents with the unified workspace.
  tasks.replaceChildren();
  tasks.appendChild(document.createElement("h2"));
@@ -5886,7 +5910,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
  const originalGo=window.go;
  if(typeof originalGo==="function"){
    window.go=function(section){
-     const map={notes:"notes",tasks:"tasks",research:"research",schedule:"schedule"};
+     const map={notes:"notes",tasks:"tasks",research:"research",schedule:"schedule",agent:"background"};
      if(map[section]){
        originalGo("tasks");
        activate(map[section]);
