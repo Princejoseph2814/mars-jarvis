@@ -11,7 +11,7 @@
   },
   "scripts": {
     "check:desktop": "node scripts/check-desktop.cjs",
-    "build:win": "node scripts/create-win-icon.cjs && electron-builder --win nsis portable"
+    "build:win": "node scripts/create-win-icon.cjs && electron-builder --win nsis portable --publish never"
   },
   "devDependencies": {
     "electron": "37.2.6",
