@@ -7858,6 +7858,86 @@ body.chat-fullscreen #homeChatPanel #chatExit,
 body.nx-on #homeChatPanel #chatExit{position:relative!important;z-index:120!important;pointer-events:auto!important;touch-action:manipulation!important}
 </style>
 
+
+
+<style id="ej-chat-scroll-grid-v12">
+/* Use a true nine-row viewport grid: controls at top, one independently
+   scrollable conversation well, and a permanently visible composer/footer. */
+body.chat-fullscreen #homeChatPanel:not([hidden]),
+body.nx-on #homeChatPanel:not([hidden]){
+  position:fixed!important;
+  inset:var(--ej-chat-top,0px) 0 auto 0!important;
+  width:100%!important;
+  height:var(--ej-chat-vh,100dvh)!important;
+  max-height:var(--ej-chat-vh,100dvh)!important;
+  min-height:0!important;
+  box-sizing:border-box!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto auto auto auto auto auto minmax(0,1fr) auto auto!important;
+  align-content:stretch!important;
+  align-items:stretch!important;
+  justify-content:stretch!important;
+  gap:0!important;
+  overflow:hidden!important;
+  padding:8px 10px max(8px,env(safe-area-inset-bottom))!important;
+}
+body.chat-fullscreen #homeChatPanel>.chat-topbar,
+body.nx-on #homeChatPanel>.chat-topbar{grid-row:1!important;min-height:44px!important;display:flex!important}
+body.chat-fullscreen #homeChatPanel>.chat-suggestions,
+body.nx-on #homeChatPanel>.chat-suggestions{grid-row:2!important;min-height:34px!important;display:flex!important}
+body.chat-fullscreen #homeChatPanel>.chat-tools,
+body.nx-on #homeChatPanel>.chat-tools{grid-row:3!important;min-height:36px!important;display:flex!important;flex-wrap:wrap!important}
+body.chat-fullscreen #homeChatPanel>#chatHistoryPanel,
+body.nx-on #homeChatPanel>#chatHistoryPanel{grid-row:4!important;min-height:0!important;max-height:18vh!important;overflow-y:auto!important}
+body.chat-fullscreen #homeChatPanel>#chatAttachmentStatus,
+body.nx-on #homeChatPanel>#chatAttachmentStatus{grid-row:5!important;min-height:0!important}
+body.chat-fullscreen #homeChatPanel>.chat-quick-actions,
+body.nx-on #homeChatPanel>.chat-quick-actions{grid-row:6!important;min-height:30px!important;display:flex!important;overflow-x:auto!important;flex-wrap:nowrap!important}
+body.chat-fullscreen #homeChatPanel>#homeChatFeed,
+body.nx-on #homeChatPanel>#homeChatFeed{
+  grid-row:7!important;grid-column:1!important;
+  display:block!important;position:relative!important;
+  width:100%!important;height:auto!important;min-width:0!important;
+  min-height:0!important;max-height:none!important;
+  align-self:stretch!important;justify-self:stretch!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  padding:12px 8px 24px!important;
+  margin:4px 0 8px!important;
+  box-sizing:border-box!important;
+  contain:none!important;
+  scroll-behavior:smooth!important;
+}
+body.chat-fullscreen #homeChatPanel>#chatComposer,
+body.nx-on #homeChatPanel>#chatComposer{
+  grid-row:8!important;grid-column:1!important;
+  display:grid!important;position:relative!important;
+  align-self:stretch!important;justify-self:stretch!important;
+  width:100%!important;min-height:64px!important;
+  margin:0!important;z-index:100!important;
+  box-sizing:border-box!important;
+}
+body.chat-fullscreen #homeChatPanel>#chatRecordStatus,
+body.nx-on #homeChatPanel>#chatRecordStatus{grid-row:9!important;min-height:0!important;max-height:20px!important;overflow:hidden!important}
+body.chat-fullscreen #homeChatPanel>.chat-topbar,
+body.chat-fullscreen #homeChatPanel>.chat-suggestions,
+body.chat-fullscreen #homeChatPanel>.chat-tools,
+body.chat-fullscreen #homeChatPanel>.chat-quick-actions,
+body.nx-on #homeChatPanel>.chat-topbar,
+body.nx-on #homeChatPanel>.chat-suggestions,
+body.nx-on #homeChatPanel>.chat-tools,
+body.nx-on #homeChatPanel>.chat-quick-actions{min-width:0!important;flex-shrink:0!important;visibility:visible!important}
+body.chat-fullscreen #homeChatPanel #chatExit,
+body.nx-on #homeChatPanel #chatExit{position:relative!important;z-index:130!important;pointer-events:auto!important}
+@media(max-width:520px){
+ body.chat-fullscreen #homeChatPanel:not([hidden]),
+ body.nx-on #homeChatPanel:not([hidden]){padding-left:8px!important;padding-right:8px!important}
+}
+</style>
+
 </body>
 </html>
 
