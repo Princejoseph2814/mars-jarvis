@@ -47,12 +47,13 @@ class MainActivity : io.flutter.embedding.android.FlutterActivity() {
                 val rows = manager.scanResults.map { item ->
                   val caps = item.capabilities ?: ""
                   val security = when {
-                    caps.contains("WPA3", true) -> "WPA3"
+                    caps.contains("EAP", true) -> "Enterprise (802.1X)"
+                    caps.contains("SAE", true) || caps.contains("WPA3", true) -> "WPA3"
                     caps.contains("WPA2", true) -> "WPA2"
                     caps.contains("WPA", true) -> "WPA"
                     caps.contains("WEP", true) -> "WEP (outdated)"
-                    caps.contains("EAP", true) -> "Enterprise"
-                    else -> "Open / unknown"
+                    caps.isBlank() || caps.contains("[ESS]") -> "Open"
+                    else -> "Unknown / vendor-specific"
                   }
                   mapOf(
                     "ssid" to item.SSID.orEmpty(),
@@ -79,8 +80,7 @@ class MainActivity : io.flutter.embedding.android.FlutterActivity() {
                     "channelWidth" to if (Build.VERSION.SDK_INT >= 23) item.channelWidth else null,
                     "ageSeconds" to ((android.os.SystemClock.elapsedRealtimeNanos() - item.timestamp) / 1_000_000_000L).coerceAtLeast(0L)
                   )
-                }.filter { (it["ssid"] as String).isNotBlank() }
-                  .distinctBy { it["bssid"] }
+                }.distinctBy { it["bssid"] }
                   .sortedByDescending { it["rssi"] as Int }
                 result.success(rows)
               } catch (error: SecurityException) {
