@@ -1095,7 +1095,33 @@ button:active{transform:scale(.97)}
   <div id="ejWifiQrSecurity" class="mut" style="margin-top:5px"></div>
  </div>
  <div class="mut" style="margin-top:8px">For viewing every saved network, <a href="https://github.com/zacharee/WiFiList" target="_blank" rel="noopener noreferrer">WiFiList on GitHub</a> is an open-source Android companion. It requires Shizuku and wireless debugging on supported Android versions; EJ's QR recovery above does not need root or Shizuku.</div>
- <div class="mut" style="margin-top:10px">Password cracking against nearby or third-party networks is not included. A normal browser also cannot perform low-level Wi-Fi scans; deeper network diagnostics require a supported laptop or native app.</div>
+ <div class="divider" style="margin:14px 0"></div>
+ <h4 style="margin:0 0 6px">Nearby Wi-Fi security scan (Android app)</h4>
+ <div class="mut">The EJ Nexus Android app can read Android's latest nearby-network scan and report SSID, BSSID, channel, band, signal strength, frequency, Wi-Fi standard (where Android exposes it), scan-result age and advertised security type. This is passive discovery; it does not attempt to connect to or attack networks.</div>
+ <div class="row" style="margin-top:9px;flex-wrap:wrap">
+  <button class="btn on" id="ejWifiNativeScan" type="button">Scan nearby networks</button>
+  <span class="mut" id="ejWifiNativeStatus" role="status" aria-live="polite">Available in the EJ Nexus Android app.</span>
+ </div>
+ <div id="ejWifiNativeResults" style="margin-top:8px"></div>
+ <div class="mut" style="margin-top:8px">Passwords are shown only when the owner shares them (for example, through the QR recovery tool above) or through an authorised credential source. A nearby router does not broadcast its Wi-Fi or administrator password. Hidden SSIDs may still appear with their BSSID and radio details when Android exposes them.</div>
+ <div class="divider" style="margin:14px 0"></div>
+ <h4 style="margin:0 0 6px">Router management page (optional)</h4>
+ <div class="mut">If you already have the router's management address and login details, enter the address below to open its administration page. EJ Nexus does not collect or store administrator credentials; sign in directly on the router page. This shortcut does not bypass authentication or grant access by itself.</div>
+ <div class="row" style="margin-top:9px;flex-wrap:wrap">
+  <input id="ejWifiAdminAddress" type="text" inputmode="url" autocomplete="off" placeholder="Router address e.g. 192.168.1.1" style="flex:1;min-width:190px">
+  <button class="btn" id="ejWifiOpenAdmin" type="button">Open router admin page</button>
+ </div>
+ <div class="mut" id="ejWifiAdminStatus" role="status" aria-live="polite" style="margin-top:6px">Use the gateway address shown in your device's Wi-Fi details or printed on the router. Sign in only with credentials you are authorised to use.</div>
+ <div class="mut" style="margin-top:7px">This opens the router's own interface; it does not bypass login. Firmware status, WPS settings, connected-device lists and configuration findings can only be reported when the router exposes them to an authorised administrator or a supported vendor integration. These checks are not yet automatically collected by this scanner.</div>
+ <div class="divider" style="margin:14px 0"></div>
+ <h4 style="margin:0 0 6px">Wi-Fi password strength check</h4>
+ <div class="mut">Check a password you are authorised to assess. This runs locally in your browser; the value is not sent to EJ Nexus or stored.</div>
+ <div class="row" style="margin-top:9px;flex-wrap:wrap">
+  <input id="ejWifiPasswordCheck" type="password" autocomplete="off" placeholder="Enter a Wi-Fi password to assess" style="flex:1;min-width:190px">
+  <button class="btn" id="ejWifiPasswordToggle" type="button">Show</button>
+  <button class="btn on" id="ejWifiPasswordAssess" type="button">Check strength</button>
+ </div>
+ <div id="ejWifiPasswordResult" class="mut" role="status" aria-live="polite" style="margin-top:7px"></div>
 </div>
 <div class="card glass" id="cyberScopeCard">
  <h3>1. Authorization &amp; scope</h3>
@@ -7540,6 +7566,98 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();
 </script>
+<script>
+(function(){
+ const adminInput=document.getElementById('ejWifiAdminAddress');
+ const adminButton=document.getElementById('ejWifiOpenAdmin');
+ const adminStatus=document.getElementById('ejWifiAdminStatus');
+ if(adminButton) adminButton.addEventListener('click',()=>{
+   let raw=(adminInput.value||'').trim();
+   if(!raw){adminStatus.textContent='Enter the router management address, such as 192.168.1.1.';return;}
+   if(!/^https?:\/\//i.test(raw)) raw='http://'+raw;
+   let parsed;
+   try{parsed=new URL(raw);}catch(_){adminStatus.textContent='That address is not valid.';return;}
+   if(!['http:','https:'].includes(parsed.protocol) || !parsed.hostname){adminStatus.textContent='Enter a valid router HTTP or HTTPS address.';return;}
+   adminStatus.textContent='Opening the router page. Sign in directly with owner-provided credentials; EJ Nexus does not see or save them.';
+   const opened=window.open(parsed.href,'_blank','noopener');
+   if(!opened) window.location.href=parsed.href;
+ });
+ const button=document.getElementById('ejWifiNativeScan');
+ const status=document.getElementById('ejWifiNativeStatus');
+ const results=document.getElementById('ejWifiNativeResults');
+ if(!button) return;
+ button.addEventListener('click',()=>{
+   if(!window.EJNative || typeof window.EJNative.postMessage!=='function'){
+     status.textContent='Open this feature in the installed EJ Nexus Android app to scan nearby networks.';
+     return;
+   }
+   status.textContent='Reading Android Wi-Fi scan results…';
+   results.replaceChildren();
+   window.EJNative.postMessage(JSON.stringify({action:'wifiScan'}));
+ });
+ window.addEventListener('ej-native-wifi',(event)=>{
+   const detail=event.detail||{}, data=detail.data||{};
+   if(detail.type==='error'){status.textContent=data.message||'Wi-Fi scan failed.';return;}
+   if(detail.type!=='results') return;
+   const networks=Array.isArray(data.networks)?data.networks:[];
+   status.textContent=networks.length+' visible network(s) returned by Android.';
+   results.replaceChildren();
+   if(!networks.length){results.textContent='No networks returned. Turn Wi-Fi on and retry after Android refreshes its scan.';return;}
+   networks.forEach((network)=>{
+     const card=document.createElement('div');
+     card.style.cssText='padding:10px;margin:7px 0;border:1px solid var(--line);border-radius:10px;background:rgba(var(--acc),.04)';
+     const name=document.createElement('b'); name.textContent=network.ssid||'(hidden network)';
+     const meta=document.createElement('div'); meta.className='mut';
+     const bars=Math.max(0,Math.min(4,Number(network.signal)||0));
+     meta.textContent=(network.security||'Unknown')+' · '+(network.rssi??'—')+' dBm · '+(network.band||'—')+' · Ch '+(network.channel??'—')+' · '+(network.frequencyMhz??'—')+' MHz · '+bars+'/4 signal';
+     const details=document.createElement('div'); details.className='mut';
+     details.textContent='BSSID: '+(network.bssid||'not exposed')+' · Vendor: not reliably exposed by Android scan · Wi-Fi standard code: '+(network.wifiStandard??'not exposed')+' · channel width code: '+(network.channelWidth??'not exposed')+' · scan data age: '+(network.ageSeconds??'—')+'s · WPS indicator: '+(network.wpsAdvertised?'advertised in scan data':'not indicated')+' (not a verified router setting) · capabilities: '+(network.capabilities||'not reported');
+     const assessment=document.createElement('div'); assessment.className='mut';
+     assessment.textContent=(network.security==='Open'||network.security==='Open / unknown')?'High risk: no Wi-Fi encryption was advertised. Avoid sending sensitive information over this network.':network.security==='WEP (outdated)'?'High risk: WEP is obsolete. Replace it with WPA2-AES or WPA3.':network.security==='WPA'?'Warning: legacy WPA detected. Upgrade to WPA2-AES or WPA3.':network.security==='WPA2'?'Baseline protection detected. Prefer WPA3 where supported; verify router configuration and firmware for a complete audit.':network.security==='WPA3'?'Stronger modern protection advertised. A passive scan cannot verify password strength, firmware or admin exposure.':'Advertised security: '+network.security+'. Additional configuration checks require authorised router admin access.';
+     card.append(name,meta,details,assessment); results.append(card);
+   });
+ });
+})();
+</script>
+
+<script>
+(function(){
+ const input=document.getElementById('ejWifiPasswordCheck');
+ const toggle=document.getElementById('ejWifiPasswordToggle');
+ const assess=document.getElementById('ejWifiPasswordAssess');
+ const output=document.getElementById('ejWifiPasswordResult');
+ if(!input||!toggle||!assess||!output)return;
+ toggle.addEventListener('click',()=>{
+   const showing=input.type==='text';
+   input.type=showing?'password':'text';
+   toggle.textContent=showing?'Show':'Hide';
+ });
+ assess.addEventListener('click',()=>{
+   const value=input.value||'';
+   if(!value){output.textContent='Enter a password first.';return;}
+   let score=0;
+   if(value.length>=12)score++;
+   if(value.length>=16)score++;
+   if(/[a-z]/.test(value)&&/[A-Z]/.test(value))score++;
+   if(/\d/.test(value))score++;
+   if(/[^A-Za-z0-9]/.test(value))score++;
+   const common=/^(password|password123|12345678|123456789|qwerty|admin|letmein|welcome|iloveyou)/i.test(value);
+   const repeated=/(.)\1{3,}/.test(value);
+   const sequential=/^(?:012345|123456|abcdef|qwerty)/i.test(value);
+   if(common||repeated||sequential)score=Math.min(score,1);
+   const rating=score<=1?'Weak':score<=3?'Fair':score===4?'Good':'Strong';
+   const tips=[];
+   if(value.length<16)tips.push('Use at least 16 characters.');
+   if(!(/[a-z]/.test(value)&&/[A-Z]/.test(value)))tips.push('Mix upper- and lower-case letters.');
+   if(!/\d/.test(value))tips.push('Include numbers.');
+   if(!/[^A-Za-z0-9]/.test(value))tips.push('Include symbols.');
+   if(common||repeated||sequential)tips.push('Avoid common words, repeated characters and predictable sequences.');
+   output.textContent='Estimated strength: '+rating+'. '+(tips.length?'Suggestions: '+tips.join(' '):'Good characteristics detected. Prefer a unique password and WPA2-AES or WPA3.');
+ });
+ input.addEventListener('input',()=>{output.textContent='';});
+})();
+</script>
+
 </body>
 </html>
 
