@@ -455,12 +455,38 @@
   localStorage.removeItem(GEO_HISTORY_KEY);renderGeoHistory();out("cyberGeoDetails","No location captured.");
   const map=$("cyberGeoMap");if(map){map.style.display="none";map.replaceChildren();}
  }
+
+ let geoRequestUrl="";
+ async function createGeoRequestLink(){
+  const status=$("cyberGeoRequestStatus"),copy=$("cyberGeoCopyRequest");
+  try{
+   geoRequestUrl=new URL("share-location.html",window.location.href).href;
+   if(copy)copy.disabled=false;
+   if(status)status.textContent="Location request link ready. Send it to the device owner; they must open it and approve GPS sharing.";
+   const message="Please share your current GPS location with me using this secure EJ Nexus request. Open the link, tap “Share my current location”, approve the location permission, then send the map link back: "+geoRequestUrl;
+   if(navigator.share){
+    try{await navigator.share({title:"EJ Nexus location request",text:message,url:geoRequestUrl});}
+    catch(error){if(error?.name!=="AbortError"&&status)status.textContent="Link created. Share it manually: "+geoRequestUrl;}
+   }else if(navigator.clipboard&&window.isSecureContext){
+    await navigator.clipboard.writeText(message);
+    if(status)status.textContent="Request message copied. Paste it into WhatsApp, SMS or another app: "+geoRequestUrl;
+   }else if(status)status.textContent="Copy and send this link manually: "+geoRequestUrl;
+  }catch(error){if(status)status.textContent="Could not create the request link: "+String(error.message||error);}
+ }
+ async function copyGeoRequestLink(){
+  const status=$("cyberGeoRequestStatus");
+  if(!geoRequestUrl)return;
+  try{await navigator.clipboard.writeText(geoRequestUrl);if(status)status.textContent="Location request link copied: "+geoRequestUrl;}
+  catch(_){if(status)status.textContent="Clipboard unavailable. Copy this link manually: "+geoRequestUrl;}
+ }
  function init(){
   if(!$("cyber"))return;
   initDesktopTools();
   $("cyberGeoStart")?.addEventListener("click",startGeoTracking);
   $("cyberGeoStop")?.addEventListener("click",stopGeoTracking);
   $("cyberGeoClear")?.addEventListener("click",clearGeoHistory);
+  $("cyberGeoRequest")?.addEventListener("click",createGeoRequestLink);
+  $("cyberGeoCopyRequest")?.addEventListener("click",copyGeoRequestLink);
   renderGeoHistory();
   $("cyberPhoneCheck")?.addEventListener("click",localPhoneCheck);
   $("cyberHashRun")?.addEventListener("click",runLocalHash);
