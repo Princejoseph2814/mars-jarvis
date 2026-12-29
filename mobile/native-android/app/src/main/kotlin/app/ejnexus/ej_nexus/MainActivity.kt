@@ -80,7 +80,10 @@ class MainActivity : io.flutter.embedding.android.FlutterActivity() {
                     "channelWidth" to if (Build.VERSION.SDK_INT >= 23) item.channelWidth else null,
                     "ageSeconds" to ((android.os.SystemClock.elapsedRealtimeNanos() - item.timestamp) / 1_000_000_000L).coerceAtLeast(0L)
                   )
-                }.distinctBy { it["bssid"] }
+                }
+                  // Keep hidden-SSID scan entries: Android may still expose their BSSID,
+                  // radio parameters and advertised capabilities even when the name is blank.
+                  .distinctBy { it["bssid"] }
                   .sortedByDescending { it["rssi"] as Int }
                 result.success(rows)
               } catch (error: SecurityException) {
