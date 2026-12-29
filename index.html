@@ -3810,7 +3810,7 @@ function browserPlay(t){return new Promise((resolve,reject)=>{
   const synth=window.speechSynthesis,run=ttsSeq;
   let done=false,started=false;
   const finish=(error)=>{if(done)return;done=true;clearTimeout(timer);error?reject(error):resolve()};
-  const timer=setTimeout(()=>finish(new Error(started?"Device speech timed out":"Device speech did not start; check the phone's text-to-speech engine")),Math.max(18000,t.length*240));
+  let timer=setTimeout(()=>finish(new Error("Device speech did not start within 6 seconds; check the phone's text-to-speech engine")),6500);
   const getVoice=async()=>{
     let voices=synth.getVoices();
     for(let i=0;!voices.length&&i<40;i++){await new Promise(r=>setTimeout(r,100));if(run!==ttsSeq)return null;voices=synth.getVoices()}
@@ -3826,7 +3826,8 @@ function browserPlay(t){return new Promise((resolve,reject)=>{
     applyVoice(u);
     if(!u.voice)u.voice=voices.find(v=>/^en(?:-|$)/i.test(v.lang))||voices[0];
     if(!u.lang)u.lang=(u.voice&&u.voice.lang)||"en-US";
-    u.onstart=()=>{started=true;hud("speak","Speaking")};
+    u.volume=1;
+    u.onstart=()=>{started=true;clearTimeout(timer);timer=setTimeout(()=>finish(new Error("Device speech playback stalled")),Math.max(12000,t.length*240));hud("speak","Speaking")};
     u.onend=()=>finish();
     u.onerror=e=>finish(new Error("Device speech failed: "+(e.error||"playback error")));
     if(run!==ttsSeq)return finish(new Error("Speech was stopped"));
@@ -3849,6 +3850,14 @@ function ejVoiceFailoverToChat(reason){
   try{diag("Voice unavailable — text chat is active. Microphone remains off until you tap Record voice.")}catch(_){}
 }
 async function sayP(t){
+  // Android WebView/Chrome speech is local and avoids the remote TTS round-trip
+  // that can leave the user waiting while the microphone stays paused.
+  // Prefer it on Android; retain the selected Daniel cloud voice as fallback.
+  const preferLocalSpeech=/Android/i.test(navigator.userAgent)||!!window.EJNative;
+  if(preferLocalSpeech){
+    try{diag("Voice: starting installed English device speech");await browserPlay(t);diag("Device voice playback complete.");return}
+    catch(localError){diag("Device speech unavailable; trying the selected cloud voice.");console.warn("EJ Nexus local speech failed; trying cloud voice:",localError)}
+  }
   if(ejOfflineVoiceMode){try{diag("Offline voice: installed local English voice");await ejOfflineSpeak(t)}catch(error){ejOfflineVoiceStatus(String(error?.message||error));}return}
   const engine=localStorage.getItem("mj_engine")||"eist";
   const selected=localStorage.getItem("ej_voice_choice")||"eist:bm_daniel";
