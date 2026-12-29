@@ -12,6 +12,10 @@ import android.os.Build
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.provider.Settings
+import android.Manifest
+import android.net.wifi.WifiManager
+import android.os.Build
+import android.content.pm.PackageManager
 
 class MainActivity : io.flutter.embedding.android.FlutterActivity() {
   private val channelName = "ej_nexus/pilot"
@@ -29,6 +33,48 @@ class MainActivity : io.flutter.embedding.android.FlutterActivity() {
           "stop" -> { PilotService.stopSession(); result.success(true) }
           "inspect" -> result.success(PilotService.inspectVisible())
           "scroll" -> result.success(PilotService.scrollForward())
+          else -> result.notImplemented()
+        }
+      }
+    io.flutter.plugin.common.MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ej_nexus/wifi")
+      .setMethodCallHandler { call, result ->
+        when (call.method) {
+          "scanNetworks" -> {
+            if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+              result.error("permission_required", "Android location permission is required by the OS to read nearby Wi-Fi scan results. EJ Nexus uses it only for this scan.", null)
+            } else {
+              try {
+                val manager = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+                val rows = manager.scanResults.map { item ->
+                  val caps = item.capabilities ?: ""
+                  val security = when {
+                    caps.contains("WPA3", true) -> "WPA3"
+                    caps.contains("WPA2", true) -> "WPA2"
+                    caps.contains("WPA", true) -> "WPA"
+                    caps.contains("WEP", true) -> "WEP (outdated)"
+                    caps.contains("EAP", true) -> "Enterprise"
+                    else -> "Open / unknown"
+                  }
+                  mapOf(
+                    "ssid" to item.SSID.orEmpty(),
+                    "bssid" to item.BSSID.orEmpty(),
+                    "security" to security,
+                    "capabilities" to caps,
+                    "rssi" to item.level,
+                    "signal" to WifiManager.calculateSignalLevel(item.level, 5),
+                    "frequencyMhz" to item.frequency
+                  )
+                }.filter { (it["ssid"] as String).isNotBlank() }
+                  .distinctBy { it["bssid"] }
+                  .sortedByDescending { it["rssi"] as Int }
+                result.success(rows)
+              } catch (error: SecurityException) {
+                result.error("wifi_access_denied", "Android blocked Wi-Fi scan access. Check the app's nearby/location permission and try again.", null)
+              } catch (error: Exception) {
+                result.error("wifi_scan_failed", error.message ?: "Wi-Fi scan failed.", null)
+              }
+            }
+          }
           else -> result.notImplemented()
         }
       }
