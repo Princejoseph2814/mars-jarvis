@@ -7947,3 +7947,30 @@ body.nx-on #chatComposer textarea{max-height:28dvh!important;overflow-y:auto!imp
  body.nx-on #homeChatPanel:not([hidden]){padding-left:10px!important;padding-right:10px!important}
 }
 </style>
+
+
+<style id="ej-chat-top-controls-restore-v8">
+/* Keep every original chat header/control visible, with the composer last. */
+body.chat-fullscreen #homeChatPanel:not([hidden]),
+body.nx-on #homeChatPanel:not([hidden]){
+  grid-template-rows:auto auto auto auto auto auto minmax(0,1fr) auto auto!important;
+}
+body.chat-fullscreen #homeChatPanel>.chat-topbar,
+body.nx-on #homeChatPanel>.chat-topbar{grid-row:1!important;display:flex!important;visibility:visible!important}
+body.chat-fullscreen #homeChatPanel>.chat-suggestions,
+body.nx-on #homeChatPanel>.chat-suggestions{grid-row:2!important;display:flex!important;visibility:visible!important}
+body.chat-fullscreen #homeChatPanel>.chat-tools,
+body.nx-on #homeChatPanel>.chat-tools{grid-row:3!important;display:flex!important;visibility:visible!important}
+body.chat-fullscreen #homeChatPanel>#chatHistoryPanel,
+body.nx-on #homeChatPanel>#chatHistoryPanel{grid-row:4!important}
+body.chat-fullscreen #homeChatPanel>#chatAttachmentStatus,
+body.nx-on #homeChatPanel>#chatAttachmentStatus{grid-row:5!important;display:block!important}
+body.chat-fullscreen #homeChatPanel>.chips,
+body.nx-on #homeChatPanel>.chips{grid-row:6!important;display:flex!important;visibility:visible!important}
+body.chat-fullscreen #homeChatPanel>#homeChatFeed,
+body.nx-on #homeChatPanel>#homeChatFeed{grid-row:7!important}
+body.chat-fullscreen #homeChatPanel>#chatComposer,
+body.nx-on #homeChatPanel>#chatComposer{grid-row:8!important}
+body.chat-fullscreen #homeChatPanel>#chatRecordStatus,
+body.nx-on #homeChatPanel>#chatRecordStatus{grid-row:9!important}
+</style>
