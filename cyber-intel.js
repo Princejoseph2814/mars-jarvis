@@ -412,14 +412,26 @@
   const items=readGeoHistory().slice(-30).reverse();
   el.textContent=items.length?"Recent saved points (stored only on this device):\\n"+items.map(p=>new Date(p.time).toLocaleString()+" — "+Number(p.lat).toFixed(5)+", "+Number(p.lon).toFixed(5)+" (±"+Math.round(p.accuracy||0)+" m)").join("\\n"):"No locally saved location history.";
  }
+ let cyberMapMode="satellite",cyberMapPoint=null;
+ function renderCyberMap(lat,lon){
+  cyberMapPoint={lat:Number(lat),lon:Number(lon)};
+  const map=$("cyberGeoMap");if(!map)return;
+  const mode=cyberMapMode==="satellite"?"k":"m";
+  const src="https://maps.google.com/maps?q="+encodeURIComponent(lat+","+lon)+"&t="+mode+"&z=17&output=embed";
+  map.innerHTML='<iframe title="'+(mode==="k"?"Satellite":"Street")+' map showing the selected coordinates" loading="lazy" referrerpolicy="no-referrer" allowfullscreen src="'+src+'"></iframe>';
+  const open=$("cyberMapOpen");if(open)open.href="https://www.google.com/maps/@"+lat+","+lon+",17z"+(mode==="k"?"/data=!3m1!1e3":"");
+  const sat=$("cyberMapSatellite"),street=$("cyberMapStreet");
+  if(sat){sat.setAttribute("aria-pressed",String(mode==="k"));sat.classList.toggle("on",mode==="k")}
+  if(street){street.setAttribute("aria-pressed",String(mode==="m"));street.classList.toggle("on",mode==="m")}
+ }
  function showGeoPoint(point,source){
   const lat=Number(point.lat),lon=Number(point.lon);
   if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return;
   const map=$("cyberGeoMap");
   if(map){
-   const pad=.008,bbox=[lon-pad,lat-pad,lon+pad,lat+pad].join("%2C");
    map.style.display="block";
-   map.innerHTML='<iframe title="Location map" loading="lazy" referrerpolicy="no-referrer" style="border:0;width:100%;height:100%" src="https://www.openstreetmap.org/export/embed.html?bbox='+bbox+'&layer=mapnik&marker='+lat+'%2C'+lon+'"></iframe>';
+   const controls=$("cyberMapControls");if(controls)controls.style.display="flex";
+   renderCyberMap(lat,lon);
   }
   out("cyberGeoDetails","Latitude: "+lat.toFixed(6)+"\\nLongitude: "+lon.toFixed(6)+(Number.isFinite(Number(point.accuracy))?"\\nAccuracy: ±"+Math.round(point.accuracy)+" m":"\\nAccuracy: not supplied") +"\\nCaptured: "+new Date(point.time||Date.now()).toLocaleString()+"\\nSource: "+source+"\\nMap: https://www.openstreetmap.org/?mlat="+lat+"&mlon="+lon+"#map=16/"+lat+"/"+lon);
  }
@@ -485,6 +497,8 @@
   $("cyberGeoStart")?.addEventListener("click",startGeoTracking);
   $("cyberGeoStop")?.addEventListener("click",stopGeoTracking);
   $("cyberGeoClear")?.addEventListener("click",clearGeoHistory);
+  $("cyberMapSatellite")?.addEventListener("click",()=>{cyberMapMode="satellite";if(cyberMapPoint)renderCyberMap(cyberMapPoint.lat,cyberMapPoint.lon)});
+  $("cyberMapStreet")?.addEventListener("click",()=>{cyberMapMode="street";if(cyberMapPoint)renderCyberMap(cyberMapPoint.lat,cyberMapPoint.lon)});
   $("cyberGeoRequest")?.addEventListener("click",createGeoRequestLink);
   $("cyberGeoCopyRequest")?.addEventListener("click",copyGeoRequestLink);
   renderGeoHistory();
