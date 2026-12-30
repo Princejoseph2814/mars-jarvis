@@ -516,7 +516,7 @@
   }else{
    mapLibre.flyTo({center:[lon,lat],zoom:(cyberMapMode==="street3d"||cyberMapMode==="satellite3d")?16.8:16,pitch:(cyberMapMode==="street3d"||cyberMapMode==="satellite3d")?78:0,bearing:(cyberMapMode==="street3d"||cyberMapMode==="satellite3d")?-22:0,duration:850});
   }
-  setMapMode(cyberMapMode);
+  if(mapLibre.isStyleLoaded())setMapMode(cyberMapMode);
   placeCyberMapMarker(lat,lon);
   const open=$("cyberMapOpen");if(open)open.href="https://www.openstreetmap.org/?mlat="+lat+"&mlon="+lon+"#map=17/"+lat+"/"+lon;
   requestAnimationFrame(()=>mapLibre?.resize());
