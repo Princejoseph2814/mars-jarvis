@@ -8955,9 +8955,10 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
   try{const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-device-link",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY},body:JSON.stringify({action:"location_update",deviceId,deviceSecret,latitude:c.latitude,longitude:c.longitude,accuracy:c.accuracy})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Location update failed.");say(result.sharing?"Live location sharing is active on this device.":"No approved viewer yet. Your location is not being shared.")}
   catch(error){say(error.message||"Could not update live location.")}
  }
- function startSharing(){
+ async function startSharing(){
   if(ejTrackingWatch!==null)return;if(!navigator.geolocation){say("This browser does not support GPS location.");return}
   if(!localStorage.getItem("ej_link_device_id")||!localStorage.getItem("ej_link_device_secret")){say("Link this device in Device Link first.");return}
+  try{const permissions=await request("location_shares");if(!(permissions.sharing||[]).length){say("Approve at least one tracking request first. No location has been collected.");return}}catch(error){say(error.message||"Could not verify your approved viewers.");return}
   $id("ejTrackingStart").disabled=true;$id("ejTrackingStop").disabled=false;say("Requesting location permission. Sharing starts only after you approve the GPS prompt.");
   ejTrackingWatch=navigator.geolocation.watchPosition(uploadLocation,error=>{if(ejTrackingWatch!==null){navigator.geolocation.clearWatch(ejTrackingWatch);ejTrackingWatch=null}$id("ejTrackingStart").disabled=false;$id("ejTrackingStop").disabled=true;say(({1:"Location permission denied. No location is being shared.",2:"Device location is unavailable. Check GPS settings.",3:"GPS timed out. Keep the app open and try again."})[error.code]||"Location error: "+error.message)}, {enableHighAccuracy:true,maximumAge:5000,timeout:25000});
  }
