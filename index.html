@@ -8900,7 +8900,7 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
 
 <script id="ej-private-location-ui">
 (function(){
- let ejTrackingWatch=null,ejTrackingLastUpload=0,ejTrackingCode="";
+ let ejTrackingWatch=null,ejTrackingLastUpload=0,ejTrackingCode="",ejTrackingViewTimer=null,ejTrackingViewOwner="";
  const $id=id=>document.getElementById(id);
  const say=message=>{const el=$id("ejTrackingStatus");if(el)el.textContent=message};
  async function request(action,extra={}){return await ejLinkRequest(action,extra)}
@@ -8937,12 +8937,16 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
    (shares.sharedWithMe||[]).forEach(grant=>{
     const row=document.createElement("div");row.className="item glass";row.style.cssText="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0;padding:8px";
     const label=document.createElement("span");label.textContent=grant.owner_email;
-    const button=document.createElement("button");button.className="btn on";button.textContent="Locate now";
-    button.onclick=async()=>{button.disabled=true;try{const latest=await request("location_read");const found=(latest.locations||[]).find(x=>x.owner_email===grant.owner_email);if(!found){say("No recent live location. Ask them to start sharing on their device.");return}window.dispatchEvent(new CustomEvent("ej-location-share-point",{detail:{lat:found.latitude,lon:found.longitude,accuracy:found.accuracy_m,time:found.captured_at,owner:grant.owner_email}}));say("Showing the latest shared location for "+grant.owner_email+".")}catch(error){say(error.message||"Could not load shared location.")}finally{button.disabled=false}};
+    const button=document.createElement("button");button.className="btn on";button.textContent=ejTrackingViewOwner===grant.owner_email?"Stop live view":"Track live";
+    button.onclick=async()=>{if(ejTrackingViewOwner===grant.owner_email){if(ejTrackingViewTimer)clearInterval(ejTrackingViewTimer);ejTrackingViewTimer=null;ejTrackingViewOwner="";button.textContent="Track live";say("Live view stopped.");return}if(ejTrackingViewTimer)clearInterval(ejTrackingViewTimer);ejTrackingViewOwner=grant.owner_email;button.textContent="Stop live view";await pollLiveView(grant.owner_email);ejTrackingViewTimer=setInterval(()=>{if(!document.hidden&&ejTrackingViewOwner===grant.owner_email)pollLiveView(grant.owner_email)},15000)};
     row.append(label,button);viewerBox.append(row);
    });
    say("Tracking requests and sharing permissions refreshed.");
   }catch(error){say(error.message||"Could not refresh tracking permissions.")}
+ }
+ async function pollLiveView(ownerEmail){
+  try{const latest=await request("location_read");const found=(latest.locations||[]).find(x=>x.owner_email===ownerEmail);if(!found){say("No fresh location update from "+ownerEmail+". Their EJ app may be closed or live sharing may be stopped.");return}window.dispatchEvent(new CustomEvent("ej-location-share-point",{detail:{lat:found.latitude,lon:found.longitude,accuracy:found.accuracy_m,time:found.captured_at,owner:ownerEmail}}));say("Live view updating every 15 seconds for "+ownerEmail+".")}
+  catch(error){say(error.message||"Could not refresh live location.")}
  }
  async function sendRequest(){const code=String($id("ejTrackingCodeInput").value||"").trim();if(!code){say("Enter the other user's private EJ code first.");return}try{const result=await request("location_request",{code});say(result.message||"Request sent. The owner must approve it.");$id("ejTrackingCodeInput").value="";await refresh()}catch(error){say(error.message||"Could not send tracking request.")}}
  async function uploadLocation(position){
@@ -8970,7 +8974,7 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
  $id("ejTrackingRefresh")?.addEventListener("click",refresh);
  $id("ejTrackingStart")?.addEventListener("click",startSharing);
  $id("ejTrackingStop")?.addEventListener("click",stopSharing);
- window.addEventListener("pagehide",()=>{if(ejTrackingWatch!==null){navigator.geolocation.clearWatch(ejTrackingWatch);ejTrackingWatch=null}});
+ window.addEventListener("pagehide",()=>{if(ejTrackingWatch!==null){navigator.geolocation.clearWatch(ejTrackingWatch);ejTrackingWatch=null}if(ejTrackingViewTimer)clearInterval(ejTrackingViewTimer);ejTrackingViewTimer=null;ejTrackingViewOwner="";});
 })();
 </script>
 
