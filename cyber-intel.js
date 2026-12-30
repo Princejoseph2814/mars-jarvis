@@ -436,10 +436,12 @@
    lastResolvedAreaKey=key;return lastResolvedArea;
   }catch(_){return lastResolvedArea||"Area and address details are unavailable right now; the map coordinates are still shown."}
  }
- let hybridHiddenBuildingLayers=[],extrusionVisibility=[];
+ let hybridHiddenBuildingLayers=[],extrusionVisibility=[],hybridBuildingsAreHidden=false,extrusionsAreHidden=false;
  function setHybridBuildingVisibility(hidden){
   const layers=mapLibre?.getStyle()?.layers||[];
   if(hidden){
+   if(hybridBuildingsAreHidden)return;
+   hybridBuildingsAreHidden=true;
    hybridHiddenBuildingLayers=[];
    for(const layer of layers){
     if(layer.type==="fill"&&/building/i.test(layer["source-layer"]||layer.id)){
@@ -448,8 +450,9 @@
     }
    }
   }else{
+   if(!hybridBuildingsAreHidden)return;
    for(const saved of hybridHiddenBuildingLayers)if(mapLibre?.getLayer(saved.id))mapLibre.setLayoutProperty(saved.id,"visibility",saved.visibility);
-   hybridHiddenBuildingLayers=[];
+   hybridHiddenBuildingLayers=[];hybridBuildingsAreHidden=false;
   }
  }
  function ensureSatelliteLayer(hybrid){
@@ -468,9 +471,12 @@
  function set3DBuildingVisibility(visible){
   const layers=mapLibre?.getStyle()?.layers||[];
   if(visible){
+   if(!extrusionsAreHidden)return;
    for(const saved of extrusionVisibility)if(mapLibre?.getLayer(saved.id))mapLibre.setLayoutProperty(saved.id,"visibility",saved.visibility);
-   extrusionVisibility=[];
+   extrusionVisibility=[];extrusionsAreHidden=false;
   }else{
+   if(extrusionsAreHidden)return;
+   extrusionsAreHidden=true;
    extrusionVisibility=[];
    for(const layer of layers)if(layer.type==="fill-extrusion"){extrusionVisibility.push({id:layer.id,visibility:layer.layout?.visibility||"visible"});mapLibre.setLayoutProperty(layer.id,"visibility","none")}
   }
