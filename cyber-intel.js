@@ -405,7 +405,7 @@
   catch(_){out("cyberLostReportOutput",lostDeviceReport+"\\n\\nClipboard unavailable; select and copy the report manually.");}
  }
  const GEO_HISTORY_KEY="ej_cyber_geo_history_v1";
- let geoWatchId=null,mapLibre=null,mapLibrePromise=null,cyberMapPoint=null,cyberMapMarker=null,cyberMapMode="3d";
+ let geoWatchId=null,mapLibre=null,mapLibrePromise=null,cyberMapPoint=null,cyberMapMarker=null,cyberMapMode="street3d";
  const mapContainer=()=>$("cyberGeoMap");
  function readGeoHistory(){try{const v=JSON.parse(localStorage.getItem(GEO_HISTORY_KEY)||"[]");return Array.isArray(v)?v:[]}catch(_){return[]}}
  function renderGeoHistory(){const el=$("cyberGeoHistory");if(!el)return;const items=readGeoHistory().slice(-20).reverse();el.textContent=items.length?"Recent saved points (stored only on this device):\n"+items.map(p=>new Date(p.time).toLocaleString()+" — "+Number(p.lat).toFixed(5)+", "+Number(p.lon).toFixed(5)+" (±"+Math.round(p.accuracy||0)+" m)").join("\n"):"No locally saved location history."}
@@ -436,34 +436,58 @@
    lastResolvedAreaKey=key;return lastResolvedArea;
   }catch(_){return lastResolvedArea||"Area and address details are unavailable right now; the map coordinates are still shown."}
  }
- function setMapMode(mode){
-  cyberMapMode=mode;
-  const map=mapLibre,three=$("cyberMap3D"),street=$("cyberMapStreet"),sat=$("cyberMapSatellite");
-  if(three){three.setAttribute("aria-pressed",String(mode==="3d"));three.classList.toggle("on",mode==="3d")}
-  if(street){street.setAttribute("aria-pressed",String(mode==="street"));street.classList.toggle("on",mode==="street")}
-  if(sat){sat.setAttribute("aria-pressed",String(mode==="satellite"));sat.classList.toggle("on",mode==="satellite")}
-  if(!map)return;
-  if(mode==="satellite"){
-   if(map.getLayer("ej-satellite-layer"))return;
-   if(!map.getSource("ej-satellite-source"))map.addSource("ej-satellite-source",{type:"raster",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],tileSize:256,attribution:"Tiles © Esri"});
-   map.addLayer({id:"ej-satellite-layer",type:"raster",source:"ej-satellite-source",paint:{"raster-opacity":1}});
-   map.setPitch(0);map.setBearing(0);return;
-  }
-  if(map.getLayer("ej-satellite-layer"))map.removeLayer("ej-satellite-layer");
-  if(mode==="street"){map.setPitch(0);map.setBearing(0);return}
-  const addBuildings=()=>{
-   const layers=map.getStyle()?.layers||[];
-   const existing3d=layers.find(layer=>layer.type==="fill-extrusion"&&/building/i.test(layer["source-layer"]||layer.id));
-   const building=layers.find(layer=>layer.type==="fill"&&layer.source&&layer["source-layer"]&&/building/i.test(layer["source-layer"]||layer.id));
-   if(!existing3d&&building&&!map.getLayer("ej-3d-buildings")){
-    try{
-     const symbolLayer=layers.find(layer=>layer.type==="symbol"&&layer.layout?.["text-field"]);
-     map.addLayer({id:"ej-3d-buildings",type:"fill-extrusion",source:building.source,"source-layer":building["source-layer"],minzoom:13,filter:building.filter||["all"],paint:{"fill-extrusion-color":["case",["has","colour"],["get","colour"],"#8ab9e8"],"fill-extrusion-height":["max",6,["to-number",["coalesce",["get","render_height"],["get","height"],6]]],"fill-extrusion-base":["max",0,["to-number",["coalesce",["get","render_min_height"],0]]],"fill-extrusion-opacity":0.94}},symbolLayer?.id);
-    }catch(error){console.warn("EJ 3D building layer unavailable:",error)}
+ let hybridHiddenBuildingLayers=[];
+ function setHybridBuildingVisibility(hidden){
+  const layers=mapLibre?.getStyle()?.layers||[];
+  if(hidden){
+   hybridHiddenBuildingLayers=[];
+   for(const layer of layers){
+    if(layer.type==="fill"&&/building/i.test(layer["source-layer"]||layer.id)){
+     hybridHiddenBuildingLayers.push({id:layer.id,visibility:layer.layout?.visibility||"visible"});
+     mapLibre.setLayoutProperty(layer.id,"visibility","none");
+    }
    }
-   map.easeTo({pitch:80,bearing:-22,zoom:Math.max(map.getZoom(),17.2),duration:850});
-  };
-  if(map.isStyleLoaded())addBuildings();else map.once("idle",addBuildings);
+  }else{
+   for(const saved of hybridHiddenBuildingLayers)if(mapLibre?.getLayer(saved.id))mapLibre.setLayoutProperty(saved.id,"visibility",saved.visibility);
+   hybridHiddenBuildingLayers=[];
+  }
+ }
+ function ensureSatelliteLayer(hybrid){
+  if(!mapLibre.getSource("ej-satellite-source"))mapLibre.addSource("ej-satellite-source",{type:"raster",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],tileSize:256,attribution:"Tiles © Esri"});
+  if(mapLibre.getLayer("ej-satellite-layer"))mapLibre.removeLayer("ej-satellite-layer");
+  if(hybrid){
+   const layers=mapLibre.getStyle()?.layers||[];
+   const firstRoadOrLabel=layers.find(layer=>layer.type==="line"||layer.type==="symbol"||layer.type==="fill-extrusion");
+   mapLibre.addLayer({id:"ej-satellite-layer",type:"raster",source:"ej-satellite-source",paint:{"raster-opacity":1}},firstRoadOrLabel?.id);
+   setHybridBuildingVisibility(true);
+  }else{
+   setHybridBuildingVisibility(false);
+   mapLibre.addLayer({id:"ej-satellite-layer",type:"raster",source:"ej-satellite-source",paint:{"raster-opacity":1}});
+  }
+ }
+ function ensure3DBuildings(){
+  const map=mapLibre;if(!map)return;
+  const layers=map.getStyle()?.layers||[];
+  const existing3d=layers.find(layer=>layer.type==="fill-extrusion"&&/building/i.test(layer["source-layer"]||layer.id));
+  const building=layers.find(layer=>layer.type==="fill"&&layer.source&&layer["source-layer"]&&/building/i.test(layer["source-layer"]||layer.id));
+  if(!existing3d&&building&&!map.getLayer("ej-3d-buildings")){
+   try{
+    const symbolLayer=layers.find(layer=>layer.type==="symbol"&&layer.layout?.["text-field"]);
+    map.addLayer({id:"ej-3d-buildings",type:"fill-extrusion",source:building.source,"source-layer":building["source-layer"],minzoom:13,filter:building.filter||["all"],paint:{"fill-extrusion-color":["case",["has","colour"],["get","colour"],"#8ab9e8"],"fill-extrusion-height":["max",6,["to-number",["coalesce",["get","render_height"],["get","height"],6]]],"fill-extrusion-base":["max",0,["to-number",["coalesce",["get","render_min_height"],0]]],"fill-extrusion-opacity":0.94}},symbolLayer?.id);
+   }catch(error){console.warn("EJ 3D building layer unavailable:",error)}
+  }
+ }
+ function setMapMode(mode){
+  if(!["street","street3d","satellite","satellite3d"].includes(mode))mode="street3d";
+  cyberMapMode=mode;
+  const map=mapLibre;
+  const controls=[["cyberMapStreet","street"],["cyberMap3D","street3d"],["cyberMapSatellite","satellite"],["cyberMapSatellite3D","satellite3d"]];
+  for(const [id,value] of controls){const button=$(id);if(button){button.setAttribute("aria-pressed",String(mode===value));button.classList.toggle("on",mode===value)}}
+  if(!map)return;
+  if(mode==="satellite"||mode==="satellite3d")ensureSatelliteLayer(mode==="satellite3d");
+  else{if(map.getLayer("ej-satellite-layer"))map.removeLayer("ej-satellite-layer");setHybridBuildingVisibility(false)}
+  if(mode==="street"||mode==="satellite")map.easeTo({pitch:0,bearing:0,zoom:Math.max(map.getZoom(),15.5),duration:650});
+  else{ensure3DBuildings();map.easeTo({pitch:78,bearing:-22,zoom:Math.max(map.getZoom(),16.8),duration:850})}
  }
  function placeCyberMapMarker(lat,lon){
   if(!mapLibre||!window.maplibregl)return;
@@ -475,14 +499,14 @@
   container.style.display="block";const controls=$("cyberMapControls");if(controls)controls.style.display="flex";
   const lib=await loadMapLibre();
   if(!mapLibre){
-   mapLibre=new lib.Map({container,style:"https://tiles.openfreemap.org/styles/liberty",center:[lon,lat],zoom:17.2,pitch:80,bearing:-22,maxPitch:85,antialias:true});
+   mapLibre=new lib.Map({container,style:"https://tiles.openfreemap.org/styles/liberty",center:[lon,lat],zoom:16.8,pitch:78,bearing:-22,maxPitch:85,antialias:true});
    mapLibre.addControl(new lib.NavigationControl({visualizePitch:true}),"top-right");
    mapLibre.addControl(new lib.ScaleControl({unit:"metric"}),"bottom-left");
-   mapLibre.on("load",()=>{if(cyberMapMode==="3d")setMapMode("3d");if(cyberMapPoint)placeCyberMapMarker(cyberMapPoint.lat,cyberMapPoint.lon)});
+   mapLibre.on("load",()=>{if(cyberMapMode==="street3d"||cyberMapMode==="satellite3d")setMapMode(cyberMapMode);if(cyberMapPoint)placeCyberMapMarker(cyberMapPoint.lat,cyberMapPoint.lon)});
   }else{
-   mapLibre.flyTo({center:[lon,lat],zoom:cyberMapMode==="3d"?17.2:16,pitch:cyberMapMode==="3d"?80:0,bearing:cyberMapMode==="3d"?-22:0,duration:850});
+   mapLibre.flyTo({center:[lon,lat],zoom:(cyberMapMode==="street3d"||cyberMapMode==="satellite3d")?16.8:16,pitch:(cyberMapMode==="street3d"||cyberMapMode==="satellite3d")?78:0,bearing:(cyberMapMode==="street3d"||cyberMapMode==="satellite3d")?-22:0,duration:850});
   }
-  if(cyberMapMode!=="3d")setMapMode(cyberMapMode);
+  setMapMode(cyberMapMode);
   placeCyberMapMarker(lat,lon);
   const open=$("cyberMapOpen");if(open)open.href="https://www.openstreetmap.org/?mlat="+lat+"&mlon="+lon+"#map=17/"+lat+"/"+lon;
   requestAnimationFrame(()=>mapLibre?.resize());
@@ -581,7 +605,8 @@
   $("cyberGeoClear")?.addEventListener("click",clearGeoHistory);
   $("cyberMapSatellite")?.addEventListener("click",()=>setMapMode("satellite"));
   $("cyberMapStreet")?.addEventListener("click",()=>setMapMode("street"));
-  $("cyberMap3D")?.addEventListener("click",()=>setMapMode("3d"));
+  $("cyberMap3D")?.addEventListener("click",()=>setMapMode("street3d"));
+  $("cyberMapSatellite3D")?.addEventListener("click",()=>setMapMode("satellite3d"));
   $("cyberGeoRequest")?.addEventListener("click",createGeoRequestLink);
   $("cyberGeoCopyRequest")?.addEventListener("click",copyGeoRequestLink);
   renderGeoHistory();
