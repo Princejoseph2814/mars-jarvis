@@ -183,23 +183,25 @@ Deno.serve(async (req: Request) => {
         .select("owner_email").eq("code_hash", await sha256(rawCode)).maybeSingle();
       if (ownerError) throw ownerError;
       if (!owner) return json({ error: "That EJ tracking code was not found. Check it and try again." }, 404);
-      if (owner.owner_email === identity.email) return json({ error: "You cannot request your own location." }, 400);
+      if (owner.owner_email === identity.email) return json({ error: "You cannot track your own account using its code." }, 400);
       const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
       const { count: requestCount, error: rateError } = await admin.from("ej_location_requests")
         .select("id", { count: "exact", head: true }).eq("requester_email", identity.email).gte("created_at", hourAgo);
       if (rateError) throw rateError;
-      if ((requestCount || 0) >= 10) return json({ error: "Too many tracking requests. Try again later." }, 429);
-      const { data: activeShare, error: activeError } = await admin.from("ej_location_shares")
-        .select("id").eq("owner_email", owner.owner_email).eq("viewer_email", identity.email).eq("active", true).maybeSingle();
-      if (activeError) throw activeError;
-      if (activeShare) return json({ ok: true, alreadyApproved: true, message: "This user already shares their location with you." });
-      const { error } = await admin.from("ej_location_requests").upsert({
+      if ((requestCount || 0) >= 10) return json({ error: "Too many code attempts. Try again later." }, 429);
+      const now = new Date().toISOString();
+      const { error: shareError } = await admin.from("ej_location_shares").upsert({
+        owner_email: owner.owner_email, viewer_email: identity.email, active: true,
+        updated_at: now,
+      }, { onConflict: "owner_email,viewer_email" });
+      if (shareError) throw shareError;
+      const { error: requestError } = await admin.from("ej_location_requests").upsert({
         owner_email: owner.owner_email, requester_email: identity.email, requester_name: identity.name,
-        status: "pending", created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+        status: "approved", created_at: now, updated_at: now,
         expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
       }, { onConflict: "owner_email,requester_email" });
-      if (error) throw error;
-      return json({ ok: true, pending: true, message: "Request sent. The device owner must approve it." });
+      if (requestError) throw requestError;
+      return json({ ok: true, approved: true, message: "Tracking code accepted. You can view the latest location whenever the owner has live sharing enabled on a linked device." });
     }
 
     if (action === "location_requests") {
