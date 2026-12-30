@@ -607,6 +607,7 @@
  }
  function init(){
   if(!$("cyber"))return;
+  window.addEventListener("ej-location-share-point",async event=>{const p=event.detail||{};const details=mapContainer()?.closest("details");if(details)details.open=true;await showGeoPoint({lat:p.lat,lon:p.lon,accuracy:p.accuracy,time:p.time},"Live location shared by "+String(p.owner||"another EJ Nexus user"));out("cyberGeoStatus","Showing latest approved live location from "+String(p.owner||"another user")+".");});
   initDesktopTools();
   $("cyberGeoSearchButton")?.addEventListener("click",searchGeoPlace);
   $("cyberGeoSearch")?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();searchGeoPlace()}});
