@@ -405,70 +405,115 @@
   catch(_){out("cyberLostReportOutput",lostDeviceReport+"\\n\\nClipboard unavailable; select and copy the report manually.");}
  }
  const GEO_HISTORY_KEY="ej_cyber_geo_history_v1";
- let geoWatchId=null;
+ let geoWatchId=null,mapLibre=null,mapLibrePromise=null,cyberMapPoint=null,cyberMapMode="3d";
+ const mapContainer=()=>$("cyberGeoMap");
  function readGeoHistory(){try{const v=JSON.parse(localStorage.getItem(GEO_HISTORY_KEY)||"[]");return Array.isArray(v)?v:[]}catch(_){return[]}}
- function renderGeoHistory(){
-  const el=$("cyberGeoHistory");if(!el)return;
-  const items=readGeoHistory().slice(-30).reverse();
-  el.textContent=items.length?"Recent saved points (stored only on this device):\\n"+items.map(p=>new Date(p.time).toLocaleString()+" — "+Number(p.lat).toFixed(5)+", "+Number(p.lon).toFixed(5)+" (±"+Math.round(p.accuracy||0)+" m)").join("\\n"):"No locally saved location history.";
+ function renderGeoHistory(){const el=$("cyberGeoHistory");if(!el)return;const items=readGeoHistory().slice(-20).reverse();el.textContent=items.length?"Recent saved points (stored only on this device):\n"+items.map(p=>new Date(p.time).toLocaleString()+" — "+Number(p.lat).toFixed(5)+", "+Number(p.lon).toFixed(5)+" (±"+Math.round(p.accuracy||0)+" m)").join("\n"):"No locally saved location history."}
+ function loadMapLibre(){
+  if(window.maplibregl)return Promise.resolve(window.maplibregl);
+  if(mapLibrePromise)return mapLibrePromise;
+  mapLibrePromise=new Promise((resolve,reject)=>{
+   if(!document.querySelector('link[data-ej-maplibre="1"]')){const css=document.createElement("link");css.rel="stylesheet";css.href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";css.dataset.ejMaplibre="1";document.head.appendChild(css)}
+   const script=document.createElement("script");script.src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";script.async=true;
+   script.onload=()=>window.maplibregl?resolve(window.maplibregl):reject(new Error("3D map library did not initialise."));
+   script.onerror=()=>reject(new Error("3D map library could not load. Check your connection and retry."));
+   document.head.appendChild(script);
+  }).catch(error=>{mapLibrePromise=null;throw error});
+  return mapLibrePromise;
  }
- let cyberMapMode="satellite",cyberMapPoint=null;
- function renderCyberMap(lat,lon){
-  cyberMapPoint={lat:Number(lat),lon:Number(lon)};
-  const map=$("cyberGeoMap");if(!map)return;
-  const mode=cyberMapMode==="satellite"?"k":"m";
-  const src="https://maps.google.com/maps?q="+encodeURIComponent(lat+","+lon)+"&t="+mode+"&z=17&output=embed";
-  map.innerHTML='<iframe title="'+(mode==="k"?"Satellite":"Street")+' map showing the selected coordinates" loading="lazy" referrerpolicy="no-referrer" allowfullscreen src="'+src+'"></iframe>';
-  const open=$("cyberMapOpen");if(open)open.href="https://www.google.com/maps/@"+lat+","+lon+",17z"+(mode==="k"?"/data=!3m1!1e3":"");
-  const sat=$("cyberMapSatellite"),street=$("cyberMapStreet");
-  if(sat){sat.setAttribute("aria-pressed",String(mode==="k"));sat.classList.toggle("on",mode==="k")}
-  if(street){street.setAttribute("aria-pressed",String(mode==="m"));street.classList.toggle("on",mode==="m")}
+ async function reverseGeocode(lat,lon){
+  try{
+   const response=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat="+encodeURIComponent(lat)+"&lon="+encodeURIComponent(lon),{headers:{Accept:"application/json"},cache:"no-store"});
+   if(!response.ok)throw new Error("Address lookup unavailable");
+   const data=await response.json(),a=data.address||{};
+   const parts=[a.house_number&&a.road?[a.house_number,a.road].join(" "):a.road,a.neighbourhood||a.suburb||a.quarter,a.city||a.town||a.village||a.municipality,a.state||a.region,a.country].filter(Boolean);
+   return parts.length?parts.join(", "):"Area details are not available for this location.";
+  }catch(_){return "Area and address details are unavailable right now; the map coordinates are still shown."}
  }
- function showGeoPoint(point,source){
+ function setMapMode(mode){
+  cyberMapMode=mode;
+  const map=mapLibre,three=$("cyberMap3D"),street=$("cyberMapStreet"),sat=$("cyberMapSatellite");
+  if(three){three.setAttribute("aria-pressed",String(mode==="3d"));three.classList.toggle("on",mode==="3d")}
+  if(street){street.setAttribute("aria-pressed",String(mode==="street"));street.classList.toggle("on",mode==="street")}
+  if(sat){sat.setAttribute("aria-pressed",String(mode==="satellite"));sat.classList.toggle("on",mode==="satellite")}
+  if(!map)return;
+  const style=mode==="satellite"?"https://tiles.openfreemap.org/styles/positron":"https://tiles.openfreemap.org/styles/liberty";
+  map.setStyle(style);
+  map.once("styledata",()=>{
+   if(mode!=="3d")return;
+   const layers=map.getStyle()?.layers||[];
+   const building=layers.find(layer=>layer.type==="fill"&&/building/i.test(layer["source-layer"]||layer.id));
+   if(building&&!map.getLayer("ej-3d-buildings")){
+    try{map.addLayer({id:"ej-3d-buildings",type:"fill-extrusion",source:building.source,"source-layer":building["source-layer"],minzoom:14,filter:building.filter||["all"],paint:{"fill-extrusion-color":"#8ab9e8","fill-extrusion-height":["interpolate",["linear"],["zoom"],14,0,16,["coalesce",["get","render_height"],["get","height"],8]],"fill-extrusion-base":["coalesce",["get","render_min_height"],0],"fill-extrusion-opacity":0.78}})}
+    catch(error){console.warn("EJ 3D building layer unavailable:",error)}
+   }
+   map.setPitch(58);map.setBearing(-18);
+  });
+  if(mode==="street"){map.setPitch(0);map.setBearing(0)}
+  if(mode==="satellite"){map.setPitch(0);map.setBearing(0)}
+ }
+ async function renderCyberMap(lat,lon){
+  const container=mapContainer();if(!container)return;
+  container.style.display="block";const controls=$("cyberMapControls");if(controls)controls.style.display="flex";
+  const lib=await loadMapLibre();
+  if(!mapLibre){
+   mapLibre=new lib.Map({container,style:"https://tiles.openfreemap.org/styles/liberty",center:[lon,lat],zoom:16,pitch:58,bearing:-18,antialias:true});
+   mapLibre.addControl(new lib.NavigationControl({visualizePitch:true}),"top-right");
+   mapLibre.addControl(new lib.ScaleControl({unit:"metric"}),"bottom-left");
+   mapLibre.on("load",()=>{if(cyberMapMode==="3d")setMapMode("3d")});
+  }else{
+   mapLibre.flyTo({center:[lon,lat],zoom:16,pitch:cyberMapMode==="3d"?58:0,duration:700});
+  }
+  if(cyberMapMode!=="3d")setMapMode(cyberMapMode);
+  const open=$("cyberMapOpen");if(open)open.href="https://www.openstreetmap.org/?mlat="+lat+"&mlon="+lon+"#map=17/"+lat+"/"+lon;
+  requestAnimationFrame(()=>mapLibre?.resize());
+ }
+ async function showGeoPoint(point,source){
   const lat=Number(point.lat),lon=Number(point.lon);
   if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return;
-  const map=$("cyberGeoMap");
-  if(map){
-   map.style.display="block";
-   const controls=$("cyberMapControls");if(controls)controls.style.display="flex";
-   renderCyberMap(lat,lon);
-  }
-  out("cyberGeoDetails","Latitude: "+lat.toFixed(6)+"\\nLongitude: "+lon.toFixed(6)+(Number.isFinite(Number(point.accuracy))?"\\nAccuracy: ±"+Math.round(point.accuracy)+" m":"\\nAccuracy: not supplied") +"\\nCaptured: "+new Date(point.time||Date.now()).toLocaleString()+"\\nSource: "+source+"\\nMap: https://www.openstreetmap.org/?mlat="+lat+"&mlon="+lon+"#map=16/"+lat+"/"+lon);
+  cyberMapPoint={lat,lon};const map=mapContainer();if(map){map.style.display="block";try{await renderCyberMap(lat,lon)}catch(error){out("cyberGeoStatus","Map unavailable: "+String(error.message||error)+". You can still open the location in the external map.");}}
+  const area=await reverseGeocode(lat,lon);
+  out("cyberGeoDetails","Area: "+area+"\nLatitude: "+lat.toFixed(6)+"\nLongitude: "+lon.toFixed(6)+(Number.isFinite(Number(point.accuracy))?"\nAccuracy: ±"+Math.round(point.accuracy)+" m":"\nAccuracy: not supplied")+"\nCaptured: "+new Date(point.time||Date.now()).toLocaleString()+"\nSource: "+source);
  }
  function geoError(error){
-  const messages={1:"Location permission denied. Allow location access in your browser/app settings, then try again.",2:"Your device could not determine its location. Check GPS/location services and try outdoors.",3:"Location request timed out. Try again."};
+  const messages={1:"Location access was declined. No location was collected. You can still explore the map manually.",2:"Your device could not determine its location. Check location services and try again.",3:"Location request timed out. Try again."};
   out("cyberGeoStatus",messages[error?.code]||"Location unavailable: "+(error?.message||"unknown error"));
+  const start=$("cyberGeoStart"),stop=$("cyberGeoStop");if(start)start.disabled=false;if(stop)stop.disabled=true;
  }
- function startGeoTracking(){
-  if(!navigator.geolocation){out("cyberGeoStatus","Geolocation is not supported in this browser.");return}
+ async function startGeoTracking(){
+  if(!navigator.geolocation){out("cyberGeoStatus","Location is not supported in this browser. You can still use the map without GPS.");return}
   if(geoWatchId!==null)return;
-  out("cyberGeoStatus","Requesting permission. Your browser/device will ask before sharing location.");
-  navigator.geolocation.getCurrentPosition(position=>{
+  const start=$("cyberGeoStart"),stop=$("cyberGeoStop");if(start)start.disabled=true;
+  out("cyberGeoStatus","Checking location access…");
+  try{
+   if(navigator.permissions?.query){
+    const permission=await navigator.permissions.query({name:"geolocation"});
+    if(permission.state==="denied"){geoError({code:1});return}
+   }
+  }catch(_){}
+  out("cyberGeoStatus","Your device may ask once for location access. You can choose Allow or Deny.");
+  geoWatchId=navigator.geolocation.watchPosition(async position=>{
    const p={lat:position.coords.latitude,lon:position.coords.longitude,accuracy:position.coords.accuracy,time:position.timestamp||Date.now()};
-   const history=readGeoHistory();history.push(p);localStorage.setItem(GEO_HISTORY_KEY,JSON.stringify(history.slice(-500)));
-   showGeoPoint(p,"Device GPS (permission granted)");renderGeoHistory();
-   out("cyberGeoStatus","Location found once. Tap Start again if you want live updates.");
-   const stop=$("cyberGeoStop"),start=$("cyberGeoStart");if(stop)stop.disabled=true;if(start)start.disabled=false;
-   return;
-   geoWatchId=navigator.geolocation.watchPosition(pos=>{
-    const next={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy,time:pos.timestamp||Date.now()};
-    const rows=readGeoHistory(),last=rows[rows.length-1];
-    if(!last||next.time-last.time>15000){rows.push(next);localStorage.setItem(GEO_HISTORY_KEY,JSON.stringify(rows.slice(-500)));}
-    showGeoPoint(next,"Live device GPS (permission granted)");renderGeoHistory();
-   },geoError,{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
-  },error=>{geoError(error);geoWatchId=null;},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+   const rows=readGeoHistory(),last=rows[rows.length-1];
+   if(!last||p.time-last.time>15000){rows.push(p);try{localStorage.setItem(GEO_HISTORY_KEY,JSON.stringify(rows.slice(-100)))}catch(_){}}
+   await showGeoPoint(p,"Device GPS (user enabled)");renderGeoHistory();
+   out("cyberGeoStatus","Your location is shown on the map. Live updates are active until you tap Stop.");
+   if(stop)stop.disabled=false;
+  },error=>{geoWatchId=null;geoError(error)},{enableHighAccuracy:true,maximumAge:15000,timeout:25000});
+  if(stop)stop.disabled=false;
  }
  function stopGeoTracking(){
   if(geoWatchId!==null){navigator.geolocation.clearWatch(geoWatchId);geoWatchId=null;}
   const stop=$("cyberGeoStop"),start=$("cyberGeoStart");if(stop)stop.disabled=true;if(start)start.disabled=false;
-  out("cyberGeoStatus","Location tracking stopped. Saved points remain on this device until you clear them.");
+  out("cyberGeoStatus","Location updates stopped. Saved points remain on this device until you clear them.");
  }
  function clearGeoHistory(){
   if(!confirm("Delete all location history saved locally on this device?"))return;
-  localStorage.removeItem(GEO_HISTORY_KEY);renderGeoHistory();out("cyberGeoDetails","No location captured.");
-  const map=$("cyberGeoMap");if(map){map.style.display="none";map.replaceChildren();}
+  try{localStorage.removeItem(GEO_HISTORY_KEY)}catch(_){}
+  renderGeoHistory();out("cyberGeoDetails","No location captured.");
+  if(mapLibre){mapLibre.remove();mapLibre=null;}
+  const map=mapContainer();if(map){map.style.display="none";map.replaceChildren();}
  }
-
  let geoRequestUrl="";
  async function createGeoRequestLink(){
   const status=$("cyberGeoRequestStatus"),copy=$("cyberGeoCopyRequest");
@@ -498,8 +543,9 @@
   $("cyberGeoStart")?.addEventListener("click",startGeoTracking);
   $("cyberGeoStop")?.addEventListener("click",stopGeoTracking);
   $("cyberGeoClear")?.addEventListener("click",clearGeoHistory);
-  $("cyberMapSatellite")?.addEventListener("click",()=>{cyberMapMode="satellite";if(cyberMapPoint)renderCyberMap(cyberMapPoint.lat,cyberMapPoint.lon)});
-  $("cyberMapStreet")?.addEventListener("click",()=>{cyberMapMode="street";if(cyberMapPoint)renderCyberMap(cyberMapPoint.lat,cyberMapPoint.lon)});
+  $("cyberMapSatellite")?.addEventListener("click",()=>setMapMode("satellite"));
+  $("cyberMapStreet")?.addEventListener("click",()=>setMapMode("street"));
+  $("cyberMap3D")?.addEventListener("click",()=>setMapMode("3d"));
   $("cyberGeoRequest")?.addEventListener("click",createGeoRequestLink);
   $("cyberGeoCopyRequest")?.addEventListener("click",copyGeoRequestLink);
   renderGeoHistory();
