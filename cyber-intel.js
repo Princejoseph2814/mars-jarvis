@@ -453,12 +453,15 @@
   if(mode==="street"){map.setPitch(0);map.setBearing(0);return}
   const addBuildings=()=>{
    const layers=map.getStyle()?.layers||[];
-   const building=layers.find(layer=>layer.type==="fill"&&/building/i.test(layer["source-layer"]||layer.id));
-   if(building&&!map.getLayer("ej-3d-buildings")){
-    try{map.addLayer({id:"ej-3d-buildings",type:"fill-extrusion",source:building.source,"source-layer":building["source-layer"],minzoom:14,filter:building.filter||["all"],paint:{"fill-extrusion-color":"#8ab9e8","fill-extrusion-height":["coalesce",["get","render_height"],["get","height"],8],"fill-extrusion-base":["coalesce",["get","render_min_height"],0],"fill-extrusion-opacity":0.82}})}
-    catch(error){console.warn("EJ 3D building layer unavailable:",error)}
+   const existing3d=layers.find(layer=>layer.type==="fill-extrusion"&&/building/i.test(layer["source-layer"]||layer.id));
+   const building=layers.find(layer=>layer.type==="fill"&&layer.source&&layer["source-layer"]&&/building/i.test(layer["source-layer"]||layer.id));
+   if(!existing3d&&building&&!map.getLayer("ej-3d-buildings")){
+    try{
+     const symbolLayer=layers.find(layer=>layer.type==="symbol"&&layer.layout?.["text-field"]);
+     map.addLayer({id:"ej-3d-buildings",type:"fill-extrusion",source:building.source,"source-layer":building["source-layer"],minzoom:13,filter:building.filter||["all"],paint:{"fill-extrusion-color":["case",["has","colour"],["get","colour"],"#8ab9e8"],"fill-extrusion-height":["max",6,["to-number",["coalesce",["get","render_height"],["get","height"],6]]],"fill-extrusion-base":["max",0,["to-number",["coalesce",["get","render_min_height"],0]]],"fill-extrusion-opacity":0.94}},symbolLayer?.id);
+    }catch(error){console.warn("EJ 3D building layer unavailable:",error)}
    }
-   map.setPitch(58);map.setBearing(-18);
+   map.easeTo({pitch:80,bearing:-22,zoom:Math.max(map.getZoom(),17.2),duration:850});
   };
   if(map.isStyleLoaded())addBuildings();else map.once("idle",addBuildings);
  }
@@ -472,12 +475,12 @@
   container.style.display="block";const controls=$("cyberMapControls");if(controls)controls.style.display="flex";
   const lib=await loadMapLibre();
   if(!mapLibre){
-   mapLibre=new lib.Map({container,style:"https://tiles.openfreemap.org/styles/liberty",center:[lon,lat],zoom:16,pitch:58,bearing:-18,antialias:true});
+   mapLibre=new lib.Map({container,style:"https://tiles.openfreemap.org/styles/liberty",center:[lon,lat],zoom:17.2,pitch:80,bearing:-22,maxPitch:85,antialias:true});
    mapLibre.addControl(new lib.NavigationControl({visualizePitch:true}),"top-right");
    mapLibre.addControl(new lib.ScaleControl({unit:"metric"}),"bottom-left");
    mapLibre.on("load",()=>{if(cyberMapMode==="3d")setMapMode("3d");if(cyberMapPoint)placeCyberMapMarker(cyberMapPoint.lat,cyberMapPoint.lon)});
   }else{
-   mapLibre.flyTo({center:[lon,lat],zoom:16,pitch:cyberMapMode==="3d"?58:0,duration:700});
+   mapLibre.flyTo({center:[lon,lat],zoom:cyberMapMode==="3d"?17.2:16,pitch:cyberMapMode==="3d"?80:0,bearing:cyberMapMode==="3d"?-22:0,duration:850});
   }
   if(cyberMapMode!=="3d")setMapMode(cyberMapMode);
   placeCyberMapMarker(lat,lon);
