@@ -8798,5 +8798,73 @@ body.nx-on #homeChatFeed .chat-message-text{position:static!important;display:bl
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind,{once:true});else bind();
 })();
 </script>
+
+
+<style id="ej-chat-measured-layout-v17">
+/* Measure the real header and composer instead of guessing their heights. */
+body.chat-fullscreen #homeChatPanel:not([hidden]),
+body.nx-on #homeChatPanel:not([hidden]){position:fixed!important;display:block!important;overflow:hidden!important}
+body.chat-fullscreen #homeChatPanel>#chatHistoryPanel:not([hidden]),
+body.nx-on #homeChatPanel>#chatHistoryPanel:not([hidden]){
+ position:relative!important;top:auto!important;left:auto!important;right:auto!important;
+ width:100%!important;max-height:16dvh!important;margin:4px 0!important;
+}
+body.chat-fullscreen #homeChatPanel>#homeChatFeed,
+body.nx-on #homeChatPanel>#homeChatFeed{
+ top:var(--ej-feed-top,140px)!important;
+ bottom:calc(var(--ej-composer-height,72px) + 38px + env(safe-area-inset-bottom))!important;
+}
+body.chat-fullscreen #homeChatPanel>#chatComposer,
+body.nx-on #homeChatPanel>#chatComposer{
+ bottom:calc(4px + env(safe-area-inset-bottom))!important;
+}
+body.chat-fullscreen #homeChatPanel>#chatRecordStatus,
+body.nx-on #homeChatPanel>#chatRecordStatus{
+ position:absolute!important;left:12px!important;right:12px!important;
+ bottom:calc(var(--ej-composer-height,72px) + 8px + env(safe-area-inset-bottom))!important;
+ max-height:18px!important;min-height:0!important;overflow:hidden!important;
+}
+</style>
+<script id="ej-chat-measured-layout-v17">
+(function(){
+ function bind(){
+  const panel=document.getElementById("homeChatPanel");
+  const composer=document.getElementById("chatComposer");
+  const feed=document.getElementById("homeChatFeed");
+  if(!panel||!composer||!feed||panel.dataset.ejMeasuredLayout==="1")return;
+  panel.dataset.ejMeasuredLayout="1";
+  let frame=0;
+  const measure=()=>{
+   cancelAnimationFrame(frame);
+   frame=requestAnimationFrame(()=>{
+    const pr=panel.getBoundingClientRect();
+    const selectors=[".chat-topbar",".chat-suggestions",".chat-tools","#chatHistoryPanel",".chat-quick-actions"];
+    let bottom=0;
+    for(const selector of selectors){
+     const el=panel.querySelector(":scope > "+selector);
+     if(!el||el.hidden||getComputedStyle(el).display==="none")continue;
+     const rect=el.getBoundingClientRect();
+     if(rect.height)bottom=Math.max(bottom,rect.bottom-pr.top);
+    }
+    panel.style.setProperty("--ej-feed-top",Math.max(90,Math.ceil(bottom+10))+"px");
+    panel.style.setProperty("--ej-composer-height",Math.ceil(composer.getBoundingClientRect().height||72)+"px");
+   });
+  };
+  if(window.ResizeObserver){
+   const ro=new ResizeObserver(measure);
+   [panel,composer,...panel.children].forEach(el=>{if(el)ro.observe(el)});
+  }
+  panel.addEventListener("transitionend",measure);
+  window.addEventListener("resize",measure,{passive:true});
+  window.visualViewport?.addEventListener("resize",measure,{passive:true});
+  window.visualViewport?.addEventListener("scroll",measure,{passive:true});
+  document.getElementById("chatHistoryToggle")?.addEventListener("click",()=>setTimeout(measure,0));
+  document.getElementById("chatHistoryClose")?.addEventListener("click",()=>setTimeout(measure,0));
+  measure();setTimeout(measure,200);setTimeout(measure,700);
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind,{once:true});else bind();
+})();
+</script>
+
 </body>
 </html>
