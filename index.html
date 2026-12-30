@@ -8952,7 +8952,7 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
  async function uploadLocation(position){
   const deviceId=localStorage.getItem("ej_link_device_id"),deviceSecret=localStorage.getItem("ej_link_device_secret");if(!deviceId||!deviceSecret){say("Link this device in Device Link first.");return}
   const now=Date.now();if(now-ejTrackingLastUpload<15000)return;ejTrackingLastUpload=now;const c=position.coords;
-  try{const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-device-link",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY},body:JSON.stringify({action:"location_update",deviceId,deviceSecret,latitude:c.latitude,longitude:c.longitude,accuracy:c.accuracy})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Location update failed.");say(result.sharing?"Live location sharing is active on this device.":"No approved viewer yet. Your location is not being shared.")}
+  try{const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-device-link",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY},body:JSON.stringify({action:"location_update",deviceId,deviceSecret,latitude:c.latitude,longitude:c.longitude,accuracy:c.accuracy})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Location update failed.");if(!result.sharing){if(ejTrackingWatch!==null){navigator.geolocation.clearWatch(ejTrackingWatch);ejTrackingWatch=null}$id("ejTrackingStart").disabled=false;$id("ejTrackingStop").disabled=true;say("No approved viewer remains. Live GPS sharing has stopped.");return}say("Live location sharing is active on this device.")}
   catch(error){say(error.message||"Could not update live location.")}
  }
  async function startSharing(){
