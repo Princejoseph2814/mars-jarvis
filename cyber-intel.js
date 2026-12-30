@@ -499,7 +499,7 @@
   const map=mapLibre;
   const controls=[["cyberMapStreet","street"],["cyberMap3D","street3d"],["cyberMapSatellite","satellite"],["cyberMapSatellite3D","satellite3d"]];
   for(const [id,value] of controls){const button=$(id);if(button){button.setAttribute("aria-pressed",String(mode===value));button.classList.toggle("on",mode===value)}}
-  if(!map)return;
+  if(!map||!map.isStyleLoaded())return;
   if(mode==="satellite"||mode==="satellite3d")ensureSatelliteLayer(mode==="satellite3d");
   else{if(map.getLayer("ej-satellite-layer"))map.removeLayer("ej-satellite-layer");setHybridBuildingVisibility(false)}
   if(mode==="street"||mode==="satellite"){set3DBuildingVisibility(false);map.easeTo({pitch:0,bearing:0,zoom:Math.max(map.getZoom(),15.5),duration:650})}
