@@ -489,7 +489,7 @@
   if(!existing3d&&building&&!map.getLayer("ej-3d-buildings")){
    try{
     const symbolLayer=layers.find(layer=>layer.type==="symbol"&&layer.layout?.["text-field"]);
-    map.addLayer({id:"ej-3d-buildings",type:"fill-extrusion",source:building.source,"source-layer":building["source-layer"],minzoom:13,filter:building.filter||["all"],paint:{"fill-extrusion-color":["case",["has","colour"],["get","colour"],"#8ab9e8"],"fill-extrusion-height":["max",6,["to-number",["coalesce",["get","render_height"],["get","height"],6]]],"fill-extrusion-base":["max",0,["to-number",["coalesce",["get","render_min_height"],0]]],"fill-extrusion-opacity":0.94}},symbolLayer?.id);
+    map.addLayer({id:"ej-3d-buildings",type:"fill-extrusion",source:building.source,"source-layer":building["source-layer"],minzoom:13,filter:building.filter||["all"],paint:{"fill-extrusion-color":["case",["has","colour"],["get","colour"],"#8ab9e8"],"fill-extrusion-height":["max",7,["to-number",["coalesce",["get","render_height"],["get","height"],["*",["to-number",["get","levels"]],3],9]]],"fill-extrusion-base":["max",0,["to-number",["coalesce",["get","render_min_height"],["get","min_height"],0]]],"fill-extrusion-opacity":0.94}},symbolLayer?.id);
    }catch(error){console.warn("EJ 3D building layer unavailable:",error)}
   }
  }
@@ -503,7 +503,7 @@
   if(mode==="satellite"||mode==="satellite3d")ensureSatelliteLayer(mode==="satellite3d");
   else{if(map.getLayer("ej-satellite-layer"))map.removeLayer("ej-satellite-layer");setHybridBuildingVisibility(false)}
   if(mode==="street"||mode==="satellite"){set3DBuildingVisibility(false);map.easeTo({pitch:0,bearing:0,zoom:Math.max(map.getZoom(),15.5),duration:650})}
-  else{set3DBuildingVisibility(true);ensure3DBuildings();map.easeTo({pitch:78,bearing:-22,zoom:Math.max(map.getZoom(),16.8),duration:850})}
+  else{set3DBuildingVisibility(true);ensure3DBuildings();map.easeTo({pitch:82,bearing:-15,zoom:Math.max(map.getZoom(),17.8),duration:950})}
  }
  function placeCyberMapMarker(lat,lon){
   if(!mapLibre||!window.maplibregl)return;
@@ -515,12 +515,12 @@
   container.style.display="block";const controls=$("cyberMapControls");if(controls)controls.style.display="flex";
   const lib=await loadMapLibre();
   if(!mapLibre){
-   mapLibre=new lib.Map({container,style:"https://tiles.openfreemap.org/styles/liberty",center:[lon,lat],zoom:16.8,pitch:78,bearing:-22,maxPitch:85,antialias:true});
+   mapLibre=new lib.Map({container,style:"https://tiles.openfreemap.org/styles/liberty",center:[lon,lat],zoom:17.8,pitch:82,bearing:-15,maxPitch:85,antialias:true});
    mapLibre.addControl(new lib.NavigationControl({visualizePitch:true}),"top-right");
    mapLibre.addControl(new lib.ScaleControl({unit:"metric"}),"bottom-left");
    mapLibre.on("load",()=>{setMapMode(cyberMapMode);if(cyberMapPoint)placeCyberMapMarker(cyberMapPoint.lat,cyberMapPoint.lon)});
   }else{
-   mapLibre.flyTo({center:[lon,lat],zoom:(cyberMapMode==="street3d"||cyberMapMode==="satellite3d")?16.8:16,pitch:(cyberMapMode==="street3d"||cyberMapMode==="satellite3d")?78:0,bearing:(cyberMapMode==="street3d"||cyberMapMode==="satellite3d")?-22:0,duration:850});
+   mapLibre.flyTo({center:[lon,lat],zoom:(cyberMapMode==="street3d"||cyberMapMode==="satellite3d")?17.8:16,pitch:(cyberMapMode==="street3d"||cyberMapMode==="satellite3d")?82:0,bearing:(cyberMapMode==="street3d"||cyberMapMode==="satellite3d")?-15:0,duration:850});
   }
   if(mapLibre.isStyleLoaded())setMapMode(cyberMapMode);
   placeCyberMapMarker(lat,lon);
