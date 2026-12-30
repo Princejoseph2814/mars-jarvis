@@ -75,10 +75,16 @@
   <p>The Supabase gateway and Agent Core are separate backend services with their own authentication, usage controls and availability limits. A public client can still be abused if backend controls are misconfigured. Do not treat this description as a security audit or submit highly sensitive information unless you have reviewed the relevant provider terms and the current backend configuration.</p>
   <p>Provider quotas, free-model availability, network conditions and backend configuration can affect service. EJ Nexus does not promise unlimited or uninterrupted AI access. Keep Google sign-in tokens and exported backups private, and revoke third-party access through the relevant provider if a device is lost or no longer trusted.</p>
 
-  <h2>8. Changes to this page</h2>
+  <h2>8. Private EJ location sharing and device tracking</h2>
+  <p>Each user can create a private EJ tracking code after connecting a verified Google account through Device Link. The code is used to request a connection; possession of the code alone does not reveal a person's location. A location request is associated with the requester's verified Google email and display name and is shown to the device owner for approval or denial. Owners can revoke approved viewers and rotate their code.</p>
+  <p>Only after the owner approves a request and explicitly starts live sharing on a linked device does EJ Nexus request that device's GPS permission and send location updates. The location data can include latitude, longitude, GPS accuracy, capture time and the linked device identifier. Updates are sent while EJ Nexus is open, the user has granted location permission and the device has a network connection. Browser or operating-system background limits may pause updates; EJ Nexus does not silently enable GPS or bypass device permissions.</p>
+  <p>Approved viewers can request the latest location, and only recent updates (within five minutes) are returned. The last stored point may remain on the backend until the device owner stops sharing or revokes the final viewer; stopping sharing deletes that device's latest point, and revoking the final viewer clears stored location points for that account. Tracking requests, approvals and sharing relationships are stored in the EJ Nexus Supabase backend. The location-sharing tables have Row Level Security enabled and are accessed through the server-side Device Link function, not directly by public browser clients.</p>
+  <p>Use Google Find Hub for recovery of your own Android device when EJ Nexus is closed or unable to send updates. EJ Nexus live sharing is not a substitute for the operating system's lost-device service and cannot locate a phone by phone number or IMEI.</p>
+
+  <h2>9. Changes to this page</h2>
   <p>This notice should be updated whenever the app adds or changes data collection, storage, third-party services, permissions or backend processing. The live app may change as new versions are published.</p>
 
   <p><a href="./index.html">Return to EJ Nexus</a></p>
-  <footer>Last updated: 22 December 2026. This is a plain-language description of the current frontend, not legal advice or a guarantee about third-party services.</footer>
+  <footer>Last updated: 30 December 2026. This is a plain-language description of the current frontend, not legal advice or a guarantee about third-party services.</footer>
 </body>
 </html>
