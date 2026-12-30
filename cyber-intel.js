@@ -447,8 +447,9 @@
    const p={lat:position.coords.latitude,lon:position.coords.longitude,accuracy:position.coords.accuracy,time:position.timestamp||Date.now()};
    const history=readGeoHistory();history.push(p);localStorage.setItem(GEO_HISTORY_KEY,JSON.stringify(history.slice(-500)));
    showGeoPoint(p,"Device GPS (permission granted)");renderGeoHistory();
-   out("cyberGeoStatus","Location permission granted. Live updates are active while this page remains open.");
-   const stop=$("cyberGeoStop"),start=$("cyberGeoStart");if(stop)stop.disabled=false;if(start)start.disabled=true;
+   out("cyberGeoStatus","Location found once. Tap Start again if you want live updates.");
+   const stop=$("cyberGeoStop"),start=$("cyberGeoStart");if(stop)stop.disabled=true;if(start)start.disabled=false;
+   return;
    geoWatchId=navigator.geolocation.watchPosition(pos=>{
     const next={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy,time:pos.timestamp||Date.now()};
     const rows=readGeoHistory(),last=rows[rows.length-1];
