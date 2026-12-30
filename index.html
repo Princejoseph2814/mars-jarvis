@@ -1255,7 +1255,7 @@ button:active{transform:scale(.97)}
   <details class="cyber-tool">
    <summary>Private device tracking</summary>
    <h4 style="margin:0 0 6px">EJ Nexus private tracking code</h4>
-   <div class="mut">Your code lets another EJ Nexus user request location access. It does not reveal your location by itself. Anyone with your valid code can connect without a separate request approval. You must still turn on live location sharing on your device, and you can revoke access or rotate your code at any time.</div>
+   <div class="mut">Your code lets another EJ Nexus user request location access. It does not reveal your location by itself. Anyone with your valid code can connect without a separate request approval. Enable Always-on live sharing once to let EJ resume location updates automatically whenever this device is open and location permission is available. You can pause or disable it at any time.</div>
    <div class="row" style="margin-top:9px;flex-wrap:wrap">
     <button class="btn on" id="ejTrackingShowCode" type="button">Show my private code</button>
     <button class="btn" id="ejTrackingRotateCode" type="button">Generate new code</button>
@@ -1270,8 +1270,9 @@ button:active{transform:scale(.97)}
    </div>
    <div class="row" style="margin-top:8px;flex-wrap:wrap">
     <button class="btn" id="ejTrackingRefresh" type="button">Refresh requests & shared devices</button>
-    <button class="btn on" id="ejTrackingStart" type="button">Start live sharing on this device</button>
-    <button class="btn" id="ejTrackingStop" type="button" disabled>Stop live sharing</button>
+    <button class="btn on" id="ejTrackingAutoEnable" type="button">Enable always-on live sharing</button>
+    <button class="btn" id="ejTrackingStart" type="button">Start sharing now</button>
+    <button class="btn" id="ejTrackingStop" type="button" disabled>Pause sharing</button>
    </div>
    <div id="ejTrackingStatus" class="mut" role="status" aria-live="polite" style="margin-top:8px">Connect Google in Device Link and link this device before enabling live sharing.</div>
    <h4 style="margin:12px 0 6px">Code holders with access</h4>
@@ -1280,7 +1281,7 @@ button:active{transform:scale(.97)}
    <div id="ejTrackingShares" class="mut">No approved viewers loaded.</div>
    <h4 style="margin:12px 0 6px">Devices sharing with you</h4>
    <div id="ejTrackingSharedWithMe" class="mut">No shared devices loaded.</div>
-   <div class="mut" style="margin-top:10px">Live location updates are sent only while EJ Nexus is open and you have started sharing on the device. Browser background limits may pause updates. For a stolen Android phone when EJ Nexus is closed, use Google Find Hub; EJ cannot bypass OS permissions or force GPS on.</div>
+   <div class="mut" style="margin-top:10px">Always-on sharing works while EJ Nexus is open and the operating system allows location access. Browser background limits may pause updates; it is not a guaranteed background or powered-off tracking service. For a stolen Android phone when EJ Nexus is closed, use Google Find Hub; EJ cannot bypass OS permissions or force GPS on.</div>
   </details>
   
  <div class="mut" style="margin-top:6px">Open-source reference: <a href="https://github.com/sundowndev/phoneinfoga" target="_blank" rel="noopener noreferrer">PhoneInfoga</a> supports phone-number OSINT (country/format/carrier-related metadata via configured scanners), not live tracking. Its upstream project is unmaintained, so EJ Nexus uses local validation rather than bundling an unmaintained server.</div>
@@ -8942,7 +8943,7 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
     button.onclick=async()=>{if(ejTrackingViewOwner===grant.owner_email){if(ejTrackingViewTimer)clearInterval(ejTrackingViewTimer);ejTrackingViewTimer=null;ejTrackingViewOwner="";button.textContent="Track live";say("Live view stopped.");return}if(ejTrackingViewTimer)clearInterval(ejTrackingViewTimer);ejTrackingViewOwner=grant.owner_email;button.textContent="Stop live view";await pollLiveView(grant.owner_email);ejTrackingViewTimer=setInterval(()=>{if(!document.hidden&&ejTrackingViewOwner===grant.owner_email)pollLiveView(grant.owner_email)},15000)};
     row.append(label,button);viewerBox.append(row);
    });
-   say("Tracking requests and sharing permissions refreshed.");
+   say("Tracking requests and sharing permissions refreshed.");if(localStorage.getItem("ej_tracking_auto_share")==="enabled")resumeAutomaticSharing();
   }catch(error){say(error.message||"Could not refresh tracking permissions.")}
  }
  async function pollLiveView(ownerEmail){
@@ -8956,12 +8957,23 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
   try{const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-device-link",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY},body:JSON.stringify({action:"location_update",deviceId,deviceSecret,latitude:c.latitude,longitude:c.longitude,accuracy:c.accuracy})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Location update failed.");if(!result.sharing){if(ejTrackingWatch!==null){navigator.geolocation.clearWatch(ejTrackingWatch);ejTrackingWatch=null}$id("ejTrackingStart").disabled=false;$id("ejTrackingStop").disabled=true;say("No approved viewer remains. Live GPS sharing has stopped.");return}say("Live location sharing is active on this device.")}
   catch(error){say(error.message||"Could not update live location.")}
  }
- async function startSharing(){
-  if(ejTrackingWatch!==null)return;if(!navigator.geolocation){say("This browser does not support GPS location.");return}
-  if(!localStorage.getItem("ej_link_device_id")||!localStorage.getItem("ej_link_device_secret")){say("Link this device in Device Link first.");return}
-  try{const permissions=await request("location_shares");if(!(permissions.sharing||[]).length){say("Approve at least one tracking request first. No location has been collected.");return}}catch(error){say(error.message||"Could not verify your approved viewers.");return}
-  $id("ejTrackingStart").disabled=true;$id("ejTrackingStop").disabled=false;say("Requesting location permission. Sharing starts only after you approve the GPS prompt.");
-  ejTrackingWatch=navigator.geolocation.watchPosition(uploadLocation,error=>{if(ejTrackingWatch!==null){navigator.geolocation.clearWatch(ejTrackingWatch);ejTrackingWatch=null}$id("ejTrackingStart").disabled=false;$id("ejTrackingStop").disabled=true;say(({1:"Location permission denied. No location is being shared.",2:"Device location is unavailable. Check GPS settings.",3:"GPS timed out. Keep the app open and try again."})[error.code]||"Location error: "+error.message)}, {enableHighAccuracy:true,maximumAge:5000,timeout:25000});
+ async function startSharing(options={}){
+  if(ejTrackingWatch!==null)return true;if(!navigator.geolocation){say("This browser does not support GPS location.");return false}
+  if(!localStorage.getItem("ej_link_device_id")||!localStorage.getItem("ej_link_device_secret")){say("Link this device in Device Link first.");return false}
+  try{const permissions=await request("location_shares");if(!(permissions.sharing||[]).length){say("Always-on sharing is enabled. EJ will start sending location automatically when a valid code holder connects.");return false}}catch(error){say(error.message||"Could not verify tracking access.");return false}
+  $id("ejTrackingStart").disabled=true;$id("ejTrackingStop").disabled=false;
+  if(!options.silent)say("Requesting location permission. Sharing starts only after you approve the GPS prompt.");
+  ejTrackingWatch=navigator.geolocation.watchPosition(uploadLocation,error=>{if(ejTrackingWatch!==null){navigator.geolocation.clearWatch(ejTrackingWatch);ejTrackingWatch=null}$id("ejTrackingStart").disabled=false;$id("ejTrackingStop").disabled=true;say(({1:"Location permission denied. Automatic sharing is paused until permission is granted.",2:"Device location is unavailable. Check GPS settings.",3:"GPS timed out. Keep EJ Nexus open and try again."})[error.code]||"Location error: "+error.message)}, {enableHighAccuracy:true,maximumAge:5000,timeout:25000});return true;
+ }
+ async function resumeAutomaticSharing(){
+  if(localStorage.getItem("ej_tracking_auto_share")!=="enabled"||ejTrackingWatch!==null||document.hidden)return;
+  if(!localStorage.getItem("ej_link_device_id")||!localStorage.getItem("ej_link_device_secret"))return;
+  try{if(navigator.permissions?.query){const permission=await navigator.permissions.query({name:"geolocation"});if(permission.state!=="granted"){say("Always-on sharing is enabled. Grant location permission once using Start sharing now; EJ will then resume automatically.");return}}await startSharing({silent:true})}catch(_){say("Always-on sharing is enabled. Open EJ Nexus and grant location permission to resume sharing.")}
+ }
+ async function enableAutomaticSharing(){
+  if(localStorage.getItem("ej_tracking_auto_share")==="enabled"){localStorage.removeItem("ej_tracking_auto_share");await stopSharing();$id("ejTrackingAutoEnable").textContent="Enable always-on live sharing";say("Always-on live sharing disabled.");return}
+  if(!confirm("Enable Always-on live sharing on this device? EJ will automatically share this device's location with people who use your private EJ code, while EJ is open and location permission is granted. You can pause or disable sharing at any time."))return;
+  localStorage.setItem("ej_tracking_auto_share","enabled");$id("ejTrackingAutoEnable").textContent="Disable always-on sharing";say("Always-on sharing enabled. Grant the location permission prompt to activate it.");await startSharing();
  }
  async function stopSharing(){
   if(ejTrackingWatch!==null){navigator.geolocation.clearWatch(ejTrackingWatch);ejTrackingWatch=null}$id("ejTrackingStart").disabled=false;$id("ejTrackingStop").disabled=true;
@@ -8974,7 +8986,9 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
  $id("ejTrackingCopyCode")?.addEventListener("click",async()=>{if(!ejTrackingCode)return;try{await navigator.clipboard.writeText(ejTrackingCode);say("Private code copied. Share it only with people you trust.")}catch(_){say("Clipboard unavailable. Select and copy the code shown above.")}});
  $id("ejTrackingSendRequest")?.addEventListener("click",sendRequest);
  $id("ejTrackingRefresh")?.addEventListener("click",refresh);
- $id("ejTrackingStart")?.addEventListener("click",startSharing);
+ $id("ejTrackingStart")?.addEventListener("click",()=>startSharing());
+ $id("ejTrackingAutoEnable")?.addEventListener("click",enableAutomaticSharing);
+ if(localStorage.getItem("ej_tracking_auto_share")==="enabled"){$id("ejTrackingAutoEnable").textContent="Disable always-on sharing";setTimeout(resumeAutomaticSharing,1200)}
  $id("ejTrackingStop")?.addEventListener("click",stopSharing);
  window.addEventListener("pagehide",()=>{if(ejTrackingWatch!==null){navigator.geolocation.clearWatch(ejTrackingWatch);ejTrackingWatch=null}if(ejTrackingViewTimer)clearInterval(ejTrackingViewTimer);ejTrackingViewTimer=null;ejTrackingViewOwner="";});
 })();
