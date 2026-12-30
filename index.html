@@ -8989,7 +8989,9 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
  $id("ejTrackingStart")?.addEventListener("click",()=>startSharing());
  $id("ejTrackingAutoEnable")?.addEventListener("click",enableAutomaticSharing);
  if(localStorage.getItem("ej_tracking_auto_share")==="enabled"){$id("ejTrackingAutoEnable").textContent="Disable always-on sharing";setTimeout(resumeAutomaticSharing,1200)}
- $id("ejTrackingStop")?.addEventListener("click",stopSharing);
+ $id("ejTrackingStop")?.addEventListener("click",async()=>{localStorage.removeItem("ej_tracking_auto_share");$id("ejTrackingAutoEnable").textContent="Enable always-on live sharing";await stopSharing()});
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)resumeAutomaticSharing()});
+ if(localStorage.getItem("ej_tracking_auto_share")==="enabled"){$id("ejTrackingAutoEnable").textContent="Disable always-on sharing";setTimeout(resumeAutomaticSharing,1200)}
  window.addEventListener("pagehide",()=>{if(ejTrackingWatch!==null){navigator.geolocation.clearWatch(ejTrackingWatch);ejTrackingWatch=null}if(ejTrackingViewTimer)clearInterval(ejTrackingViewTimer);ejTrackingViewTimer=null;ejTrackingViewOwner="";});
 })();
 </script>
