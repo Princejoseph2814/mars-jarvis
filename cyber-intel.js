@@ -421,14 +421,20 @@
   }).catch(error=>{mapLibrePromise=null;throw error});
   return mapLibrePromise;
  }
+ let lastResolvedAreaKey="",lastResolvedArea="",lastAreaLookupAt=0;
  async function reverseGeocode(lat,lon){
+  const key=Number(lat).toFixed(3)+","+Number(lon).toFixed(3);
+  if(key===lastResolvedAreaKey&&lastResolvedArea)return lastResolvedArea;
+  if(Date.now()-lastAreaLookupAt<3000&&lastResolvedArea)return lastResolvedArea;
+  lastAreaLookupAt=Date.now();
   try{
    const response=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat="+encodeURIComponent(lat)+"&lon="+encodeURIComponent(lon),{headers:{Accept:"application/json"},cache:"no-store"});
    if(!response.ok)throw new Error("Address lookup unavailable");
    const data=await response.json(),a=data.address||{};
    const parts=[a.house_number&&a.road?[a.house_number,a.road].join(" "):a.road,a.neighbourhood||a.suburb||a.quarter,a.city||a.town||a.village||a.municipality,a.state||a.region,a.country].filter(Boolean);
-   return parts.length?parts.join(", "):"Area details are not available for this location.";
-  }catch(_){return "Area and address details are unavailable right now; the map coordinates are still shown."}
+   lastResolvedArea=parts.length?parts.join(", "):"Area details are not available for this location.";
+   lastResolvedAreaKey=key;return lastResolvedArea;
+  }catch(_){return lastResolvedArea||"Area and address details are unavailable right now; the map coordinates are still shown."}
  }
  function setMapMode(mode){
   cyberMapMode=mode;
@@ -501,9 +507,9 @@
   const start=$("cyberGeoStart"),stop=$("cyberGeoStop");if(start)start.disabled=false;if(stop)stop.disabled=true;
  }
  async function startGeoTracking(){
-  if(!navigator.geolocation){out("cyberGeoStatus","Location is not supported in this browser. You can still use the map without GPS.");return}
+  if(!navigator.geolocation){out("cyberGeoStatus","Location is not supported in this browser. You can still search for any place on the map.");return}
   if(geoWatchId!==null)return;
-  const start=$("cyberGeoStart"),stop=$("cyberGeoStop");if(start)start.disabled=true;
+  const start=$("cyberGeoStart"),stop=$("cyberGeoStop");if(start)start.disabled=true;if(stop)stop.disabled=true;
   out("cyberGeoStatus","Checking location access…");
   try{
    if(navigator.permissions?.query){
@@ -511,21 +517,19 @@
     if(permission.state==="denied"){geoError({code:1});return}
    }
   }catch(_){}
-  out("cyberGeoStatus","Your device may ask once for location access. You can choose Allow or Deny.");
-  geoWatchId=navigator.geolocation.watchPosition(async position=>{
+  out("cyberGeoStatus","Requesting one location reading only. EJ Nexus will not keep tracking you.");
+  navigator.geolocation.getCurrentPosition(async position=>{
    const p={lat:position.coords.latitude,lon:position.coords.longitude,accuracy:position.coords.accuracy,time:position.timestamp||Date.now()};
-   const rows=readGeoHistory(),last=rows[rows.length-1];
-   if(!last||p.time-last.time>15000){rows.push(p);try{localStorage.setItem(GEO_HISTORY_KEY,JSON.stringify(rows.slice(-100)))}catch(_){}}
-   await showGeoPoint(p,"Device GPS (user enabled)");renderGeoHistory();
-   out("cyberGeoStatus","Your location is shown on the map. Live updates are active until you tap Stop.");
-   if(stop)stop.disabled=false;
-  },error=>{geoWatchId=null;geoError(error)},{enableHighAccuracy:true,maximumAge:15000,timeout:25000});
-  if(stop)stop.disabled=false;
+   const rows=readGeoHistory();rows.push(p);try{localStorage.setItem(GEO_HISTORY_KEY,JSON.stringify(rows.slice(-100)))}catch(_){}
+   await showGeoPoint(p,"One-time device GPS (user enabled)");renderGeoHistory();
+   out("cyberGeoStatus","Your current area is shown. No continuous tracking is running; tap Show my area again only when you want an update.");
+   if(start)start.disabled=false;if(stop)stop.disabled=true;
+  },error=>{geoError(error);if(start)start.disabled=false;},{enableHighAccuracy:true,maximumAge:15000,timeout:25000});
  }
  function stopGeoTracking(){
   if(geoWatchId!==null){navigator.geolocation.clearWatch(geoWatchId);geoWatchId=null;}
   const stop=$("cyberGeoStop"),start=$("cyberGeoStart");if(stop)stop.disabled=true;if(start)start.disabled=false;
-  out("cyberGeoStatus","Location updates stopped. Saved points remain on this device until you clear them.");
+  out("cyberGeoStatus","No continuous location tracking is active.");
  }
  function clearGeoHistory(){
   if(!confirm("Delete all location history saved locally on this device?"))return;
