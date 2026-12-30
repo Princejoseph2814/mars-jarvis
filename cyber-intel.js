@@ -405,7 +405,7 @@
   catch(_){out("cyberLostReportOutput",lostDeviceReport+"\\n\\nClipboard unavailable; select and copy the report manually.");}
  }
  const GEO_HISTORY_KEY="ej_cyber_geo_history_v1";
- let geoWatchId=null,mapLibre=null,mapLibrePromise=null,cyberMapPoint=null,cyberMapMode="3d";
+ let geoWatchId=null,mapLibre=null,mapLibrePromise=null,cyberMapPoint=null,cyberMapMarker=null,cyberMapMode="3d";
  const mapContainer=()=>$("cyberGeoMap");
  function readGeoHistory(){try{const v=JSON.parse(localStorage.getItem(GEO_HISTORY_KEY)||"[]");return Array.isArray(v)?v:[]}catch(_){return[]}}
  function renderGeoHistory(){const el=$("cyberGeoHistory");if(!el)return;const items=readGeoHistory().slice(-20).reverse();el.textContent=items.length?"Recent saved points (stored only on this device):\n"+items.map(p=>new Date(p.time).toLocaleString()+" — "+Number(p.lat).toFixed(5)+", "+Number(p.lon).toFixed(5)+" (±"+Math.round(p.accuracy||0)+" m)").join("\n"):"No locally saved location history."}
@@ -462,6 +462,11 @@
   };
   if(map.isStyleLoaded())addBuildings();else map.once("idle",addBuildings);
  }
+ function placeCyberMapMarker(lat,lon){
+  if(!mapLibre||!window.maplibregl)return;
+  if(cyberMapMarker)cyberMapMarker.remove();
+  cyberMapMarker=new window.maplibregl.Marker({color:"#38a8ff"}).setLngLat([lon,lat]).addTo(mapLibre);
+ }
  async function renderCyberMap(lat,lon){
   const container=mapContainer();if(!container)return;
   container.style.display="block";const controls=$("cyberMapControls");if(controls)controls.style.display="flex";
@@ -470,11 +475,12 @@
    mapLibre=new lib.Map({container,style:"https://tiles.openfreemap.org/styles/liberty",center:[lon,lat],zoom:16,pitch:58,bearing:-18,antialias:true});
    mapLibre.addControl(new lib.NavigationControl({visualizePitch:true}),"top-right");
    mapLibre.addControl(new lib.ScaleControl({unit:"metric"}),"bottom-left");
-   mapLibre.on("load",()=>{if(cyberMapMode==="3d")setMapMode("3d")});
+   mapLibre.on("load",()=>{if(cyberMapMode==="3d")setMapMode("3d");if(cyberMapPoint)placeCyberMapMarker(cyberMapPoint.lat,cyberMapPoint.lon)});
   }else{
    mapLibre.flyTo({center:[lon,lat],zoom:16,pitch:cyberMapMode==="3d"?58:0,duration:700});
   }
   if(cyberMapMode!=="3d")setMapMode(cyberMapMode);
+  placeCyberMapMarker(lat,lon);
   const open=$("cyberMapOpen");if(open)open.href="https://www.openstreetmap.org/?mlat="+lat+"&mlon="+lon+"#map=17/"+lat+"/"+lon;
   requestAnimationFrame(()=>mapLibre?.resize());
  }
@@ -535,6 +541,7 @@
   if(!confirm("Delete all location history saved locally on this device?"))return;
   try{localStorage.removeItem(GEO_HISTORY_KEY)}catch(_){}
   renderGeoHistory();out("cyberGeoDetails","No location captured.");
+  if(cyberMapMarker){cyberMapMarker.remove();cyberMapMarker=null;}
   if(mapLibre){mapLibre.remove();mapLibre=null;}
   const map=mapContainer();if(map){map.style.display="none";map.replaceChildren();}
  }
