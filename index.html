@@ -8902,7 +8902,7 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
 
 <script id="ej-private-location-ui">
 (function(){
- let ejTrackingWatch=null,ejTrackingLastUpload=0,ejTrackingCode="",ejTrackingViewTimer=null,ejTrackingViewOwner="";
+ let ejTrackingWatch=null,ejTrackingLastUpload=0,ejTrackingCode="",ejTrackingViewTimer=null,ejTrackingViewOwner="",ejTrackingResumeTimer=null;
  const $id=id=>document.getElementById(id);
  const say=message=>{const el=$id("ejTrackingStatus");if(el)el.textContent=message};
  async function request(action,extra={}){return await ejLinkRequest(action,extra)}
@@ -8971,9 +8971,9 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
   try{if(navigator.permissions?.query){const permission=await navigator.permissions.query({name:"geolocation"});if(permission.state!=="granted"){say("Always-on sharing is enabled. Grant location permission once using Start sharing now; EJ will then resume automatically.");return}}await startSharing({silent:true})}catch(_){say("Always-on sharing is enabled. Open EJ Nexus and grant location permission to resume sharing.")}
  }
  async function enableAutomaticSharing(){
-  if(localStorage.getItem("ej_tracking_auto_share")==="enabled"){localStorage.removeItem("ej_tracking_auto_share");await stopSharing();$id("ejTrackingAutoEnable").textContent="Enable always-on live sharing";say("Always-on live sharing disabled.");return}
+  if(localStorage.getItem("ej_tracking_auto_share")==="enabled"){localStorage.removeItem("ej_tracking_auto_share");if(ejTrackingResumeTimer!==null){clearInterval(ejTrackingResumeTimer);ejTrackingResumeTimer=null}await stopSharing();$id("ejTrackingAutoEnable").textContent="Enable always-on live sharing";say("Always-on live sharing disabled.");return}
   if(!confirm("Enable Always-on live sharing on this device? EJ will automatically share this device's location with people who use your private EJ code, while EJ is open and location permission is granted. You can pause or disable sharing at any time."))return;
-  localStorage.setItem("ej_tracking_auto_share","enabled");$id("ejTrackingAutoEnable").textContent="Disable always-on sharing";setInterval(resumeAutomaticSharing,15000);say("Requesting location permission. Your location is not sent unless a valid code holder has access.");navigator.geolocation?.getCurrentPosition(()=>{say("Location permission granted. Always-on sharing is ready.");startSharing()},error=>{say(({1:"Location permission was denied. Enable it in browser settings to use automatic sharing.",2:"Location is unavailable. Check device GPS settings.",3:"Location request timed out. Keep EJ Nexus open and try again."})[error.code]||"Could not enable location access.")},{enableHighAccuracy:true,maximumAge:0,timeout:25000});
+  localStorage.setItem("ej_tracking_auto_share","enabled");$id("ejTrackingAutoEnable").textContent="Disable always-on sharing";if(ejTrackingResumeTimer===null)ejTrackingResumeTimer=setInterval(resumeAutomaticSharing,15000);say("Requesting location permission. Your location is not sent unless a valid code holder has access.");navigator.geolocation?.getCurrentPosition(()=>{say("Location permission granted. Always-on sharing is ready.");startSharing()},error=>{say(({1:"Location permission was denied. Enable it in browser settings to use automatic sharing.",2:"Location is unavailable. Check device GPS settings.",3:"Location request timed out. Keep EJ Nexus open and try again."})[error.code]||"Could not enable location access.")},{enableHighAccuracy:true,maximumAge:0,timeout:25000});
  }
  async function stopSharing(){
   if(ejTrackingWatch!==null){navigator.geolocation.clearWatch(ejTrackingWatch);ejTrackingWatch=null}$id("ejTrackingStart").disabled=false;$id("ejTrackingStop").disabled=true;
