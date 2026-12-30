@@ -525,6 +525,7 @@
   if(mapLibre.isStyleLoaded())setMapMode(cyberMapMode);
   placeCyberMapMarker(lat,lon);
   const open=$("cyberMapOpen");if(open)open.href="https://www.openstreetmap.org/?mlat="+lat+"&mlon="+lon+"#map=17/"+lat+"/"+lon;
+  const streetView=$("cyberMapStreetView");if(streetView)streetView.href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint="+encodeURIComponent(lat+","+lon);
   requestAnimationFrame(()=>mapLibre?.resize());
  }
  async function showGeoPoint(point,source){
