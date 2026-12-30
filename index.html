@@ -1221,7 +1221,12 @@ button:active{transform:scale(.97)}
   <h4 style="margin:0 0 6px">Live location &amp; location history (this device)</h4>
   <div class="mut">Your map is private to this session unless you choose to share it. Tap “Show my area” when you want EJ Nexus to request your device location. Your browser asks only if permission is not already granted; you can deny or revoke it at any time. Location is never collected in the background.</div>
   <div class="row" style="margin-top:9px;flex-wrap:wrap">
-   <button class="btn on" id="cyberGeoStart" type="button">Start my location</button>
+   <input id="cyberGeoSearch" type="search" placeholder="Search country, state, area, street or address" aria-label="Search a place on the map" style="flex:1;min-width:190px">
+   <button class="btn" id="cyberGeoSearchButton" type="button">Show on map</button>
+  </div>
+  <div class="mut" style="margin-top:5px">You can search for a place without sharing your device location. 3D building shapes appear where map data exists; private floor plans and architectural blueprints are not publicly exposed.</div>
+  <div class="row" style="margin-top:9px;flex-wrap:wrap">
+   <button class="btn on" id="cyberGeoStart" type="button">Show my area</button>
    <button class="btn" id="cyberGeoStop" type="button" disabled>Stop</button>
    <button class="btn" id="cyberGeoClear" type="button">Clear history</button>
   </div>
@@ -8740,5 +8745,59 @@ body.nx-on #chatHistoryPanel:not([hidden]){border-radius:16px!important;box-shad
  body.nx-on #chatComposer #chatComposerAction{width:42px!important;height:42px!important;min-width:42px!important}
 }
 </style>
+
+<style id="ej-chat-overlap-composer-v16">
+/* The transcript reserves the live measured height of the composer, including previews. */
+body.chat-fullscreen #homeChatPanel>#homeChatFeed,
+body.nx-on #homeChatPanel>#homeChatFeed{
+ position:absolute!important;left:10px!important;right:10px!important;
+ bottom:calc(var(--ej-composer-height,72px) + 20px + env(safe-area-inset-bottom))!important;
+ overflow-y:auto!important;overflow-x:hidden!important;min-height:0!important;
+ display:block!important;z-index:1!important;overscroll-behavior:contain!important;
+}
+body.chat-fullscreen #homeChatPanel>#chatComposer,
+body.nx-on #homeChatPanel>#chatComposer{
+ position:absolute!important;left:10px!important;right:10px!important;bottom:calc(4px + env(safe-area-inset-bottom))!important;
+ z-index:20!important;box-sizing:border-box!important;isolation:isolate!important;
+ display:grid!important;grid-template-columns:44px minmax(0,1fr) 48px!important;
+ grid-template-rows:auto minmax(44px,auto)!important;align-items:center!important;
+}
+body.chat-fullscreen #homeChatFeed .chat-bubble,
+body.nx-on #homeChatFeed .chat-bubble{
+ position:relative!important;display:block!important;float:none!important;clear:both!important;
+ transform:none!important;animation:none!important;contain:none!important;
+ width:fit-content!important;height:auto!important;min-height:0!important;
+ max-width:min(88%,760px)!important;box-sizing:border-box!important;
+ margin:10px 0!important;white-space:normal!important;overflow:visible!important;
+ overflow-wrap:anywhere!important;word-break:normal!important;
+}
+body.chat-fullscreen #homeChatFeed .chat-bubble.you,
+body.nx-on #homeChatFeed .chat-bubble.you{margin-left:auto!important;margin-right:0!important}
+body.chat-fullscreen #homeChatFeed .chat-bubble.jarvis,
+body.nx-on #homeChatFeed .chat-bubble.jarvis{margin-left:0!important;margin-right:auto!important}
+body.chat-fullscreen #homeChatFeed .chat-message-text,
+body.nx-on #homeChatFeed .chat-message-text{position:static!important;display:block!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important}
+@media(max-width:480px){
+ body.chat-fullscreen #homeChatPanel>#chatComposer,
+ body.nx-on #homeChatPanel>#chatComposer{grid-template-columns:38px minmax(0,1fr) 44px!important;left:8px!important;right:8px!important}
+ body.chat-fullscreen #homeChatPanel>#homeChatFeed,
+ body.nx-on #homeChatPanel>#homeChatFeed{left:8px!important;right:8px!important}
+}
+</style>
+<script id="ej-chat-dynamic-composer-reserve-v16">
+(function(){
+ function bind(){
+  const panel=document.getElementById("homeChatPanel"),composer=document.getElementById("chatComposer"),feed=document.getElementById("homeChatFeed");
+  if(!panel||!composer||!feed||composer.dataset.ejMeasureBound==="1")return;
+  composer.dataset.ejMeasureBound="1";
+  const update=()=>{const height=Math.ceil(composer.getBoundingClientRect().height||72);panel.style.setProperty("--ej-composer-height",height+"px")};
+  if(window.ResizeObserver){const observer=new ResizeObserver(update);observer.observe(composer)}
+  window.addEventListener("resize",update,{passive:true});
+  document.getElementById("homeChatInput")?.addEventListener("input",()=>requestAnimationFrame(update));
+  update();setTimeout(update,250);setTimeout(update,800);
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind,{once:true});else bind();
+})();
+</script>
 </body>
 </html>
