@@ -1255,7 +1255,7 @@ button:active{transform:scale(.97)}
   <details class="cyber-tool">
    <summary>Private device tracking</summary>
    <h4 style="margin:0 0 6px">EJ Nexus private tracking code</h4>
-   <div class="mut">Your code lets another EJ Nexus user request location access. It does not reveal your location by itself. You must approve each person before they can see live location, and you can revoke access at any time.</div>
+   <div class="mut">Your code lets another EJ Nexus user request location access. It does not reveal your location by itself. Anyone with your valid code can connect without a separate request approval. You must still turn on live location sharing on your device, and you can revoke access or rotate your code at any time.</div>
    <div class="row" style="margin-top:9px;flex-wrap:wrap">
     <button class="btn on" id="ejTrackingShowCode" type="button">Show my private code</button>
     <button class="btn" id="ejTrackingRotateCode" type="button">Generate new code</button>
@@ -1266,7 +1266,7 @@ button:active{transform:scale(.97)}
    <h4 style="margin:0 0 6px">Request another user's location</h4>
    <div class="row" style="margin-top:8px;flex-wrap:wrap">
     <input id="ejTrackingCodeInput" type="text" maxlength="18" autocomplete="off" placeholder="Enter their EJ code" aria-label="Another user's EJ tracking code" style="flex:1;min-width:180px">
-    <button class="btn" id="ejTrackingSendRequest" type="button">Request access</button>
+    <button class="btn" id="ejTrackingSendRequest" type="button">Use code</button>
    </div>
    <div class="row" style="margin-top:8px;flex-wrap:wrap">
     <button class="btn" id="ejTrackingRefresh" type="button">Refresh requests & shared devices</button>
@@ -1274,7 +1274,7 @@ button:active{transform:scale(.97)}
     <button class="btn" id="ejTrackingStop" type="button" disabled>Stop live sharing</button>
    </div>
    <div id="ejTrackingStatus" class="mut" role="status" aria-live="polite" style="margin-top:8px">Connect Google in Device Link and link this device before enabling live sharing.</div>
-   <h4 style="margin:12px 0 6px">Requests waiting for your approval</h4>
+   <h4 style="margin:12px 0 6px">Code holders with access</h4>
    <div id="ejTrackingRequests" class="mut">No requests loaded.</div>
    <h4 style="margin:12px 0 6px">People you share with</h4>
    <div id="ejTrackingShares" class="mut">No approved viewers loaded.</div>
@@ -8906,7 +8906,7 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
  const say=message=>{const el=$id("ejTrackingStatus");if(el)el.textContent=message};
  async function request(action,extra={}){return await ejLinkRequest(action,extra)}
  async function showCode(rotate=false){
-  try{const result=await request(rotate?"location_rotate_code":"location_code");ejTrackingCode=result.code||"";$id("ejTrackingCodeOutput").textContent=ejTrackingCode?"Your private EJ code: "+ejTrackingCode+" — keep it private. Sharing still requires your approval.":"No code returned.";$id("ejTrackingCopyCode").disabled=!ejTrackingCode;say(rotate?"A new code was generated. Your old code no longer works.":"Your private code is ready.");}
+  try{const result=await request(rotate?"location_rotate_code":"location_code");ejTrackingCode=result.code||"";$id("ejTrackingCodeOutput").textContent=ejTrackingCode?"Your private EJ code: "+ejTrackingCode+" — keep it private. Anyone with the code can connect while your live sharing is enabled.":"No code returned.";$id("ejTrackingCopyCode").disabled=!ejTrackingCode;say(rotate?"A new code was generated. Your old code no longer works.":"Your private code is ready.");}
   catch(error){say(error.message||"Could not load your tracking code.")}
  }
  async function refresh(){
