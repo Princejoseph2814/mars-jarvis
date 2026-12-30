@@ -106,7 +106,171 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+
+    // Location uploads are authenticated by the existing per-device secret.
+    // The secret is never exposed to another user; only approved viewers can read locations.
+
+    if (action === "location_stop") {
+      const deviceId = String(body?.deviceId || "");
+      const secret = String(body?.deviceSecret || "");
+      if (!deviceId || secret.length < 32) return json({ error: "This device is not registered securely." }, 401);
+      const { data: device, error: deviceError } = await admin.from("ej_link_devices")
+        .select("id,secret_hash,revoked_at").eq("id", deviceId).maybeSingle();
+      if (deviceError || !device || device.revoked_at || await sha256(secret) !== device.secret_hash)
+        return json({ error: "Device authorization expired. Reconnect this device." }, 401);
+      const { error } = await admin.from("ej_live_locations").delete().eq("device_id", deviceId);
+      if (error) throw error;
+      return json({ ok: true, sharing: false });
+    }
+
+    if (action === "location_update") {
+      const deviceId = String(body?.deviceId || "");
+      const secret = String(body?.deviceSecret || "");
+      const latitude = Number(body?.latitude);
+      const longitude = Number(body?.longitude);
+      const accuracy = Number(body?.accuracy);
+      if (!deviceId || secret.length < 32) return json({ error: "This device is not registered securely." }, 401);
+      if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180)
+        return json({ error: "The location coordinates are invalid." }, 400);
+      const { data: device, error: deviceError } = await admin.from("ej_link_devices")
+        .select("id,owner_email,secret_hash,revoked_at").eq("id", deviceId).maybeSingle();
+      if (deviceError || !device || device.revoked_at || await sha256(secret) !== device.secret_hash)
+        return json({ error: "Device authorization expired. Reconnect this device." }, 401);
+      const { count, error: shareError } = await admin.from("ej_location_shares")
+        .select("id", { count: "exact", head: true }).eq("owner_email", device.owner_email).eq("active", true);
+      if (shareError) throw shareError;
+      if (!count) {
+        await admin.from("ej_live_locations").delete().eq("device_id", deviceId);
+        return json({ ok: true, sharing: false });
+      }
+      const { error: saveError } = await admin.from("ej_live_locations").upsert({
+        device_id: deviceId, owner_email: device.owner_email, latitude, longitude,
+        accuracy_m: Number.isFinite(accuracy) ? Math.max(0, Math.min(accuracy, 100000)) : null,
+        captured_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+      }, { onConflict: "device_id" });
+      if (saveError) throw saveError;
+      await admin.from("ej_link_devices").update({ last_seen_at: new Date().toISOString() }).eq("id", deviceId);
+      return json({ ok: true, sharing: true });
+    }
+
     const identity = await googleIdentity(String(body?.googleToken || ""));
+
+    if (action === "location_code" || action === "location_rotate_code") {
+      let code = "";
+      if (action === "location_code") {
+        const { data: existing, error } = await admin.from("ej_location_codes").select("code_value").eq("owner_email", identity.email).maybeSingle();
+        if (error) throw error;
+        if (existing?.code_value) code = existing.code_value;
+      }
+      if (!code) {
+        const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        const bytes = new Uint8Array(12); crypto.getRandomValues(bytes);
+        const raw = [...bytes].map((b) => alphabet[b % alphabet.length]).join("");
+        code = "EJ-" + raw.slice(0,4) + "-" + raw.slice(4,8) + "-" + raw.slice(8,12);
+        const { error } = await admin.from("ej_location_codes").upsert({
+          owner_email: identity.email, code_value: code, code_hash: await sha256(raw),
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "owner_email" });
+        if (error) throw error;
+      }
+      return json({ ok: true, code });
+    }
+
+    if (action === "location_request") {
+      const rawCode = String(body?.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (rawCode.length !== 12) return json({ error: "Enter a valid EJ tracking code." }, 400);
+      const { data: owner, error: ownerError } = await admin.from("ej_location_codes")
+        .select("owner_email").eq("code_hash", await sha256(rawCode)).maybeSingle();
+      if (ownerError) throw ownerError;
+      if (!owner) return json({ error: "That EJ tracking code was not found. Check it and try again." }, 404);
+      if (owner.owner_email === identity.email) return json({ error: "You cannot request your own location." }, 400);
+      const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+      const { count: requestCount, error: rateError } = await admin.from("ej_location_requests")
+        .select("id", { count: "exact", head: true }).eq("requester_email", identity.email).gte("created_at", hourAgo);
+      if (rateError) throw rateError;
+      if ((requestCount || 0) >= 10) return json({ error: "Too many tracking requests. Try again later." }, 429);
+      const { data: activeShare, error: activeError } = await admin.from("ej_location_shares")
+        .select("id").eq("owner_email", owner.owner_email).eq("viewer_email", identity.email).eq("active", true).maybeSingle();
+      if (activeError) throw activeError;
+      if (activeShare) return json({ ok: true, alreadyApproved: true, message: "This user already shares their location with you." });
+      const { error } = await admin.from("ej_location_requests").upsert({
+        owner_email: owner.owner_email, requester_email: identity.email, requester_name: identity.name,
+        status: "pending", created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+        expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+      }, { onConflict: "owner_email,requester_email" });
+      if (error) throw error;
+      return json({ ok: true, pending: true, message: "Request sent. The device owner must approve it." });
+    }
+
+    if (action === "location_requests") {
+      const { data, error } = await admin.from("ej_location_requests")
+        .select("id,requester_email,requester_name,created_at,expires_at")
+        .eq("owner_email", identity.email).eq("status", "pending").gt("expires_at", new Date().toISOString())
+        .order("created_at", { ascending: false }).limit(50);
+      if (error) throw error;
+      return json({ ok: true, requests: data || [] });
+    }
+
+    if (action === "location_respond") {
+      const requestId = String(body?.requestId || "");
+      const decision = body?.decision === "approve" ? "approve" : "deny";
+      const { data: request, error: requestError } = await admin.from("ej_location_requests")
+        .select("id,owner_email,requester_email,status,expires_at").eq("id", requestId)
+        .eq("owner_email", identity.email).eq("status", "pending").maybeSingle();
+      if (requestError) throw requestError;
+      if (!request || new Date(request.expires_at).getTime() <= Date.now()) return json({ error: "This request has expired or is no longer pending." }, 404);
+      const { error: updateError } = await admin.from("ej_location_requests")
+        .update({ status: decision === "approve" ? "approved" : "denied", updated_at: new Date().toISOString() })
+        .eq("id", requestId).eq("owner_email", identity.email).eq("status", "pending");
+      if (updateError) throw updateError;
+      if (decision === "approve") {
+        const { error } = await admin.from("ej_location_shares").upsert({
+          owner_email: identity.email, viewer_email: request.requester_email, active: true, updated_at: new Date().toISOString(),
+        }, { onConflict: "owner_email,viewer_email" });
+        if (error) throw error;
+      }
+      return json({ ok: true, decision });
+    }
+
+    if (action === "location_shares") {
+      const [{ data: sharing, error: sharingError }, { data: sharedWithMe, error: viewerError }] = await Promise.all([
+        admin.from("ej_location_shares").select("viewer_email,created_at,updated_at").eq("owner_email", identity.email).eq("active", true).order("created_at", { ascending: false }),
+        admin.from("ej_location_shares").select("owner_email,created_at,updated_at").eq("viewer_email", identity.email).eq("active", true).order("created_at", { ascending: false }),
+      ]);
+      if (sharingError) throw sharingError;
+      if (viewerError) throw viewerError;
+      return json({ ok: true, sharing: sharing || [], sharedWithMe: sharedWithMe || [] });
+    }
+
+    if (action === "location_revoke") {
+      const viewerEmail = String(body?.viewerEmail || "").trim().toLowerCase();
+      if (!viewerEmail || viewerEmail === identity.email) return json({ error: "Choose a valid person to revoke." }, 400);
+      const { error } = await admin.from("ej_location_shares").update({ active: false, updated_at: new Date().toISOString() })
+        .eq("owner_email", identity.email).eq("viewer_email", viewerEmail).eq("active", true);
+      if (error) throw error;
+      await admin.from("ej_location_requests").update({ status: "revoked", updated_at: new Date().toISOString() })
+        .eq("owner_email", identity.email).eq("requester_email", viewerEmail);
+      const { count, error: countError } = await admin.from("ej_location_shares")
+        .select("id", { count: "exact", head: true }).eq("owner_email", identity.email).eq("active", true);
+      if (countError) throw countError;
+      if (!count) await admin.from("ej_live_locations").delete().eq("owner_email", identity.email);
+      return json({ ok: true });
+    }
+
+    if (action === "location_read") {
+      const { data: grants, error: grantsError } = await admin.from("ej_location_shares")
+        .select("owner_email,created_at").eq("viewer_email", identity.email).eq("active", true);
+      if (grantsError) throw grantsError;
+      const owners = (grants || []).map((x: any) => x.owner_email);
+      if (!owners.length) return json({ ok: true, locations: [] });
+      const freshAfter = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+      const { data: locations, error: locationError } = await admin.from("ej_live_locations")
+        .select("owner_email,latitude,longitude,accuracy_m,captured_at,device_id")
+        .in("owner_email", owners).gte("updated_at", freshAfter).order("updated_at", { ascending: false });
+      if (locationError) throw locationError;
+      return json({ ok: true, locations: locations || [], approvedOwners: owners });
+    }
+
     if (action === "list") {
       const { data, error } = await admin.from("ej_link_devices")
         .select("id,device_name,platform,created_at,last_seen_at")
