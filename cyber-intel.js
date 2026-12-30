@@ -437,20 +437,24 @@
   if(street){street.setAttribute("aria-pressed",String(mode==="street"));street.classList.toggle("on",mode==="street")}
   if(sat){sat.setAttribute("aria-pressed",String(mode==="satellite"));sat.classList.toggle("on",mode==="satellite")}
   if(!map)return;
-  const style=mode==="satellite"?"https://tiles.openfreemap.org/styles/positron":"https://tiles.openfreemap.org/styles/liberty";
-  map.setStyle(style);
-  map.once("styledata",()=>{
-   if(mode!=="3d")return;
+  if(mode==="satellite"){
+   if(map.getLayer("ej-satellite-layer"))return;
+   if(!map.getSource("ej-satellite-source"))map.addSource("ej-satellite-source",{type:"raster",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],tileSize:256,attribution:"Tiles © Esri"});
+   map.addLayer({id:"ej-satellite-layer",type:"raster",source:"ej-satellite-source",paint:{"raster-opacity":1}});
+   map.setPitch(0);map.setBearing(0);return;
+  }
+  if(map.getLayer("ej-satellite-layer"))map.removeLayer("ej-satellite-layer");
+  if(mode==="street"){map.setPitch(0);map.setBearing(0);return}
+  const addBuildings=()=>{
    const layers=map.getStyle()?.layers||[];
    const building=layers.find(layer=>layer.type==="fill"&&/building/i.test(layer["source-layer"]||layer.id));
    if(building&&!map.getLayer("ej-3d-buildings")){
-    try{map.addLayer({id:"ej-3d-buildings",type:"fill-extrusion",source:building.source,"source-layer":building["source-layer"],minzoom:14,filter:building.filter||["all"],paint:{"fill-extrusion-color":"#8ab9e8","fill-extrusion-height":["interpolate",["linear"],["zoom"],14,0,16,["coalesce",["get","render_height"],["get","height"],8]],"fill-extrusion-base":["coalesce",["get","render_min_height"],0],"fill-extrusion-opacity":0.78}})}
+    try{map.addLayer({id:"ej-3d-buildings",type:"fill-extrusion",source:building.source,"source-layer":building["source-layer"],minzoom:14,filter:building.filter||["all"],paint:{"fill-extrusion-color":"#8ab9e8","fill-extrusion-height":["coalesce",["get","render_height"],["get","height"],8],"fill-extrusion-base":["coalesce",["get","render_min_height"],0],"fill-extrusion-opacity":0.82}})}
     catch(error){console.warn("EJ 3D building layer unavailable:",error)}
    }
    map.setPitch(58);map.setBearing(-18);
-  });
-  if(mode==="street"){map.setPitch(0);map.setBearing(0)}
-  if(mode==="satellite"){map.setPitch(0);map.setBearing(0)}
+  };
+  if(map.isStyleLoaded())addBuildings();else map.once("idle",addBuildings);
  }
  async function renderCyberMap(lat,lon){
   const container=mapContainer();if(!container)return;
@@ -474,6 +478,22 @@
   cyberMapPoint={lat,lon};const map=mapContainer();if(map){map.style.display="block";try{await renderCyberMap(lat,lon)}catch(error){out("cyberGeoStatus","Map unavailable: "+String(error.message||error)+". You can still open the location in the external map.");}}
   const area=await reverseGeocode(lat,lon);
   out("cyberGeoDetails","Area: "+area+"\nLatitude: "+lat.toFixed(6)+"\nLongitude: "+lon.toFixed(6)+(Number.isFinite(Number(point.accuracy))?"\nAccuracy: ±"+Math.round(point.accuracy)+" m":"\nAccuracy: not supplied")+"\nCaptured: "+new Date(point.time||Date.now()).toLocaleString()+"\nSource: "+source);
+ }
+ async function searchGeoPlace(){
+  const input=$("cyberGeoSearch"),query=String(input?.value||"").trim();
+  if(!query){out("cyberGeoStatus","Enter a country, state, area, street or address to show it on the map.");input?.focus();return}
+  const button=$("cyberGeoSearchButton");if(button)button.disabled=true;
+  out("cyberGeoStatus","Searching public map data for “"+query+"”…");
+  try{
+   const response=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&q="+encodeURIComponent(query),{headers:{Accept:"application/json"},cache:"no-store"});
+   if(!response.ok)throw new Error("Place search is temporarily unavailable.");
+   const rows=await response.json();if(!rows.length)throw new Error("No matching place was found. Try a nearby town, area or street name.");
+   const row=rows[0],point={lat:Number(row.lat),lon:Number(row.lon),time:Date.now()};
+   cyberMapPoint={lat:point.lat,lon:point.lon};
+   await showGeoPoint(point,"Place search (no device GPS used)");
+   out("cyberGeoStatus","Showing "+(row.display_name||query)+". No device location permission was needed.");
+  }catch(error){out("cyberGeoStatus",String(error.message||error))}
+  finally{if(button)button.disabled=false}
  }
  function geoError(error){
   const messages={1:"Location access was declined. No location was collected. You can still explore the map manually.",2:"Your device could not determine its location. Check location services and try again.",3:"Location request timed out. Try again."};
@@ -540,6 +560,8 @@
  function init(){
   if(!$("cyber"))return;
   initDesktopTools();
+  $("cyberGeoSearchButton")?.addEventListener("click",searchGeoPlace);
+  $("cyberGeoSearch")?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();searchGeoPlace()}});
   $("cyberGeoStart")?.addEventListener("click",startGeoTracking);
   $("cyberGeoStop")?.addEventListener("click",stopGeoTracking);
   $("cyberGeoClear")?.addEventListener("click",clearGeoHistory);
