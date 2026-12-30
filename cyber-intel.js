@@ -436,7 +436,7 @@
    lastResolvedAreaKey=key;return lastResolvedArea;
   }catch(_){return lastResolvedArea||"Area and address details are unavailable right now; the map coordinates are still shown."}
  }
- let hybridHiddenBuildingLayers=[];
+ let hybridHiddenBuildingLayers=[],extrusionVisibility=[];
  function setHybridBuildingVisibility(hidden){
   const layers=mapLibre?.getStyle()?.layers||[];
   if(hidden){
@@ -465,6 +465,16 @@
    mapLibre.addLayer({id:"ej-satellite-layer",type:"raster",source:"ej-satellite-source",paint:{"raster-opacity":1}});
   }
  }
+ function set3DBuildingVisibility(visible){
+  const layers=mapLibre?.getStyle()?.layers||[];
+  if(visible){
+   for(const saved of extrusionVisibility)if(mapLibre?.getLayer(saved.id))mapLibre.setLayoutProperty(saved.id,"visibility",saved.visibility);
+   extrusionVisibility=[];
+  }else{
+   extrusionVisibility=[];
+   for(const layer of layers)if(layer.type==="fill-extrusion"){extrusionVisibility.push({id:layer.id,visibility:layer.layout?.visibility||"visible"});mapLibre.setLayoutProperty(layer.id,"visibility","none")}
+  }
+ }
  function ensure3DBuildings(){
   const map=mapLibre;if(!map)return;
   const layers=map.getStyle()?.layers||[];
@@ -486,8 +496,8 @@
   if(!map)return;
   if(mode==="satellite"||mode==="satellite3d")ensureSatelliteLayer(mode==="satellite3d");
   else{if(map.getLayer("ej-satellite-layer"))map.removeLayer("ej-satellite-layer");setHybridBuildingVisibility(false)}
-  if(mode==="street"||mode==="satellite")map.easeTo({pitch:0,bearing:0,zoom:Math.max(map.getZoom(),15.5),duration:650});
-  else{ensure3DBuildings();map.easeTo({pitch:78,bearing:-22,zoom:Math.max(map.getZoom(),16.8),duration:850})}
+  if(mode==="street"||mode==="satellite"){set3DBuildingVisibility(false);map.easeTo({pitch:0,bearing:0,zoom:Math.max(map.getZoom(),15.5),duration:650})}
+  else{set3DBuildingVisibility(true);ensure3DBuildings();map.easeTo({pitch:78,bearing:-22,zoom:Math.max(map.getZoom(),16.8),duration:850})}
  }
  function placeCyberMapMarker(lat,lon){
   if(!mapLibre||!window.maplibregl)return;
@@ -502,7 +512,7 @@
    mapLibre=new lib.Map({container,style:"https://tiles.openfreemap.org/styles/liberty",center:[lon,lat],zoom:16.8,pitch:78,bearing:-22,maxPitch:85,antialias:true});
    mapLibre.addControl(new lib.NavigationControl({visualizePitch:true}),"top-right");
    mapLibre.addControl(new lib.ScaleControl({unit:"metric"}),"bottom-left");
-   mapLibre.on("load",()=>{if(cyberMapMode==="street3d"||cyberMapMode==="satellite3d")setMapMode(cyberMapMode);if(cyberMapPoint)placeCyberMapMarker(cyberMapPoint.lat,cyberMapPoint.lon)});
+   mapLibre.on("load",()=>{setMapMode(cyberMapMode);if(cyberMapPoint)placeCyberMapMarker(cyberMapPoint.lat,cyberMapPoint.lon)});
   }else{
    mapLibre.flyTo({center:[lon,lat],zoom:(cyberMapMode==="street3d"||cyberMapMode==="satellite3d")?16.8:16,pitch:(cyberMapMode==="street3d"||cyberMapMode==="satellite3d")?78:0,bearing:(cyberMapMode==="street3d"||cyberMapMode==="satellite3d")?-22:0,duration:850});
   }
