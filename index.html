@@ -8973,7 +8973,7 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
  async function enableAutomaticSharing(){
   if(localStorage.getItem("ej_tracking_auto_share")==="enabled"){localStorage.removeItem("ej_tracking_auto_share");await stopSharing();$id("ejTrackingAutoEnable").textContent="Enable always-on live sharing";say("Always-on live sharing disabled.");return}
   if(!confirm("Enable Always-on live sharing on this device? EJ will automatically share this device's location with people who use your private EJ code, while EJ is open and location permission is granted. You can pause or disable sharing at any time."))return;
-  localStorage.setItem("ej_tracking_auto_share","enabled");$id("ejTrackingAutoEnable").textContent="Disable always-on sharing";say("Always-on sharing enabled. Grant the location permission prompt to activate it.");await startSharing();
+  localStorage.setItem("ej_tracking_auto_share","enabled");$id("ejTrackingAutoEnable").textContent="Disable always-on sharing";say("Requesting location permission. Your location is not sent unless a valid code holder has access.");navigator.geolocation?.getCurrentPosition(()=>{say("Location permission granted. Always-on sharing is ready.");startSharing()},error=>{say(({1:"Location permission was denied. Enable it in browser settings to use automatic sharing.",2:"Location is unavailable. Check device GPS settings.",3:"Location request timed out. Keep EJ Nexus open and try again."})[error.code]||"Could not enable location access.")},{enableHighAccuracy:true,maximumAge:0,timeout:25000});
  }
  async function stopSharing(){
   if(ejTrackingWatch!==null){navigator.geolocation.clearWatch(ejTrackingWatch);ejTrackingWatch=null}$id("ejTrackingStart").disabled=false;$id("ejTrackingStop").disabled=true;
@@ -8988,7 +8988,6 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
  $id("ejTrackingRefresh")?.addEventListener("click",refresh);
  $id("ejTrackingStart")?.addEventListener("click",()=>startSharing());
  $id("ejTrackingAutoEnable")?.addEventListener("click",enableAutomaticSharing);
- if(localStorage.getItem("ej_tracking_auto_share")==="enabled"){$id("ejTrackingAutoEnable").textContent="Disable always-on sharing";setTimeout(resumeAutomaticSharing,1200)}
  $id("ejTrackingStop")?.addEventListener("click",async()=>{localStorage.removeItem("ej_tracking_auto_share");$id("ejTrackingAutoEnable").textContent="Enable always-on live sharing";await stopSharing()});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)resumeAutomaticSharing()});
  if(localStorage.getItem("ej_tracking_auto_share")==="enabled"){$id("ejTrackingAutoEnable").textContent="Disable always-on sharing";setTimeout(resumeAutomaticSharing,1200)}
