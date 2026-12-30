@@ -1251,6 +1251,36 @@ button:active{transform:scale(.97)}
   <div id="cyberGeoRequestStatus" class="mut" role="status" aria-live="polite" style="margin-top:8px">No request link created.</div>
   <div class="mut" style="margin-top:8px">Important: the other device must be online, open the link and actively grant location permission. This is not covert tracking and cannot force GPS access or locate a device from its number/IMEI alone. For unattended recovery of your own Android device, use Google Find Hub.</div>
   </details>
+  <details class="cyber-tool">
+   <summary>Private device tracking</summary>
+   <h4 style="margin:0 0 6px">EJ Nexus private tracking code</h4>
+   <div class="mut">Your code lets another EJ Nexus user request location access. It does not reveal your location by itself. You must approve each person before they can see live location, and you can revoke access at any time.</div>
+   <div class="row" style="margin-top:9px;flex-wrap:wrap">
+    <button class="btn on" id="ejTrackingShowCode" type="button">Show my private code</button>
+    <button class="btn" id="ejTrackingRotateCode" type="button">Generate new code</button>
+    <button class="btn" id="ejTrackingCopyCode" type="button" disabled>Copy code</button>
+   </div>
+   <div id="ejTrackingCodeOutput" class="mut" role="status" aria-live="polite" style="margin-top:8px;overflow-wrap:anywhere">Your private code has not been loaded.</div>
+   <div class="divider" style="margin:12px 0"></div>
+   <h4 style="margin:0 0 6px">Request another user's location</h4>
+   <div class="row" style="margin-top:8px;flex-wrap:wrap">
+    <input id="ejTrackingCodeInput" type="text" maxlength="18" autocomplete="off" placeholder="Enter their EJ code" aria-label="Another user's EJ tracking code" style="flex:1;min-width:180px">
+    <button class="btn" id="ejTrackingSendRequest" type="button">Request access</button>
+   </div>
+   <div class="row" style="margin-top:8px;flex-wrap:wrap">
+    <button class="btn" id="ejTrackingRefresh" type="button">Refresh requests & shared devices</button>
+    <button class="btn on" id="ejTrackingStart" type="button">Start live sharing on this device</button>
+    <button class="btn" id="ejTrackingStop" type="button" disabled>Stop live sharing</button>
+   </div>
+   <div id="ejTrackingStatus" class="mut" role="status" aria-live="polite" style="margin-top:8px">Connect Google in Device Link and link this device before enabling live sharing.</div>
+   <h4 style="margin:12px 0 6px">Requests waiting for your approval</h4>
+   <div id="ejTrackingRequests" class="mut">No requests loaded.</div>
+   <h4 style="margin:12px 0 6px">People you share with</h4>
+   <div id="ejTrackingShares" class="mut">No approved viewers loaded.</div>
+   <h4 style="margin:12px 0 6px">Devices sharing with you</h4>
+   <div id="ejTrackingSharedWithMe" class="mut">No shared devices loaded.</div>
+   <div class="mut" style="margin-top:10px">Live location updates are sent only while EJ Nexus is open and you have started sharing on the device. Browser background limits may pause updates. For a stolen Android phone when EJ Nexus is closed, use Google Find Hub; EJ cannot bypass OS permissions or force GPS on.</div>
+  </details>
   
  <div class="mut" style="margin-top:6px">Open-source reference: <a href="https://github.com/sundowndev/phoneinfoga" target="_blank" rel="noopener noreferrer">PhoneInfoga</a> supports phone-number OSINT (country/format/carrier-related metadata via configured scanners), not live tracking. Its upstream project is unmaintained, so EJ Nexus uses local validation rather than bundling an unmaintained server.</div>
 </div>
@@ -8864,6 +8894,83 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
   measure();setTimeout(measure,200);setTimeout(measure,700);
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind,{once:true});else bind();
+})();
+</script>
+
+
+<script id="ej-private-location-ui">
+(function(){
+ let ejTrackingWatch=null,ejTrackingLastUpload=0,ejTrackingCode="";
+ const $id=id=>document.getElementById(id);
+ const say=message=>{const el=$id("ejTrackingStatus");if(el)el.textContent=message};
+ async function request(action,extra={}){return await ejLinkRequest(action,extra)}
+ async function showCode(rotate=false){
+  try{const result=await request(rotate?"location_rotate_code":"location_code");ejTrackingCode=result.code||"";$id("ejTrackingCodeOutput").textContent=ejTrackingCode?"Your private EJ code: "+ejTrackingCode+" — keep it private. Sharing still requires your approval.":"No code returned.";$id("ejTrackingCopyCode").disabled=!ejTrackingCode;say(rotate?"A new code was generated. Your old code no longer works.":"Your private code is ready.");}
+  catch(error){say(error.message||"Could not load your tracking code.")}
+ }
+ async function refresh(){
+  try{
+   const [requests,shares]=await Promise.all([request("location_requests"),request("location_shares")]);
+   const requestBox=$id("ejTrackingRequests");requestBox.replaceChildren();
+   if(!(requests.requests||[]).length)requestBox.textContent="No pending requests.";
+   (requests.requests||[]).forEach(item=>{
+    const row=document.createElement("div");row.className="item glass";row.style.cssText="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0;padding:8px";
+    const label=document.createElement("span");label.textContent=(item.requester_name||"EJ Nexus user")+" · "+item.requester_email;
+    const actions=document.createElement("div");actions.className="row";
+    for(const [caption,decision] of [["Approve","approve"],["Deny","deny"]]){
+     const button=document.createElement("button");button.className="btn"+(decision==="approve"?" on":"");button.textContent=caption;
+     button.onclick=async()=>{button.disabled=true;try{await request("location_respond",{requestId:item.id,decision});await refresh();say(decision==="approve"?"Location sharing approved. The other user can see location only while a device is actively sharing.":"Request denied.")}catch(error){say(error.message||"Could not update request.");button.disabled=false}};
+     actions.append(button);
+    }row.append(label,actions);requestBox.append(row);
+   });
+   const shareBox=$id("ejTrackingShares");shareBox.replaceChildren();
+   if(!(shares.sharing||[]).length)shareBox.textContent="You are not sharing with anyone.";
+   (shares.sharing||[]).forEach(item=>{
+    const row=document.createElement("div");row.className="item glass";row.style.cssText="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0;padding:8px";
+    const label=document.createElement("span");label.textContent=item.viewer_email;
+    const button=document.createElement("button");button.className="btn danger";button.textContent="Revoke";
+    button.onclick=async()=>{if(!confirm("Revoke location access for "+item.viewer_email+"?"))return;button.disabled=true;try{await request("location_revoke",{viewerEmail:item.viewer_email});await refresh();say("Location access revoked.")}catch(error){say(error.message||"Could not revoke access.");button.disabled=false}};
+    row.append(label,button);shareBox.append(row);
+   });
+   const viewerBox=$id("ejTrackingSharedWithMe");viewerBox.replaceChildren();
+   if(!(shares.sharedWithMe||[]).length)viewerBox.textContent="No one is sharing location with you.";
+   (shares.sharedWithMe||[]).forEach(grant=>{
+    const row=document.createElement("div");row.className="item glass";row.style.cssText="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0;padding:8px";
+    const label=document.createElement("span");label.textContent=grant.owner_email;
+    const button=document.createElement("button");button.className="btn on";button.textContent="Locate now";
+    button.onclick=async()=>{button.disabled=true;try{const latest=await request("location_read");const found=(latest.locations||[]).find(x=>x.owner_email===grant.owner_email);if(!found){say("No recent live location. Ask them to start sharing on their device.");return}window.dispatchEvent(new CustomEvent("ej-location-share-point",{detail:{lat:found.latitude,lon:found.longitude,accuracy:found.accuracy_m,time:found.captured_at,owner:grant.owner_email}}));say("Showing the latest shared location for "+grant.owner_email+".")}catch(error){say(error.message||"Could not load shared location.")}finally{button.disabled=false}};
+    row.append(label,button);viewerBox.append(row);
+   });
+   say("Tracking requests and sharing permissions refreshed.");
+  }catch(error){say(error.message||"Could not refresh tracking permissions.")}
+ }
+ async function sendRequest(){const code=String($id("ejTrackingCodeInput").value||"").trim();if(!code){say("Enter the other user's private EJ code first.");return}try{const result=await request("location_request",{code});say(result.message||"Request sent. The owner must approve it.");$id("ejTrackingCodeInput").value="";await refresh()}catch(error){say(error.message||"Could not send tracking request.")}}
+ async function uploadLocation(position){
+  const deviceId=localStorage.getItem("ej_link_device_id"),deviceSecret=localStorage.getItem("ej_link_device_secret");if(!deviceId||!deviceSecret){say("Link this device in Device Link first.");return}
+  const now=Date.now();if(now-ejTrackingLastUpload<15000)return;ejTrackingLastUpload=now;const c=position.coords;
+  try{const response=await fetch(EJ_AGENT_URL+"/functions/v1/ej-device-link",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY},body:JSON.stringify({action:"location_update",deviceId,deviceSecret,latitude:c.latitude,longitude:c.longitude,accuracy:c.accuracy})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Location update failed.");say(result.sharing?"Live location sharing is active on this device.":"No approved viewer yet. Your location is not being shared.")}
+  catch(error){say(error.message||"Could not update live location.")}
+ }
+ function startSharing(){
+  if(ejTrackingWatch!==null)return;if(!navigator.geolocation){say("This browser does not support GPS location.");return}
+  if(!localStorage.getItem("ej_link_device_id")||!localStorage.getItem("ej_link_device_secret")){say("Link this device in Device Link first.");return}
+  $id("ejTrackingStart").disabled=true;$id("ejTrackingStop").disabled=false;say("Requesting location permission. Sharing starts only after you approve the GPS prompt.");
+  ejTrackingWatch=navigator.geolocation.watchPosition(uploadLocation,error=>{say(({1:"Location permission denied. No location is being shared.",2:"Device location is unavailable. Check GPS settings.",3:"GPS timed out. Keep the app open and try again."})[error.code]||"Location error: "+error.message)}, {enableHighAccuracy:true,maximumAge:5000,timeout:25000});
+ }
+ async function stopSharing(){
+  if(ejTrackingWatch!==null){navigator.geolocation.clearWatch(ejTrackingWatch);ejTrackingWatch=null}$id("ejTrackingStart").disabled=false;$id("ejTrackingStop").disabled=true;
+  const deviceId=localStorage.getItem("ej_link_device_id"),deviceSecret=localStorage.getItem("ej_link_device_secret");
+  if(deviceId&&deviceSecret){try{const r=await fetch(EJ_AGENT_URL+"/functions/v1/ej-device-link",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY},body:JSON.stringify({action:"location_stop",deviceId,deviceSecret})});const result=await r.json();if(!r.ok)throw new Error(result.error||"Could not stop sharing.")}catch(error){say(error.message||"Could not stop sharing.");return}}
+  say("Live sharing stopped on this device. Your last location has been cleared.");
+ }
+ $id("ejTrackingShowCode")?.addEventListener("click",()=>showCode(false));
+ $id("ejTrackingRotateCode")?.addEventListener("click",()=>{if(confirm("Generate a new code? Your old code will stop working."))showCode(true)});
+ $id("ejTrackingCopyCode")?.addEventListener("click",async()=>{if(!ejTrackingCode)return;try{await navigator.clipboard.writeText(ejTrackingCode);say("Private code copied. Share it only with people you trust.")}catch(_){say("Clipboard unavailable. Select and copy the code shown above.")}});
+ $id("ejTrackingSendRequest")?.addEventListener("click",sendRequest);
+ $id("ejTrackingRefresh")?.addEventListener("click",refresh);
+ $id("ejTrackingStart")?.addEventListener("click",startSharing);
+ $id("ejTrackingStop")?.addEventListener("click",stopSharing);
+ window.addEventListener("pagehide",()=>{if(ejTrackingWatch!==null){navigator.geolocation.clearWatch(ejTrackingWatch);ejTrackingWatch=null}});
 })();
 </script>
 
