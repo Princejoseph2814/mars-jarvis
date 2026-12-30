@@ -19,9 +19,11 @@ if(window.ejNexusDesktopApp?.isDesktop){try{localStorage.setItem("ej_device_type
    and show users a generic recovery message without exposing source paths or internals. */
 (function(){
   var shown=false;
+  var ejBootAt=Date.now();
   function reportRuntimeFailure(kind, detail){
     try{console.error("[EJ Nexus] "+kind,detail)}catch(_){}
     if(shown)return;
+    if(kind!=="runtime error"||Date.now()-ejBootAt>15000)return;
     shown=true;
     /* Never let a startup failure leave the entire app hidden behind the
        first-paint gate. Reveal the document so the recovery panel is visible. */
