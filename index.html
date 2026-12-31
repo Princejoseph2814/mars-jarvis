@@ -1553,6 +1553,24 @@ button:active{transform:scale(.97)}
  <div class="mut" style="margin-top:7px">Requires a recent WebGPU-capable browser and sufficient available GPU memory. Larger models can be slower and need more storage. Keep EJ Nexus open and online until preparation completes. Model files are cached locally by the browser.</div>
  <div class="mut" style="margin-top:7px">Live search, cloud sync, camera analysis and calls still need internet. Local Pilot and offline voice require their own laptop setup. Purchases are never supported.</div>
 </div>
+<section class="card glass" id="ejDownloadablesSection" style="margin:12px 0"><h3 style="margin:0 0 5px">Downloadables · Optional</h3><div class="mut">All optional on-device models and their setup live here. Choose what you need; EJ Nexus downloads, prepares and connects each item automatically. Downloads are stored on this device and may use significant storage or data.</div><div class="card glass" style="margin-top:10px"><h4 style="margin:0 0 6px">Local voice · Kokoro Daniel</h4><div class="mut">About 90–100 MB for the first setup. Runs on this device and can speak without internet once the model and runtime are cached.</div><div class="row" style="margin-top:8px"><button class="btn on" id="ejKokoroInstall" type="button">Download / prepare Kokoro Daniel</button><a class="btn" href="https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX" target="_blank" rel="noopener">Model source</a></div><div class="mut" id="ejKokoroStatus" aria-live="polite">Not downloaded on this device.</div></div><div class="card glass" id="ejOfflineAISettings" hidden>
+ <h3 style="margin:0 0 6px">Offline AI · compatible phones and laptops</h3>
+ <div class="mut">Download a small local AI model for supported phones or laptops. EJ Nexus will prepare it, cache the model and connect it to chat automatically. Phones are limited to the compact model; larger models remain laptop-only.</div>
+ <label class="mut" for="ejOfflineAIModel" style="display:block;margin-top:9px">Local AI model</label>
+ <select id="ejOfflineAIModel" class="input" style="width:100%;margin-top:5px">
+  <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC">Qwen2.5 0.5B · Lightweight · ~1 GB GPU memory</option>
+  <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen2.5 1.5B · Balanced · ~1.7 GB GPU memory</option>
+  <option value="Qwen2.5-3B-Instruct-q4f16_1-MLC">Qwen2.5 3B · Stronger · ~2.5 GB GPU memory</option>
+ </select>
+ <div class="row" style="margin-top:9px;flex-wrap:wrap"><button class="btn on" id="ejOfflineAIDownload" type="button">Download / prepare selected model</button><span class="mut" id="ejOfflineAIState" aria-live="polite">No model prepared in this session.</span></div>
+ <div class="mut" id="ejOfflineAIProgress" style="margin-top:7px" aria-live="polite"></div>
+ <div class="mut" style="margin-top:7px">Requires a compatible WebGPU browser and enough free memory. On phones, only the compact model is offered. Keep EJ Nexus open and online until preparation finishes; model files are cached on this device.</div>
+ <div class="mut" style="margin-top:7px">Offline chat runs locally after setup. Live search, cloud sync, camera analysis and calls still need internet. Purchases are never supported.</div>
+</div>
+<div class="card glass" id="ejOfflineVoiceSettings" hidden style="margin-top:12px">
+ <h3 style="margin:0 0 6px">Offline Voice · supported devices</h3>
+ <div class="mut">Uses on-device speech recognition only when the browser supports local processing, plus local speech synthesis. It does not call cloud voice providers. Availability varies by Android/browser; the downloadable Kokoro voice can provide local spoken replies.</div>
+</section>
 <div class="card glass" id="ejOfflinePilotSettings" hidden style="margin-top:12px">
  <h3 style="margin:0 0 6px">Offline Pilot · Laptop only</h3>
  <div class="mut">Connect EJ Nexus to the local desktop companion running on this same laptop. Commands travel only over 127.0.0.1; no cloud polling is used. The companion accepts only the listed safe actions.</div>
@@ -1568,16 +1586,9 @@ button:active{transform:scale(.97)}
  <div class="mut" style="margin-top:7px">Start the companion with <code>python ej_nexus_agent.py --local</code>. Keep its terminal open. It binds to localhost only and does not allow shell commands, arbitrary file access, keyboard injection, purchases or remote control.</div>
  <div class="mut">[Desktop companion instructions](https://github.com/Princejoseph2814/mars-jarvis/tree/main/desktop-agent)</div>
 </div>
-<div class="card glass" id="ejOfflineVoiceSettings" hidden style="margin-top:12px">
- <h3 style="margin:0 0 6px">Offline Voice · Laptop only</h3>
- <div class="mut">Uses browser on-device speech recognition (when supported) and a speech voice already installed on the laptop. It does not call cloud voice providers. The selected Daniel cloud voice is not guaranteed to be available offline.</div>
  <div class="row"><button class="btn on" id="ejOfflineVoiceStart" type="button">Start offline voice</button><button class="btn" id="ejOfflineVoiceStop" type="button">Stop offline voice</button></div>
  <div class="mut" id="ejOfflineVoiceStatus" aria-live="polite">Offline voice is stopped. Requires an offline AI model already prepared on this laptop and browser support for on-device speech recognition.</div>
 </div>
- <div class="row" style="margin-top:9px;flex-wrap:wrap"><button class="btn on" id="ejOfflineAIDownload" type="button">Download / prepare Offline AI</button><span class="mut" id="ejOfflineAIState" aria-live="polite">Not prepared on this laptop.</span></div>
- <div class="mut" id="ejOfflineAIProgress" style="margin-top:7px" aria-live="polite"></div>
- <div class="mut" style="margin-top:7px">Model: Qwen2.5 0.5B (compact). Requires a WebGPU-capable browser and roughly 1 GB of available GPU memory; performance depends on the laptop. First download can be large. Keep EJ Nexus open and online until preparation completes.</div>
- <div class="mut" style="margin-top:7px">Offline AI is for text chat only. Live search, cloud sync, camera analysis, calls and remote actions still need internet. It does not perform purchases.</div>
 </div>
 <h2>Features</h2>
 <div class="card glass"><label class="mut"><input type="checkbox" id="fMoney" style="width:auto"> Money tracker</label><label class="mut"><input type="checkbox" id="fWeather" style="width:auto"> Weather widget</label><label class="mut"><input type="checkbox" id="fCal" style="width:auto"> Calendar and schedule</label><div class="mut">Turn off what you do not use. Hidden features also stop answering voice commands.</div>
@@ -1630,7 +1641,7 @@ button:active{transform:scale(.97)}
 <h2>Settings</h2>
 <div class="card glass">
 <label class="mut">Google OAuth client ID</label><input id="sCid" placeholder="xxxx.apps.googleusercontent.com">
-<input id="sKey" type="password" value="" style="display:none" aria-hidden="true"><div class="mut">AI service: connected through EJ Nexus secure server. Users do not need to provide an API key.</div><div class="mut" style="font-size:10px;margin-top:5px">AI voice by <a href="https://eist.app" target="_blank" rel="noopener">Éist (eist.app)</a>. Jarvis uses cloud AI voices by default; your phone voice is used automatically if both cloud voice providers are unavailable.</div><label class="mut">Gemini model</label><input id="sModel" placeholder="gemini-3.8-flash"><label class="mut">Preferred EJ Nexus voice</label><select id="sVoice"><option value="eist:bm_daniel">Éist · Daniel (British male)</option><option value="eist:af_heart">Éist · Heart (English)</option></select><div class="row"><button class="btn" id="ejKokoroInstall" type="button">Download / prepare Kokoro Daniel</button></div><div class="mut" id="ejKokoroStatus">Optional local voice · first setup downloads the Kokoro model (about 90–100 MB). It runs on this device; no API key is needed.</div><div class="mut" id="ejVoiceHelp">Daniel is the preferred British male voice. Choose Kokoro for local speech or Éist for cloud speech.</div><label class="mut">Pitch</label><input id="sPitch" type="range" min="0.5" max="1.5" step="0.1" value="1"><div class="row"><button class="btn" id="sTest">Test voice</button></div><div class="mut" id="vDiag"></div><div class="mut">Pitch and speech rate are available for installed device voices. Cloud AI voices use their own natural voice settings.</div><label class="mut"><input type="checkbox" id="sMore" style="width:auto"> Ask what else I can do after answers</label><label class="mut">Listening mode</label><select id="sMode"><option value="tap">Tap to talk (recommended)</option><option value="wake">Hands-free: say "Jarvis" (less reliable on phones)</option></select><label class="mut"><input type="checkbox" id="sFollow" style="width:auto"> Keep listening for a follow-up after answers</label><label class="mut">Listening language (better accuracy for your accent)</label><select id="sLang"><option value="en-NG">English (Nigeria)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-GH">English (Ghana)</option><option value="en-ZA">English (South Africa)</option><option value="en-KE">English (Kenya)</option><option value="en-IN">English (India)</option></select><label class="mut">Currency symbol</label><input id="sCur" placeholder="₦" style="width:90px"><label class="mut">Wake word</label><input id="sWake">
+<input id="sKey" type="password" value="" style="display:none" aria-hidden="true"><div class="mut">AI service: connected through EJ Nexus secure server. Users do not need to provide an API key.</div><div class="mut" style="font-size:10px;margin-top:5px">AI voice by <a href="https://eist.app" target="_blank" rel="noopener">Éist (eist.app)</a>. Jarvis uses cloud AI voices by default; your phone voice is used automatically if both cloud voice providers are unavailable.</div><label class="mut">Gemini model</label><input id="sModel" placeholder="gemini-3.8-flash"><label class="mut">Preferred EJ Nexus voice</label><select id="sVoice"><option value="eist:bm_daniel">Éist · Daniel (British male)</option><option value="eist:af_heart">Éist · Heart (English)</option></select><div class="mut" id="ejKokoroStatus" hidden>Optional local voice model status.</div><div class="mut" id="ejVoiceHelp">Daniel is the preferred British male voice. Choose Kokoro for local speech or Éist for cloud speech.</div><label class="mut">Pitch</label><input id="sPitch" type="range" min="0.5" max="1.5" step="0.1" value="1"><div class="row"><button class="btn" id="sTest">Test voice</button></div><div class="mut" id="vDiag"></div><div class="mut">Pitch and speech rate are available for installed device voices. Cloud AI voices use their own natural voice settings.</div><label class="mut"><input type="checkbox" id="sMore" style="width:auto"> Ask what else I can do after answers</label><label class="mut">Listening mode</label><select id="sMode"><option value="tap">Tap to talk (recommended)</option><option value="wake">Hands-free: say "Jarvis" (less reliable on phones)</option></select><label class="mut"><input type="checkbox" id="sFollow" style="width:auto"> Keep listening for a follow-up after answers</label><label class="mut">Listening language (better accuracy for your accent)</label><select id="sLang"><option value="en-NG">English (Nigeria)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-GH">English (Ghana)</option><option value="en-ZA">English (South Africa)</option><option value="en-KE">English (Kenya)</option><option value="en-IN">English (India)</option></select><label class="mut">Currency symbol</label><input id="sCur" placeholder="₦" style="width:90px"><label class="mut">Wake word</label><input id="sWake">
 <label class="mut">Speech rate</label><input id="sRate" type="range" min="0.7" max="1.4" step="0.1">
 <div class="row"><button class="btn" id="sSave">Save settings</button><a class="btn" href="privacy.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Privacy</a><button class="btn" id="sWelcome">Tutorials / Show welcome guide</button><button class="btn" id="ejTourOpen" type="button">Open 4-page guide</button></div>
 </div>
@@ -3152,7 +3163,7 @@ async function ejFollowUpWithSources(q,earlier,pending){
     status("Answer updated with live sources.");
   }catch(e){console.warn("Follow-up update failed",e);log("jarvis","I found live sources but could not update the answer just now.")}
 }
-/* ---------- Laptop-only local Offline AI ---------- */
+/* ---------- Local Offline AI for compatible phones and laptops ---------- */
 const EJ_OFFLINE_MODELS={
   "Qwen2.5-0.5B-Instruct-q4f16_1-MLC":{label:"Qwen2.5 0.5B",tier:"Lightweight"},
   "Qwen2.5-1.5B-Instruct-q4f16_1-MLC":{label:"Qwen2.5 1.5B",tier:"Balanced"},
@@ -3209,7 +3220,7 @@ window.ejNexusOfflineAI={
   models:EJ_OFFLINE_MODELS,
   ready:()=>!!ejOfflineEngine&&ejOfflineEngineModelId===ejOfflineSelectedModel(),
   async reply(messages){
-    if(!ejOfflineEligible())throw new Error("Offline AI is restricted to laptops.");
+    if(!ejOfflineEligible())throw new Error("Offline AI is not supported by this device profile or its hardware.");
     const engine=await ejPrepareOfflineAI();
     const result=await engine.chat.completions.create({messages,temperature:0.65,max_tokens:700,stream:false});
     const answer=result?.choices?.[0]?.message?.content;
@@ -3219,9 +3230,12 @@ window.ejNexusOfflineAI={
 };
 const ejOfflineModelSelect=document.getElementById("ejOfflineAIModel");
 if(ejOfflineModelSelect){
+  const phoneOnly=localStorage.getItem("ej_device_type")==="phone";
+  [...ejOfflineModelSelect.options].forEach((option,index)=>{if(index>0)option.disabled=phoneOnly;});
   ejOfflineModelSelect.value=ejOfflineSelectedModel();
   ejOfflineModelSelect.addEventListener("change",async()=>{
     const next=ejOfflineModelSelect.value;
+    if(localStorage.getItem("ej_device_type")==="phone"&&next!==EJ_OFFLINE_DEFAULT_MODEL){ejOfflineModelSelect.value=EJ_OFFLINE_DEFAULT_MODEL;return}
     if(!Object.prototype.hasOwnProperty.call(EJ_OFFLINE_MODELS,next)){ejOfflineModelSelect.value=ejOfflineSelectedModel();return}
     localStorage.setItem(EJ_OFFLINE_MODEL_KEY,next);
     if(ejOfflineEngine&&ejOfflineEngineModelId!==next){
@@ -3234,7 +3248,7 @@ if(ejOfflineModelSelect){
 }
 document.getElementById("ejOfflineAIDownload")?.addEventListener("click",async()=>{
   const button=document.getElementById("ejOfflineAIDownload");
-  if(!ejOfflineEligible()){ejOfflineUi("Unavailable on this device.","Select Laptop in Device type settings to enable Offline AI.");return}
+  if(!ejOfflineEligible()){ejOfflineUi("Unavailable on this device.","Offline AI requires a supported WebGPU device. On phones, check hardware support in Device type settings.");return}
   if(!navigator.onLine){ejOfflineUi("Connect to the internet first.","The selected model must be downloaded once before it can run offline.");return}
   if(button)button.disabled=true;
   try{await ejPrepareOfflineAI()}catch(error){console.warn("Offline AI preparation failed",error)}
@@ -3332,7 +3346,7 @@ function ejOfflineSpeak(text){
   });
 }
 async function ejOfflineVoiceStart(){
-  if(!ejOfflineLaptopAllowed()){ejOfflineVoiceStatus("Offline voice is available only on a supported laptop.");return}
+  if(!ejOfflineLaptopAllowed()){ejOfflineVoiceStatus("Offline voice is not supported by this device profile.");return}
   if(navigator.onLine){ejOfflineVoiceStatus("Disconnect the laptop from the internet before starting Offline Voice. This prevents accidental cloud AI or voice requests.");return}
   if(!window.ejNexusOfflineAI){ejOfflineVoiceStatus("Offline AI is unavailable. Prepare a local model first.");return}
   try{ejOfflineVoiceStatus("Loading the already-downloaded local AI model…");await window.ejNexusOfflineAI.prepare()}
@@ -7491,11 +7505,12 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
 
   const ejOfflineLooksMobile=()=>navigator.userAgentData?.mobile===true||/Android|iPhone|iPad|iPod|Mobile|SMART-TV|SmartTV|webOS|Tizen|VIDAA|HbbTV/i.test(navigator.userAgent||"")||(navigator.platform==="MacIntel"&&Number(navigator.maxTouchPoints||0)>1);
   const isLaptopDevice=()=>localStorage.getItem(typeKey)==="laptop"&&!ejOfflineLooksMobile();
-  window.ejNexusOfflineAIEligible=()=>isLaptopDevice();
+  const isMobileOfflineDevice=()=>localStorage.getItem(typeKey)==="phone"&&ejOfflineLooksMobile()&&!!navigator.gpu&&Number(navigator.deviceMemory||0)>=4&&Number(navigator.hardwareConcurrency||0)>=6;
+  window.ejNexusOfflineAIEligible=()=>isLaptopDevice()||isMobileOfflineDevice();
   const eligible=()=>wideLayout()&&!!navigator.mediaDevices?.getUserMedia&&!!window.isSecureContext;
   function syncDeviceStep(){
     const saved=localStorage.getItem(profileKey),type=localStorage.getItem(typeKey),step=$id("wDeviceStep");
-    if(offlinePanel)offlinePanel.hidden=!isLaptopDevice();
+    if(offlinePanel)offlinePanel.hidden=!window.ejNexusOfflineAIEligible();
     // Old wide profiles must be reclassified; wide screen alone never means laptop.
     if(step)step.hidden=!!saved&&!!type;
   }
@@ -7503,13 +7518,13 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
     const isPhone=type==="phone",isLaptop=type==="laptop";
     localStorage.setItem(typeKey,type);localStorage.setItem(profileKey,isPhone?"phone":"wide");syncDeviceStep();
     const labels={phone:"Phone",laptop:"Laptop",tablet:"Tablet",desktop:"Desktop",tv:"TV"},status=$id("wDeviceStatus");
-    if(status)status.textContent=isPhone?"Phone workspace enabled. Offline AI is unavailable.":isLaptop?(isLaptopDevice()?"Laptop selected. Offline AI eligibility is enabled; prepare the model below.":"This browser appears to be on a mobile device. Offline AI is blocked even if Laptop is selected.") :labels[type]+" selected. Large-screen workspace enabled; Offline AI is laptop-only.";
-    updateAvailability();const p=$id("ejProfileStatus");if(p)p.textContent=labels[type]+" selected"+(isLaptop?(isLaptopDevice()?" · Offline AI eligible":" · Offline AI blocked on this browser"):"");
+    if(status)status.textContent=isPhone?"Phone workspace enabled. Offline AI is unavailable.":isLaptop?(isLaptopDevice()?"Laptop selected. Offline AI is available if this browser supports it.":"This browser appears to be on a mobile device; choose Phone to check mobile offline support.") :isPhone?(isMobileOfflineDevice()?"Phone selected. Compact Offline AI is supported on this device.":"Phone selected. Offline AI needs compatible WebGPU hardware and sufficient memory; local Kokoro voice may still work.") :labels[type]+" selected. Large-screen workspace enabled; Offline AI is not enabled for this device type.";
+    updateAvailability();const p=$id("ejProfileStatus");if(p)p.textContent=labels[type]+" selected"+(isLaptop?(isLaptopDevice()?" · Offline AI eligible":" · Offline AI blocked on this browser"):isPhone?(isMobileOfflineDevice()?" · compact Offline AI eligible":" · check hardware support"):"");
     ["phone","laptop","tablet","desktop","tv"].forEach(t=>{const cap=t[0].toUpperCase()+t.slice(1),s=$id("ejProfile"+cap),w=$id("wDevice"+cap);if(s)s.classList.toggle("on",type===t);if(w)w.classList.toggle("on",type===t)});
   }
   function updateAvailability(){
     const layout=wideLayout();document.body.classList.toggle("ej-wide-mode",layout);document.body.dataset.deviceMode=layout?"wide":"phone";
-    const offlinePanel=$id("ejOfflineAISettings");if(offlinePanel)offlinePanel.hidden=!isLaptopDevice();
+    const offlinePanel=$id("ejOfflineAISettings");if(offlinePanel)offlinePanel.hidden=!window.ejNexusOfflineAIEligible();
     const ok=eligible(),nav=$id("ejGestureNav"),section=$id("gesture");
     if(nav)nav.hidden=!ok;if(section){section.hidden=!ok;if(!ok)section.classList.remove("on")}
     if(!ok&&document.body.classList.contains("ej-gesture-active"))stopGesture();
