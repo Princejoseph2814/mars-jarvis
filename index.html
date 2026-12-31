@@ -4140,7 +4140,7 @@ async function ejKokoroSpeak(text){
   });
 }
 async function sayP(t){
-  if(!navigator.onLine){try{if(ejKokoroTTS){diag("Offline voice: Kokoro Daniel");await ejKokoroSpeak(t)}else{diag("Offline voice: installed device voice");await ejOfflineSpeak(t)}}catch(error){const message="Offline speech unavailable: "+String(error?.message||error).slice(0,160);diag(message);ejOfflineVoiceStatus(message);try{await browserPlay(t)}catch(_){}}return}
+  if(!navigator.onLine){try{diag("Offline voice: Kokoro Daniel");await ejKokoroSpeak(t)}catch(error){const message="Kokoro could not start offline: "+String(error?.message||error).slice(0,120);diag(message);try{await ejOfflineSpeak(t)}catch(deviceError){ejOfflineVoiceStatus("Offline speech unavailable: "+String(deviceError?.message||deviceError));}}return}
   if(ejOfflineVoiceMode){try{diag("Local voice: installed English device voice");await ejOfflineSpeak(t)}catch(error){ejOfflineVoiceStatus(String(error?.message||error));}return}
   const engine=localStorage.getItem("mj_engine")||"eist";
   const selected=localStorage.getItem("ej_voice_choice")||"eist:bm_daniel";
