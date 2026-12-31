@@ -3976,6 +3976,7 @@ $("#ejKokoroInstall").onclick=async()=>{
     if(AudioCtor){ac=ac||new AudioCtor();if(ac.state==="suspended")audioUnlock=ac.resume().catch(()=>{});}
   }catch(_){}
   try{
+    if(button)button.textContent="Verifying / loading Kokoro…";
     await ejLoadKokoro(true);
     await audioUnlock;
     applyVoiceChoice("kokoro:bm_daniel",false);
@@ -4090,7 +4091,8 @@ async function ejLoadKokoro(showProgress=true){
   if(ejKokoroLoadPromise)return ejKokoroLoadPromise;
   const statusNode=$("#ejKokoroStatus"),button=$("#ejKokoroInstall");
   const setProgress=message=>{if(statusNode)statusNode.textContent=message;};
-  if(!navigator.onLine)throw new Error("Connect to the internet for the first Kokoro setup.");
+  const previouslyPrepared=localStorage.getItem("ej_kokoro_prepared_v1")==="1";
+  if(!navigator.onLine&&!previouslyPrepared)throw new Error("Connect to the internet for the first Kokoro setup.");
   ejKokoroLoadPromise=(async()=>{
     if(button){button.disabled=true;button.textContent="Preparing Kokoro…";}
     setProgress("Loading Kokoro voice engine…");
@@ -4112,11 +4114,14 @@ async function ejLoadKokoro(showProgress=true){
           setProgress(pct===null?"Preparing "+name+"…":"Downloading "+name+" · "+pct+"%");
         }
       });
-      setProgress("Kokoro is ready. Daniel (British male) is available locally on this device.");
-      if(button)button.textContent="Kokoro ready";
+      try{localStorage.setItem("ej_kokoro_prepared_v1","1");}catch(_){}
+      try{if(navigator.storage?.persist)await navigator.storage.persist();}catch(_){}
+      setProgress("Kokoro is installed on this device. Daniel is ready locally, including after refresh.");
+      if(button)button.textContent="Kokoro installed · verify / load";
       return ejKokoroTTS;
     }catch(error){
       ejKokoroTTS=null;
+      try{localStorage.removeItem("ej_kokoro_prepared_v1");}catch(_){} 
       setProgress("Kokoro setup failed: "+String(error?.message||error).slice(0,180)+". You can keep using the cloud/device voice.");
       if(button)button.textContent="Retry Kokoro setup";
       throw error;
@@ -4127,6 +4132,14 @@ async function ejLoadKokoro(showProgress=true){
   })();
   return ejKokoroLoadPromise;
 }
+(function restoreKokoroInstallState(){
+  try{
+    if(localStorage.getItem("ej_kokoro_prepared_v1")!=="1")return;
+    const statusNode=$("#ejKokoroStatus"),button=$("#ejKokoroInstall");
+    if(statusNode)statusNode.textContent="Previously installed on this device. Tap Verify / load, or select Kokoro Daniel to check the cached model.";
+    if(button)button.textContent="Kokoro installed · verify / load";
+  }catch(_){}
+})();
 async function ejKokoroSpeak(text){
   const engine=await ejLoadKokoro(false);
   const sequence=ttsSeq;
