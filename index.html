@@ -3415,9 +3415,9 @@ async function ask(q,attachmentsOverride,requestOptions){
   if(!navigator.onLine||ejOfflineVoiceMode){
     hideChatTyping();
     if(requestAttachments.length){replyNotice("Offline AI currently supports text-only chat. Reconnect to analyse images or other attachments.");return}
-    if(!ejOfflineEligible()){replyNotice("You're offline. Offline AI is available only on a laptop where the local model has been prepared.");return}
+    if(!ejOfflineEligible()){replyNotice("You're offline. This device does not meet the hardware requirements for local AI.");return}
     try{
-      status("Generating a private reply on this laptop…");
+      status("Generating a private reply on this device…");
       const offlineName=ejAssistantName();
       const offlineSystem="You are "+offlineName+", the personal AI assistant inside EJ Nexus. Answer in English only. Be helpful, accurate and clear. You are running locally without internet. Never claim to have live information, performed remote actions, accessed cloud data, or made purchases. If asked for current information, explain that you are offline.";
       const offlineAnswer=await window.ejNexusOfflineAI.reply([{role:"system",content:offlineSystem},{role:"user",content:String(q||"")}]);
