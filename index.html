@@ -1566,15 +1566,6 @@ button:active{transform:scale(.97)}
  <div class="mut" id="ejPilotStatus" aria-live="polite" style="margin-top:8px">Pilot is off.</div>
  <pre id="ejPilotInspection" class="mut" hidden style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;margin-top:8px"></pre>
 </div>
-<h2>Accounts</h2>
-<div class="card glass" id="ejCloudAccountCard">
- <h3 style="margin:0 0 6px">EJ Nexus account</h3>
- <div class="mut">Link a Google account to use the same private Agent Core profile, memories, background tasks and notification identity across your devices. This is separate from Google Drive; Drive remains optional.</div>
- <div class="row" style="margin-top:9px"><button class="btn on" id="ejAccountLink" type="button">Link Google account</button><button class="btn" id="ejAccountSyncNow" type="button">Sync now</button></div>
- <div class="mut" id="ejAccountStatus" aria-live="polite" style="margin-top:7px">Not linked. Your Agent Core profile is currently device-specific.</div>
-</div>
-<div class="card glass"><div id="acctList"></div><div class="row"><button class="btn" id="acctAdd">Add another account</button><a class="btn" href="https://accounts.google.com/signup" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Create a Google account</a></div><div class="mut">Google Drive is an optional extra backup. EJ Nexus account sync is separate and can keep your saved app data available across devices.</div></div>
-<div class="card glass" id="ejDeviceProfileSettings"><b>Device type</b><div class="mut">Choose the device you are using. Tablets, desktops and TVs can use the large-screen workspace.</div><div class="row" style="flex-wrap:wrap"><button class="btn" id="ejProfilePhone" type="button">Phone</button><button class="btn" id="ejProfileLaptop" type="button">Laptop</button><button class="btn" id="ejProfileTablet" type="button">Tablet</button><button class="btn" id="ejProfileDesktop" type="button">Desktop</button><button class="btn" id="ejProfileTv" type="button">TV</button><span class="mut" id="ejProfileStatus"></span></div></div>
 <section class="card glass" id="ejDownloadablesSection" style="margin:12px 0">
  <h3 style="margin:0 0 5px">Downloadables · Optional</h3>
  <div class="mut">All optional on-device models and setup files are grouped here. Choose what you need; EJ Nexus downloads, prepares, caches and connects each item automatically. Keep EJ Nexus open and online until each first setup finishes.</div>
@@ -1620,7 +1611,17 @@ button:active{transform:scale(.97)}
  <div class="mut"><a href="https://github.com/Princejoseph2814/mars-jarvis/tree/main/desktop-agent" target="_blank" rel="noopener">Desktop companion instructions</a></div>
 </div>
 
-</section><h2>Features</h2>
+</section>
+<h2>Accounts</h2>
+<div class="card glass" id="ejCloudAccountCard">
+ <h3 style="margin:0 0 6px">EJ Nexus account</h3>
+ <div class="mut">Link a Google account to use the same private Agent Core profile, memories, background tasks and notification identity across your devices. This is separate from Google Drive; Drive remains optional.</div>
+ <div class="row" style="margin-top:9px"><button class="btn on" id="ejAccountLink" type="button">Link Google account</button><button class="btn" id="ejAccountSyncNow" type="button">Sync now</button></div>
+ <div class="mut" id="ejAccountStatus" aria-live="polite" style="margin-top:7px">Not linked. Your Agent Core profile is currently device-specific.</div>
+</div>
+<div class="card glass"><div id="acctList"></div><div class="row"><button class="btn" id="acctAdd">Add another account</button><a class="btn" href="https://accounts.google.com/signup" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Create a Google account</a></div><div class="mut">Google Drive is an optional extra backup. EJ Nexus account sync is separate and can keep your saved app data available across devices.</div></div>
+<div class="card glass" id="ejDeviceProfileSettings"><b>Device type</b><div class="mut">Choose the device you are using. Tablets, desktops and TVs can use the large-screen workspace.</div><div class="row" style="flex-wrap:wrap"><button class="btn" id="ejProfilePhone" type="button">Phone</button><button class="btn" id="ejProfileLaptop" type="button">Laptop</button><button class="btn" id="ejProfileTablet" type="button">Tablet</button><button class="btn" id="ejProfileDesktop" type="button">Desktop</button><button class="btn" id="ejProfileTv" type="button">TV</button><span class="mut" id="ejProfileStatus"></span></div></div>
+<h2>Features</h2>
 <div class="card glass"><label class="mut"><input type="checkbox" id="fMoney" style="width:auto"> Money tracker</label><label class="mut"><input type="checkbox" id="fWeather" style="width:auto"> Weather widget</label><label class="mut"><input type="checkbox" id="fCal" style="width:auto"> Calendar and schedule</label><div class="mut">Turn off what you do not use. Hidden features also stop answering voice commands.</div>
 <div class="ej-demigod-setting" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
  <h3 style="margin:0 0 5px;font-size:14px">✦ Demigod features</h3>
@@ -9302,7 +9303,10 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
    settings.dataset.quickNav="1";
    const groups=[...settings.querySelectorAll(":scope > .ej-setting-group")];
    groups.forEach((g,i)=>{if(!g.id)g.id="ejSettingsGroup"+i});
-   makeNav("ejSettingsNav",settings,groups.map(g=>({label:g.querySelector("summary")?.textContent.trim()||"Section",target:g,group:g})));
+   const items=groups.map(g=>({label:g.querySelector("summary")?.textContent.trim()||"Section",target:g,group:g}));
+   const downloads=$("ejDownloadablesSection");
+   if(downloads)items.unshift({label:"Downloadables",target:downloads});
+   makeNav("ejSettingsNav",settings,items);
    // Keep one category open at a time so the page never becomes a wall of controls.
    groups.forEach(g=>g.addEventListener("toggle",()=>{if(g.open)groups.forEach(other=>{if(other!==g)other.open=false})}));
   }
