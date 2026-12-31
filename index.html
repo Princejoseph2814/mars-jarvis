@@ -1577,17 +1577,18 @@ button:active{transform:scale(.97)}
  </div>
  <div class="card glass" id="ejOfflineAISettings" style="margin-top:10px">
   <h4 style="margin:0 0 6px">Offline AI chat · compatible phones and laptops</h4>
-  <div class="mut">Download a local text model for offline chat. EJ Nexus prepares it and connects it to chat automatically. Qwen2.5 0.5B is the compact phone option; larger models are intended for capable laptops.</div>
+  <div class="mut">Download a local text model for offline chat. EJ Nexus prepares it and connects it to chat automatically. SmolLM2 360M is the extra-light phone option; Qwen2.5 0.5B is also available on supported phones. Larger Qwen models are intended for capable laptops.</div>
   <div class="row" style="margin:7px 0"><a class="btn" href="https://huggingface.co/mlc-ai" target="_blank" rel="noopener">Text model source · MLC AI</a></div>
   <label class="mut" for="ejOfflineAIModel" style="display:block;margin-top:9px">Local AI model</label>
   <select id="ejOfflineAIModel" class="input" style="width:100%;margin-top:5px">
-   <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC">Qwen2.5 0.5B · Compact · phone compatible</option>
+   <option value="SmolLM2-360M-Instruct-q4f32_1-MLC">SmolLM2 360M · Extra-light · phone option · ~580 MB GPU memory</option>
+   <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC">Qwen2.5 0.5B · Compact · phone option · ~945 MB GPU memory</option>
    <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen2.5 1.5B · Balanced · laptop</option>
    <option value="Qwen2.5-3B-Instruct-q4f16_1-MLC">Qwen2.5 3B · Stronger · laptop</option>
   </select>
   <div class="row" style="margin-top:9px;flex-wrap:wrap"><button class="btn on" id="ejOfflineAIDownload" type="button">Download / prepare selected model</button><span class="mut" id="ejOfflineAIState" aria-live="polite">No model prepared in this session.</span></div>
   <div class="mut" id="ejOfflineAIProgress" style="margin-top:7px" aria-live="polite"></div>
-  <div class="mut" style="margin-top:7px">Requires WebGPU and enough free memory. The compact model may still be too large for some phones. Offline chat works after successful preparation; live search, cloud sync, camera analysis and calls still need internet.</div>
+  <div class="mut" style="margin-top:7px">Requires a compatible browser with WebGPU and enough free GPU memory. SmolLM2 360M is the smallest phone option; Qwen2.5 0.5B needs more memory. Offline chat works after successful preparation; live search, cloud sync, camera analysis and calls still need internet.</div>
   <div class="card glass" id="ejOfflineVoiceSettings" hidden style="margin-top:10px">
    <h4 style="margin:0 0 6px">Offline voice input</h4>
    <div class="mut">Uses on-device speech recognition only if the browser supports local processing. Spoken replies can use the downloaded Kokoro voice. Android/browser support varies; EJ will report if local microphone processing is unavailable.</div>
@@ -3196,16 +3197,21 @@ async function ejFollowUpWithSources(q,earlier,pending){
 }
 /* ---------- Local Offline AI for compatible phones and laptops ---------- */
 const EJ_OFFLINE_MODELS={
+  "SmolLM2-360M-Instruct-q4f32_1-MLC":{label:"SmolLM2 360M",tier:"Extra-light"},
   "Qwen2.5-0.5B-Instruct-q4f16_1-MLC":{label:"Qwen2.5 0.5B",tier:"Lightweight"},
   "Qwen2.5-1.5B-Instruct-q4f16_1-MLC":{label:"Qwen2.5 1.5B",tier:"Balanced"},
   "Qwen2.5-3B-Instruct-q4f16_1-MLC":{label:"Qwen2.5 3B",tier:"Stronger"}
 };
 const EJ_OFFLINE_MODEL_KEY="ej_nexus_offline_model";
 const EJ_OFFLINE_DEFAULT_MODEL="Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
+const EJ_OFFLINE_PHONE_DEFAULT_MODEL="SmolLM2-360M-Instruct-q4f32_1-MLC";
 let ejOfflineEngine=null,ejOfflineEnginePromise=null,ejOfflineEngineModelId=null;
 function ejOfflineSelectedModel(){
   const saved=localStorage.getItem(EJ_OFFLINE_MODEL_KEY);
-  if(localStorage.getItem("ej_device_type")==="phone")return EJ_OFFLINE_DEFAULT_MODEL;
+  if(localStorage.getItem("ej_device_type")==="phone"){
+    const phoneModels=["SmolLM2-360M-Instruct-q4f32_1-MLC","Qwen2.5-0.5B-Instruct-q4f16_1-MLC"];
+    return phoneModels.includes(saved)?saved:EJ_OFFLINE_PHONE_DEFAULT_MODEL;
+  }
   return Object.prototype.hasOwnProperty.call(EJ_OFFLINE_MODELS,saved)?saved:EJ_OFFLINE_DEFAULT_MODEL;
 }
 function ejOfflineEligible(){
@@ -3217,7 +3223,7 @@ function ejOfflineUi(message,progress){
   if(bar)bar.textContent=progress||"";
 }
 async function ejPrepareOfflineAI(){
-  if(!ejOfflineEligible())throw new Error("Offline AI is available only on a device classified as a laptop.");
+  if(!ejOfflineEligible())throw new Error("This device or browser has not passed the offline AI compatibility check. A supported WebGPU phone or laptop is required.");
   if(!navigator.gpu)throw new Error("This browser does not expose WebGPU. Use a recent compatible browser and device.");
   const gpuAdapter=await navigator.gpu.requestAdapter();
   if(!gpuAdapter)throw new Error("This device has no available WebGPU adapter. Offline AI cannot run here.");
@@ -3265,11 +3271,12 @@ window.ejNexusOfflineAI={
 const ejOfflineModelSelect=document.getElementById("ejOfflineAIModel");
 if(ejOfflineModelSelect){
   const phoneOnly=localStorage.getItem("ej_device_type")==="phone";
-  [...ejOfflineModelSelect.options].forEach((option,index)=>{if(index>0)option.disabled=phoneOnly;});
+  const phoneModels=["SmolLM2-360M-Instruct-q4f32_1-MLC","Qwen2.5-0.5B-Instruct-q4f16_1-MLC"];
+  [...ejOfflineModelSelect.options].forEach(option=>{option.disabled=phoneOnly&&!phoneModels.includes(option.value);});
   ejOfflineModelSelect.value=ejOfflineSelectedModel();
   ejOfflineModelSelect.addEventListener("change",async()=>{
     const next=ejOfflineModelSelect.value;
-    if(localStorage.getItem("ej_device_type")==="phone"&&next!==EJ_OFFLINE_DEFAULT_MODEL){ejOfflineModelSelect.value=EJ_OFFLINE_DEFAULT_MODEL;return}
+    if(localStorage.getItem("ej_device_type")==="phone"&&!["SmolLM2-360M-Instruct-q4f32_1-MLC","Qwen2.5-0.5B-Instruct-q4f16_1-MLC"].includes(next)){ejOfflineModelSelect.value=ejOfflineSelectedModel();return}
     if(!Object.prototype.hasOwnProperty.call(EJ_OFFLINE_MODELS,next)){ejOfflineModelSelect.value=ejOfflineSelectedModel();return}
     localStorage.setItem(EJ_OFFLINE_MODEL_KEY,next);
     if(ejOfflineEngine&&ejOfflineEngineModelId!==next){
@@ -7545,7 +7552,7 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
 
   const ejOfflineLooksMobile=()=>navigator.userAgentData?.mobile===true||/Android|iPhone|iPad|iPod|Mobile|SMART-TV|SmartTV|webOS|Tizen|VIDAA|HbbTV/i.test(navigator.userAgent||"")||(navigator.platform==="MacIntel"&&Number(navigator.maxTouchPoints||0)>1);
   const isLaptopDevice=()=>localStorage.getItem(typeKey)==="laptop"&&!ejOfflineLooksMobile();
-  const isMobileOfflineDevice=()=>localStorage.getItem(typeKey)==="phone"&&ejOfflineLooksMobile()&&!!navigator.gpu&&(!navigator.deviceMemory||Number(navigator.deviceMemory)>=4)&&Number(navigator.hardwareConcurrency||0)>=6;
+  const isMobileOfflineDevice=()=>localStorage.getItem(typeKey)==="phone"&&ejOfflineLooksMobile()&&!!navigator.gpu&&(!navigator.deviceMemory||Number(navigator.deviceMemory)>=3)&&Number(navigator.hardwareConcurrency||0)>=4;
   window.ejNexusOfflineAIEligible=()=>isLaptopDevice()||isMobileOfflineDevice();
   const eligible=()=>wideLayout()&&!!navigator.mediaDevices?.getUserMedia&&!!window.isSecureContext;
   function syncDeviceStep(){
@@ -9380,14 +9387,14 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
   const model=byId("ejOfflineAIModel");
   if(model){
    Array.from(model.options).forEach(option=>{
-    option.disabled=phone&&!/0\.5B/.test(option.textContent||"");
+    option.disabled=phone&&!/(SmolLM2 360M|0\.5B)/.test(option.textContent||"");
    });
-   if(phone)model.value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
+   if(phone&&!["SmolLM2-360M-Instruct-q4f32_1-MLC","Qwen2.5-0.5B-Instruct-q4f16_1-MLC"].includes(model.value))model.value="SmolLM2-360M-Instruct-q4f32_1-MLC";
   }
   const aiState=byId("ejOfflineAIState");
   if(aiState){
    const eligible=typeof window.ejNexusOfflineAIEligible==="function"&&window.ejNexusOfflineAIEligible();
-   if(!eligible)aiState.textContent="Catalogue visible. Offline model installation is restricted to a supported laptop profile with WebGPU. Select Laptop in Device type settings to prepare Qwen2.5.";
+   if(!eligible)aiState.textContent="Catalogue visible. Offline AI can run on supported phones and laptops with WebGPU. On phones, try SmolLM2 360M first; Qwen2.5 0.5B is also available.";
   }
   const voice=byId("ejOfflineVoiceSettings");
   if(voice)voice.hidden=!(typeof window.ejNexusOfflineAIEligible==="function"&&window.ejNexusOfflineAIEligible());
