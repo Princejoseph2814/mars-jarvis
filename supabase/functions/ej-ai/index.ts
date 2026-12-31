@@ -750,6 +750,21 @@ Deno.serve(async (req: Request) => {
       }
       return [...new Map(found.map(item => [item.url,item])).values()].slice(0,10);
     };
+    // Bing's public RSS endpoint is a second key-free search source. It avoids
+    // depending on DuckDuckGo's frequently changing HTML result markup.
+    const parseBingRss = (xml: string) => {
+      const found: Array<{title:string;url:string;snippet:string;published:string}> = [];
+      for (const match of xml.matchAll(/<item\\b[^>]*>([\\s\\S]*?)<\\/item>/gi)) {
+        const item = match[1];
+        const read = (tag: string) => {
+          const value = item.match(new RegExp("<" + tag + "(?:\\\\s[^>]*)?>([\\s\\S]*?)<\\/" + tag + ">", "i"))?.[1] || "";
+          return cleanText(value.replace(/^<!\\[CDATA\\[|\\]\\]>$/g, ""));
+        };
+        const title = read("title"), url = read("link"), snippet = read("description"), published = read("pubDate");
+        if (title && /^https?:\\/\\//i.test(url)) found.push({ title, url, snippet, published });
+      }
+      return found;
+    };
     const safeSearchResults = (items: any[], limit = 8) => {
       const seen = new Set<string>();
       return (Array.isArray(items) ? items : []).flatMap((item: any) => {
@@ -802,6 +817,16 @@ Deno.serve(async (req: Request) => {
         }
       } catch (error) { console.warn("Tavily search unavailable:", String(error)); }
     }
+    try {
+      const bing = await fetch("https://www.bing.com/search?format=rss&q=" + encodeURIComponent(query), {
+        headers: { "Accept": "application/rss+xml,application/xml,text/xml", "User-Agent": "Mozilla/5.0 EJ-Nexus/1.0" },
+        signal: AbortSignal.timeout(9000),
+      });
+      if (bing.ok) {
+        const results = relevantSearchResults(parseBingRss(await bing.text()), query, 8);
+        if (results.length) return new Response(JSON.stringify({answer:"",results,checkedAt:new Date().toISOString(),provider:"Bing public web index"}), {status:200,headers:{...Object.fromEntries(new Headers(cors)),"Content-Type":"application/json","Cache-Control":"no-store"}});
+      }
+    } catch (error) { console.warn("Bing RSS live search unavailable:", String(error)); }
     try {
       const ddg = await fetch("https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query), {
         headers: { "Accept": "text/html,application/xhtml+xml", "User-Agent": "Mozilla/5.0 EJ-Nexus/1.0" },
