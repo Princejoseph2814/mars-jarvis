@@ -3045,7 +3045,7 @@ function makeRec(){
   if(!SR){hud("off","Voice input is unavailable in this browser. Please use chat or open EJ Nexus in Chrome.");status("Voice recognition is not supported here. Chat remains available.");return null}
   const r=new SR();r.continuous=true;r.interimResults=true;r.lang=localStorage.getItem("mj_lang")||"en-US";
   const handle=(t,res)=>{
-    if(isChatMode()){const message=String(t||"").trim();if(message){awakeUntil=0;log("you",message);status("Chat mode is text-only. Switch to Voice Mode to use the microphone.");return;}return}
+    if(isChatMode()){try{r.stop()}catch(_){}listening=false;ptt=false;status("Chat mode is text-only. Switch to Voice Mode to use the microphone.");return}
     const w=data.settings.wake.toLowerCase(),re=new RegExp(w==="jarvis"?"jarvis|jarvas|jervis|harvis|travis":w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"g");
     const m=[...t.toLowerCase().matchAll(re)].pop();
     if(ptt){log("you",t);ejDispatchCommand(t);return}
@@ -3445,7 +3445,7 @@ async function ask(q,attachmentsOverride,requestOptions){
   // New turn: stop the previous answer from still speaking and clear its bubble so only the new reply shows.
   sqGen++;sq.length=0;sqRun=0;sqEnded=true;lastSpoken="";lastSpokeEnd=0;try{curSrc&&curSrc.stop()}catch(e){}curSrc=null;if(window.speechSynthesis)speechSynthesis.cancel();{const ob=document.getElementById("nxReply");if(ob)ob.classList.remove("show")}
   const requestAttachments=Array.isArray(attachmentsOverride)?attachmentsOverride.slice():(Array.isArray(chatAttachments)?chatAttachments.slice():[]);
-  if(isChatMode()&&/^(?:please\s+)?(?:read|speak|say)\s+(?:that\s+)?(?:aloud|out loud)|^(?:read it aloud|speak that|say that aloud)$/i.test(String(q||"").trim())){if(lastAns?.text){say(lastAns.text);return}status("There is no recent answer to read aloud.");return}
+  if(isChatMode()&&/^(?:please\s+)?(?:read|speak|say)\s+(?:that\s+)?(?:aloud|out loud)|^(?:read it aloud|speak that|say that aloud)$/i.test(String(q||"").trim())){status("Chat mode is text-only. Switch to Voice Mode to hear replies.");return}
   // Only explicit camera commands may open the camera. Ordinary questions such as
   // "What is this?" must be sent to the AI, especially when an image is attached.
   if(!requestAttachments.length&&/\b(?:open|launch|start|turn on|activate)\s+(?:the\s+)?(?:phone\s+)?camera\b|\b(?:take|capture|snap)\s+(?:a\s+)?(?:photo|picture|selfie)\b/i.test(String(q||""))){const cameraText=String(q||"");cameraCue(cameraText,{scan:false});return}
