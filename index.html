@@ -1568,16 +1568,16 @@ button:active{transform:scale(.97)}
 </div>
 <section class="card glass" id="ejDownloadablesSection" style="margin:12px 0">
  <h3 style="margin:0 0 5px">Downloadables · Optional</h3>
- <div class="mut">All optional on-device models and setup files are grouped here. Choose what you need; EJ Nexus downloads, prepares, caches and connects each item automatically. Keep EJ Nexus open and online until each first setup finishes.</div>
+ <div class="mut">Installable models and optional device components are listed below. Open this page to see what each item does, whether this device supports it, and to start its setup. Keep EJ Nexus open and online during the first download.</div>
  <div class="card glass" style="margin-top:10px">
   <h4 style="margin:0 0 6px">Local voice · Kokoro Daniel</h4>
   <div class="mut">About 90–100 MB for first setup. Generates spoken replies locally on this device after the model and runtime are cached.</div>
   <div class="row" style="margin-top:8px"><button class="btn on" id="ejKokoroInstall" type="button">Download / prepare Kokoro Daniel</button><a class="btn" href="https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX" target="_blank" rel="noopener">Model source</a></div>
   <div class="mut" id="ejKokoroStatus" aria-live="polite">Not downloaded on this device.</div>
  </div>
- <div class="card glass" id="ejOfflineAISettings" hidden style="margin-top:10px">
+ <div class="card glass" id="ejOfflineAISettings" style="margin-top:10px">
   <h4 style="margin:0 0 6px">Offline AI chat · compatible phones and laptops</h4>
-  <div class="mut">Download a local text model. EJ Nexus prepares it and connects it to chat automatically. Supported phones get the compact model; larger models are laptop-only.</div>
+  <div class="mut">Download a local text model for offline chat. EJ Nexus prepares it and connects it to chat automatically. Qwen2.5 0.5B is the compact phone option; larger models are intended for capable laptops.</div>
   <div class="row" style="margin:7px 0"><a class="btn" href="https://huggingface.co/mlc-ai" target="_blank" rel="noopener">Text model source · MLC AI</a></div>
   <label class="mut" for="ejOfflineAIModel" style="display:block;margin-top:9px">Local AI model</label>
   <select id="ejOfflineAIModel" class="input" style="width:100%;margin-top:5px">
@@ -7541,7 +7541,7 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
   };
   const wideLayout=()=>wideScreen();
   const offlinePanel=$id("ejOfflineAISettings");
-  if(offlinePanel)offlinePanel.hidden=true;
+  if(offlinePanel)offlinePanel.hidden=false;
 
   const ejOfflineLooksMobile=()=>navigator.userAgentData?.mobile===true||/Android|iPhone|iPad|iPod|Mobile|SMART-TV|SmartTV|webOS|Tizen|VIDAA|HbbTV/i.test(navigator.userAgent||"")||(navigator.platform==="MacIntel"&&Number(navigator.maxTouchPoints||0)>1);
   const isLaptopDevice=()=>localStorage.getItem(typeKey)==="laptop"&&!ejOfflineLooksMobile();
@@ -7550,7 +7550,7 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
   const eligible=()=>wideLayout()&&!!navigator.mediaDevices?.getUserMedia&&!!window.isSecureContext;
   function syncDeviceStep(){
     const saved=localStorage.getItem(profileKey),type=localStorage.getItem(typeKey),step=$id("wDeviceStep");
-    if(offlinePanel)offlinePanel.hidden=!window.ejNexusOfflineAIEligible();
+    if(offlinePanel)offlinePanel.hidden=false;
     // Old wide profiles must be reclassified; wide screen alone never means laptop.
     if(step)step.hidden=!!saved&&!!type;
   }
@@ -7564,7 +7564,7 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
   }
   function updateAvailability(){
     const layout=wideLayout();document.body.classList.toggle("ej-wide-mode",layout);document.body.dataset.deviceMode=layout?"wide":"phone";
-    const offlinePanel=$id("ejOfflineAISettings");if(offlinePanel)offlinePanel.hidden=!window.ejNexusOfflineAIEligible();
+    const offlinePanel=$id("ejOfflineAISettings");if(offlinePanel)offlinePanel.hidden=false;
     const ok=eligible(),nav=$id("ejGestureNav"),section=$id("gesture");
     if(nav)nav.hidden=!ok;if(section){section.hidden=!ok;if(!ok)section.classList.remove("on")}
     if(!ok&&document.body.classList.contains("ej-gesture-active"))stopGesture();
@@ -9354,5 +9354,62 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
  else setTimeout(init,0);
 })();
 </script>
+
+<script id="ej-downloadables-catalog-v2">
+(function(){
+ "use strict";
+ const byId=id=>document.getElementById(id);
+ function init(){
+  const panel=byId("ejDownloadablesSection"),settings=byId("settings"),main=document.querySelector("main");
+  if(!panel||!settings)return;
+  // The catalogue must remain visible even when a particular model cannot run on this device.
+  panel.hidden=false;
+  const ai=byId("ejOfflineAISettings");if(ai)ai.hidden=false;
+  const nav=byId("ejSettingsNav");
+  const downloadButton=nav&&Array.from(nav.querySelectorAll("button")).find(b=>/downloadables/i.test(b.textContent||""));
+  if(downloadButton&&!downloadButton.dataset.catalogJumpBound){
+   downloadButton.dataset.catalogJumpBound="1";
+   downloadButton.addEventListener("click",()=>{
+    setTimeout(()=>{
+     panel.hidden=false;
+     if(main){
+      const top=panel.getBoundingClientRect().top-main.getBoundingClientRect().top+main.scrollTop-12;
+      main.scrollTo({top:Math.max(0,top),behavior:"smooth"});
+     }else panel.scrollIntoView({behavior:"smooth",block:"start"});
+    },60);
+   });
+  }
+  const type=localStorage.getItem("ej_device_type")||"unknown";
+  const phone=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||"")||type==="phone";
+  const model=byId("ejOfflineAIModel");
+  if(model){
+   Array.from(model.options).forEach(option=>{
+    option.disabled=phone&&!/0\.5B/.test(option.textContent||"");
+   });
+   if(phone)model.value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
+  }
+  const aiState=byId("ejOfflineAIState");
+  if(aiState&&!aiState.dataset.catalogHint){
+   aiState.dataset.catalogHint="1";
+   const eligible=typeof window.ejNexusOfflineAIEligible==="function"&&window.ejNexusOfflineAIEligible();
+   if(!eligible)aiState.textContent="Listed for reference. This browser/device has not passed the WebGPU and memory compatibility check; tap Prepare to see the exact availability message.";
+  }
+  const voice=byId("ejOfflineVoiceSettings");
+  if(voice)voice.hidden=!(typeof window.ejNexusOfflineAIEligible==="function"&&window.ejNexusOfflineAIEligible());
+  if(!byId("ejDownloadablesExtraCatalog")){
+   const extra=document.createElement("div");extra.id="ejDownloadablesExtraCatalog";extra.className="card glass";extra.style.marginTop="10px";
+   extra.innerHTML='<h4 style="margin:0 0 6px">Other installable components</h4>'+
+    '<div style="padding:9px 0;border-top:1px solid var(--line)"><b>Offline voice input</b><div class="mut">On-device speech recognition. This is browser-dependent and is not a separate model download. It appears as an available control only when local speech recognition is supported.</div><div class="mut" id="ejOfflineASRAvailability">Checking device support…</div></div>'+
+    '<div style="padding:9px 0;border-top:1px solid var(--line)"><b>Offline Pilot desktop companion</b><div class="mut">Optional laptop-only helper for local desktop actions. Download/setup instructions and connection controls are available in this section on eligible laptops.</div><a class="btn" style="display:inline-block;margin-top:7px" href="https://github.com/Princejoseph2814/mars-jarvis/tree/main/desktop-agent" target="_blank" rel="noopener">View companion files</a></div>'+
+    '<div style="padding:9px 0;border-top:1px solid var(--line)"><b>Online AI services</b><div class="mut">No model download is required. EJ Nexus uses its configured cloud providers automatically while internet is available.</div></div>';
+   panel.appendChild(extra);
+   const asr=byId("ejOfflineASRAvailability");
+   if(asr){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;asr.textContent=SR?"Speech recognition API detected; local/offline processing still depends on browser support.":"This browser does not expose a speech-recognition API. Offline microphone input is unavailable here.";}
+  }
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(init,0),{once:true});else setTimeout(init,0);
+})();
+</script>
+
 </body>
 </html>
