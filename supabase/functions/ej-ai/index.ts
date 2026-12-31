@@ -781,23 +781,35 @@ Deno.serve(async (req: Request) => {
       }).slice(0, limit);
     };
     const relevantSearchResults = (items: any[], rawQuery: string, limit = 8) => {
-      const cleaned = safeSearchResults(items, Math.min(16, limit * 2));
+      const cleaned = safeSearchResults(items, Math.min(24, limit * 3));
       const q = String(rawQuery || "").toLowerCase();
-      const stopWords = new Set(["what","when","where","which","who","why","how","latest","recent","current","today","now","right","this","week","month","year","trending","trend","trends","viral","news","update","updates","search","web","online","internet","please","about","from","with","into","that","this","the","and","for","are","was","were","is","of","on","in","to","a","an"]);
-      const terms = [...new Set((q.match(/[a-z0-9]{4,}/g) || []).filter(term => !stopWords.has(term)))];
-      const mustMatch: RegExp[] = [];
-      if (/\btik[\s-]?tok\b/i.test(q)) mustMatch.push(/tik[\s-]?tok/i);
-      if (/\b(?:nigeria|nigerian|naija)\b/i.test(q)) mustMatch.push(/nigeria|nigerian|naija/i);
-      if (/\blagos\b/i.test(q)) mustMatch.push(/lagos/i);
-      if (/\btrends?\b|\btrending\b/i.test(q)) mustMatch.push(/trend|trending|viral/i);
-      const minimumHits = terms.length >= 3 ? 2 : terms.length ? 1 : 0;
-      return cleaned.map(item => {
+      const stopWords = new Set(["what","when","where","which","who","why","how","latest","recent","current","today","now","right","this","week","month","year","trending","trend","trends","viral","news","update","updates","search","web","online","internet","please","about","from","with","into","that","this","the","and","for","are","was","were","is","of","on","in","to","a","an","happening","going"]);
+      const terms = [...new Set((q.match(/[a-z0-9]{3,}/g) || []).filter(term => !stopWords.has(term)))];
+      const asksTikTok = /\\btik[\\s-]?tok\\b/i.test(q);
+      const asksNigeria = /\\b(?:nigeria|nigerian|naija)\\b/i.test(q);
+      const asksLagos = /\\blagos\\b/i.test(q);
+      const asksTrends = /\\btrends?\\b|\\btrending\\b|\\bviral\\b/i.test(q);
+      const scored = cleaned.map(item => {
         const haystack = (item.title + " " + item.snippet + " " + item.url).toLowerCase();
         const hits = terms.filter(term => haystack.includes(term)).length;
-        const requiredMatches = mustMatch.every(pattern => pattern.test(haystack));
-        return { item, hits, requiredMatches };
-      }).filter(entry => entry.requiredMatches && entry.hits >= minimumHits)
-        .sort((a, b) => b.hits - a.hits)
+        const topicMatch = !asksTikTok || /tik[\\s-]?tok/i.test(haystack);
+        const regionMatch = /nigeria|nigerian|naija|lagos|abuja/i.test(haystack);
+        const lagosMatch = /lagos/i.test(haystack);
+        const trendMatch = /trend|trending|viral|popular|challenge|creator/i.test(haystack);
+        // Keep the requested platform as a hard constraint, but treat geography
+        // and trend wording as ranking signals because headlines often omit them.
+        const minimumHits = terms.length >= 4 ? 2 : terms.length ? 1 : 0;
+        const score = hits + (asksTikTok ? 4 : 0) + (asksNigeria && regionMatch ? 3 : 0) +
+          (asksLagos && lagosMatch ? 4 : 0) + (asksTrends && trendMatch ? 2 : 0);
+        return { item, hits, topicMatch, score };
+      }).filter(entry => entry.topicMatch && entry.hits >= (asksTikTok ? 1 : (terms.length >= 4 ? 2 : terms.length ? 1 : 0)));
+      // If regional results exist, prefer them over unrelated global coverage.
+      const regional = asksNigeria || asksLagos ? scored.filter(entry => {
+        const haystack = (entry.item.title + " " + entry.item.snippet + " " + entry.item.url).toLowerCase();
+        return asksLagos ? /lagos/i.test(haystack) : /nigeria|nigerian|naija|lagos|abuja/i.test(haystack);
+      }) : [];
+      const ranked = regional.length ? regional : scored;
+      return ranked.sort((a, b) => b.score - a.score || b.hits - a.hits)
         .slice(0, limit)
         .map(entry => entry.item);
     };
