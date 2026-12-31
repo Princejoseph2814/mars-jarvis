@@ -754,14 +754,14 @@ Deno.serve(async (req: Request) => {
     // depending on DuckDuckGo's frequently changing HTML result markup.
     const parseBingRss = (xml: string) => {
       const found: Array<{title:string;url:string;snippet:string;published:string}> = [];
-      for (const match of xml.matchAll(/<item\\b[^>]*>([\\s\\S]*?)<\\/item>/gi)) {
+      for (const match of xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)) {
         const item = match[1];
         const read = (tag: string) => {
-          const value = item.match(new RegExp("<" + tag + "(?:\\\\s[^>]*)?>([\\s\\S]*?)<\\/" + tag + ">", "i"))?.[1] || "";
-          return cleanText(value.replace(/^<!\\[CDATA\\[|\\]\\]>$/g, ""));
+          const value = item.match(new RegExp("<" + tag + "[^>]*>([\\s\\S]*?)</" + tag + ">", "i"))?.[1] || "";
+          return cleanText(value.replace(/^<!\[CDATA\[|\]\]>$/g, ""));
         };
         const title = read("title"), url = read("link"), snippet = read("description"), published = read("pubDate");
-        if (title && /^https?:\\/\\//i.test(url)) found.push({ title, url, snippet, published });
+        if (title && /^https?:\/\//i.test(url)) found.push({ title, url, snippet, published });
       }
       return found;
     };
