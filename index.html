@@ -631,6 +631,50 @@ h2{margin:5px 0 10px}
 @media(max-width:720px){.agent-core-tab{padding:5px 7px;font-size:10px;min-height:27px}}
 #ejRingtoneSettings select{max-width:100%}
 #ejRingtoneSettings .row{align-items:center}
+/* EJ Nexus visual polish: Settings, Aurora palette and responsive Orb Home */
+<style id="ej-aurora-settings-responsive">
+#settings{max-width:1180px!important;padding-bottom:40px}
+#settings>h2{display:flex;align-items:center;gap:10px;margin:26px 0 11px;padding:0 0 9px;border-bottom:1px solid rgba(var(--acc),.24);font-size:clamp(16px,1.7vw,19px);font-weight:700;letter-spacing:.4px;color:var(--tx)}
+#settings>h2:first-of-type{margin-top:8px}
+#settings>.card.glass{margin:0 0 12px;padding:clamp(13px,2vw,20px);border-radius:16px;background:linear-gradient(145deg,rgba(var(--bg3),.28),rgba(var(--bg2),.62));border-color:rgba(var(--acc),.22);box-shadow:0 12px 32px rgba(0,0,0,.2),0 0 0 1px rgba(255,255,255,.018) inset}
+#settings>.card.glass h3{color:var(--cy);letter-spacing:.2px}
+#settings .row{gap:9px;align-items:center;flex-wrap:wrap;margin-top:10px}
+#settings label.mut{display:block;margin:11px 0 5px;color:var(--tx);font-size:12px;font-weight:600}
+#settings input:not([type=checkbox]):not([type=range]),#settings select,#settings textarea{max-width:100%;min-height:42px;border:1px solid rgba(var(--acc),.25);border-radius:10px;background:rgba(2,10,20,.5);padding:9px 11px}
+#settings input[type=checkbox]{accent-color:var(--cy);width:17px!important;height:17px;vertical-align:middle;margin-right:7px}
+#settings .btn{border-radius:10px;transition:transform .18s ease,border-color .18s ease,background .18s ease;min-height:36px}
+#settings .btn:hover{transform:translateY(-1px);border-color:rgba(var(--acc),.65)}
+#settings .swatches{gap:9px;margin:10px 0 16px}
+#settings .sw{width:76px;height:58px;border-radius:13px;border-color:rgba(255,255,255,.12);font-weight:700;text-transform:capitalize}
+#settings .sw.on{border-color:var(--cy);box-shadow:0 0 0 2px rgba(var(--acc),.16),0 0 18px rgba(var(--acc),.28)}
+#settings #accent{width:74px;max-width:100%;height:42px;border:1px solid var(--line);border-radius:10px;background:transparent}
+#settings details.card{margin:8px 0;padding:13px;border-radius:12px}
+#settings summary{cursor:pointer;color:var(--cy);font-weight:700}
+#settings .mut{line-height:1.6}
+#ejKokoroStatus{padding:9px 11px;margin:8px 0;border:1px solid rgba(var(--acc),.18);border-radius:10px;background:rgba(var(--acc),.055)}
+#ejSectionTour .ejst-card{border-color:rgba(var(--acc),.62);background:linear-gradient(145deg,rgba(var(--bg3),.97),rgba(var(--bg1),.985))}
+#ejSectionTour .ejst-item{border-color:rgba(var(--acc),.2)}
+#ejSectionTour .ejst-actions .btn.on{background:linear-gradient(110deg,rgba(var(--acc),.24),rgba(157,119,255,.18));border-color:rgba(var(--acc),.55);color:var(--tx)}
+@media(min-width:768px) and (min-height:500px){
+ body:not(.chat-fullscreen) .dash{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:clamp(12px,1.5vw,20px)}
+ body:not(.chat-fullscreen) .dash>.w{min-width:0;grid-column:auto!important}
+ body:not(.chat-fullscreen) .dash>.w[data-widget="identity"],body:not(.chat-fullscreen) .dash>.w-launch{grid-column:1/-1!important}
+ body:not(.chat-fullscreen) .dash>.w-core{grid-column:span 2!important}
+ body:not(.chat-fullscreen) .dash>.w-clock{grid-column:span 1!important}
+ body:not(.chat-fullscreen) .w-core .hud{width:clamp(150px,18vw,230px);height:clamp(150px,18vw,230px)}
+}
+@media(min-width:1250px) and (min-height:650px){
+ body:not(.chat-fullscreen) .dash{grid-template-columns:repeat(4,minmax(0,1fr))}
+ body:not(.chat-fullscreen) .dash>.w-core{grid-column:span 2!important}
+ body:not(.chat-fullscreen) .dash>.w-clock{grid-column:span 1!important}
+}
+@media(max-width:767px){
+ #settings{padding-bottom:24px}
+ #settings>h2{margin-top:20px}
+ #settings>.card.glass{padding:13px}
+ #settings .sw{width:66px;height:52px}
+}
+@media(prefers-reduced-motion:reduce){#settings .btn{transition:none}}
 </style>
 <style id="ej-agent-core-simple-layout">
 /* A calmer, simpler Agent Core layout with clear touch-friendly navigation. */
@@ -4735,10 +4779,10 @@ function renderAccts(){
     const b2=document.createElement("button");b2.className="btn danger";b2.textContent="Remove";b2.onclick=()=>removeAcct(a);
     d.append(av,t,b1,b2);box.appendChild(d)})}
 $("#acctAdd").onclick=addAccount;$("#who").onclick=()=>go("settings");
-const THEMES={navy:{acc:"90,180,255",bg1:"2,8,23",bg2:"14,34,78",bg3:"32,70,150",bg4:"8,22,56",layout:"command"},mars:{acc:"255,120,84",bg1:"20,6,6",bg2:"72,26,20",bg3:"140,52,38",bg4:"40,14,12",layout:"cinema"},stark:{acc:"255,196,72",bg1:"18,6,8",bg2:"90,18,28",bg3:"156,38,42",bg4:"46,10,14",layout:"split"},emerald:{acc:"52,240,176",bg1:"2,14,12",bg2:"8,58,50",bg3:"18,112,92",bg4:"6,32,28",layout:"tactical"},violet:{acc:"176,132,255",bg1:"8,4,22",bg2:"36,22,84",bg3:"72,46,152",bg4:"18,10,48",layout:"focus"},graphite:{acc:"200,210,225",bg1:"8,9,12",bg2:"34,38,48",bg3:"62,70,86",bg4:"18,20,26",layout:"compact"}};
+const THEMES={aurora:{acc:"78,220,205",bg1:"4,12,18",bg2:"10,35,44",bg3:"18,72,82",bg4:"6,22,30",layout:"command"},navy:{acc:"90,180,255",bg1:"2,8,23",bg2:"14,34,78",bg3:"32,70,150",bg4:"8,22,56",layout:"command"},mars:{acc:"255,120,84",bg1:"20,6,6",bg2:"72,26,20",bg3:"140,52,38",bg4:"40,14,12",layout:"cinema"},stark:{acc:"255,196,72",bg1:"18,6,8",bg2:"90,18,28",bg3:"156,38,42",bg4:"46,10,14",layout:"split"},emerald:{acc:"52,240,176",bg1:"2,14,12",bg2:"8,58,50",bg3:"18,112,92",bg4:"6,32,28",layout:"tactical"},violet:{acc:"176,132,255",bg1:"8,4,22",bg2:"36,22,84",bg3:"72,46,152",bg4:"18,10,48",layout:"focus"},graphite:{acc:"200,210,225",bg1:"8,9,12",bg2:"34,38,48",bg3:"62,70,86",bg4:"18,20,26",layout:"compact"}};
 const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(",");
 function applyTheme(){
-  const k=localStorage.getItem("mj_theme")||"navy",t=THEMES[k]||THEMES.navy,r=document.documentElement.style,c=localStorage.getItem("mj_accent");
+  const k=localStorage.getItem("mj_theme")||"aurora",t=THEMES[k]||THEMES.aurora,r=document.documentElement.style,c=localStorage.getItem("mj_accent");
   document.body.classList.remove("theme-layout-command","theme-layout-cinema","theme-layout-split","theme-layout-tactical","theme-layout-focus","theme-layout-compact");document.body.classList.add("theme-layout-"+(t.layout||"command"));
   ["bg1","bg2","bg3","bg4"].forEach(n=>r.setProperty("--"+n,t[n]));r.setProperty("--acc",c?hexRgb(c):t.acc);
   document.body.classList.toggle("calm",localStorage.getItem("mj_fx")==="calm");
@@ -4746,12 +4790,13 @@ function applyTheme(){
   b.toggle("st-solid",stl==="solid");b.toggle("st-outline",stl==="outline");b.toggle("corner-sharp",cor==="sharp");b.toggle("fs-sm",fnt==="sm");b.toggle("fs-lg",fnt==="lg");
   $("#sStyle").value=stl;$("#sCorner").value=cor;$("#sFont").value=fnt;
   const m=document.querySelector("meta[name=theme-color]");if(m)m.content="rgb("+t.bg1+")";
-  document.querySelectorAll(".sw").forEach(e=>e.classList.toggle("on",e.dataset.k===k));applyLook()}
+  document.querySelectorAll(".sw").forEach(e=>e.classList.toggle("on",e.dataset.k===k));const accent=$("#accent");if(accent)accent.value=c||"#4edccd";applyLook()}
 Object.entries(THEMES).forEach(([k,t])=>{const b=document.createElement("button");b.className="sw";b.dataset.k=k;b.style.background="linear-gradient(135deg,rgb("+t.bg3+"),rgb("+t.acc+"))";b.textContent=k;b.onclick=()=>{localStorage.setItem("mj_theme",k);localStorage.removeItem("mj_accent");applyTheme()};$("#swatches").appendChild(b)});
 $("#accent").oninput=e=>{localStorage.setItem("mj_accent",e.target.value);applyTheme()};
 $("#accentReset").onclick=()=>{localStorage.removeItem("mj_accent");applyTheme()};
 $("#fxCalm").checked=localStorage.getItem("mj_fx")==="calm";$("#fxCalm").onchange=e=>{localStorage.setItem("mj_fx",e.target.checked?"calm":"");applyTheme()};
 [["sStyle","mj_style"],["sCorner","mj_corner"],["sFont","mj_font"]].forEach(([id,k])=>$("#"+id).onchange=e=>{localStorage.setItem(k,e.target.value);applyTheme()});
+try{if(!localStorage.getItem("mj_theme")||localStorage.getItem("mj_theme")==="navy")localStorage.setItem("mj_theme","aurora")}catch(_){}
 applyTheme();
 
 /* ---------- login screen + style options ---------- */
@@ -5879,30 +5924,37 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
 
 
 <style id="ej-section-tour-styles">
-#ejSectionTour{position:fixed;inset:0;z-index:13000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,4,14,.88)}
+#ejSectionTour{position:fixed;inset:0;z-index:13000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,4,14,.88);opacity:0;backdrop-filter:blur(0);-webkit-backdrop-filter:blur(0)}
 #ejSectionTour[hidden]{display:none!important}
-#ejSectionTour .ejst-card{width:min(560px,100%);max-height:88vh;overflow:auto;padding:20px;border:1px solid var(--cy);border-radius:18px;background:rgb(var(--bg2));box-shadow:0 18px 60px rgba(0,0,0,.65),0 0 28px rgba(var(--acc),.12)}
+#ejSectionTour.ejst-enter{animation:ejst-backdrop-in .34s cubic-bezier(.2,.8,.2,1) forwards;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+#ejSectionTour .ejst-card{width:min(560px,100%);max-height:88vh;overflow:auto;padding:20px;border:1px solid var(--cy);border-radius:18px;background:linear-gradient(145deg,rgba(var(--bg3),.96),rgba(var(--bg1),.98));box-shadow:0 18px 60px rgba(0,0,0,.65),0 0 28px rgba(var(--acc),.18);opacity:0;transform:translateY(24px) scale(.94);transform-origin:center}
+#ejSectionTour.ejst-enter .ejst-card{animation:ejst-card-in .48s cubic-bezier(.16,1,.3,1) .04s forwards}
 #ejSectionTour h2{margin:0 0 8px;color:var(--cy);font-size:20px;letter-spacing:1px;text-transform:none}
 #ejSectionTour h2:before,#ejSectionTour h2:after{display:none}
 #ejSectionTour .ejst-desc{color:var(--mut);margin:0 0 14px;line-height:1.6}
 #ejSectionTour .ejst-list{display:grid;gap:9px;margin:12px 0 18px}
-#ejSectionTour .ejst-item{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;padding:10px;border:1px solid var(--line);border-radius:11px;background:rgba(var(--acc),.06)}
-#ejSectionTour .ejst-icon{font-size:21px;text-align:center;color:var(--cy)}
+#ejSectionTour .ejst-item{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;padding:10px;border:1px solid var(--line);border-radius:11px;background:linear-gradient(110deg,rgba(var(--acc),.10),rgba(150,110,255,.045));animation:ejst-item-in .34s both;animation-delay:calc(var(--ejst-i,0)*55ms + 180ms)}
+#ejSectionTour .ejst-icon{font-size:21px;text-align:center;color:var(--cy);filter:drop-shadow(0 0 7px rgba(var(--acc),.45))}
 #ejSectionTour .ejst-item b{display:block;color:var(--tx);margin-bottom:2px}
 #ejSectionTour .ejst-item span{font-size:13px;color:var(--mut);line-height:1.45}
 #ejSectionTour .ejst-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:13px}
 #ejSectionTour .ejst-actions{display:flex;gap:8px;flex-wrap:wrap}
-@media(max-width:520px){#ejSectionTour .ejst-card{padding:15px}#ejSectionTour .ejst-footer{align-items:stretch}#ejSectionTour .ejst-actions{width:100%}#ejSectionTour .ejst-actions button{flex:1}}
+@keyframes ejst-backdrop-in{to{opacity:1}}
+@keyframes ejst-card-in{to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes ejst-item-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#ejSectionTour,#ejSectionTour .ejst-card,#ejSectionTour .ejst-item{animation:none!important;opacity:1!important;transform:none!important}}
+@media(max-width:520px){#ejSectionTour{padding:10px}#ejSectionTour .ejst-card{padding:15px;max-height:90dvh}#ejSectionTour .ejst-footer{align-items:stretch}#ejSectionTour .ejst-actions{width:100%}#ejSectionTour .ejst-actions button{flex:1}}
 </style>
 
 
 <script id="ej-section-tutorial-system">
 (()=>{
   const guides={
-    home:{title:"Home Dashboard",desc:"Your home screen brings your Jarvis tools and daily information together.",items:[
-      ["✦","Jarvis assistant","Choose Use voice to speak with Jarvis or Use chat to type messages."],
+    home:{title:"Home Dashboard & Orb Home",desc:"Your Orb Home adapts its layout to the available screen width, from phones to tablets, laptops, desktops and TVs.",items:[
+      ["✦","Orb Home assistant","Choose Use voice, Use chat or Call. The reactor remains centred and scales to the available space."],
+      ["▣","Responsive screen layouts","Wide screens automatically use a spacious dashboard; smaller screens use a compact touch-friendly layout. Resize the window or rotate your device to see it adapt."],
       ["☀","Daily briefing","Use Give me my briefing to review your day, tasks and reminders."],
-      ["⌘","Action Mode","Tap a suggested command to ask Jarvis to perform a supported action."],
+      ["⌘","Action Mode","Tap a suggested command to ask EJ Nexus to perform a supported action."],
       ["◉","System and status cards","Check device, network, weather, tasks, notes and reminders where supported."],
       ["▦","Quick Launch","Open the listed apps and websites. Availability depends on your device."]
     ]},
@@ -5949,12 +6001,30 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
       ["🔇","Mute voice","Toggle spoken responses."],
       ["⌨","Command field","Type a command and press Send."]
     ]},
-    settings:{title:"Settings",desc:"Personalise EJ Nexus, manage permissions and control optional features.",items:[
-      ["▦","Dashboard controls","Choose which dashboard widgets are visible."],
+    settings:{title:"Settings & Personalisation",desc:"A guided tour of the main controls, voice setup, colour themes, privacy and device options.",items:[
+      ["▦","Dashboard controls","Choose which widgets appear on Orb Home without removing their underlying features."],
       ["🔔","Smart notifications","Configure supported daily briefing notifications and their time."],
-      ["✦","Appearance templates","Choose a Jarvis appearance and customise themes."],
+      ["✦","Appearance templates","Choose a layout template, then fine-tune colour theme, card style, corners and text size."],
+      ["◈","Recommended Aurora colour","The new default is deep graphite with electric teal/cyan accents and a restrained violet glow, designed to complement Orb Home."],
+      ["🎙","Voice and Kokoro Daniel","Choose your spoken voice. For local Kokoro Daniel, tap Download / prepare Kokoro Daniel once, keep EJ Nexus open while the model downloads, then test the voice. First setup is about 90–100 MB; no API key is needed."],
+      ["⌕","Live web search","Ask for current information in chat or Research. Search results depend on internet access and available search providers."],
+      ["📷","Camera and image understanding","Capture or attach a photo and ask a question. Real image analysis needs an available vision AI service; EJ Nexus will not pretend a simple classifier understands the photo."],
       ["◉","Data Saver","Adjust data-saving preferences and automatic connection awareness."],
-      ["♧","Accounts and privacy","Manage optional account connections and available privacy controls."]
+      ["♧","Accounts and privacy","Manage optional account connections, device permissions, exports and available privacy controls."],
+      ["▤","Offline AI","Offline AI is laptop-only. Prepare the local model on that laptop; phones and TVs do not qualify."]
+    ]},
+    cyber:{title:"Cyber Intelligence & 3D Maps",desc:"Explore map layers, 3D views and location sharing.",items:[
+      ["🛰","Satellite view","Switch to satellite imagery when the map provider has imagery for the selected area."],
+      ["🏙","3D buildings","Enable 3D mode and tilt the camera to view supported building footprints as extruded structures. Detail depends on map-data coverage."],
+      ["↗","Street-level view","Use street-level/Street View where compatible street imagery is available. Coverage varies by location."],
+      ["📍","Map navigation","Zoom, rotate and tilt the map to change the viewing angle; a lower camera angle gives a more street-level perspective."],
+      ["◎","Live location sharing","Enable sharing deliberately, grant location permission and choose who can view. Browser background location may pause when the page is closed or the device stops it."]
+    ]},
+    devices:{title:"Device Link & Screen Sizes",desc:"Use the right workspace on each device while keeping laptop-only features restricted.",items:[
+      ["▣","Responsive Orb Home","The dashboard adapts to the available viewport: compact on phones and expanded on wide tablets, laptops, desktops and TVs."],
+      ["⇄","Device Link","Pair supported EJ Nexus devices using the same account and the secure pairing flow."],
+      ["💻","Laptop-only Offline AI","Only a supported laptop profile can access local Offline AI. A TV or tablet can use the large-screen layout without becoming eligible for Offline AI."],
+      ["⌁","Permissions and availability","Camera, microphone, location and background behaviour depend on browser, operating-system and device permissions."]
     ]}
   };
 
@@ -5989,8 +6059,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
     title.textContent=guide.title;
     desc.textContent=guide.desc;
     items.replaceChildren();
-    guide.items.forEach(([symbol,label,explanation])=>{
-      const row=document.createElement("div");row.className="ejst-item";
+    guide.items.forEach(([symbol,label,explanation],index)=>{
+      const row=document.createElement("div");row.className="ejst-item";row.style.setProperty("--ejst-i",index);
       const icon=document.createElement("div");icon.className="ejst-icon";icon.textContent=symbol;
       const copy=document.createElement("div");
       const b=document.createElement("b");b.textContent=label;
@@ -5998,6 +6068,9 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
       copy.append(b,span);row.append(icon,copy);items.appendChild(row);
     });
     overlay.hidden=false;
+    overlay.classList.remove("ejst-enter");
+    void overlay.offsetWidth;
+    overlay.classList.add("ejst-enter");
     overlay.querySelector("#ejstSkip").focus();
   }
   function hideGuide(){
@@ -6009,6 +6082,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
         try{localStorage.setItem("ej_nexus_section_guides_seen_v1",JSON.stringify(seen))}catch(_){}
       }
     }
+    overlay.classList.remove("ejst-enter");
     overlay.hidden=true;activeSection="";
   }
   window.addEventListener("ej-overlay-closed",()=>{if(pendingSection){const key=pendingSection;pendingSection="";setTimeout(()=>showGuide(key),180)}});
@@ -7327,7 +7401,7 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
     const height=Math.min(Number(innerHeight)||0,Number(window.visualViewport?.height)||Number(innerHeight)||0);
     return width>=768&&height>=500&&Number(screen.width||0)>=768&&Number(screen.height||0)>=500;
   };
-  const wideLayout=()=>localStorage.getItem(profileKey)==="wide"&&wideScreen();
+  const wideLayout=()=>wideScreen();
   const offlinePanel=$id("ejOfflineAISettings");
   if(offlinePanel)offlinePanel.hidden=true;
 
