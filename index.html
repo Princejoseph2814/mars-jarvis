@@ -1750,7 +1750,7 @@ async function ejLinkSilentToken(){
           localStorage.setItem("ej_link_google_exp",String(Date.now()+(Number(r.expires_in||3600)-60)*1000));
           finish(r.access_token);
         },error_callback:()=>{clearTimeout(timer);finish("")}});
-        client.requestAccessToken({prompt:""});
+        client.requestAccessToken({prompt:"none"});
       }catch(_){clearTimeout(timer);finish("")}
     });
   })();
@@ -1758,22 +1758,44 @@ async function ejLinkSilentToken(){
   finally{ejLinkTokenPromise=null}
 }
 async function ejLinkRequest(action,extra={}){
-  // Device Link requires its own Google identity token with the openid/email scopes.
-  // Never reuse the Drive token: it may not contain the email permission needed here.
-  const identityToken=localStorage.getItem("ej_link_google_token")||"";
-  const identityExpiry=Number(localStorage.getItem("ej_link_google_exp")||0);
-  let googleToken=identityToken&&identityExpiry>Date.now()?identityToken:"";
+  // Device Link uses its own Google identity token; never reuse the Drive token.
+  const clearToken=()=>{
+    localStorage.removeItem("ej_link_google_token");
+    localStorage.removeItem("ej_link_google_exp");
+  };
+  const stored=localStorage.getItem("ej_link_google_token")||"";
+  const expiry=Number(localStorage.getItem("ej_link_google_exp")||0);
+  let googleToken=stored&&expiry>Date.now()?stored:"";
   if(!googleToken)googleToken=await ejLinkSilentToken();
   if(!googleToken){
-    localStorage.removeItem("ej_link_google_token");
-    localStorage.removeItem("ej_link_google_exp");
+    clearToken();
     throw new Error("Your Device Link Google session is missing or expired. Tap Connect Google account to reconnect.");
   }
-  const r=await fetch(EJ_AGENT_URL+"/functions/v1/ej-device-link",{method:"POST",headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY},body:JSON.stringify({action,googleToken,...extra})});
-  const out=await r.json().catch(()=>({error:"Device Link returned an unreadable response."}));
-  if(r.status===401){
-    localStorage.removeItem("ej_link_google_token");
-    localStorage.removeItem("ej_link_google_exp");
+  const send=token=>fetch(EJ_AGENT_URL+"/functions/v1/ej-device-link",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","apikey":EJ_AGENT_KEY},
+    body:JSON.stringify({action,googleToken:token,...extra}),
+    signal:AbortSignal.timeout(15000)
+  });
+  let r=await send(googleToken);
+  let out=await r.json().catch(()=>({error:"Device Link returned an unreadable response."}));
+  // The edge function reports invalid/expired Google access tokens as HTTP 400
+  // as well as 401. Refresh silently once before asking the user to reconnect.
+  const authFailure=()=>r.status===401||(
+    r.status===400&&/google could not verify|verified account email|connect your google account/i.test(String(out.error||""))
+  );
+  if(authFailure()){
+    clearToken();
+    const refreshed=await ejLinkSilentToken();
+    if(refreshed){
+      r=await send(refreshed);
+      out=await r.json().catch(()=>({error:"Device Link returned an unreadable response."}));
+    }
+  }
+  if(r.status===401||(
+    r.status===400&&/google could not verify|verified account email|connect your google account/i.test(String(out.error||""))
+  )){
+    clearToken();
     throw new Error("Your Device Link Google session needs reconnecting. Tap Connect Google account, then try again.");
   }
   if(!r.ok)throw new Error(out.error||("Device Link error "+r.status));
