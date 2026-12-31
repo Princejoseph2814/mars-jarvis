@@ -4141,8 +4141,12 @@ async function ejKokoroSpeak(text){
 }
 async function sayP(t){
   if(!navigator.onLine){try{diag("Offline voice: Kokoro Daniel");await ejKokoroSpeak(t)}catch(error){const message="Kokoro could not start offline: "+String(error?.message||error).slice(0,120);diag(message);try{await ejOfflineSpeak(t)}catch(deviceError){ejOfflineVoiceStatus("Offline speech unavailable: "+String(deviceError?.message||deviceError));}}return}
-  const engine=localStorage.getItem("mj_engine")||"eist";
-  const selected=localStorage.getItem("ej_voice_choice")||"eist:bm_daniel";
+  const storedEngine=localStorage.getItem("mj_engine")||"eist";
+  const storedVoice=localStorage.getItem("ej_voice_choice")||"eist:bm_daniel";
+  const storedProvider=storedVoice.split(":")[0];
+  const preferCloudVoice=navigator.onLine&&(storedEngine==="kokoro"||storedEngine==="device"||storedProvider==="kokoro"||storedProvider==="device");
+  const engine=preferCloudVoice?"eist":storedEngine;
+  const selected=preferCloudVoice?"eist:bm_daniel":storedVoice;
   const provider=selected.split(":")[0];
   if(provider==="kokoro"||engine==="kokoro"){
     try{diag("Voice: local Kokoro Daniel");await ejKokoroSpeak(t);return}
