@@ -271,7 +271,7 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
       method: "POST",
       headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey, "Content-Type": "application/json" },
       body: "{}",
-      signal: AbortSignal.timeout(1000),
+      signal: AbortSignal.timeout(hasImageInput ? 2500 : 1000),
     });
     if (!quota.ok) {
       console.error("OpenRouter quota guard failed", quota.status, (await quota.text()).slice(0, 500));
@@ -294,7 +294,7 @@ async function callOpenRouter(payload: Record<string, unknown>, action: string, 
         "X-Title": "EJ Nexus",
       },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(7000),
+      signal: AbortSignal.timeout(hasImageInput ? 22000 : 7000),
     });
   } catch (error) {
     console.error("OpenRouter fallback unavailable", String(error).slice(0, 300));
