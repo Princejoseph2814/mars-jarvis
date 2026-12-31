@@ -9237,6 +9237,16 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
    const mapPanel=$("cyberGeoPanel");
    if(mapPanel)items.push({label:"Maps & location",target:mapPanel,expand:mapPanel});
    makeNav("ejCyberNav",cyber,items);
+   cyber.querySelectorAll("[data-cyber-jump]").forEach(button=>{
+    if(button.dataset.jumpBound==="1")return;
+    button.dataset.jumpBound="1";
+    button.addEventListener("click",()=>{
+     const target=$(button.dataset.cyberJump);
+     if(!target)return;
+     if(target.tagName==="DETAILS")target.open=true;
+     target.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+    });
+   });
   }
  };
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(init,0),{once:true});
