@@ -1554,7 +1554,7 @@ button:active{transform:scale(.97)}
  <div class="mut" style="margin-top:7px">Live search, cloud sync, camera analysis and calls still need internet. Local Pilot and offline voice require their own laptop setup. Purchases are never supported.</div>
 </div>
 <section class="card glass" id="ejDownloadablesSection" style="margin:12px 0"><h3 style="margin:0 0 5px">Downloadables · Optional</h3><div class="mut">All optional on-device models and their setup live here. Choose what you need; EJ Nexus downloads, prepares and connects each item automatically. Downloads are stored on this device and may use significant storage or data.</div><div class="card glass" style="margin-top:10px"><h4 style="margin:0 0 6px">Local voice · Kokoro Daniel</h4><div class="mut">About 90–100 MB for the first setup. Runs on this device and can speak without internet once the model and runtime are cached.</div><div class="row" style="margin-top:8px"><button class="btn on" id="ejKokoroInstall" type="button">Download / prepare Kokoro Daniel</button><a class="btn" href="https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX" target="_blank" rel="noopener">Model source</a></div><div class="mut" id="ejKokoroStatus" aria-live="polite">Not downloaded on this device.</div></div><div class="card glass" id="ejOfflineAISettings" hidden>
- <h3 style="margin:0 0 6px">Offline AI · compatible phones and laptops</h3>
+ <h3 style="margin:0 0 6px">Offline AI · compatible phones and laptops</h3><div class="row" style="margin:7px 0"><a class="btn" href="https://huggingface.co/mlc-ai" target="_blank" rel="noopener">Text model source · MLC AI</a></div>
  <div class="mut">Download a small local AI model for supported phones or laptops. EJ Nexus will prepare it, cache the model and connect it to chat automatically. Phones are limited to the compact model; larger models remain laptop-only.</div>
  <label class="mut" for="ejOfflineAIModel" style="display:block;margin-top:9px">Local AI model</label>
  <select id="ejOfflineAIModel" class="input" style="width:100%;margin-top:5px">
@@ -3262,11 +3262,13 @@ function ejOfflineModelAvailableForChat(){
 const EJ_LOCAL_PILOT_URL="http://127.0.0.1:8765";
 const EJ_LOCAL_PILOT_TOKEN_KEY="ej_nexus_local_pilot_token";
 function ejOfflineLaptopAllowed(){
-  return typeof ejOfflineEligible==="function"&&ejOfflineEligible();
+  return localStorage.getItem("ej_device_type")==="laptop"&&!(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||""));
 }
+function ejOfflineVoiceAllowed(){return typeof ejOfflineEligible==="function"&&ejOfflineEligible()}
 function ejOfflinePilotVisibility(){
-  const allowed=ejOfflineLaptopAllowed();
-  ["ejOfflinePilotSettings","ejOfflineVoiceSettings"].forEach(id=>{const el=document.getElementById(id);if(el)el.hidden=!allowed});
+  const pilot=document.getElementById("ejOfflinePilotSettings"),voice=document.getElementById("ejOfflineVoiceSettings");
+  if(pilot)pilot.hidden=!ejOfflineLaptopAllowed();
+  if(voice)voice.hidden=!ejOfflineVoiceAllowed();
 }
 function ejOfflinePilotToken(){
   const field=document.getElementById("ejOfflinePilotToken");
@@ -3346,7 +3348,7 @@ function ejOfflineSpeak(text){
   });
 }
 async function ejOfflineVoiceStart(){
-  if(!ejOfflineLaptopAllowed()){ejOfflineVoiceStatus("Offline voice is not supported by this device profile.");return}
+  if(!ejOfflineVoiceAllowed()){ejOfflineVoiceStatus("Offline voice is not supported by this device profile.");return}
   if(navigator.onLine){ejOfflineVoiceStatus("Disconnect the laptop from the internet before starting Offline Voice. This prevents accidental cloud AI or voice requests.");return}
   if(!window.ejNexusOfflineAI){ejOfflineVoiceStatus("Offline AI is unavailable. Prepare a local model first.");return}
   try{ejOfflineVoiceStatus("Loading the already-downloaded local AI model…");await window.ejNexusOfflineAI.prepare()}
