@@ -3045,7 +3045,7 @@ function makeRec(){
   if(!SR){hud("off","Voice input is unavailable in this browser. Please use chat or open EJ Nexus in Chrome.");status("Voice recognition is not supported here. Chat remains available.");return null}
   const r=new SR();r.continuous=true;r.interimResults=true;r.lang=localStorage.getItem("mj_lang")||"en-US";
   const handle=(t,res)=>{
-    if(isChatMode()){const message=String(t||"").trim();if(message){awakeUntil=0;log("you",message);ejStartChatRequest(message,[],{voiceInput:true});status("Voice message sent. KRYON is replying aloud and in chat.");}return}
+    if(isChatMode()){const message=String(t||"").trim();if(message){awakeUntil=0;log("you",message);status("Chat mode is text-only. Switch to Voice Mode to use the microphone.");return;}return}
     const w=data.settings.wake.toLowerCase(),re=new RegExp(w==="jarvis"?"jarvis|jarvas|jervis|harvis|travis":w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"g");
     const m=[...t.toLowerCase().matchAll(re)].pop();
     if(ptt){log("you",t);ejDispatchCommand(t);return}
@@ -3439,7 +3439,7 @@ function ejLocalDateAnswer(q){
 async function ask(q,attachmentsOverride,requestOptions){
   var livePromise=null;
   if(await ejTryRepeatTask(q))return;
-  const voiceOutput=!data.settings.muted&&(!isChatMode()||requestOptions?.voiceInput===true);
+  const voiceOutput=!data.settings.muted&&!isChatMode();
   const ejDateReply=ejLocalDateAnswer(q);
   if(ejDateReply){log("jarvis",ejDateReply);lastAns={q:q,text:ejDateReply};if(voiceOutput)say(ejDateReply);status("Answered from the device clock.");return}
   // New turn: stop the previous answer from still speaking and clear its bubble so only the new reply shows.
@@ -9370,13 +9370,9 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
   if(downloadButton&&!downloadButton.dataset.catalogJumpBound){
    downloadButton.dataset.catalogJumpBound="1";
    downloadButton.addEventListener("click",()=>{
-    setTimeout(()=>{
-     panel.hidden=false;
-     if(main){
-      const top=panel.getBoundingClientRect().top-main.getBoundingClientRect().top+main.scrollTop-12;
-      main.scrollTo({top:Math.max(0,top),behavior:"smooth"});
-     }else panel.scrollIntoView({behavior:"smooth",block:"start"});
-    },60);
+    panel.hidden=false;
+    if(typeof window.go==="function")window.go("settings");
+    setTimeout(()=>panel.scrollIntoView({behavior:"auto",block:"start"}),120);
    });
   }
   const type=localStorage.getItem("ej_device_type")||"unknown";
@@ -9389,10 +9385,9 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
    if(phone)model.value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
   }
   const aiState=byId("ejOfflineAIState");
-  if(aiState&&!aiState.dataset.catalogHint){
-   aiState.dataset.catalogHint="1";
+  if(aiState){
    const eligible=typeof window.ejNexusOfflineAIEligible==="function"&&window.ejNexusOfflineAIEligible();
-   if(!eligible)aiState.textContent="Listed for reference. This browser/device has not passed the WebGPU and memory compatibility check; tap Prepare to see the exact availability message.";
+   if(!eligible)aiState.textContent="Catalogue visible. Offline model installation is restricted to a supported laptop profile with WebGPU. Select Laptop in Device type settings to prepare Qwen2.5.";
   }
   const voice=byId("ejOfflineVoiceSettings");
   if(voice)voice.hidden=!(typeof window.ejNexusOfflineAIEligible==="function"&&window.ejNexusOfflineAIEligible());
