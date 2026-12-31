@@ -1542,7 +1542,7 @@ button:active{transform:scale(.97)}
 <h2>Settings</h2>
 <div class="card glass">
 <label class="mut">Google OAuth client ID</label><input id="sCid" placeholder="xxxx.apps.googleusercontent.com">
-<input id="sKey" type="password" value="" style="display:none" aria-hidden="true"><div class="mut">AI service: connected through EJ Nexus secure server. Users do not need to provide an API key.</div><div class="mut" style="font-size:10px;margin-top:5px">AI voice by <a href="https://eist.app" target="_blank" rel="noopener">Éist (eist.app)</a>. Jarvis uses cloud AI voices by default; your phone voice is used automatically if both cloud voice providers are unavailable.</div><label class="mut">Gemini model</label><input id="sModel" placeholder="gemini-3.8-flash"><label class="mut">Preferred Jarvis voice</label><select id="sVoice"><option value="eist:bm_daniel">Éist · Daniel (British male)</option><option value="eist:af_heart">Éist · Heart (English)</option></select><div class="mut" id="ejVoiceHelp">Daniel is KRYON’s primary British male voice. If Daniel fails, EJ Nexus retries once, then uses George (British male) as a temporary backup. It automatically tries Daniel again on the next reply.</div><label class="mut">Pitch</label><input id="sPitch" type="range" min="0.5" max="1.5" step="0.1" value="1"><div class="row"><button class="btn" id="sTest">Test voice</button></div><div class="mut" id="vDiag"></div><div class="mut">Pitch and speech rate are available for installed device voices. Cloud AI voices use their own natural voice settings.</div><label class="mut"><input type="checkbox" id="sMore" style="width:auto"> Ask what else I can do after answers</label><label class="mut">Listening mode</label><select id="sMode"><option value="tap">Tap to talk (recommended)</option><option value="wake">Hands-free: say "Jarvis" (less reliable on phones)</option></select><label class="mut"><input type="checkbox" id="sFollow" style="width:auto"> Keep listening for a follow-up after answers</label><label class="mut">Listening language (better accuracy for your accent)</label><select id="sLang"><option value="en-NG">English (Nigeria)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-GH">English (Ghana)</option><option value="en-ZA">English (South Africa)</option><option value="en-KE">English (Kenya)</option><option value="en-IN">English (India)</option></select><label class="mut">Currency symbol</label><input id="sCur" placeholder="₦" style="width:90px"><label class="mut">Wake word</label><input id="sWake">
+<input id="sKey" type="password" value="" style="display:none" aria-hidden="true"><div class="mut">AI service: connected through EJ Nexus secure server. Users do not need to provide an API key.</div><div class="mut" style="font-size:10px;margin-top:5px">AI voice by <a href="https://eist.app" target="_blank" rel="noopener">Éist (eist.app)</a>. Jarvis uses cloud AI voices by default; your phone voice is used automatically if both cloud voice providers are unavailable.</div><label class="mut">Gemini model</label><input id="sModel" placeholder="gemini-3.8-flash"><label class="mut">Preferred EJ Nexus voice</label><select id="sVoice"><option value="eist:bm_daniel">Éist · Daniel (British male)</option><option value="eist:af_heart">Éist · Heart (English)</option></select><div class="row"><button class="btn" id="ejKokoroInstall" type="button">Download / prepare Kokoro Daniel</button></div><div class="mut" id="ejKokoroStatus">Optional local voice · first setup downloads the Kokoro model (about 90–100 MB). It runs on this device; no API key is needed.</div><div class="mut" id="ejVoiceHelp">Daniel is the preferred British male voice. Choose Kokoro for local speech or Éist for cloud speech.</div><label class="mut">Pitch</label><input id="sPitch" type="range" min="0.5" max="1.5" step="0.1" value="1"><div class="row"><button class="btn" id="sTest">Test voice</button></div><div class="mut" id="vDiag"></div><div class="mut">Pitch and speech rate are available for installed device voices. Cloud AI voices use their own natural voice settings.</div><label class="mut"><input type="checkbox" id="sMore" style="width:auto"> Ask what else I can do after answers</label><label class="mut">Listening mode</label><select id="sMode"><option value="tap">Tap to talk (recommended)</option><option value="wake">Hands-free: say "Jarvis" (less reliable on phones)</option></select><label class="mut"><input type="checkbox" id="sFollow" style="width:auto"> Keep listening for a follow-up after answers</label><label class="mut">Listening language (better accuracy for your accent)</label><select id="sLang"><option value="en-NG">English (Nigeria)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-GH">English (Ghana)</option><option value="en-ZA">English (South Africa)</option><option value="en-KE">English (Kenya)</option><option value="en-IN">English (India)</option></select><label class="mut">Currency symbol</label><input id="sCur" placeholder="₦" style="width:90px"><label class="mut">Wake word</label><input id="sWake">
 <label class="mut">Speech rate</label><input id="sRate" type="range" min="0.7" max="1.4" step="0.1">
 <div class="row"><button class="btn" id="sSave">Save settings</button><a class="btn" href="privacy.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Privacy</a><button class="btn" id="sWelcome">Tutorials / Show welcome guide</button><button class="btn" id="ejTourOpen" type="button">Open 4-page guide</button></div>
 </div>
@@ -3748,6 +3748,7 @@ function currentVoiceChoice(){
   let choice=localStorage.getItem("ej_voice_choice");if(choice)return choice;
   const old=localStorage.getItem("mj_engine");
   if(old==="gemini"||old==="gemini-all")return "gemini:"+(localStorage.getItem("mj_gvoice")||"Aoede");
+  if(old==="kokoro")return "kokoro:bm_daniel";
   if(old==="browser"&&localStorage.getItem("mj_voice"))return "device:"+localStorage.getItem("mj_voice");
   return "eist:"+(localStorage.getItem("mj_eistvoice")||"bm_daniel");
 }
@@ -3755,6 +3756,7 @@ function addVoiceOption(group,value,label){const o=document.createElement("optio
 function loadVoices(){
   const sel=$("#sVoice");if(!sel)return;const chosen=currentVoiceChoice();sel.replaceChildren();
   const eg=document.createElement("optgroup");eg.label="Éist AI voices";ejEistVoices.forEach(v=>addVoiceOption(eg,"eist:"+v.id,v.name+" · "+(v.language||"English")+(v.gender?" · "+v.gender:"")));sel.appendChild(eg);
+  const kg=document.createElement("optgroup");kg.label="Kokoro · Local voices";addVoiceOption(kg,"kokoro:bm_daniel","Daniel · British male (runs on this device)");sel.appendChild(kg);
   const gg=document.createElement("optgroup");gg.label="Gemini AI voices";EJ_GEMINI_VOICES.forEach(v=>addVoiceOption(gg,"gemini:"+v,v));sel.appendChild(gg);
   const dg=document.createElement("optgroup");dg.label="Voices installed on this device";
   const vs=window.speechSynthesis?speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>a.lang.localeCompare(b.lang)||a.name.localeCompare(b.name)):[];
@@ -3779,17 +3781,24 @@ function applyVoiceChoice(choice,preview=true){
   const bits=String(choice||"eist:bm_daniel").split(":"),provider=bits.shift(),voice=bits.join(":");
   if(provider==="gemini"){localStorage.setItem("mj_engine","gemini-all");localStorage.setItem("mj_gvoice",voice||"Aoede");}
   else if(provider==="device"){localStorage.setItem("mj_engine","device");localStorage.setItem("mj_voice",voice);}
+  else if(provider==="kokoro"){localStorage.setItem("mj_engine","kokoro");localStorage.setItem("mj_eistvoice","bm_daniel");}
   else{localStorage.setItem("mj_engine","eist");localStorage.setItem("mj_eistvoice",voice||"bm_daniel");}
   localStorage.setItem("ej_voice_choice",choice||"eist:bm_daniel");gemOff=0;
   const engine=$("#sEngine");if(engine)engine.value=localStorage.getItem("mj_engine");
   const device=provider==="device";["sPitch","sRate"].forEach(id=>{const c=$("#"+id);if(c)c.disabled=!device;});
-  const help=$("#ejVoiceHelp");if(help)help.textContent=device?"Device voice selected for spoken replies. Pitch and speed controls apply to this voice; live calls use Gemini real-time voice.":provider==="gemini"?"Gemini voice selected for spoken replies and live calls.":"Éist voice selected for spoken replies. Live calls use Gemini real-time voice; choose a Gemini voice to set the call voice.";
+  const help=$("#ejVoiceHelp");if(help)help.textContent=provider==="kokoro"?"Kokoro Daniel selected. Speech is generated locally on this device; prepare the model below once before first use.":device?"Device voice selected for spoken replies. Pitch and speed controls apply to this voice; live calls use Gemini real-time voice.":provider==="gemini"?"Gemini voice selected for spoken replies and live calls.":"Éist voice selected for spoken replies. Live calls use Gemini real-time voice; choose a Gemini voice to set the call voice.";
   if(preview)testVoice();
 }
-function testVoice(){stopAudio();const name=typeof ejAssistantName==="function"?ejAssistantName():"KRYON";diag("Testing "+(localStorage.getItem("mj_engine")==="eist"?"Éist Daniel (British male)":localStorage.getItem("mj_engine")==="device"?"selected device voice":"selected Gemini voice")+"…");say("Hello, I am "+name+", your assistant from EJ Nexus. This is a preview of my selected voice.");}
+function testVoice(){stopAudio();const name=typeof ejAssistantName==="function"?ejAssistantName():"KRYON";const provider=String(localStorage.getItem("ej_voice_choice")||"eist:bm_daniel").split(":")[0];diag("Testing "+(provider==="kokoro"?"Kokoro Daniel (local British male voice)":provider==="eist"?"Éist Daniel (British male)":provider==="device"?"selected device voice":"selected Gemini voice")+"…");say("Hello, I am "+name+", your assistant from EJ Nexus. This is a preview of my selected voice.");}
 if(window.speechSynthesis)speechSynthesis.onvoiceschanged=loadVoices;
 loadVoices();loadEistVoiceOptions();
 $("#sVoice").onchange=e=>applyVoiceChoice(e.target.value);
+$("#ejKokoroInstall").onclick=async()=>{
+  const button=$("#ejKokoroInstall");if(button)button.disabled=true;
+  try{await ejLoadKokoro(true);applyVoiceChoice("kokoro:bm_daniel",false);if($("#sVoice"))$("#sVoice").value="kokoro:bm_daniel";diag("Kokoro Daniel is ready and selected.");}
+  catch(error){console.warn("Kokoro setup failed:",error);}
+  finally{if(button)button.disabled=false;}
+};
 $("#sPitch").value=localStorage.getItem("mj_pitch")||1;
 $("#sPitch").onchange=()=>{localStorage.setItem("mj_pitch",$("#sPitch").value);testVoice()};
 $("#sRate").onchange=()=>{data.settings.rate=Number($("#sRate").value);queueSave();testVoice()};
@@ -3890,19 +3899,78 @@ function ejVoiceFailoverToChat(reason){
   status("Voice is unavailable. KRYON has switched to text chat. Tap Record voice only when you want to send a voice message.");
   try{diag("Voice unavailable — text chat is active. Microphone remains off until you tap Record voice.")}catch(_){}
 }
+let ejKokoroTTS=null,ejKokoroLoadPromise=null;
+async function ejLoadKokoro(showProgress=true){
+  if(ejKokoroTTS)return ejKokoroTTS;
+  if(ejKokoroLoadPromise)return ejKokoroLoadPromise;
+  const statusNode=$("#ejKokoroStatus"),button=$("#ejKokoroInstall");
+  const setProgress=message=>{if(statusNode)statusNode.textContent=message;};
+  if(!navigator.onLine)throw new Error("Connect to the internet for the first Kokoro setup.");
+  ejKokoroLoadPromise=(async()=>{
+    if(button){button.disabled=true;button.textContent="Preparing Kokoro…";}
+    setProgress("Loading Kokoro voice engine…");
+    try{
+      const module=await import("https://esm.sh/kokoro-js@1.2.1?bundle");
+      const KokoroTTS=module.KokoroTTS;
+      if(!KokoroTTS)throw new Error("Kokoro voice engine could not be loaded.");
+      const model="onnx-community/Kokoro-82M-v1.0-ONNX";
+      const adapter=await navigator.gpu?.requestAdapter?.().catch(()=>null);
+      const device=adapter?"webgpu":"wasm";
+      setProgress("Downloading Kokoro model for local speech. Keep EJ Nexus open; this may take a few minutes.");
+      ejKokoroTTS=await KokoroTTS.from_pretrained(model,{
+        dtype:"q8",device,
+        progress_callback:progress=>{
+          if(!showProgress)return;
+          const total=Number(progress?.total||0),loaded=Number(progress?.loaded||0);
+          const pct=total>0?Math.max(0,Math.min(100,Math.round(loaded/total*100))):null;
+          const name=String(progress?.file||progress?.name||"model files");
+          setProgress(pct===null?"Preparing "+name+"…":"Downloading "+name+" · "+pct+"%");
+        }
+      });
+      setProgress("Kokoro is ready. Daniel (British male) is available locally on this device.");
+      if(button)button.textContent="Kokoro ready";
+      return ejKokoroTTS;
+    }catch(error){
+      ejKokoroTTS=null;
+      setProgress("Kokoro setup failed: "+String(error?.message||error).slice(0,180)+". You can keep using the cloud/device voice.");
+      if(button)button.textContent="Retry Kokoro setup";
+      throw error;
+    }finally{
+      ejKokoroLoadPromise=null;
+      if(button)button.disabled=false;
+    }
+  })();
+  return ejKokoroLoadPromise;
+}
+async function ejKokoroSpeak(text){
+  const engine=await ejLoadKokoro(false);
+  const sequence=ttsSeq;
+  const generated=await engine.generate(String(text).slice(0,1800),{voice:"bm_daniel",speed:1});
+  if(sequence!==ttsSeq)return;
+  const samples=generated?.audio;
+  if(!samples||!samples.length)throw new Error("Kokoro returned empty audio.");
+  ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+  if(ac.state==="suspended")await ac.resume();
+  if(ac.state!=="running")throw new Error("Audio is blocked. Tap the screen once and try again.");
+  const sampleRate=Number(generated.sampling_rate)||24000;
+  const buffer=ac.createBuffer(1,samples.length,sampleRate);
+  buffer.copyToChannel(samples,0);
+  await new Promise((resolve,reject)=>{
+    const source=ac.createBufferSource();source.buffer=buffer;source.connect(ac.destination);curSrc=source;
+    const timer=setTimeout(()=>{try{source.stop()}catch(_){}reject(new Error("Kokoro playback timed out."));},Math.max(12000,buffer.duration*1000+5000));
+    source.onended=()=>{clearTimeout(timer);if(curSrc===source)curSrc=null;resolve();};
+    hud("speak","Speaking with Kokoro");source.start();
+  });
+}
 async function sayP(t){
-  // Android WebView/Chrome speech is local and avoids the remote TTS round-trip
-  // that can leave the user waiting while the microphone stays paused.
-  // Prefer it on Android; retain the selected Daniel cloud voice as fallback.
-  const preferLocalSpeech=/Android/i.test(navigator.userAgent)||!!window.EJNative;
-  if(preferLocalSpeech){
-    try{diag("Voice: starting installed English device speech");await browserPlay(t);diag("Device voice playback complete.");return}
-    catch(localError){diag("Device speech unavailable; trying the selected cloud voice.");console.warn("EJ Nexus local speech failed; trying cloud voice:",localError)}
-  }
   if(ejOfflineVoiceMode){try{diag("Offline voice: installed local English voice");await ejOfflineSpeak(t)}catch(error){ejOfflineVoiceStatus(String(error?.message||error));}return}
   const engine=localStorage.getItem("mj_engine")||"eist";
   const selected=localStorage.getItem("ej_voice_choice")||"eist:bm_daniel";
   const provider=selected.split(":")[0];
+  if(provider==="kokoro"||engine==="kokoro"){
+    try{diag("Voice: local Kokoro Daniel");await ejKokoroSpeak(t);return}
+    catch(error){const message="Kokoro local voice failed: "+String(error?.message||error).slice(0,160);diag(message);status(message);try{log("kryon",message)}catch(_){}try{await browserPlay(t);diag("Using installed device speech as fallback.");return}catch(deviceError){ejVoiceFailoverToChat(message);return}}
+  }
   if(provider==="device"||engine==="device"){
     try{diag("Voice: selected device voice");await browserPlay(t);return}
     catch(error){const message="Selected device voice unavailable: "+String(error?.message||error).slice(0,160);diag(message);status(message);try{log("kryon",message)}catch(_){}ejVoiceFailoverToChat(message);return}
