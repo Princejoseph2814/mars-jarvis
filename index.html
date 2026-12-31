@@ -3202,7 +3202,7 @@ async function ejPrepareOfflineAI(){
       }
     });
     ejOfflineEngine=engine;ejOfflineEngineModelId=modelId;
-    ejOfflineUi(EJ_OFFLINE_MODELS[modelId].label+" is ready on this laptop.","This model is cached locally. You can use it offline after the app and runtime have been prepared.");
+    ejOfflineUi(EJ_OFFLINE_MODELS[modelId].label+" is ready on this device.","This model is cached locally. You can use it offline after the app and runtime have been prepared.");
     return engine;
   })().catch(error=>{
     ejOfflineUi("Offline AI could not be prepared.",error?.message||String(error));
@@ -6108,7 +6108,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshCo
       ["📷","Camera and image understanding","Capture or attach a photo and ask a question. Real image analysis needs an available vision AI service; EJ Nexus will not pretend a simple classifier understands the photo."],
       ["◉","Data Saver","Adjust data-saving preferences and automatic connection awareness."],
       ["♧","Accounts and privacy","Manage optional account connections, device permissions, exports and available privacy controls."],
-      ["▤","Offline AI","Offline AI is laptop-only. Prepare the local model on that laptop; phones and TVs do not qualify."]
+      ["▤","Offline AI","Prepare a local chat model in Downloadables. Compatible phones can use the compact model; laptops can use larger models. TVs and unsupported devices do not qualify."]
     ]},
     cyber:{title:"Cyber Intelligence & 3D Maps",desc:"Explore map layers, 3D views and location sharing.",items:[
       ["🛰","Satellite view","Switch to satellite imagery when the map provider has imagery for the selected area."],
