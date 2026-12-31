@@ -9307,6 +9307,21 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
    const downloads=$("ejDownloadablesSection");
    if(downloads)items.unshift({label:"Downloadables",target:downloads});
    makeNav("ejSettingsNav",settings,items);
+   const settingsNav=$("ejSettingsNav");
+   if(downloads&&settingsNav){
+    // Keep the actual download controls immediately beneath the Settings shortcuts,
+    // rather than leaving them buried among the account and feature sections.
+    settingsNav.insertAdjacentElement("afterend",downloads);
+    downloads.style.scrollMarginTop="76px";
+    const downloadShortcut=settingsNav.querySelector("button");
+    if(downloadShortcut){
+     downloadShortcut.addEventListener("click",()=>{
+      downloads.scrollIntoView({behavior:"auto",block:"start"});
+      downloads.setAttribute("tabindex","-1");
+      downloads.focus({preventScroll:true});
+     });
+    }
+   }
    // Keep one category open at a time so the page never becomes a wall of controls.
    groups.forEach(g=>g.addEventListener("toggle",()=>{if(g.open)groups.forEach(other=>{if(other!==g)other.open=false})}));
   }
