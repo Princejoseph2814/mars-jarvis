@@ -785,14 +785,14 @@ Deno.serve(async (req: Request) => {
       const q = String(rawQuery || "").toLowerCase();
       const stopWords = new Set(["what","when","where","which","who","why","how","latest","recent","current","today","now","right","this","week","month","year","trending","trend","trends","viral","news","update","updates","search","web","online","internet","please","about","from","with","into","that","this","the","and","for","are","was","were","is","of","on","in","to","a","an","happening","going"]);
       const terms = [...new Set((q.match(/[a-z0-9]{3,}/g) || []).filter(term => !stopWords.has(term)))];
-      const asksTikTok = /\\btik[\\s-]?tok\\b/i.test(q);
-      const asksNigeria = /\\b(?:nigeria|nigerian|naija)\\b/i.test(q);
-      const asksLagos = /\\blagos\\b/i.test(q);
-      const asksTrends = /\\btrends?\\b|\\btrending\\b|\\bviral\\b/i.test(q);
+      const asksTikTok = /\btik[\s-]?tok\b/i.test(q);
+      const asksNigeria = /\b(?:nigeria|nigerian|naija)\b/i.test(q);
+      const asksLagos = /\blagos\b/i.test(q);
+      const asksTrends = /\btrends?\b|\btrending\b|\bviral\b/i.test(q);
       const scored = cleaned.map(item => {
         const haystack = (item.title + " " + item.snippet + " " + item.url).toLowerCase();
         const hits = terms.filter(term => haystack.includes(term)).length;
-        const topicMatch = !asksTikTok || /tik[\\s-]?tok/i.test(haystack);
+        const topicMatch = !asksTikTok || /tik[\s-]?tok/i.test(haystack);
         const regionMatch = /nigeria|nigerian|naija|lagos|abuja/i.test(haystack);
         const lagosMatch = /lagos/i.test(haystack);
         const trendMatch = /trend|trending|viral|popular|challenge|creator/i.test(haystack);
