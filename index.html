@@ -3838,8 +3838,20 @@ loadVoices();loadEistVoiceOptions();
 $("#sVoice").onchange=e=>applyVoiceChoice(e.target.value);
 $("#ejKokoroInstall").onclick=async()=>{
   const button=$("#ejKokoroInstall");if(button)button.disabled=true;
-  try{await ejLoadKokoro(true);applyVoiceChoice("kokoro:bm_daniel",false);if($("#sVoice"))$("#sVoice").value="kokoro:bm_daniel";diag("Kokoro Daniel is ready and selected.");}
-  catch(error){console.warn("Kokoro setup failed:",error);}
+  // Unlock the audio context directly from this tap before the long model download.
+  // Mobile browsers can otherwise block later local Kokoro playback as autoplay.
+  let audioUnlock=Promise.resolve();
+  try{
+    const AudioCtor=window.AudioContext||window.webkitAudioContext;
+    if(AudioCtor){ac=ac||new AudioCtor();if(ac.state==="suspended")audioUnlock=ac.resume().catch(()=>{});}
+  }catch(_){}
+  try{
+    await ejLoadKokoro(true);
+    await audioUnlock;
+    applyVoiceChoice("kokoro:bm_daniel",false);
+    if($("#sVoice"))$("#sVoice").value="kokoro:bm_daniel";
+    diag("Kokoro Daniel is ready and selected.");
+  }catch(error){console.warn("Kokoro setup failed:",error);}
   finally{if(button)button.disabled=false;}
 };
 $("#sPitch").value=localStorage.getItem("mj_pitch")||1;
