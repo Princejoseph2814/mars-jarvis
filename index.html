@@ -3168,6 +3168,7 @@ const EJ_OFFLINE_DEFAULT_MODEL="Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
 let ejOfflineEngine=null,ejOfflineEnginePromise=null,ejOfflineEngineModelId=null;
 function ejOfflineSelectedModel(){
   const saved=localStorage.getItem(EJ_OFFLINE_MODEL_KEY);
+  if(localStorage.getItem("ej_device_type")==="phone")return EJ_OFFLINE_DEFAULT_MODEL;
   return Object.prototype.hasOwnProperty.call(EJ_OFFLINE_MODELS,saved)?saved:EJ_OFFLINE_DEFAULT_MODEL;
 }
 function ejOfflineEligible(){
@@ -3180,7 +3181,9 @@ function ejOfflineUi(message,progress){
 }
 async function ejPrepareOfflineAI(){
   if(!ejOfflineEligible())throw new Error("Offline AI is available only on a device classified as a laptop.");
-  if(!navigator.gpu)throw new Error("This browser does not expose WebGPU. Use a recent desktop version of Chrome or Edge on a compatible laptop.");
+  if(!navigator.gpu)throw new Error("This browser does not expose WebGPU. Use a recent compatible browser and device.");
+  const gpuAdapter=await navigator.gpu.requestAdapter();
+  if(!gpuAdapter)throw new Error("This device has no available WebGPU adapter. Offline AI cannot run here.");
   const modelId=ejOfflineSelectedModel();
   if(ejOfflineEngine&&ejOfflineEngineModelId===modelId)return ejOfflineEngine;
   if(ejOfflineEnginePromise)return ejOfflineEnginePromise;
@@ -3343,7 +3346,7 @@ function ejOfflineSpeak(text){
 }
 async function ejOfflineVoiceStart(){
   if(!ejOfflineVoiceAllowed()){ejOfflineVoiceStatus("Offline voice is not supported by this device profile.");return}
-  if(navigator.onLine){ejOfflineVoiceStatus("Disconnect the laptop from the internet before starting Offline Voice. This prevents accidental cloud AI or voice requests.");return}
+  if(navigator.onLine){ejOfflineVoiceStatus("Disconnect from the internet before starting Offline Voice. This keeps microphone recognition and replies local.");return}
   if(!window.ejNexusOfflineAI){ejOfflineVoiceStatus("Offline AI is unavailable. Prepare a local model first.");return}
   try{ejOfflineVoiceStatus("Loading the already-downloaded local AI model…");await window.ejNexusOfflineAI.prepare()}
   catch(error){ejOfflineVoiceStatus("The local model is not ready offline: "+String(error?.message||error));return}
@@ -7501,7 +7504,7 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
 
   const ejOfflineLooksMobile=()=>navigator.userAgentData?.mobile===true||/Android|iPhone|iPad|iPod|Mobile|SMART-TV|SmartTV|webOS|Tizen|VIDAA|HbbTV/i.test(navigator.userAgent||"")||(navigator.platform==="MacIntel"&&Number(navigator.maxTouchPoints||0)>1);
   const isLaptopDevice=()=>localStorage.getItem(typeKey)==="laptop"&&!ejOfflineLooksMobile();
-  const isMobileOfflineDevice=()=>localStorage.getItem(typeKey)==="phone"&&ejOfflineLooksMobile()&&!!navigator.gpu&&Number(navigator.deviceMemory||0)>=4&&Number(navigator.hardwareConcurrency||0)>=6;
+  const isMobileOfflineDevice=()=>localStorage.getItem(typeKey)==="phone"&&ejOfflineLooksMobile()&&!!navigator.gpu&&(!navigator.deviceMemory||Number(navigator.deviceMemory)>=4)&&Number(navigator.hardwareConcurrency||0)>=6;
   window.ejNexusOfflineAIEligible=()=>isLaptopDevice()||isMobileOfflineDevice();
   const eligible=()=>wideLayout()&&!!navigator.mediaDevices?.getUserMedia&&!!window.isSecureContext;
   function syncDeviceStep(){
@@ -7514,7 +7517,7 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
     const isPhone=type==="phone",isLaptop=type==="laptop";
     localStorage.setItem(typeKey,type);localStorage.setItem(profileKey,isPhone?"phone":"wide");syncDeviceStep();
     const labels={phone:"Phone",laptop:"Laptop",tablet:"Tablet",desktop:"Desktop",tv:"TV"},status=$id("wDeviceStatus");
-    if(status)status.textContent=isPhone?"Phone workspace enabled. Offline AI is unavailable.":isLaptop?(isLaptopDevice()?"Laptop selected. Offline AI is available if this browser supports it.":"This browser appears to be on a mobile device; choose Phone to check mobile offline support.") :isPhone?(isMobileOfflineDevice()?"Phone selected. Compact Offline AI is supported on this device.":"Phone selected. Offline AI needs compatible WebGPU hardware and sufficient memory; local Kokoro voice may still work.") :labels[type]+" selected. Large-screen workspace enabled; Offline AI is not enabled for this device type.";
+    if(status)status.textContent=isPhone?(isMobileOfflineDevice()?"Phone selected. Compact Offline AI is supported; download the model in Downloadables.":"Phone selected. Offline AI needs compatible WebGPU hardware and sufficient memory; local Kokoro voice may still work.") :isLaptop?(isLaptopDevice()?"Laptop selected. Offline AI is available if this browser supports it.":"This browser appears to be on a mobile device; choose Phone to check mobile offline support.") :isPhone?(isMobileOfflineDevice()?"Phone selected. Compact Offline AI is supported on this device.":"Phone selected. Offline AI needs compatible WebGPU hardware and sufficient memory; local Kokoro voice may still work.") :labels[type]+" selected. Large-screen workspace enabled; Offline AI is not enabled for this device type.";
     updateAvailability();const p=$id("ejProfileStatus");if(p)p.textContent=labels[type]+" selected"+(isLaptop?(isLaptopDevice()?" · Offline AI eligible":" · Offline AI blocked on this browser"):isPhone?(isMobileOfflineDevice()?" · compact Offline AI eligible":" · check hardware support"):"");
     ["phone","laptop","tablet","desktop","tv"].forEach(t=>{const cap=t[0].toUpperCase()+t.slice(1),s=$id("ejProfile"+cap),w=$id("wDevice"+cap);if(s)s.classList.toggle("on",type===t);if(w)w.classList.toggle("on",type===t)});
   }
