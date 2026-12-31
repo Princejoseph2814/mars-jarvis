@@ -1189,6 +1189,7 @@ button:active{transform:scale(.97)}
   <button class="btn" type="button" data-cyber-jump="cyberScopeCard">Check a website or IP</button>
   <button class="btn" type="button" data-cyber-jump="cyberExternalIntel">Threat intelligence</button>
   <button class="btn" type="button" data-cyber-jump="cyberWifiHelp">Wi-Fi help</button>
+  <button class="btn" type="button" data-cyber-jump="cyberGeoPanel">Maps &amp; location</button>
  </div>
 </div>
 <div class="card glass" id="cyberWifiHelp">
@@ -1304,7 +1305,7 @@ button:active{transform:scale(.97)}
  </div>
  <div id="cyberLostReportOutput" class="mut" role="status" aria-live="polite" style="margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere">No report prepared. Enter only details you are comfortable keeping on this device.</div>
  <div class="divider" style="margin:14px 0"></div>
-  <details class="cyber-tool"><summary>3D map of my area</summary>
+  <details class="cyber-tool" id="cyberGeoPanel"><summary>3D map of my area</summary>
   <h4 style="margin:0 0 6px">Explore your area in 3D</h4>
   <div class="mut">Your map is private to this session unless you choose to share it. Tap “Show my area” when you want EJ Nexus to request your device location. Your browser asks only if permission is not already granted; you can deny or revoke it at any time. Location is never collected in the background.</div>
   <div class="row" style="margin-top:9px;flex-wrap:wrap">
@@ -9204,6 +9205,7 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
    const button=document.createElement("button");button.type="button";button.textContent=item.label;
    button.addEventListener("click",()=>{
     if(item.group){section.querySelectorAll(".ej-setting-group").forEach(g=>{g.open=g===item.group})}
+    if(item.expand)item.expand.open=true;
     item.target.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
     nav.querySelectorAll("button").forEach(b=>b.removeAttribute("aria-current"));button.setAttribute("aria-current","page");
    });
@@ -9232,6 +9234,8 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
     const label=(heading?.textContent||card.querySelector("strong")?.textContent||"Tools").trim().replace(/\s+/g," ").slice(0,24);
     return {label,target:card};
    });
+   const mapPanel=$("cyberGeoPanel");
+   if(mapPanel)items.push({label:"Maps & location",target:mapPanel,expand:mapPanel});
    makeNav("ejCyberNav",cyber,items);
   }
  };
