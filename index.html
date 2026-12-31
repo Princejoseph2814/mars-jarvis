@@ -9413,5 +9413,60 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
 })();
 </script>
 
+
+<script id="ej-downloadables-about-placement-v3">
+(function(){
+ "use strict";
+ function placeDownloads(){
+  const panel=document.getElementById("ejDownloadablesSection");
+  const settings=document.getElementById("settings");
+  if(!panel||!settings)return false;
+  panel.hidden=false;
+  panel.style.display="block";
+  panel.style.visibility="visible";
+  panel.style.position="relative";
+  panel.style.scrollMarginTop="90px";
+  const groups=[...settings.querySelectorAll("details.ej-setting-group")];
+  const about=groups.find(group=>/about you and your ai/i.test(group.querySelector("summary")?.textContent||""));
+  if(about){
+   about.open=true;
+   const content=about.querySelector(".ej-setting-content")||about;
+   if(panel.parentElement!==content)content.appendChild(panel);
+   const summary=about.querySelector("summary");
+   if(summary)summary.setAttribute("aria-label","About you and your AI, including downloads and offline models");
+   if(!document.getElementById("ejDownloadsAboutHint")){
+    const hint=document.createElement("p");
+    hint.id="ejDownloadsAboutHint";
+    hint.className="mut";
+    hint.style.cssText="margin:8px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(var(--acc),.08)";
+    hint.textContent="Downloads & offline AI are right here — scroll down for Kokoro Daniel, SmolLM2, Qwen and other optional components.";
+    content.insertBefore(hint,panel);
+   }
+  }
+  const nav=document.getElementById("ejSettingsNav");
+  if(nav){
+   const shortcut=[...nav.querySelectorAll("button")].find(b=>/downloadables/i.test(b.textContent||""));
+   if(shortcut&&!shortcut.dataset.downloadJumpV3){
+    shortcut.dataset.downloadJumpV3="1";
+    shortcut.textContent="About you & downloads";
+    shortcut.addEventListener("click",()=>{
+     if(about)about.open=true;
+     if(typeof window.go==="function")window.go("settings");
+     setTimeout(()=>{panel.hidden=false;panel.scrollIntoView({behavior:"smooth",block:"start"});},100);
+    });
+   }
+  }
+  return true;
+ }
+ function start(){
+  let tries=0;
+  const run=()=>{if(placeDownloads())return;if(++tries<20)setTimeout(run,250)};
+  run();
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});
+ else start();
+})();
+</script>
+
 </body>
 </html>
