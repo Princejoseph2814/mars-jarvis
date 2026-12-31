@@ -702,7 +702,7 @@ body.nx-on{overflow:hidden}
 .nx-root{display:none;position:fixed;inset:0;z-index:0;background:#06122a;color:#e8f0ff;font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow:hidden}
 body.nx-on .nx-root{display:block}
 .nx-root *{box-sizing:border-box}
-.nx-app{position:relative;height:100%;width:100%;max-width:440px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(circle at 50% 45%,#0b1d3f 0%,#06122a 60%,#030a18 100%)}
+.nx-app{position:relative;height:100%;width:100%;max-width:none;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(circle at 50% 45%,#0b1d3f 0%,#06122a 60%,#030a18 100%)}
 .nx-bg{position:absolute;inset:0;width:100%;height:100%;z-index:0}
 .nx-head{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:flex-start;padding:max(12px,env(safe-area-inset-top)) 14px 0}
 .nx-logo{font-size:clamp(17px,5vw,21px);font-weight:800;letter-spacing:.14em;color:#8cc4ff;text-shadow:0 0 10px rgba(140,196,255,.35)}
@@ -796,6 +796,42 @@ button:active{transform:scale(.97)}
 <style id="nx-pills-compact">.nx-pills{gap:6px;margin-top:2px}.nx-pills .nx-pill,.nx-pill{height:26px!important;min-height:0;padding:0 10px!important;font-size:9px!important;min-width:0!important}.nx-pills .nx-pill{min-width:110px!important}</style>
 <style id="nx-apps-grid-style">body.nx-on{overflow:hidden!important}#nx-apps{display:none!important;position:absolute;left:12px;right:12px;bottom:122px;z-index:6;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px;border:1px solid rgba(140,196,255,.35);border-radius:16px;background:rgba(6,18,42,.45);-webkit-backdrop-filter:blur(14px) saturate(120%);backdrop-filter:blur(14px) saturate(120%);overflow:visible;max-height:none;height:auto!important;top:auto!important;grid-auto-rows:auto;align-content:start}#nx-apps.open{display:grid!important}#nx-apps a{flex:none;width:auto;height:auto;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;font-size:11px;color:#e8f0ff;text-decoration:none;border:1px solid rgba(140,196,255,.3);border-radius:12px;background:rgba(11,29,63,.55)}#nx-apps a:hover{border-color:#ff8a3d}#nx-apps svg{width:28px;height:28px}</style>
 <style id="nx-apps-close-style">#nx-apps{z-index:70!important;grid-template-columns:repeat(4,1fr)}#nx-apps-head{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:2px 4px 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#8cc4ff}#nx-apps-close{border:1px solid rgba(140,196,255,.35);background:rgba(11,29,63,.7);color:#e8f0ff;border-radius:999px;width:30px;height:30px;cursor:pointer}</style>
+
+<style id="ej-homehub-responsive-desktop">
+/* Keep the orb Home Hub fluid from phones through ultrawide displays. */
+@media (min-width:768px) and (min-height:520px){
+ body.nx-on .nx-app{max-width:none;width:100%;padding-inline:clamp(14px,2.2vw,38px)}
+ body.nx-on .nx-head{padding-inline:clamp(18px,2.8vw,48px)}
+ body.nx-on .nx-stage{width:100%;max-width:1800px;margin-inline:auto}
+ body.nx-on .nx-core{width:clamp(230px,27vw,420px);height:clamp(230px,27vw,420px)}
+ body.nx-on .nx-ring{width:clamp(290px,34vw,510px);height:clamp(290px,34vw,510px)}
+ body.nx-on .nx-center{top:48%}
+ body.nx-on .nx-col{width:clamp(112px,13vw,190px);gap:clamp(24px,4vh,46px)}
+ body.nx-on .nx-col.l{left:clamp(18px,4vw,72px)}
+ body.nx-on .nx-col.r{right:clamp(18px,4vw,72px)}
+ body.nx-on .nx-panel{padding:clamp(9px,1vw,15px);font-size:clamp(9px,.85vw,13px)}
+ body.nx-on .nx-panel b{font-size:clamp(12px,1.15vw,17px)}
+ body.nx-on .nx-pills{max-width:760px;margin:8px auto 0;gap:12px}
+ body.nx-on .nx-pill{height:40px;font-size:clamp(11px,.9vw,14px);padding-inline:16px}
+ body.nx-on .nx-composer{width:min(760px,calc(100% - 48px));margin:12px auto max(18px,env(safe-area-inset-bottom));padding:8px}
+ body.nx-on .nx-composer input{font-size:17px}
+ body.nx-on #nx-status{top:calc(48% + clamp(115px,13.5vw,210px) + 8px)}
+ body.nx-on #nxReply{top:calc(48% + clamp(115px,13.5vw,210px) + 36px);max-width:min(60vw,760px);font-size:clamp(14px,1vw,18px)}
+ body.nx-on #nx-apps{left:50%;right:auto;transform:translateX(-50%);width:min(760px,80vw);bottom:clamp(110px,14vh,170px)}
+}
+@media (min-width:1250px) and (min-height:650px){
+ body.nx-on .nx-stage{max-width:1900px}
+ body.nx-on .nx-core{width:clamp(330px,25vw,460px);height:clamp(330px,25vw,460px)}
+ body.nx-on .nx-ring{width:clamp(400px,31vw,560px);height:clamp(400px,31vw,560px)}
+}
+@media (max-height:600px) and (min-width:768px){
+ body.nx-on .nx-center{top:45%}
+ body.nx-on .nx-core{width:min(42vh,300px);height:min(42vh,300px)}
+ body.nx-on .nx-ring{width:min(52vh,360px);height:min(52vh,360px)}
+ body.nx-on .nx-col{gap:12px}
+}
+</style>
+
 <style id="ej-mobile-polish">@media(max-width:520px){.dash{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"core core" "clock wx" "sys sys" "tasks notes" "launch launch" "rem rem";gap:9px}.dash>.w{min-width:0}.nx-app{max-width:none}.nx-pills{gap:7px;padding-inline:10px}.nx-composer{margin-inline:10px;gap:7px}.nx-composer input{font-size:16px}.nx-pill{font-size:10px;min-width:0}}</style>
 <style id="ej-cyber-polish">
 #cyber{display:none;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px;padding-bottom:24px}#cyber.on{display:grid!important}#cyber[hidden]{display:none!important}
@@ -3219,7 +3255,7 @@ window.ejNexusOfflineAI={
   async reply(messages){
     if(!ejOfflineEligible())throw new Error("Offline AI is not supported by this device profile or its hardware.");
     const engine=await ejPrepareOfflineAI();
-    const result=await engine.chat.completions.create({messages,temperature:0.65,max_tokens:700,stream:false});
+    const result=await engine.chat.completions.create({messages,temperature:0.55,max_tokens:420,stream:false});
     const answer=result?.choices?.[0]?.message?.content;
     if(!answer||!String(answer).trim())throw new Error("The local model returned an empty reply.");
     return String(answer).trim();
@@ -3412,7 +3448,7 @@ async function ask(q,attachmentsOverride,requestOptions){
   // Only explicit camera commands may open the camera. Ordinary questions such as
   // "What is this?" must be sent to the AI, especially when an image is attached.
   if(!requestAttachments.length&&/\b(?:open|launch|start|turn on|activate)\s+(?:the\s+)?(?:phone\s+)?camera\b|\b(?:take|capture|snap)\s+(?:a\s+)?(?:photo|picture|selfie)\b/i.test(String(q||""))){const cameraText=String(q||"");cameraCue(cameraText,{scan:false});return}
-  if(!navigator.onLine||ejOfflineVoiceMode){
+  if(!navigator.onLine){
     hideChatTyping();
     if(requestAttachments.length){replyNotice("Offline AI currently supports text-only chat. Reconnect to analyse images or other attachments.");return}
     if(!ejOfflineEligible()){replyNotice("You're offline. This device does not meet the hardware requirements for local AI.");return}
@@ -3421,7 +3457,7 @@ async function ask(q,attachmentsOverride,requestOptions){
       const offlineName=ejAssistantName();
       const offlineSystem="You are "+offlineName+", the personal AI assistant inside EJ Nexus. Answer in English only. Be helpful, accurate and clear. You are running locally without internet. Never claim to have live information, performed remote actions, accessed cloud data, or made purchases. If asked for current information, explain that you are offline.";
       const offlineAnswer=await window.ejNexusOfflineAI.reply([{role:"system",content:offlineSystem},{role:"user",content:String(q||"")}]);
-      log("jarvis",offlineAnswer);lastAns={q:String(q||""),text:offlineAnswer};status("Offline AI reply · generated on this laptop");
+      log("jarvis",offlineAnswer);lastAns={q:String(q||""),text:offlineAnswer};status("Offline AI reply · generated on this device");
       if(voiceOutput)say(offlineAnswer);
     }catch(error){replyNotice("Offline AI isn't ready on this laptop yet. Connect to the internet, open Settings → Offline AI, and prepare the model once. "+(error?.message||""))}
     return;
@@ -4104,7 +4140,8 @@ async function ejKokoroSpeak(text){
   });
 }
 async function sayP(t){
-  if(ejOfflineVoiceMode){try{diag("Offline voice: installed local English voice");await ejOfflineSpeak(t)}catch(error){ejOfflineVoiceStatus(String(error?.message||error));}return}
+  if(!navigator.onLine){try{if(ejKokoroTTS){diag("Offline voice: Kokoro Daniel");await ejKokoroSpeak(t)}else{diag("Offline voice: installed device voice");await ejOfflineSpeak(t)}}catch(error){const message="Offline speech unavailable: "+String(error?.message||error).slice(0,160);diag(message);ejOfflineVoiceStatus(message);try{await browserPlay(t)}catch(_){}}return}
+  if(ejOfflineVoiceMode){try{diag("Local voice: installed English device voice");await ejOfflineSpeak(t)}catch(error){ejOfflineVoiceStatus(String(error?.message||error));}return}
   const engine=localStorage.getItem("mj_engine")||"eist";
   const selected=localStorage.getItem("ej_voice_choice")||"eist:bm_daniel";
   const provider=selected.split(":")[0];
