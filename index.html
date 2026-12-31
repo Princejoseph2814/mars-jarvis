@@ -1539,37 +1539,35 @@ button:active{transform:scale(.97)}
 </div>
 <div class="card glass"><div id="acctList"></div><div class="row"><button class="btn" id="acctAdd">Add another account</button><a class="btn" href="https://accounts.google.com/signup" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Create a Google account</a></div><div class="mut">Google Drive is an optional extra backup. EJ Nexus account sync is separate and can keep your saved app data available across devices.</div></div>
 <div class="card glass" id="ejDeviceProfileSettings"><b>Device type</b><div class="mut">Choose the device you are using. Tablets, desktops and TVs can use the large-screen workspace.</div><div class="row" style="flex-wrap:wrap"><button class="btn" id="ejProfilePhone" type="button">Phone</button><button class="btn" id="ejProfileLaptop" type="button">Laptop</button><button class="btn" id="ejProfileTablet" type="button">Tablet</button><button class="btn" id="ejProfileDesktop" type="button">Desktop</button><button class="btn" id="ejProfileTv" type="button">TV</button><span class="mut" id="ejProfileStatus"></span></div></div>
-<div class="card glass" id="ejOfflineAISettings" hidden>
- <h3 style="margin:0 0 6px">Offline AI · Laptop only</h3>
- <div class="mut">Choose a local model for this laptop. Each model is downloaded only when you select it and prepare it. Cached models remain available for later offline use; switching models may require more storage and GPU memory.</div>
- <label class="mut" for="ejOfflineAIModel" style="display:block;margin-top:9px">Local AI model</label>
- <select id="ejOfflineAIModel" class="input" style="width:100%;margin-top:5px">
-  <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC">Qwen2.5 0.5B · Lightweight · ~1 GB GPU memory</option>
-  <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen2.5 1.5B · Balanced · ~1.7 GB GPU memory</option>
-  <option value="Qwen2.5-3B-Instruct-q4f16_1-MLC">Qwen2.5 3B · Stronger · ~2.5 GB GPU memory</option>
- </select>
- <div class="row" style="margin-top:9px;flex-wrap:wrap"><button class="btn on" id="ejOfflineAIDownload" type="button">Download / prepare selected model</button><span class="mut" id="ejOfflineAIState" aria-live="polite">No model prepared in this session.</span></div>
- <div class="mut" id="ejOfflineAIProgress" style="margin-top:7px" aria-live="polite"></div>
- <div class="mut" style="margin-top:7px">Requires a recent WebGPU-capable browser and sufficient available GPU memory. Larger models can be slower and need more storage. Keep EJ Nexus open and online until preparation completes. Model files are cached locally by the browser.</div>
- <div class="mut" style="margin-top:7px">Live search, cloud sync, camera analysis and calls still need internet. Local Pilot and offline voice require their own laptop setup. Purchases are never supported.</div>
-</div>
-<section class="card glass" id="ejDownloadablesSection" style="margin:12px 0"><h3 style="margin:0 0 5px">Downloadables · Optional</h3><div class="mut">All optional on-device models and their setup live here. Choose what you need; EJ Nexus downloads, prepares and connects each item automatically. Downloads are stored on this device and may use significant storage or data.</div><div class="card glass" style="margin-top:10px"><h4 style="margin:0 0 6px">Local voice · Kokoro Daniel</h4><div class="mut">About 90–100 MB for the first setup. Runs on this device and can speak without internet once the model and runtime are cached.</div><div class="row" style="margin-top:8px"><button class="btn on" id="ejKokoroInstall" type="button">Download / prepare Kokoro Daniel</button><a class="btn" href="https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX" target="_blank" rel="noopener">Model source</a></div><div class="mut" id="ejKokoroStatus" aria-live="polite">Not downloaded on this device.</div></div><div class="card glass" id="ejOfflineAISettings" hidden>
- <h3 style="margin:0 0 6px">Offline AI · compatible phones and laptops</h3><div class="row" style="margin:7px 0"><a class="btn" href="https://huggingface.co/mlc-ai" target="_blank" rel="noopener">Text model source · MLC AI</a></div>
- <div class="mut">Download a small local AI model for supported phones or laptops. EJ Nexus will prepare it, cache the model and connect it to chat automatically. Phones are limited to the compact model; larger models remain laptop-only.</div>
- <label class="mut" for="ejOfflineAIModel" style="display:block;margin-top:9px">Local AI model</label>
- <select id="ejOfflineAIModel" class="input" style="width:100%;margin-top:5px">
-  <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC">Qwen2.5 0.5B · Lightweight · ~1 GB GPU memory</option>
-  <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen2.5 1.5B · Balanced · ~1.7 GB GPU memory</option>
-  <option value="Qwen2.5-3B-Instruct-q4f16_1-MLC">Qwen2.5 3B · Stronger · ~2.5 GB GPU memory</option>
- </select>
- <div class="row" style="margin-top:9px;flex-wrap:wrap"><button class="btn on" id="ejOfflineAIDownload" type="button">Download / prepare selected model</button><span class="mut" id="ejOfflineAIState" aria-live="polite">No model prepared in this session.</span></div>
- <div class="mut" id="ejOfflineAIProgress" style="margin-top:7px" aria-live="polite"></div>
- <div class="mut" style="margin-top:7px">Requires a compatible WebGPU browser and enough free memory. On phones, only the compact model is offered. Keep EJ Nexus open and online until preparation finishes; model files are cached on this device.</div>
- <div class="mut" style="margin-top:7px">Offline chat runs locally after setup. Live search, cloud sync, camera analysis and calls still need internet. Purchases are never supported.</div>
-</div>
-<div class="card glass" id="ejOfflineVoiceSettings" hidden style="margin-top:12px">
- <h3 style="margin:0 0 6px">Offline Voice · supported devices</h3>
- <div class="mut">Uses on-device speech recognition only when the browser supports local processing, plus local speech synthesis. It does not call cloud voice providers. Availability varies by Android/browser; the downloadable Kokoro voice can provide local spoken replies.</div>
+<section class="card glass" id="ejDownloadablesSection" style="margin:12px 0">
+ <h3 style="margin:0 0 5px">Downloadables · Optional</h3>
+ <div class="mut">All optional on-device models and setup files are grouped here. Choose what you need; EJ Nexus downloads, prepares, caches and connects each item automatically. Keep EJ Nexus open and online until each first setup finishes.</div>
+ <div class="card glass" style="margin-top:10px">
+  <h4 style="margin:0 0 6px">Local voice · Kokoro Daniel</h4>
+  <div class="mut">About 90–100 MB for first setup. Generates spoken replies locally on this device after the model and runtime are cached.</div>
+  <div class="row" style="margin-top:8px"><button class="btn on" id="ejKokoroInstall" type="button">Download / prepare Kokoro Daniel</button><a class="btn" href="https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX" target="_blank" rel="noopener">Model source</a></div>
+  <div class="mut" id="ejKokoroStatus" aria-live="polite">Not downloaded on this device.</div>
+ </div>
+ <div class="card glass" id="ejOfflineAISettings" hidden style="margin-top:10px">
+  <h4 style="margin:0 0 6px">Offline AI chat · compatible phones and laptops</h4>
+  <div class="mut">Download a local text model. EJ Nexus prepares it and connects it to chat automatically. Supported phones get the compact model; larger models are laptop-only.</div>
+  <div class="row" style="margin:7px 0"><a class="btn" href="https://huggingface.co/mlc-ai" target="_blank" rel="noopener">Text model source · MLC AI</a></div>
+  <label class="mut" for="ejOfflineAIModel" style="display:block;margin-top:9px">Local AI model</label>
+  <select id="ejOfflineAIModel" class="input" style="width:100%;margin-top:5px">
+   <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC">Qwen2.5 0.5B · Compact · phone compatible</option>
+   <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen2.5 1.5B · Balanced · laptop</option>
+   <option value="Qwen2.5-3B-Instruct-q4f16_1-MLC">Qwen2.5 3B · Stronger · laptop</option>
+  </select>
+  <div class="row" style="margin-top:9px;flex-wrap:wrap"><button class="btn on" id="ejOfflineAIDownload" type="button">Download / prepare selected model</button><span class="mut" id="ejOfflineAIState" aria-live="polite">No model prepared in this session.</span></div>
+  <div class="mut" id="ejOfflineAIProgress" style="margin-top:7px" aria-live="polite"></div>
+  <div class="mut" style="margin-top:7px">Requires WebGPU and enough free memory. The compact model may still be too large for some phones. Offline chat works after successful preparation; live search, cloud sync, camera analysis and calls still need internet.</div>
+  <div class="card glass" id="ejOfflineVoiceSettings" hidden style="margin-top:10px">
+   <h4 style="margin:0 0 6px">Offline voice input</h4>
+   <div class="mut">Uses on-device speech recognition only if the browser supports local processing. Spoken replies can use the downloaded Kokoro voice. Android/browser support varies; EJ will report if local microphone processing is unavailable.</div>
+   <div class="row"><button class="btn on" id="ejOfflineVoiceStart" type="button">Start offline voice</button><button class="btn" id="ejOfflineVoiceStop" type="button">Stop offline voice</button></div>
+   <div class="mut" id="ejOfflineVoiceStatus" aria-live="polite">Offline voice is stopped. Prepare a local AI model first.</div>
+  </div>
+ </div>
 </section>
 <div class="card glass" id="ejOfflinePilotSettings" hidden style="margin-top:12px">
  <h3 style="margin:0 0 6px">Offline Pilot · Laptop only</h3>
@@ -1584,11 +1582,7 @@ button:active{transform:scale(.97)}
  <input id="ejOfflinePilotUrl" type="url" placeholder="https://example.com">
  <div class="row"><button class="btn" id="ejOfflinePilotOpenUrl" type="button">Open website locally</button></div>
  <div class="mut" style="margin-top:7px">Start the companion with <code>python ej_nexus_agent.py --local</code>. Keep its terminal open. It binds to localhost only and does not allow shell commands, arbitrary file access, keyboard injection, purchases or remote control.</div>
- <div class="mut">[Desktop companion instructions](https://github.com/Princejoseph2814/mars-jarvis/tree/main/desktop-agent)</div>
-</div>
- <div class="row"><button class="btn on" id="ejOfflineVoiceStart" type="button">Start offline voice</button><button class="btn" id="ejOfflineVoiceStop" type="button">Stop offline voice</button></div>
- <div class="mut" id="ejOfflineVoiceStatus" aria-live="polite">Offline voice is stopped. Requires an offline AI model already prepared on this laptop and browser support for on-device speech recognition.</div>
-</div>
+ <div class="mut"><a href="https://github.com/Princejoseph2814/mars-jarvis/tree/main/desktop-agent" target="_blank" rel="noopener">Desktop companion instructions</a></div>
 </div>
 <h2>Features</h2>
 <div class="card glass"><label class="mut"><input type="checkbox" id="fMoney" style="width:auto"> Money tracker</label><label class="mut"><input type="checkbox" id="fWeather" style="width:auto"> Weather widget</label><label class="mut"><input type="checkbox" id="fCal" style="width:auto"> Calendar and schedule</label><div class="mut">Turn off what you do not use. Hidden features also stop answering voice commands.</div>
@@ -1641,7 +1635,7 @@ button:active{transform:scale(.97)}
 <h2>Settings</h2>
 <div class="card glass">
 <label class="mut">Google OAuth client ID</label><input id="sCid" placeholder="xxxx.apps.googleusercontent.com">
-<input id="sKey" type="password" value="" style="display:none" aria-hidden="true"><div class="mut">AI service: connected through EJ Nexus secure server. Users do not need to provide an API key.</div><div class="mut" style="font-size:10px;margin-top:5px">AI voice by <a href="https://eist.app" target="_blank" rel="noopener">Éist (eist.app)</a>. Jarvis uses cloud AI voices by default; your phone voice is used automatically if both cloud voice providers are unavailable.</div><label class="mut">Gemini model</label><input id="sModel" placeholder="gemini-3.8-flash"><label class="mut">Preferred EJ Nexus voice</label><select id="sVoice"><option value="eist:bm_daniel">Éist · Daniel (British male)</option><option value="eist:af_heart">Éist · Heart (English)</option></select><div class="mut" id="ejKokoroStatus" hidden>Optional local voice model status.</div><div class="mut" id="ejVoiceHelp">Daniel is the preferred British male voice. Choose Kokoro for local speech or Éist for cloud speech.</div><label class="mut">Pitch</label><input id="sPitch" type="range" min="0.5" max="1.5" step="0.1" value="1"><div class="row"><button class="btn" id="sTest">Test voice</button></div><div class="mut" id="vDiag"></div><div class="mut">Pitch and speech rate are available for installed device voices. Cloud AI voices use their own natural voice settings.</div><label class="mut"><input type="checkbox" id="sMore" style="width:auto"> Ask what else I can do after answers</label><label class="mut">Listening mode</label><select id="sMode"><option value="tap">Tap to talk (recommended)</option><option value="wake">Hands-free: say "Jarvis" (less reliable on phones)</option></select><label class="mut"><input type="checkbox" id="sFollow" style="width:auto"> Keep listening for a follow-up after answers</label><label class="mut">Listening language (better accuracy for your accent)</label><select id="sLang"><option value="en-NG">English (Nigeria)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-GH">English (Ghana)</option><option value="en-ZA">English (South Africa)</option><option value="en-KE">English (Kenya)</option><option value="en-IN">English (India)</option></select><label class="mut">Currency symbol</label><input id="sCur" placeholder="₦" style="width:90px"><label class="mut">Wake word</label><input id="sWake">
+<input id="sKey" type="password" value="" style="display:none" aria-hidden="true"><div class="mut">AI service: connected through EJ Nexus secure server. Users do not need to provide an API key.</div><div class="mut" style="font-size:10px;margin-top:5px">AI voice by <a href="https://eist.app" target="_blank" rel="noopener">Éist (eist.app)</a>. Jarvis uses cloud AI voices by default; your phone voice is used automatically if both cloud voice providers are unavailable.</div><label class="mut">Gemini model</label><input id="sModel" placeholder="gemini-3.8-flash"><label class="mut">Preferred EJ Nexus voice</label><select id="sVoice"><option value="eist:bm_daniel">Éist · Daniel (British male)</option><option value="eist:af_heart">Éist · Heart (English)</option></select><div class="mut" id="ejVoiceHelp">Daniel is the preferred British male voice. Choose Kokoro for local speech or Éist for cloud speech.</div><label class="mut">Pitch</label><input id="sPitch" type="range" min="0.5" max="1.5" step="0.1" value="1"><div class="row"><button class="btn" id="sTest">Test voice</button></div><div class="mut" id="vDiag"></div><div class="mut">Pitch and speech rate are available for installed device voices. Cloud AI voices use their own natural voice settings.</div><label class="mut"><input type="checkbox" id="sMore" style="width:auto"> Ask what else I can do after answers</label><label class="mut">Listening mode</label><select id="sMode"><option value="tap">Tap to talk (recommended)</option><option value="wake">Hands-free: say "Jarvis" (less reliable on phones)</option></select><label class="mut"><input type="checkbox" id="sFollow" style="width:auto"> Keep listening for a follow-up after answers</label><label class="mut">Listening language (better accuracy for your accent)</label><select id="sLang"><option value="en-NG">English (Nigeria)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-GH">English (Ghana)</option><option value="en-ZA">English (South Africa)</option><option value="en-KE">English (Kenya)</option><option value="en-IN">English (India)</option></select><label class="mut">Currency symbol</label><input id="sCur" placeholder="₦" style="width:90px"><label class="mut">Wake word</label><input id="sWake">
 <label class="mut">Speech rate</label><input id="sRate" type="range" min="0.7" max="1.4" step="0.1">
 <div class="row"><button class="btn" id="sSave">Save settings</button><a class="btn" href="privacy.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Privacy</a><button class="btn" id="sWelcome">Tutorials / Show welcome guide</button><button class="btn" id="ejTourOpen" type="button">Open 4-page guide</button></div>
 </div>
