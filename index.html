@@ -3040,7 +3040,13 @@ function stopWake(){micStartToken++;micStarting=false;micStartMode="";listening=
 $("#vToggle").onclick=()=>listening?stopListen():startListen();
 $("#vWake").onclick=()=>{data.settings.noWake=!data.settings.noWake;render();queueSave()};
 $("#vMute").onclick=()=>{data.settings.muted=!data.settings.muted;if(data.settings.muted)speechSynthesis.cancel();render();queueSave()};
-const pttOn=()=>{if(isChatMode()||ptt||micStarting)return;ejStartRecognition("ptt")};
+const pttOn=()=>{
+  if(isChatMode()||ptt||micStarting)return;
+  // A physical push-to-talk gesture is also a valid user gesture for audio output.
+  // Unlock the output path now so the spoken reply is not blocked after recognition.
+  try{ac=ac||(window.AudioContext||window.webkitAudioContext?new(window.AudioContext||window.webkitAudioContext)():null);if(ac?.state==="suspended")ac.resume().catch(()=>{});if(window.speechSynthesis)speechSynthesis.resume()}catch(_){}
+  ejStartRecognition("ptt");
+};
 const pttOff=()=>{if(micStarting&&micStartMode==="ptt"){micStartToken++;micStarting=false;micStartMode="";if(rec)try{rec.abort()}catch(_){}hud(listening?"listen":"off",listening?"Listening":"Voice idle");return}ptt=false;if(!listening){stopMicWatchdog();if(rec)setTimeout(()=>{try{rec.stop()}catch(_){}},250)}hud(listening?"listen":"off",listening?"Listening":"Voice idle")};
 const pb=$("#vPtt");pb.onmousedown=pttOn;pb.onmouseup=pttOff;pb.onmouseleave=()=>ptt&&pttOff();pb.ontouchstart=e=>{e.preventDefault();pttOn()};pb.ontouchend=pttOff;
 
