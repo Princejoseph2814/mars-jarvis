@@ -837,6 +837,50 @@ button:active{transform:scale(.97)}
 }
 @media(max-width:380px){#cyber #cyberQuickStart .row{grid-template-columns:minmax(0,1fr)}}
 </style>
+
+<style id="ej-control-centre-polish">
+/* Compact, predictable navigation for Settings and Cyber Intelligence. */
+#ejSettingsNav,#ejCyberNav{display:flex;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;padding:8px 2px 12px;margin:0 0 12px;scrollbar-width:thin;position:sticky;top:0;z-index:12;background:linear-gradient(180deg,rgba(var(--bg1),.97),rgba(var(--bg1),.88));backdrop-filter:blur(14px)}
+#ejSettingsNav button,#ejCyberNav button{flex:0 0 auto;min-height:36px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(var(--bg2),.45);color:var(--mut);font-size:11px;font-weight:700;letter-spacing:.35px;white-space:nowrap}
+#ejSettingsNav button[aria-current=page],#ejCyberNav button[aria-current=page]{color:var(--cy);border-color:rgba(var(--acc),.55);background:rgba(var(--acc),.13);box-shadow:inset 0 0 0 1px rgba(var(--acc),.12)}
+#settings .ej-setting-group{scroll-margin-top:76px;margin-bottom:9px;border-radius:15px;background:linear-gradient(145deg,rgba(var(--bg2),.52),rgba(var(--bg1),.74));box-shadow:0 5px 18px rgba(0,0,0,.13)}
+#settings .ej-setting-group>summary{min-height:48px;padding:12px 15px;font-size:12px;letter-spacing:.7px}
+#settings .ej-setting-content{padding:5px 12px 13px}
+#settings .ej-setting-content>.card{margin:7px 0;padding:12px;border-radius:12px}
+#settings .ej-setting-content>h2{margin:12px 0 7px}
+#settings .ej-setting-content .row{gap:8px;flex-wrap:wrap}
+#settings .ej-setting-content .row>*{min-width:0}
+#settings .ej-setting-content input:not([type=checkbox]),#settings .ej-setting-content select,#settings .ej-setting-content textarea{max-width:100%;box-sizing:border-box}
+#cyber{max-width:1100px;padding-bottom:30px}
+#cyber>h2:first-child{font-size:24px;letter-spacing:1px;margin:7px 0 10px}
+#cyber>.card{margin:0 0 12px;padding:14px;border-radius:16px;scroll-margin-top:76px;background:linear-gradient(145deg,rgba(var(--bg2),.5),rgba(var(--bg1),.72));box-shadow:0 6px 20px rgba(0,0,0,.14)}
+#cyber .cyber-intro{padding:13px 15px}
+#cyberQuickStart .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+#cyberQuickStart .row .btn{justify-content:flex-start;text-align:left;min-height:42px}
+#cyber .cyber-tool{margin:9px 0;border:1px solid var(--line);border-radius:12px;background:rgba(var(--bg1),.25);overflow:hidden}
+#cyber .cyber-tool>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 13px;min-height:42px;color:var(--cy);font-size:12px;font-weight:750;letter-spacing:.35px;cursor:pointer}
+#cyber .cyber-tool>summary::-webkit-details-marker{display:none}
+#cyber .cyber-tool>summary:after{content:"＋";margin-left:auto;font-size:17px;opacity:.7}
+#cyber .cyber-tool[open]>summary:after{content:"−"}
+#cyber .cyber-tool>*:not(summary){margin-left:12px;margin-right:12px}
+#cyber .cyber-tool>summary+*{margin-top:8px}
+#cyber .cyber-tool{padding-bottom:8px}
+#cyber .row{gap:8px;align-items:center}
+#cyber .row>.btn{min-height:38px}
+#cyber input:not([type=checkbox]),#cyber select{min-width:0;max-width:100%;box-sizing:border-box}
+#cyberGeoMap{min-height:250px}
+@media(max-width:650px){
+ #ejSettingsNav,#ejCyberNav{margin-left:-2px;margin-right:-2px;padding-top:7px}
+ #settings>h2:first-child{font-size:22px}
+ #settings .ej-setting-content>.card{padding:10px}
+ #cyber>.card{padding:11px;margin-bottom:9px}
+ #cyberQuickStart .row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #cyberQuickStart .row .btn{font-size:11px;padding:8px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #ejSettingsNav button,#ejCyberNav button{transition:background .18s ease,border-color .18s ease,color .18s ease}
+}
+</style>
 </head>
 <body class="nx-on">
 <script id="ej-intro-and-study-window">
@@ -9148,5 +9192,52 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
 })();
 </script>
 
+
+<script id="ej-control-centre-navigation">
+(()=>{
+ "use strict";
+ const $=id=>document.getElementById(id);
+ const makeNav=(id,section,items)=>{
+  if($(id)||!section||!items.length)return;
+  const nav=document.createElement("nav");nav.id=id;nav.setAttribute("aria-label",id==="ejSettingsNav"?"Settings categories":"Cyber Intelligence tools");
+  items.forEach((item,index)=>{
+   const button=document.createElement("button");button.type="button";button.textContent=item.label;
+   button.addEventListener("click",()=>{
+    if(item.group){section.querySelectorAll(".ej-setting-group").forEach(g=>{g.open=g===item.group})}
+    item.target.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+    nav.querySelectorAll("button").forEach(b=>b.removeAttribute("aria-current"));button.setAttribute("aria-current","page");
+   });
+   if(index===0)button.setAttribute("aria-current","page");
+   nav.appendChild(button);
+  });
+  section.insertBefore(nav,section.firstChild);
+ };
+ const init=()=>{
+  const settings=$("settings");
+  if(settings&&!settings.dataset.quickNav){
+   settings.dataset.quickNav="1";
+   const groups=[...settings.querySelectorAll(":scope > .ej-setting-group")];
+   groups.forEach((g,i)=>{if(!g.id)g.id="ejSettingsGroup"+i});
+   makeNav("ejSettingsNav",settings,groups.map(g=>({label:g.querySelector("summary")?.textContent.trim()||"Section",target:g,group:g})));
+   // Keep one category open at a time so the page never becomes a wall of controls.
+   groups.forEach(g=>g.addEventListener("toggle",()=>{if(g.open)groups.forEach(other=>{if(other!==g)other.open=false})}));
+  }
+  const cyber=$("cyber");
+  if(cyber&&!cyber.dataset.quickNav){
+   cyber.dataset.quickNav="1";
+   const cards=[...cyber.querySelectorAll(":scope > .card")];
+   const items=cards.map((card,index)=>{
+    if(!card.id)card.id="ejCyberSection"+index;
+    const heading=card.querySelector(":scope > h3")||card.querySelector(":scope > h2");
+    const label=(heading?.textContent||card.querySelector("strong")?.textContent||"Tools").trim().replace(/\s+/g," ").slice(0,24);
+    return {label,target:card};
+   });
+   makeNav("ejCyberNav",cyber,items);
+  }
+ };
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(init,0),{once:true});
+ else setTimeout(init,0);
+})();
+</script>
 </body>
 </html>
