@@ -3237,15 +3237,22 @@ async function ejPrepareOfflineAI(){
       ejOfflineEngine=null;ejOfflineEngineModelId=null;
     }
     ejOfflineUi("Preparing "+EJ_OFFLINE_MODELS[modelId].label+"…","Loading the local inference engine. Keep this tab open.");
+    // Ask the browser to protect the downloaded model files from automatic
+    // storage eviction. WebLLM's Cache API backend is persistent across reloads;
+    // the GPU engine itself is intentionally recreated on each session.
+    try{if(navigator.storage?.persist)await navigator.storage.persist()}catch(_){}
     const webllm=await import("https://esm.run/@mlc-ai/web-llm@0.2.89");
+    const appConfig={...webllm.prebuiltAppConfig,cacheBackend:"cache"};
     const engine=await webllm.CreateMLCEngine(modelId,{
+      appConfig,
       initProgressCallback:info=>{
         const pct=Number.isFinite(info?.progress)?Math.max(0,Math.min(100,Math.round(info.progress*100))):null;
         ejOfflineUi("Downloading / preparing "+EJ_OFFLINE_MODELS[modelId].label+"…",pct===null?(info?.text||"Preparing model files…"):pct+"% · "+(info?.text||"Downloading model files"));
       }
     });
     ejOfflineEngine=engine;ejOfflineEngineModelId=modelId;
-    ejOfflineUi(EJ_OFFLINE_MODELS[modelId].label+" is ready on this device.","This model is cached locally. You can use it offline after the app and runtime have been prepared.");
+    try{localStorage.setItem("ej_offline_prepared_model_v1",modelId);localStorage.setItem("ej_offline_prepared_at_v1",String(Date.now()))}catch(_){}
+    ejOfflineUi(EJ_OFFLINE_MODELS[modelId].label+" is ready on this device.","Model files are saved in browser storage. After refresh, EJ reloads them locally; it should not download them again unless browser storage is cleared or evicted.");
     return engine;
   })().catch(error=>{
     ejOfflineUi("Offline AI could not be prepared.",error?.message||String(error));
@@ -3268,6 +3275,19 @@ window.ejNexusOfflineAI={
     return String(answer).trim();
   }
 };
+// Restore the installed-model indicator after a refresh. This marker is
+// informational; the first offline chat verifies the actual cached model by
+// loading it through WebLLM. No large model is loaded automatically at startup.
+(function restoreOfflineModelState(){
+  try{
+    const saved=localStorage.getItem("ej_offline_prepared_model_v1");
+    const state=document.getElementById("ejOfflineAIState");
+    if(saved&&EJ_OFFLINE_MODELS[saved]&&state){
+      state.textContent=EJ_OFFLINE_MODELS[saved].label+" was prepared on this device. Cached files will be checked automatically when you chat offline.";
+    }
+    try{if(navigator.storage?.persisted)navigator.storage.persisted().then(p=>{if(!p&&state&&saved)state.textContent+=" Browser storage is not protected from automatic cleanup."}).catch(()=>{})}catch(_){}
+  }catch(_){}
+})();
 const ejOfflineModelSelect=document.getElementById("ejOfflineAIModel");
 if(ejOfflineModelSelect){
   const phoneOnly=localStorage.getItem("ej_device_type")==="phone";
@@ -3296,7 +3316,16 @@ document.getElementById("ejOfflineAIDownload")?.addEventListener("click",async()
   finally{if(button)button.disabled=false}
 });
 function ejOfflineModelAvailableForChat(){
-  return !navigator.onLine&&ejOfflineEligible();
+  return ejOfflineEligible()&&!!localStorage.getItem("ej_offline_prepared_model_v1");
+}
+async function ejGenerateOfflineChatReply(q,voiceOutput){
+  const offlineName=ejAssistantName();
+  const offlineSystem="You are "+offlineName+", the personal AI assistant inside EJ Nexus. Answer in English only. Be helpful, accurate and clear. You are running locally without internet. Never claim to have live information, performed remote actions, accessed cloud data, or made purchases. If asked for current information, explain that you are offline.";
+  const answer=await window.ejNexusOfflineAI.reply([{role:"system",content:offlineSystem},{role:"user",content:String(q||"")}]);
+  log("jarvis",answer);lastAns={q:String(q||""),text:answer};
+  status("Offline AI reply · generated on this device");
+  if(voiceOutput)say(answer);
+  return answer;
 }
  
 /* ---------- Laptop-only local Pilot bridge ---------- */
@@ -3462,12 +3491,8 @@ async function ask(q,attachmentsOverride,requestOptions){
     if(!ejOfflineEligible()){replyNotice("You're offline. This device does not meet the hardware requirements for local AI.");return}
     try{
       status("Generating a private reply on this device…");
-      const offlineName=ejAssistantName();
-      const offlineSystem="You are "+offlineName+", the personal AI assistant inside EJ Nexus. Answer in English only. Be helpful, accurate and clear. You are running locally without internet. Never claim to have live information, performed remote actions, accessed cloud data, or made purchases. If asked for current information, explain that you are offline.";
-      const offlineAnswer=await window.ejNexusOfflineAI.reply([{role:"system",content:offlineSystem},{role:"user",content:String(q||"")}]);
-      log("jarvis",offlineAnswer);lastAns={q:String(q||""),text:offlineAnswer};status("Offline AI reply · generated on this device");
-      if(voiceOutput)say(offlineAnswer);
-    }catch(error){replyNotice("Offline AI isn't ready on this laptop yet. Connect to the internet, open Settings → Offline AI, and prepare the model once. "+(error?.message||""))}
+      await ejGenerateOfflineChatReply(q,voiceOutput);
+    }catch(error){replyNotice("Offline AI could not load its saved model on this device. Connect briefly only if the model files are missing, then prepare it again. "+(error?.message||""))}
     return;
   }
   hideChatTyping();
@@ -3605,7 +3630,25 @@ async function ask(q,attachmentsOverride,requestOptions){
     if(!groundedLinks.length&&web)full+="\n\nLive-source note: I could not verify this answer against live web results in this response. Treat current or social-media claims as unverified until checked against accessible sources.";
     if(chatAttachments.length){chatAttachments=[];chatStatus()}
     if(requestOptions?.transcribeToComposer){full=full.split("\n\nSources checked:")[0].split("\n\nLive-source note:")[0].trim();const field=$("#homeChatInput");if(field){field.value=full;field.dispatchEvent(new Event("input",{bubbles:true}));field.focus()}if(chatAttachments.length){chatAttachments=[];chatStatus()}hideChatTyping();status("Transcription ready. Review the words, then tap Send to send them as text.");return;}hideChatTyping();log("jarvis",full,undefined,groundedLinks);lastAns={q:q,text:full};if(livePromise)ejFollowUpWithSources(q,full,livePromise);if(localStorage.getItem("mj_more")!=="0"&&voiceOutput){const f=["What else can I do for you?","Is there anything you would like me to do?"][Math.floor(Math.random()*2)];lastSpoken+=" "+f;sqPush(f)}followNext=true;sqFinish()
-  }catch(e){hideChatTyping();let reason=String(e?.message||e||"Unknown error").slice(0,180);if(/timed out|timeout|aborted/i.test(reason))reason="The AI is taking too long right now. Please send your message again.";console.error("EJ Nexus AI request failed:",e);status("AI reply failed: "+reason);const message="I could not complete that reply: "+reason+". Please try sending it again.";try{if(voiceOutput){log("jarvis",message);say(message)}else if(isChatMode())log("jarvis",message);else speak(message)}catch(displayError){console.error("EJ Nexus could not display the AI error:",displayError);const panel=$("#homeChatPanel");if(panel){const fallback=document.createElement("div");fallback.className="chat-bubble jarvis";fallback.textContent=message;panel.appendChild(fallback)}}}
+  }catch(e){
+    hideChatTyping();
+    console.error("EJ Nexus AI request failed:",e);
+    // If the device reports online but the cloud request fails, use an already
+    // prepared local model instead of leaving the user with no answer.
+    if(!requestAttachments.length&&!requestOptions?.transcribeToComposer&&ejOfflineModelAvailableForChat()){
+      try{
+        stopAudio();sq.length=0;sqRun=0;sqEnded=true;
+        status("Cloud connection unavailable. Loading your saved offline model…");
+        await ejGenerateOfflineChatReply(q,voiceOutput);
+        return;
+      }catch(localError){console.warn("Saved offline model fallback failed:",localError)}
+    }
+    let reason=String(e?.message||e||"Unknown error").slice(0,180);
+    if(/timed out|timeout|aborted/i.test(reason))reason="The AI is taking too long right now. Please send your message again.";
+    status("AI reply failed: "+reason);
+    const message="I could not complete that reply: "+reason+". Please try sending it again.";
+    try{if(voiceOutput){log("jarvis",message);say(message)}else if(isChatMode())log("jarvis",message);else speak(message)}catch(displayError){console.error("EJ Nexus could not display the AI error:",displayError);const panel=$("#homeChatPanel");if(panel){const fallback=document.createElement("div");fallback.className="chat-bubble jarvis";fallback.textContent=message;panel.appendChild(fallback)}}
+  }}
 }
 $("#vSend").onclick=()=>{const t=$("#vIn").value.trim();if(!t)return;$("#vIn").value="";log("you",t);ejDispatchCommand(t.replace(new RegExp("^"+data.settings.wake+"[\\s,.:!]*","i"),""))};
 $("#vIn").onkeydown=e=>{if(e.key==="Enter")$("#vSend").click()};
