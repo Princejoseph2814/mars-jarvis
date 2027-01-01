@@ -3227,7 +3227,14 @@ async function ejPrepareOfflineAI(){
   if(!navigator.gpu)throw new Error("This browser does not expose WebGPU. Use a recent compatible browser and device.");
   const gpuAdapter=await navigator.gpu.requestAdapter();
   if(!gpuAdapter)throw new Error("This device has no available WebGPU adapter. Offline AI cannot run here.");
-  const modelId=ejOfflineSelectedModel();
+  let modelId=ejOfflineSelectedModel();
+  const phoneProfile=localStorage.getItem("ej_device_type")==="phone"||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||"");
+  const reportedMemory=Number(navigator.deviceMemory||0);
+  if(phoneProfile&&reportedMemory>0&&reportedMemory<=4&&modelId==="Qwen2.5-0.5B-Instruct-q4f16_1-MLC"){
+    modelId=EJ_OFFLINE_PHONE_DEFAULT_MODEL;
+    try{localStorage.setItem(EJ_OFFLINE_MODEL_KEY,modelId);const picker=document.getElementById("ejOfflineAIModel");if(picker)picker.value=modelId}catch(_){}
+    ejOfflineUi("Switched to SmolLM2 360M for phone stability.","This phone reports "+reportedMemory+" GB device memory. Qwen2.5 0.5B can exceed available mobile GPU memory and crash the browser; your Qwen cache is not deleted.");
+  }
   if(ejOfflineEngine&&ejOfflineEngineModelId===modelId)return ejOfflineEngine;
   if(ejOfflineEnginePromise)return ejOfflineEnginePromise;
   ejOfflineEnginePromise=(async()=>{
