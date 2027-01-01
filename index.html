@@ -1755,6 +1755,44 @@ const DEFAULT_CID="488052892316-l6v01i0gjug5k3vg58um7r6hjqhr343h.apps.googleuser
 const cid=()=>localStorage.getItem("mj_cid")||DEFAULT_CID;
 function status(m){$("#status").textContent=m}
 
+/* Durable Google Drive session storage. IndexedDB is a second persistence
+   layer so a browser storage hiccup does not silently discard a successful login. */
+const EJ_DRIVE_AUTH_DB="ej-nexus-auth-v1";
+function ejDriveAuthOpen(){
+  return new Promise((resolve,reject)=>{
+    if(!window.indexedDB){reject(new Error("IndexedDB is unavailable"));return}
+    const request=indexedDB.open(EJ_DRIVE_AUTH_DB,1);
+    request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("sessions"))db.createObjectStore("sessions")};
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error||new Error("Could not open secure session storage"));
+    request.onblocked=()=>reject(new Error("Session storage is blocked by another tab"));
+  });
+}
+async function ejDriveSaveSession(session){
+  let saved=false;
+  try{localStorage.setItem("mj_tok",JSON.stringify(session));saved=true}catch(error){console.warn("Drive session localStorage save unavailable",error)}
+  try{
+    const db=await ejDriveAuthOpen();
+    await new Promise((resolve,reject)=>{const tx=db.transaction("sessions","readwrite");tx.objectStore("sessions").put(session,"google-drive");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("Could not save Drive session"));tx.onabort=()=>reject(tx.error||new Error("Drive session save aborted"))});
+    db.close();saved=true;
+  }catch(error){console.warn("Drive session IndexedDB save unavailable",error)}
+  if(!saved)throw new Error("Google approved the sign-in, but this browser blocked saving the session. Allow site storage for EJ Nexus and try again.");
+}
+async function ejDriveReadSession(){
+  try{const raw=localStorage.getItem("mj_tok");if(raw){const value=JSON.parse(raw);if(value?.t&&Number(value.exp)>Date.now())return value}}catch(error){console.warn("Drive session localStorage read unavailable",error)}
+  try{
+    const db=await ejDriveAuthOpen();
+    const value=await new Promise((resolve,reject)=>{const tx=db.transaction("sessions","readonly"),request=tx.objectStore("sessions").get("google-drive");request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error||new Error("Could not read Drive session"))});
+    db.close();
+    if(value?.t&&Number(value.exp)>Date.now()){try{localStorage.setItem("mj_tok",JSON.stringify(value))}catch(_){}return value}
+  }catch(error){console.warn("Drive session IndexedDB read unavailable",error)}
+  return null;
+}
+async function ejDriveClearSession(){
+  try{localStorage.removeItem("mj_tok")}catch(_){}
+  try{const db=await ejDriveAuthOpen();await new Promise(resolve=>{const tx=db.transaction("sessions","readwrite");tx.objectStore("sessions").delete("google-drive");tx.oncomplete=resolve;tx.onerror=resolve;tx.onabort=resolve});db.close()}catch(_){}
+}
+
 /* ---------- EJ Nexus cross-device link ---------- */
 let ejLinkPollTimer=null,ejLinkDevicesCache=[],ejLinkPollBusy=false,ejLinkTokenPromise=null;
 function ejLinkPlatform(){
@@ -2051,13 +2089,20 @@ async function initTC(){
     const nt=r.access_token,exp=Date.now()+(Number(r.expires_in||3600)-120)*1000,tokObj={t:nt,exp,sc:grantedScope};
     if(!grantedScope.includes("calendar.events"))localStorage.removeItem("mj_cal");
     calAsk=false;
-    let u=null;try{u=await whoami(nt)}catch(e){}
-    const was=activeEmail();
-    if(u&&was&&u.email!==was){await flushSave();stashPrefs();data=blank();fileId=null;applyPrefs(u.email);render()}
-    addingAcct=false;token=nt;localStorage.setItem("mj_tok",JSON.stringify(tokObj));localStorage.setItem("mj_was","1");
-    if(u)upsertAcct(u,tokObj);
+    // Commit the successful Google token before making any secondary API calls.
+    // A slow profile lookup or Drive request must never leave the user on the login screen.
+    addingAcct=false;token=nt;
+    try{await ejDriveSaveSession(tokObj);localStorage.setItem("mj_was","1")}
+    catch(storageError){console.error("EJ Nexus could not persist Google session",storageError);status(storageError.message||"Google sign-in succeeded but session storage failed.");token=null;setOffline();return}
     setOnline();scheduleRefresh(exp);
-    if(!fileId){await loadMemory();speak("Drive connected. Memory loaded.")}
+    let u=null;try{u=await whoami(nt)}catch(error){console.warn("Google profile lookup unavailable after sign-in",error)}
+    const was=activeEmail();
+    if(u&&was&&u.email!==was){
+      await flushSave();stashPrefs();data=blank();fileId=null;applyPrefs(u.email);render();
+      token=nt;await ejDriveSaveSession(tokObj);setOnline();scheduleRefresh(exp);
+    }
+    if(u)upsertAcct(u,tokObj);
+    if(!fileId){await loadMemory();if(token)speak("Drive connected. Memory loaded.")}
   },error_callback:error=>{
     const reason=String(error?.type||error?.message||"popup could not be opened");
     if(addingAcct)addingAcct=false;
@@ -2080,13 +2125,16 @@ async function signIn(){
   }catch(error){tc=null;status("Google sign-in could not start: "+String(error?.message||error)+". Check your connection and allow pop-ups for EJ Nexus, then try again.")}
 }
 async function restore(){
-  let s=null;try{s=JSON.parse(localStorage.getItem("mj_tok"))}catch(e){}
-  const grantedScopes=String(s?.sc||SCOPE).split(" ");
+  const s=await ejDriveReadSession();
+  const grantedScopes=String(s?.sc||"").split(" ");
   if(s&&s.exp>Date.now()&&grantedScopes.includes(SCOPE)){
     if(!grantedScopes.includes("https://www.googleapis.com/auth/calendar.events"))localStorage.removeItem("mj_cal");
-    token=s.t;setOnline();scheduleRefresh(s.exp);identify();await loadMemory()
+    token=s.t;setOnline();scheduleRefresh(s.exp);
+    // Do not hold the signed-in UI behind optional identity or Drive sync calls.
+    void identify();await loadMemory();
+  }else{
+    if(s||localStorage.getItem("mj_was")){await ejDriveClearSession();status("Your Google Drive session expired. Tap Connect Google Drive to sign in again.")}
   }
-  else if(localStorage.getItem("mj_was")&&cid())status("Session expired. Tap Connect Google Drive.")
 }
 async function drive(url,opt={}){
   const r=await fetch(url,{...opt,headers:{Authorization:"Bearer "+token,...(opt.headers||{})}});
@@ -4917,7 +4965,7 @@ const setAccts=a=>localStorage.setItem("mj_accts",JSON.stringify(a));
 try{const accounts=getAccts();let changed=false;for(const account of accounts){if(account&&Object.prototype.hasOwnProperty.call(account,"key")){delete account.key;changed=true}}if(changed)setAccts(accounts)}catch(_){}
 const activeEmail=()=>localStorage.getItem("mj_active")||"";
 function acctLabel(){const a=getAccts().find(x=>x.email===activeEmail());return a?(a.name||a.email):"Drive connected"}
-async function whoami(t){const r=await fetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)",{headers:{Authorization:"Bearer "+t}});if(!r.ok)return null;const j=await r.json();return j.user?{email:j.user.emailAddress,name:j.user.displayName}:null}
+async function whoami(t){const r=await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+t}});if(!r.ok)return null;const j=await r.json();return j.email?{email:j.email,name:j.name||j.given_name||j.email}:null}
 function stashPrefs(){const a=getAccts(),x=a.find(y=>y.email===activeEmail());if(x){delete x.key;x.cal=localStorage.getItem("mj_cal")||"";setAccts(a)}}
 function applyPrefs(email){const x=getAccts().find(y=>y.email===email),set=(k,v)=>v?localStorage.setItem(k,v):localStorage.removeItem(k);set("mj_cal",x&&x.cal);localStorage.removeItem("mj_key")}
 function upsertAcct(u,tok){const a=getAccts();let x=a.find(y=>y.email===u.email);if(!x){x={email:u.email};a.push(x)}delete x.key;Object.assign(x,{name:u.name||"",tok,cal:localStorage.getItem("mj_cal")||x.cal||""});setAccts(a);localStorage.setItem("mj_active",u.email);if(token)$("#who").textContent=acctLabel();renderAccts()}
@@ -4937,7 +4985,7 @@ async function signOutLocal(){
   await flushSave();clearTimeout(rt);
   await ejReleasePushForSignOut();
   const a=getAccts(),x=a.find(y=>y.email===activeEmail());if(x){x.tok=null;delete x.key;x.cal=localStorage.getItem("mj_cal")||"";setAccts(a)}
-  ["mj_tok","mj_active","mj_key","mj_cal"].forEach(k=>localStorage.removeItem(k));
+  ["mj_active","mj_key","mj_cal"].forEach(k=>localStorage.removeItem(k));await ejDriveClearSession();
   token=null;fileId=null;data=blank();setOffline();render();showLogin()}
 function switchTo(a){
   // A valid cached Drive token can be switched locally; preserve the existing save/load flow.
@@ -5015,7 +5063,7 @@ function hideLogin(){$("#login").style.display="none"}
 $("#loginGo").onclick=()=>getAccts().length?addAccount():signIn();
 $("#loginSkip").onclick=hideLogin;
 loadGIS().then(()=>initTC()).catch(error=>console.warn("Google sign-in pre-load unavailable",error));
-setTimeout(()=>{if(!token&&getComputedStyle($("#welcome")).display==="none")showLogin()},1500);
+setTimeout(()=>{if(window.__ejAuthRestoreDone&& !token&&getComputedStyle($("#welcome")).display==="none")showLogin()},1800);
 /* ---------- phase 9: alarms, language, recall, money, backup, camera ---------- */
 const pad2=n=>String(n).padStart(2,"0");
 const CLOCK_URL="intent:#Intent;action=android.intent.action.SHOW_ALARMS;end";
@@ -5809,7 +5857,7 @@ if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js",{updateV
 let instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;$("#installBtn").hidden=false});
 $("#installBtn").onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice;instEv=null;$("#installBtn").hidden=true};
 addEventListener("appinstalled",()=>{$("#installBtn").hidden=true});
-setInterval(checkReminders,15000);setInterval(checkDailyBriefNotification,30000);setInterval(loadCal,600000);setInterval(tickTimers,1000);renderTimers();setInterval(renderWidgets,30000);lockTxt();restore().then(()=>ejAccountCloudSyncRestore(false)).catch(error=>console.warn("EJ Nexus cloud restore waiting",String(error).slice(0,180)));
+setInterval(checkReminders,15000);setInterval(checkDailyBriefNotification,30000);setInterval(loadCal,600000);setInterval(tickTimers,1000);renderTimers();setInterval(renderWidgets,30000);lockTxt();window.__ejAuthRestoreDone=false;restore().then(()=>ejAccountCloudSyncRestore(false)).catch(error=>console.warn("EJ Nexus cloud restore waiting",String(error).slice(0,180))).finally(()=>{window.__ejAuthRestoreDone=true;if(!token&&getComputedStyle($("#welcome")).display==="none")showLogin()});
 
 /* EJ Nexus additions: command centre, local daily planner and voice interruption. */
 const plannerKey="ej_daily_planner_v1";
