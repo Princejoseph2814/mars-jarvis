@@ -3273,6 +3273,20 @@ function ejOfflineUi(message,progress){
   if(state)state.textContent=message||"";
   if(bar)bar.textContent=progress||"";
 }
+async function ejRecommendOfflineModel(){
+  const phone=localStorage.getItem("ej_device_type")==="phone"||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||"");
+  const mem=Number(navigator.deviceMemory||0);
+  let gb=0;
+  try{const adapter=await navigator.gpu?.requestAdapter();gb=Number(adapter?.limits?.maxBufferSize||0)/1073741824}catch(_){}
+  if(phone){
+    // Chrome on Android reports device memory up to 8 GB; larger models crashed tabs on phones, so phones get the smallest model unless they report plenty of memory and GPU buffer space.
+    if(mem>=8&&gb>=2)return{model:"Qwen2.5-0.5B-Instruct-q4f16_1-MLC",reason:"Your phone reports enough memory for Qwen2.5 0.5B."};
+    return{model:EJ_OFFLINE_PHONE_DEFAULT_MODEL,reason:"SmolLM2 360M is the safest offline model for this phone."};
+  }
+  if(mem>=8&&gb>=4)return{model:"Qwen2.5-1.5B-Instruct-q4f16_1-MLC",reason:"This laptop has enough memory for Qwen2.5 1.5B."};
+  if(mem>=4||gb>=2)return{model:"Qwen2.5-0.5B-Instruct-q4f16_1-MLC",reason:"Qwen2.5 0.5B suits this device."};
+  return{model:EJ_OFFLINE_PHONE_DEFAULT_MODEL,reason:"SmolLM2 360M is the safest offline model for this device."};
+}
 async function ejOfflineResetEngine(){
   const stale=ejOfflineEngine;
   ejOfflineEngine=null;ejOfflineEngineModelId=null;ejOfflineEnginePromise=null;
@@ -3386,7 +3400,15 @@ document.getElementById("ejOfflineAIDownload")?.addEventListener("click",async()
   if(!ejOfflineEligible()){ejOfflineUi("Unavailable on this device.","Offline AI requires a supported WebGPU device. On phones, check hardware support in Device type settings.");return}
   if(!navigator.onLine){ejOfflineUi("Connect to the internet first.","The selected model must be downloaded once before it can run offline.");return}
   if(button)button.disabled=true;
-  try{await ejPrepareOfflineAI()}catch(error){console.warn("Offline AI preparation failed",error)}
+  try{
+    const rec=await ejRecommendOfflineModel();
+    if(rec.model!==ejOfflineSelectedModel()){
+      localStorage.setItem(EJ_OFFLINE_MODEL_KEY,rec.model);
+      const picker=document.getElementById("ejOfflineAIModel");if(picker)picker.value=rec.model;
+    }
+    ejOfflineUi("Recommended for this device: "+EJ_OFFLINE_MODELS[rec.model].label+".",rec.reason);
+    await ejPrepareOfflineAI();
+  }catch(error){console.warn("Offline AI preparation failed",error)}
   finally{if(button)button.disabled=false}
 });
 function ejOfflineModelAvailableForChat(){
