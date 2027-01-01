@@ -3655,7 +3655,7 @@ async function ask(q,attachmentsOverride,requestOptions){
     status("AI reply failed: "+reason);
     const message="I could not complete that reply: "+reason+". Please try sending it again.";
     try{if(voiceOutput){log("jarvis",message);say(message)}else if(isChatMode())log("jarvis",message);else speak(message)}catch(displayError){console.error("EJ Nexus could not display the AI error:",displayError);const panel=$("#homeChatPanel");if(panel){const fallback=document.createElement("div");fallback.className="chat-bubble jarvis";fallback.textContent=message;panel.appendChild(fallback)}}
-  }}
+  }
 }
 $("#vSend").onclick=()=>{const t=$("#vIn").value.trim();if(!t)return;$("#vIn").value="";log("you",t);ejDispatchCommand(t.replace(new RegExp("^"+data.settings.wake+"[\\s,.:!]*","i"),""))};
 $("#vIn").onkeydown=e=>{if(e.key==="Enter")$("#vSend").click()};
