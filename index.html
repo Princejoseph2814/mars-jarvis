@@ -1729,7 +1729,7 @@ button:active{transform:scale(.97)}
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
-const SCOPE="https://www.googleapis.com/auth/drive.file",FILE="jarvis-data.json";
+const SCOPE="https://www.googleapis.com/auth/drive.file openid email profile",FILE="jarvis-data.json";
 const scope=()=>SCOPE+(calAsk&&!addingAcct?" https://www.googleapis.com/auth/calendar.events":"");
 let addingAcct=false,calAsk=false,gemOff=0,ac=null,curSrc=null,ttsSeq=0;const ttsCache=new Map();
 const blank=()=>({notes:[],tasks:[],events:[],research:[],settings:{wake:"jarvis",rate:1,muted:false,assistantName:"Jarvis"},conversations:[],chatSessions:[],reminders:[],facts:[],routines:[],money:[],habits:[]});
@@ -2127,7 +2127,7 @@ async function signIn(){
 async function restore(){
   const s=await ejDriveReadSession();
   const grantedScopes=String(s?.sc||"").split(" ");
-  if(s&&s.exp>Date.now()&&grantedScopes.includes(SCOPE)){
+  if(s&&s.exp>Date.now()&&grantedScopes.includes("https://www.googleapis.com/auth/drive.file")){
     if(!grantedScopes.includes("https://www.googleapis.com/auth/calendar.events"))localStorage.removeItem("mj_cal");
     token=s.t;setOnline();scheduleRefresh(s.exp);
     // Do not hold the signed-in UI behind optional identity or Drive sync calls.
@@ -4993,7 +4993,7 @@ function switchTo(a){
     (async()=>{
       await flushSave();stashPrefs();applyPrefs(a.email);localStorage.setItem("mj_active",a.email);
       data=blank();fileId=null;token=null;clearTimeout(rt);setOffline();render();
-      localStorage.setItem("mj_tok",JSON.stringify(a.tok));token=a.tok.t;setOnline();scheduleRefresh(a.tok.exp);await loadMemory();
+      await ejDriveSaveSession(a.tok);localStorage.setItem("mj_was","1");token=a.tok.t;setOnline();scheduleRefresh(a.tok.exp);await loadMemory();
     })().catch(e=>status(e.message));
     return;
   }
