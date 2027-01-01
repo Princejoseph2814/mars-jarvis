@@ -3273,6 +3273,11 @@ function ejOfflineUi(message,progress){
   if(state)state.textContent=message||"";
   if(bar)bar.textContent=progress||"";
 }
+async function ejOfflineResetEngine(){
+  const stale=ejOfflineEngine;
+  ejOfflineEngine=null;ejOfflineEngineModelId=null;ejOfflineEnginePromise=null;
+  try{if(stale&&typeof stale.unload==="function")await stale.unload()}catch(_){}
+}
 async function ejPrepareOfflineAI(){
   if(!ejOfflineEligible())throw new Error("This device or browser has not passed the offline AI compatibility check. A supported WebGPU phone or laptop is required.");
   if(!navigator.gpu)throw new Error("This browser does not expose WebGPU. Use a recent compatible browser and device.");
@@ -3313,6 +3318,7 @@ async function ejPrepareOfflineAI(){
     ejOfflineUi(EJ_OFFLINE_MODELS[modelId].label+" is ready on this device.","Model files are saved in browser storage. After refresh, EJ reloads them locally; it should not download them again unless browser storage is cleared or evicted.");
     return engine;
   })().catch(error=>{
+    ejOfflineEngine=null;ejOfflineEngineModelId=null;
     ejOfflineUi("Offline AI could not be prepared.",error?.message||String(error));
     throw error;
   }).finally(()=>{ejOfflineEnginePromise=null});
@@ -3326,8 +3332,18 @@ window.ejNexusOfflineAI={
   ready:()=>!!ejOfflineEngine&&ejOfflineEngineModelId===ejOfflineSelectedModel(),
   async reply(messages){
     if(!ejOfflineEligible())throw new Error("Offline AI is not supported by this device profile or its hardware.");
-    const engine=await ejPrepareOfflineAI();
-    const result=await engine.chat.completions.create({messages,temperature:0.55,max_tokens:420,stream:false});
+    const run=async()=>{
+      const engine=await ejPrepareOfflineAI();
+      return engine.chat.completions.create({messages,temperature:0.55,max_tokens:420,stream:false});
+    };
+    let result;
+    try{result=await run()}
+    catch(error){
+      if(!/disposed|external Instance|no longer exists|device was lost|GPU device/i.test(String(error?.message||error)))throw error;
+      console.warn("Offline engine was stale; rebuilding it",error);
+      await ejOfflineResetEngine();
+      result=await run();
+    }
     const answer=result?.choices?.[0]?.message?.content;
     if(!answer||!String(answer).trim())throw new Error("The local model returned an empty reply.");
     return String(answer).trim();
@@ -3484,19 +3500,24 @@ async function ejOfflineVoiceStart(){
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!Recognition){ejOfflineVoiceStatus("This browser does not provide speech recognition. Use a supported Chrome browser with on-device speech recognition.");return}
   try{
+    let speechLang="en-GB";
     if(typeof Recognition.available==="function"){
-      let availability=await Recognition.available({langs:["en-GB"],processLocally:true});
-      if(availability==="downloadable"&&typeof Recognition.install==="function"){
-        ejOfflineVoiceStatus("Downloading the English (UK) speech pack for local recognition…");
-        const installed=await Recognition.install({langs:["en-GB"]});
-        if(!installed)throw new Error("The browser could not install its local English speech pack.");
-        availability="available";
+      let picked=null;
+      for(const lang of ["en-GB","en-US"]){
+        let availability=await Recognition.available({langs:[lang],processLocally:true}).catch(()=>"unavailable");
+        if(availability==="downloadable"&&typeof Recognition.install==="function"){
+          ejOfflineVoiceStatus("Downloading the "+lang+" speech pack for local recognition…");
+          const installed=await Recognition.install({langs:[lang],processLocally:true}).catch(()=>false);
+          if(installed)availability="available";
+        }
+        if(availability==="available"){picked=lang;break}
       }
-      if(availability!=="available")throw new Error("The browser's English (UK) on-device speech pack is not available. Install it in browser language settings or use a supported browser.");
+      if(!picked)throw new Error("No on-device English speech pack is installed. Install English (UK) or English (US) in Chrome's language settings, then try again.");
+      speechLang=picked;
     }
     const recognition=new Recognition();
     if(!("processLocally" in recognition))throw new Error("This browser does not support local-only speech recognition.");
-    recognition.lang="en-GB";recognition.processLocally=true;recognition.continuous=true;recognition.interimResults=false;recognition.maxAlternatives=1;
+    recognition.lang=speechLang;recognition.processLocally=true;recognition.continuous=true;recognition.interimResults=false;recognition.maxAlternatives=1;
     recognition.onresult=event=>{
       for(let i=event.resultIndex;i<event.results.length;i++){
         const transcript=String(event.results[i]?.[0]?.transcript||"").trim();
@@ -3509,7 +3530,7 @@ async function ejOfflineVoiceStart(){
     recognition.onerror=event=>ejOfflineVoiceStatus("Offline microphone error: "+(event.error||"recognition failed")+". Cloud voice was not used.");
     recognition.onend=()=>{if(ejOfflineVoiceRecognition===recognition){ejOfflineVoiceRecognition=null;ejOfflineVoiceMode=false;ejOfflineVoiceStatus("Offline voice stopped. Tap Start offline voice to begin again.")}};
     ejOfflineVoiceMode=true;ejOfflineVoiceRecognition=recognition;recognition.start();
-    ejOfflineVoiceStatus("Offline voice is listening in English (UK). Replies use an installed local English voice.");
+    ejOfflineVoiceStatus("Offline voice is listening in "+speechLang+". Replies use an installed local English voice.");
   }catch(error){ejOfflineVoiceMode=false;ejOfflineVoiceRecognition=null;ejOfflineVoiceStatus(String(error?.message||error))}
 }
 function ejOfflineVoiceStop(){
