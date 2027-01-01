@@ -2094,7 +2094,7 @@ async function initTC(){
     const previousToken=token,previousFileId=fileId,previousEmail=activeEmail();
     addingAcct=false;token=nt;
     try{await ejDriveSaveSession(tokObj);localStorage.setItem("mj_was","1")}
-    catch(storageError){console.error("EJ Nexus could not persist Google session",storageError);status(storageError.message||"Google sign-in succeeded but session storage failed.");token=previousToken;setOffline();return}
+    catch(storageError){console.error("EJ Nexus could not persist Google session",storageError);status(storageError.message||"Google sign-in succeeded but session storage failed.");token=previousToken;if(previousToken)setOnline();else setOffline();return}
     setOnline();scheduleRefresh(exp);
     let u=null;try{u=await whoami(nt)}catch(error){console.warn("Google profile lookup unavailable after sign-in",error)}
     if(u&&previousEmail&&u.email!==previousEmail){
