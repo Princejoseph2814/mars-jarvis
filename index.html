@@ -3902,7 +3902,7 @@ async function ask(q,attachmentsOverride,requestOptions){
   const ejDateReply=ejLocalDateAnswer(q);
   if(ejDateReply){log("jarvis",ejDateReply);lastAns={q:q,text:ejDateReply};if(voiceOutput)say(ejDateReply);status("Answered from the device clock.");return}
   // New turn: stop the previous answer from still speaking and clear its bubble so only the new reply shows.
-  sqGen++;sq.length=0;sqRun=0;sqEnded=true;lastSpoken="";lastSpokeEnd=0;try{curSrc&&curSrc.stop()}catch(e){}curSrc=null;if(window.speechSynthesis)speechSynthesis.cancel();{const ob=document.getElementById("nxReply");if(ob)ob.classList.remove("show")}
+  sqGen++;sq.length=0;sqRun=0;sqEnded=true;lastSpoken="";lastSpokeEnd=0;try{curSrc&&curSrc.stop()}catch(e){}curSrc=null;if(window.speechSynthesis)speechSynthesis.cancel();if(window.EJNative)try{window.EJNative.postMessage(JSON.stringify({action:"stopNativeSpeech"}))}catch(e){}{const ob=document.getElementById("nxReply");if(ob)ob.classList.remove("show")}
   const requestAttachments=Array.isArray(attachmentsOverride)?attachmentsOverride.slice():(Array.isArray(chatAttachments)?chatAttachments.slice():[]);
   if(isChatMode()&&/^(?:please\s+)?(?:read|speak|say)\s+(?:that\s+)?(?:aloud|out loud)|^(?:read it aloud|speak that|say that aloud)$/i.test(String(q||"").trim())){status("Chat mode is text-only. Switch to Voice Mode to hear replies.");return}
   // Only explicit camera commands may open the camera. Ordinary questions such as
@@ -4494,7 +4494,7 @@ function startInterruptListener(){
   }catch(e){stopInterruptListener();if(speaking&&!isChatMode()&&!data.settings.muted)setTimeout(()=>{if(speaking&&!interruptArmed)startInterruptListener()},500)}
 }
 let gemMsg="";const diag=m=>{const d=$("#vDiag");if(d)d.textContent=m};
-function stopAudio(){stopInterruptListener();ttsSeq++;sqGen++;sqRun=0;sq.length=0;sqEnded=true;try{curSrc&&curSrc.stop()}catch(e){}curSrc=null;if(window.speechSynthesis)speechSynthesis.cancel();speaking=false;hud(listening&&!isChatMode()?"listen":"off",listening&&!isChatMode()?"Listening for \""+data.settings.wake+"\"":"Voice idle")}
+function stopAudio(){stopInterruptListener();ttsSeq++;sqGen++;sqRun=0;sq.length=0;sqEnded=true;try{curSrc&&curSrc.stop()}catch(e){}curSrc=null;if(window.speechSynthesis)speechSynthesis.cancel();if(window.EJNative)try{window.EJNative.postMessage(JSON.stringify({action:"stopNativeSpeech"}))}catch(e){}speaking=false;hud(listening&&!isChatMode()?"listen":"off",listening&&!isChatMode()?"Listening for \""+data.settings.wake+"\"":"Voice idle")}
 function gemAudio(t){
   const v=localStorage.getItem("mj_gvoice")||"Aoede",k=v+"|"+t;if(ttsCache.has(k))return ttsCache.get(k);
   const p=(async()=>{
@@ -4741,7 +4741,7 @@ async function sqPump(){
       catch(error){
         console.error("EJ Nexus speech queue recovered from a provider error:",error);
         diag("Voice provider failed; trying the installed English device voice.");
-        try{await browserPlay(part);diag("Device voice fallback active.")}
+        if(await ejTryNativeTtsFallback(part))continue;try{await browserPlay(part);diag("Device voice fallback active.")}
         catch(deviceError){
           console.error("EJ Nexus device speech fallback failed:",deviceError);
           diag("Voice playback unavailable. Check that an English text-to-speech voice is installed and enabled.");
