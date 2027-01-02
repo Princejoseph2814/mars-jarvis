@@ -53,19 +53,24 @@ Device Link uses verified Google account identity and a private per-device
 credential. The deployed Edge Function supports browser commands plus a
 restricted desktop command set. The optional desktop companion is in
 /desktop-agent and has a Python standard-library runtime; GitHub Actions builds
-standalone Windows, macOS and Linux executables. It currently supports opening
-HTTP(S) links, notifications, Calculator, the default text editor, the file
-manager and basic OS information. The companion must be running and online.
-The exported device setup JSON is a secret and must be kept private.
+standalone Windows, macOS and Linux executables. Local/offline mode binds to
+localhost and uses a one-time token. It supports ping, basic OS information,
+opening HTTP(S) links, launching Calculator/default text editor/file manager,
+local notifications, one-time screenshots and an explicitly started live
+view-only screen preview (about two-second refresh). The live preview stops
+when the page is hidden or closed. It does not inject mouse/keyboard input, run
+shell commands, browse arbitrary files, or provide autonomous desktop control.
+The companion must be running. The exported cloud Device Link setup JSON and
+local session token are secrets and must be kept private.
 
-Device Link is not yet full remote desktop: screen streaming, mouse/keyboard
-control, arbitrary file transfer, and native Android/iOS companions remain
-unfinished. Do not treat a successful GitHub build as proof of real-device
-pairing or remote action execution.
+Device Link and local Pilot are not full remote desktop: arbitrary mouse/keyboard
+control, arbitrary file transfer and autonomous desktop interaction are not
+implemented. The local live preview is view-only. Do not treat a successful
+GitHub build as proof of real-device pairing or remote action execution.
 
 DEVICE LIMITATIONS
 ------------------
-Microphone, camera/torch, notifications, battery data, speech recognition, background push, app launching and remote control depend on browser/device support and permissions. PWA shell caching does not make AI, Google services, research or push delivery work offline. The current TV companion does not yet control all TV brands.
+Microphone, camera/torch, notifications, battery data, speech recognition, background push, app launching and remote control depend on browser/device support and permissions. PWA shell caching does not make cloud AI, Google services, research or push delivery work offline. Laptop Offline AI requires a compatible WebGPU browser, sufficient memory/storage, a one-time online model download and successful local model preparation. Android offline Pilot commands require the app shell to have been cached and Android Accessibility permission/Pilot activation; autonomous offline AI planning is not guaranteed. The current TV companion does not yet control all TV brands.
 
 BUILD AND RELEASE
 -----------------
@@ -78,7 +83,7 @@ System diagnostics: The Settings system-health panel checks secure context, onli
 
 INTELLECTUAL PROPERTY AND OWNERSHIP
 -----------------------------------
-Copyright © 2026 Joseph Osemobor. All rights reserved in the original EJ Nexus
+Copyright © 2027 Joseph Osemobor. All rights reserved in the original EJ Nexus
 software code, original interface and visual designs, original documentation, and
 other original materials to the extent owned by or lawfully controlled by the
 project owner.
