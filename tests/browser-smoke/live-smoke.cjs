@@ -155,6 +155,26 @@ const EXPECTED_CACHE = "ej-nexus-shell-v314";
     ];
     for (const [nav, section] of sections) await navigate(nav, section);
 
+    const voiceSafetyCheck = await page.evaluate(() => {
+      const wakeOption = document.querySelector('#sMode option[value="wake"]');
+      const enroll = document.getElementById("ejVoiceEnroll");
+      const verify = document.getElementById("ejVoiceVerify");
+      const profileHelper = typeof window.ejVoiceIdentityProfileId === "function";
+      if (typeof window.startWake === "function") window.startWake();
+      return {
+        wakeOptionDisabled: !!wakeOption?.disabled,
+        browserEnrollmentDisabled: !!enroll?.disabled,
+        browserVerificationDisabled: !!verify?.disabled,
+        profileHelper,
+        wakeStatus: document.getElementById("vTxt")?.textContent || ""
+      };
+    });
+    if (!voiceSafetyCheck.wakeOptionDisabled || !voiceSafetyCheck.browserEnrollmentDisabled ||
+        !voiceSafetyCheck.browserVerificationDisabled || !voiceSafetyCheck.profileHelper ||
+        !/Tap to talk/.test(voiceSafetyCheck.wakeStatus)) {
+      throw new Error("Unverified browser hands-free voice activation was not safely blocked: " + JSON.stringify(voiceSafetyCheck));
+    }
+
     await navigate("cyber", "#cyber");
     const wifiDetails = page.locator("#ejWifiNativeScan").locator("xpath=ancestor::details");
     if (!(await wifiDetails.getAttribute("open"))) await wifiDetails.locator("summary").click();
