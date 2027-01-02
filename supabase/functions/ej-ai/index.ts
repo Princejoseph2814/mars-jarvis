@@ -625,8 +625,13 @@ async function callEist(payload: Record<string, unknown>, cors: HeadersInit) {
   if(!done.length){
     const connectionTimedOut=failures.some(message=>/connection failed|timed out|timeout/i.test(message));
     if(connectionTimedOut){
-      console.warn("Éist connection timed out; skipping the slow Fish Audio fallback so the client can try George.");
-      return jsonError("Éist voice connection timed out. Trying the backup voice.",502,cors);
+      console.warn("Éist connection timed out; skipping the slow Fish Audio fallback so the client can try local Kokoro or device speech.");
+      return jsonError("Éist voice connection timed out. Trying the local voice fallback.",502,cors);
+    }
+    const concurrencyLimited=failures.some(message=>/too_many_at_once|rate_limited|429|concurrent/i.test(message));
+    if(concurrencyLimited){
+      console.warn("Éist concurrency limit reached; skipping Fish Audio to avoid its observed timeout and returning control to local voice fallback.");
+      return jsonError("Éist voice is temporarily busy. Trying the local voice fallback.",429,cors);
     }
     console.warn("Éist voice unavailable; trying Fish Audio free TTS fallback", failures[0] || "No audio returned");
     return await callFishAudio(input, cors);
