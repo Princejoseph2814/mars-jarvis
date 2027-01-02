@@ -408,6 +408,10 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
           break;
         case 'voiceIdentityEnroll':
           final profileId = (message['profileId'] ?? '').toString();
+          if (message['consent'] != true) {
+            await _sendVoiceIdentityEvent('error', {'message': 'Explicit local voice-processing consent is required before enrolment.'});
+            break;
+          }
           if (profileId.isEmpty) {
             await _sendVoiceIdentityEvent('error', {'message': 'An EJ Nexus profile is required.'});
             break;
@@ -483,6 +487,11 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
   }
 
   Future<void> _startNativeSpeech(String language, String profileId) async {
+    final permission = await Permission.microphone.request();
+    if (!permission.isGranted) {
+      await _sendSpeechEvent('error', 'Microphone permission was not granted.');
+      return;
+    }
     if (profileId.trim().isEmpty || !await _voiceIdentity.hasProfile(profileId)) {
       await _sendSpeechEvent('error', 'Voice activation is locked. Enrol your voice in Settings on this device first.');
       return;
@@ -500,11 +509,6 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
     }
     if (!voiceMatched) {
       await _sendSpeechEvent('error', 'Voice did not match the enrolled profile. Voice activation was blocked.');
-      return;
-    }
-    final permission = await Permission.microphone.request();
-    if (!permission.isGranted) {
-      await _sendSpeechEvent('error', 'Microphone permission was not granted.');
       return;
     }
     if (!_speechInitialized) {
