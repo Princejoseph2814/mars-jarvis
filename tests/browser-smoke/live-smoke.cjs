@@ -1,7 +1,7 @@
 const { chromium } = require("playwright");
 
 const BASE = "http://127.0.0.1:4173/";
-const EXPECTED_CACHE = "ej-nexus-shell-v311";
+const EXPECTED_CACHE = "ej-nexus-shell-v312";
 
 (async () => {
   const browser = await chromium.launch({ headless: true });
