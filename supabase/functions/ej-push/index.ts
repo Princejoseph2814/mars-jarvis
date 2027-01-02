@@ -157,7 +157,7 @@ async function sendFcmToUser(userId: string, payload: Record<string, unknown>) {
           message: {
             token: row.token,
             data,
-            android: { priority: "HIGH", ttl: "45s", direct_boot_ok: false },
+            android: { priority: "HIGH", ttl: payload.type === "incoming_call" ? "45s" : "86400s", direct_boot_ok: false },
           },
         }),
       });
