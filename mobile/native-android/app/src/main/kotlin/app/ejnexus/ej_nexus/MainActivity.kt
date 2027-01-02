@@ -148,10 +148,6 @@ class MainActivity : io.flutter.embedding.android.FlutterActivity() {
         }
       }
   }
-  override fun onPause() {
-    PilotService.stopSession()
-    super.onPause()
-  }
 }
 
 // SECURITY POLICY: Pilot has no purchase, checkout, order-submission, or payment
