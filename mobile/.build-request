@@ -1,1 +1,1 @@
-Owner-authorized Android rebuild: EJ Nexus 1.0.5+6. Includes opt-in local ERes2Net speaker profile, encrypted storage, verified tap-to-talk preflight, native Android TTS fallback, and current voice recovery fixes. Validate debug and release APKs.
+Final owner-authorized Android rebuild: EJ Nexus 1.0.5+6, including the pinned English ERes2Net speaker model, encrypted opt-in voice profile, verified Android tap-to-talk preflight, native Android TTS fallback, and final native shutdown fixes. Build debug and multi-ABI release APKs from the latest main branch.
