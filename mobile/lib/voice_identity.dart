@@ -71,7 +71,7 @@ class VoiceIdentityService {
       await model.delete();
     }
 
-    onStatus?.call('Downloading the 29 MB offline voice model. Keep EJ Nexus online for this one-time setup.');
+    onStatus?.call('Downloading the 27 MB offline voice model. Keep EJ Nexus online for this one-time setup.');
     final response = await _http
         .get(Uri.parse(_modelUrl))
         .timeout(const Duration(minutes: 3));
