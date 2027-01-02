@@ -164,13 +164,22 @@ const EXPECTED_CACHE = "ej-nexus-shell-v313";
     await page.locator("#homeChatInput").waitFor({ state: "visible", timeout: 10000 });
 
     await page.waitForFunction(() => !!navigator.serviceWorker, null, { timeout: 10000 });
+    // Start from a clean browser profile for this assertion. Otherwise a
+    // previously activated worker can control the page while update() merely
+    // schedules a replacement, making an empty cache created by the test look
+    // like an installed app shell (especially in WebKit).
     await page.evaluate(async () => {
-      const registration = await navigator.serviceWorker.ready;
-      await registration.update();
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registrations.map(registration => registration.unregister()));
+      await Promise.all((await caches.keys()).map(cacheName => caches.delete(cacheName)));
     });
-    await page.waitForFunction(async cacheName => (await caches.keys()).includes(cacheName), EXPECTED_CACHE, { timeout: 25000 });
     await page.reload({ waitUntil: "domcontentloaded" });
-    await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 20000 });
+    await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 25000 });
+    await page.waitForFunction(async cacheName => {
+      if (!(await caches.keys()).includes(cacheName)) return false;
+      const cache = await caches.open(cacheName);
+      return !!(await cache.match(new URL("ej-tools.js", location.href).href));
+    }, EXPECTED_CACHE, { timeout: 25000 });
     const cacheDiagnostic = await page.evaluate(async cacheName => {
       const cache = await caches.open(cacheName);
       const absoluteUrl = new URL("ej-tools.js", location.href).href;
