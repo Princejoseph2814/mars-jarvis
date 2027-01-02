@@ -526,14 +526,6 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
     });
   }
 
-  Future<bool> _handleBack() async {
-    if (await _controller.canGoBack()) {
-      await _controller.goBack();
-      return false;
-    }
-    return true;
-  }
-
   @override
   void dispose() {
     _foregroundPush?.cancel();
@@ -543,8 +535,11 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
 
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: _handleBack,
+    return PopScope(
+      canPop: !_canGoBack,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) unawaited(_controller.goBack().catchError((_) {}));
+      },
       child: Scaffold(
         backgroundColor: const Color(0xFF020817),
         body: SafeArea(
