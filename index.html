@@ -1626,6 +1626,7 @@ button:active{transform:scale(.97)}
   <button class="btn on" id="ejPilotStart" type="button">Start Pilot</button>
   <button class="btn" id="ejPilotInspect" type="button">Inspect screen</button>
   <button class="btn" id="ejPilotScroll" type="button">Scroll down</button>
+  <div class="row" style="gap:7px;flex-wrap:wrap;width:100%"><input id="ejPilotClickIndex" type="number" min="1" max="80" inputmode="numeric" placeholder="Control number from screen list" aria-label="Control number to tap" style="flex:1;min-width:160px"><button class="btn" id="ejPilotClick" type="button">Tap control</button></div>
   <button class="btn" id="ejPilotStop" type="button">STOP</button>
  </div>
  <div class="mut" id="ejPilotStatus" aria-live="polite" style="margin-top:8px">Pilot is off.</div>
@@ -7994,12 +7995,13 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
  card.hidden=false;
  const status=document.getElementById('ejPilotStatus');
  const output=document.getElementById('ejPilotInspection');
- const send=(action)=>window.EJNative.postMessage(JSON.stringify({action}));
+ const send=(action,payload={})=>window.EJNative.postMessage(JSON.stringify({action,...payload}));
  document.getElementById('ejPilotPermission')?.addEventListener('click',()=>send('pilotEnable'));
  document.getElementById('ejPilotCheck')?.addEventListener('click',()=>send('pilotStatus'));
  document.getElementById('ejPilotStart')?.addEventListener('click',()=>send('pilotStart'));
  document.getElementById('ejPilotInspect')?.addEventListener('click',()=>send('pilotInspect'));
  document.getElementById('ejPilotScroll')?.addEventListener('click',()=>send('pilotScroll'));
+ document.getElementById('ejPilotClick')?.addEventListener('click',()=>{const number=Number(document.getElementById('ejPilotClickIndex')?.value);if(!Number.isInteger(number)||number<1||number>80){status.textContent='Enter a control number from the screen inspection list (1–80).';return;}send('pilotClick',{index:number-1});status.textContent='Requesting a tap on control '+number+'…';});
  document.getElementById('ejPilotStop')?.addEventListener('click',()=>send('pilotStop'));
  window.addEventListener('ej-native-pilot',(event)=>{
   const d=event.detail||{}, data=d.data||{};
@@ -8009,6 +8011,8 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
    const rows=Array.isArray(data.controls)?data.controls:[];
    output.hidden=false;
    output.textContent=rows.length?rows.map((x,i)=>(i+1)+'. '+(x.label||'(unlabelled control)')+' · '+(x.clickable?'clickable':'')+' '+(x.scrollable?'scrollable':'')).join('\n'):'No visible controls were returned. Pilot may be off or the current app may be blocked.';
+  } else if(d.type==='click'){
+   status.textContent=data.clicked?'Tapped the selected visible control.':'Tap was not performed. The item may be non-clickable, sensitive, editable or no longer visible.';
   } else if(d.type==='scroll'){
    status.textContent=data.moved?'Scrolled the current screen.':'Could not scroll. Start Pilot and check the current screen.';
   }
