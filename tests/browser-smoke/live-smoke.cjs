@@ -38,6 +38,12 @@ async function waitForDeployment() {
       if (welcome) welcome.style.display = "none";
     });
     await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => {
+      const intro = document.getElementById("ejIntro");
+      return !intro || (getComputedStyle(intro).visibility === "hidden" && getComputedStyle(intro).pointerEvents === "none");
+    }, null, { timeout: 12000 });
+    const loginSkip = page.locator("#loginSkip");
+    if (await loginSkip.isVisible().catch(() => false)) await loginSkip.click();
     const navDebug = await page.evaluate(() => {
       const toggle = document.getElementById("menuToggle");
       const menu = document.getElementById("appMenu");
