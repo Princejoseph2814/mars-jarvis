@@ -95,3 +95,5 @@ Automated CI success verifies only the checks run by that workflow. It does not 
 
 - Live voice-output logs showed Éist concurrency rejections followed by Fish Audio timeouts. The client now tries its prepared local Kokoro voice before browser device speech, and `ej-ai` returns a fast rate-limit response for Éist concurrency errors instead of waiting on the known-slow Fish Audio fallback. Deployed to Supabase as `ej-ai` version 168. Actual audio playback still needs a physical-device check.
 - Android app version is now `1.0.4+5`. Release/debug APK build workflow #53305307989 was triggered; do not call the APK ready until that workflow completes and the APK opens on the target phone.
+
+- Speaker-model safety review: the first candidate CAM++ export has a documented length-phase artefact in its ONNX pooling output. It was replaced before release with the English ERes2Net model (26.5 MB; SHA-256 pinned in code), for which the reported issue found stable embeddings. This reduces one known model risk but does not replace device/accent/replay evaluation.
