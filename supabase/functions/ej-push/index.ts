@@ -96,14 +96,52 @@ async function getFcmAccessToken(account: any) {
   cachedFcmExpiry = Date.now() + Number(data.expires_in || 3600) * 1000;
   return cachedFcmToken;
 }
+function parseFirebaseServiceAccount(raw: string) {
+  const source = String(raw || "").replace(/^\\uFEFF/, "").trim();
+  const candidates = [source];
+  // GitHub/Supabase secret editors sometimes add a label or trailing text.
+  // Extract exactly one balanced JSON object without logging any secret content.
+  const start = source.indexOf("{");
+  if (start >= 0) {
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let i = start; i < source.length; i++) {
+      const char = source[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (char === "\\\\") escaped = true;
+        else if (char === '"') inString = false;
+      } else if (char === '"') inString = true;
+      else if (char === "{") depth++;
+      else if (char === "}") {
+        depth--;
+        if (depth === 0) {
+          candidates.push(source.slice(start, i + 1));
+          break;
+        }
+      }
+    }
+  }
+  for (const candidate of candidates) {
+    try {
+      const parsed = JSON.parse(candidate);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+    } catch { /* Try the extracted JSON object, if present. */ }
+  }
+  throw new Error("Firebase service account secret is not valid JSON. Re-save the complete Google service-account JSON in EJ_FIREBASE_SERVICE_ACCOUNT.");
+}
+
 async function sendFcmToUser(userId: string, payload: Record<string, unknown>) {
   const raw = Deno.env.get("EJ_FIREBASE_SERVICE_ACCOUNT");
   if (!raw) return 0;
-  const account = JSON.parse(raw);
-  if (!account.project_id || !account.client_email || !account.private_key) throw new Error("Firebase service account secret is incomplete.");
   const { data: rows, error } = await admin.from("ej_fcm_tokens").select("id,token").eq("user_id", userId);
   if (error) throw error;
+  // Do not parse or validate the optional Firebase secret when this user has
+  // no native Android token registered; browser push remains independent.
   if (!rows?.length) return 0;
+  const account = parseFirebaseServiceAccount(raw);
+  if (!account.project_id || !account.client_email || !account.private_key) throw new Error("Firebase service account secret is incomplete.");
   const accessToken = await getFcmAccessToken(account);
   let sent = 0;
   for (const row of rows) {
