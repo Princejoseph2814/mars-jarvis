@@ -79,6 +79,8 @@ async function waitForDeployment() {
           };
           return {
             bodyClass: document.body.className,
+            nxMenuClicked: document.body.dataset.nxMenuClicked || null,
+            runtimeErrors,
             menuClass: document.getElementById("appMenu")?.className,
             shadeClass: document.getElementById("menuShade")?.className,
             nxMenu: info("nxMenu"),
