@@ -3266,7 +3266,15 @@ function ejOfflineSelectedModel(){
   return Object.prototype.hasOwnProperty.call(EJ_OFFLINE_MODELS,saved)?saved:EJ_OFFLINE_DEFAULT_MODEL;
 }
 function ejOfflineEligible(){
-  return typeof window.ejNexusOfflineAIEligible==="function"&&window.ejNexusOfflineAIEligible();
+  try{
+    if(typeof window.ejNexusOfflineAIEligible==="function"&&window.ejNexusOfflineAIEligible())return true;
+    const type=localStorage.getItem("ej_device_type");
+    const mobile=/Android|iPhone|iPod|Mobile/i.test(navigator.userAgent||"");
+    const memory=Number(navigator.deviceMemory||0),cores=Number(navigator.hardwareConcurrency||0);
+    // If onboarding did not persist a profile on a phone, infer the phone profile
+    // from the actual browser and still enforce WebGPU + conservative hardware checks.
+    return (!type||type==="phone")&&mobile&&!!navigator.gpu&&(!memory||memory>=3)&&cores>=4;
+  }catch(_){return false}
 }
 function ejOfflineUi(message,progress){
   const state=document.getElementById("ejOfflineAIState"),bar=document.getElementById("ejOfflineAIProgress");
@@ -3320,6 +3328,22 @@ async function ejPrepareOfflineAI(){
     try{if(navigator.storage?.persist)await navigator.storage.persist()}catch(_){}
     const webllm=await import("https://esm.run/@mlc-ai/web-llm@0.2.89");
     const appConfig={...webllm.prebuiltAppConfig,cacheBackend:"cache"};
+    // A model selector change must not strand a phone offline on a model that
+    // was never downloaded. Prefer the last fully prepared model if it is cached.
+    if(!navigator.onLine){
+      let cached=false;
+      try{cached=await webllm.hasModelInCache(modelId,appConfig)}catch(_){}
+      const previouslyPrepared=localStorage.getItem("ej_offline_prepared_model_v1");
+      if(!cached&&previouslyPrepared&&EJ_OFFLINE_MODELS[previouslyPrepared]){
+        try{cached=await webllm.hasModelInCache(previouslyPrepared,appConfig)}catch(_){}
+        if(cached){
+          modelId=previouslyPrepared;
+          try{localStorage.setItem(EJ_OFFLINE_MODEL_KEY,modelId);const picker=document.getElementById("ejOfflineAIModel");if(picker)picker.value=modelId}catch(_){}
+          ejOfflineUi(EJ_OFFLINE_MODELS[modelId].label+" selected from your existing offline installation.","The model you last prepared is cached. EJ will use it instead of attempting to download the newly selected model.");
+        }
+      }
+      if(!cached)throw new Error("No complete offline model cache was found for this device. The previous download may not have reached 100%. Connect once and finish preparing SmolLM2 360M.");
+    }
     const engine=await webllm.CreateMLCEngine(modelId,{
       appConfig,
       initProgressCallback:info=>{
@@ -3412,7 +3436,8 @@ document.getElementById("ejOfflineAIDownload")?.addEventListener("click",async()
   finally{if(button)button.disabled=false}
 });
 function ejOfflineModelAvailableForChat(){
-  return ejOfflineEligible()&&!!localStorage.getItem("ej_offline_prepared_model_v1");
+  const prepared=localStorage.getItem("ej_offline_prepared_model_v1");
+  return ejOfflineEligible()&&Object.prototype.hasOwnProperty.call(EJ_OFFLINE_MODELS,prepared);
 }
 async function ejGenerateOfflineChatReply(q,voiceOutput){
   const offlineName=ejAssistantName();
@@ -3678,9 +3703,16 @@ async function ask(q,attachmentsOverride,requestOptions){
     const useGoogleGrounding=web&&!isTikTokTrendQuery;
     let r=await go(true,useGoogleGrounding,false,"stream");if(r.status===400)r=await go(false,useGoogleGrounding);if(r.status===400&&web&&!isTikTokTrendQuery)r=await go(false,false);
     if(r.status===429&&r.headers.get("X-EJ-AI-Provider")==="Gemini"){status("Gemini is rate-limited. Trying the free backup now…");r=await go(false,false)}
-    if(!r.ok){hideChatTyping();const j=await r.json().catch(()=>({})),m=(j.error&&j.error.message)||("HTTP "+r.status);status("AI error: "+m);if(j.error&&j.error.code==="daily_limit"){hideChatTyping();replyNotice("You have used today's free messages. Add your own free Gemini key to keep chatting. The steps are on screen.");showOwnKeyPrompt();return}
-      {const fb=askFallback;askFallback="";if(r.status===429&&fb)return replyNotice("Gemini is busy right now, so here is your briefing without AI. "+fb)}
-      return replyNotice(r.status===429?"The free AI providers are busy right now. Please try again shortly.":r.status===404?"The AI gateway or requested Gemini model returned 404: "+m+". Check that the ej-ai function is deployed and the model is available.":/API key/i.test(m)?"The EJ Nexus AI service needs its private key configured by the owner.":"Jarvis could not connect to the AI providers. Details: "+m)}
+    if(!r.ok){
+      hideChatTyping();
+      const j=await r.json().catch(()=>({})),m=(j.error&&j.error.message)||("HTTP "+r.status);
+      // Route provider errors through the shared catch so a prepared local model
+      // can answer on quota exhaustion, gateway errors and HTTP failures too.
+      const fb=askFallback;askFallback="";
+      if(r.status===429&&fb)throw new Error("Cloud AI is busy or rate-limited. "+fb);
+      if(j.error&&j.error.code==="daily_limit")throw new Error("The cloud AI daily limit has been reached.");
+      throw new Error(r.status===404?"AI gateway/model not found: "+m:"Cloud AI unavailable (HTTP "+r.status+"): "+m);
+    }
     const activeProvider=r.headers.get("X-EJ-AI-Provider")||"AI";
     status("AI reply received · "+activeProvider);
     askFallback="";stopAudio();sqEnded=false;lastSpoken="";
