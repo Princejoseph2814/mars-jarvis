@@ -2,7 +2,7 @@
    Core workspace assets are cached before activation; optional assets fail independently.
    User records remain in localStorage / IndexedDB. Network-only AI and cloud features
    are intentionally not faked when offline. */
-const CACHE_NAME = "ej-nexus-shell-v313";
+const CACHE_NAME = "ej-nexus-shell-v314";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -127,6 +127,11 @@ self.addEventListener("fetch", event => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     if (offlineAiModule || offlineAiRuntime) {
+      // Once prepared, serve the pinned engine/runtime from local cache first.
+      // This avoids waiting on a failed network request during a true offline
+      // launch. A missing resource is fetched and cached on the first online run.
+      const cachedModule = await cache.match(request);
+      if (cachedModule) return cachedModule;
       try {
         const response = await fetch(request);
         if (response && response.ok && (response.type === "cors" || response.type === "basic")) {
@@ -134,9 +139,7 @@ self.addEventListener("fetch", event => {
         }
         return response;
       } catch (_) {
-        const cachedModule = await cache.match(request);
-        if (cachedModule) return cachedModule;
-        return new Response("Offline AI engine module is not cached yet. Connect once and prepare Offline AI on this laptop.", {
+        return new Response("Offline AI engine module is not cached yet. Connect once, open Downloadables, and finish preparing a local model.", {
           status: 503, headers: {"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}
         });
       }
