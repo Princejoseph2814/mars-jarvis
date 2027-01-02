@@ -110,6 +110,7 @@ class MainActivity : io.flutter.embedding.android.FlutterActivity() {
                         },
                         "wifiStandard" to if (Build.VERSION.SDK_INT >= 30) item.wifiStandard else null,
                         "channelWidth" to if (Build.VERSION.SDK_INT >= 23) item.channelWidth else null,
+                        // ScanResult.timestamp is microseconds since boot; convert before comparing with elapsedRealtimeNanos().
                         "ageSeconds" to ((android.os.SystemClock.elapsedRealtimeNanos() - item.timestamp * 1_000L).coerceAtLeast(0L) / 1_000_000_000L)
                       )
                     }.distinctBy { it["bssid"] }.sortedByDescending { it["rssi"] as Int }
