@@ -717,7 +717,7 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
     _tokenRefresh?.cancel();
     _nativeSpeechTimeout?.cancel();
     unawaited(_speech.cancel());
-    unawaited(_nativeTts.stop());
+    unawaited(_nativeTts.stop().then<void>((_) {}));
     unawaited(_voiceIdentity.dispose());
     super.dispose();
   }
