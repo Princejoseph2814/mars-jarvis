@@ -45,7 +45,7 @@ Google Drive and Calendar are optional. Drive sync stores an app data file in th
 
 PRIVACY AND SECURITY
 --------------------
-Read privacy.html and terms.html before public release. Local data is stored in the browser unless synced or sent to a backend feature. Prompts, study scans and attachments are sent to the AI service used for that request. Agent Core jobs and push subscription data are stored on the Supabase backend. Never put service-role keys, provider keys, VAPID private keys or worker secrets in public frontend files.
+Read privacy.html and terms.html before public release. Local data is stored in the browser unless synced or sent to a backend feature. Prompts, study scans and attachments are sent to the AI service used for that request. Agent Core jobs and push subscription data are stored on the Supabase backend. Never put service-role keys, provider keys, VAPID private keys or worker secrets in public frontend files. The optional Android-only speaker profile is opt-in, processed locally and disclosed in privacy.html and terms.html; third-party model attribution is in mobile/THIRD_PARTY_NOTICES.md.
 
 DEVICE LINK AND DESKTOP COMPANION
 ---------------------------------
