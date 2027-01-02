@@ -161,8 +161,10 @@ const EXPECTED_CACHE = "ej-nexus-shell-v309";
 
     await page.waitForFunction(() => !!navigator.serviceWorker, null, { timeout: 10000 });
     await page.evaluate(async () => {
-      await navigator.serviceWorker.ready;
+      const registration = await navigator.serviceWorker.ready;
+      await registration.update();
     });
+    await page.waitForFunction(async cacheName => (await caches.keys()).includes(cacheName), EXPECTED_CACHE, { timeout: 25000 });
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 20000 });
     const cached = await page.evaluate(async cacheName => {
