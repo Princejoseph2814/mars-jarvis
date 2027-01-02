@@ -3309,7 +3309,7 @@ function startWake(){if(isChatMode()){stopWake();return}if(listening||micStartin
 function stopWake(){micStartToken++;micStarting=false;micStartMode="";listening=false;ptt=false;stopMicWatchdog();if(rec)try{rec.stop()}catch(_){}$("#vToggle").textContent="Start listening";hud("off","Voice idle")}
 $("#vToggle").onclick=()=>listening?stopListen():startListen();
 $("#vWake").onclick=()=>{data.settings.noWake=!data.settings.noWake;render();queueSave()};
-$("#vMute").onclick=()=>{data.settings.muted=!data.settings.muted;if(data.settings.muted)speechSynthesis.cancel();render();queueSave()};
+$("#vMute").onclick=()=>{data.settings.muted=!data.settings.muted;if(data.settings.muted)stopAudio();render();queueSave()};
 const pttOn=()=>{
   if(isChatMode()||ptt||micStarting)return;
   // A physical push-to-talk gesture is also a valid user gesture for audio output.
@@ -3902,7 +3902,7 @@ async function ask(q,attachmentsOverride,requestOptions){
   const ejDateReply=ejLocalDateAnswer(q);
   if(ejDateReply){log("jarvis",ejDateReply);lastAns={q:q,text:ejDateReply};if(voiceOutput)say(ejDateReply);status("Answered from the device clock.");return}
   // New turn: stop the previous answer from still speaking and clear its bubble so only the new reply shows.
-  sqGen++;sq.length=0;sqRun=0;sqEnded=true;lastSpoken="";lastSpokeEnd=0;try{curSrc&&curSrc.stop()}catch(e){}curSrc=null;if(window.speechSynthesis)speechSynthesis.cancel();if(window.EJNative)try{window.EJNative.postMessage(JSON.stringify({action:"stopNativeSpeech"}))}catch(e){}{const ob=document.getElementById("nxReply");if(ob)ob.classList.remove("show")}
+  sqGen++;sq.length=0;sqRun=0;sqEnded=true;speaking=false;lastSpoken="";lastSpokeEnd=0;try{curSrc&&curSrc.stop()}catch(e){}curSrc=null;if(window.speechSynthesis)speechSynthesis.cancel();if(window.EJNative)try{window.EJNative.postMessage(JSON.stringify({action:"stopNativeSpeech"}))}catch(e){}{const ob=document.getElementById("nxReply");if(ob)ob.classList.remove("show")}
   const requestAttachments=Array.isArray(attachmentsOverride)?attachmentsOverride.slice():(Array.isArray(chatAttachments)?chatAttachments.slice():[]);
   if(isChatMode()&&/^(?:please\s+)?(?:read|speak|say)\s+(?:that\s+)?(?:aloud|out loud)|^(?:read it aloud|speak that|say that aloud)$/i.test(String(q||"").trim())){status("Chat mode is text-only. Switch to Voice Mode to hear replies.");return}
   // Only explicit camera commands may open the camera. Ordinary questions such as
@@ -4665,7 +4665,7 @@ function ejNativeSpeak(text){
   return new Promise((resolve,reject)=>{
     let settled=false;
     const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);window.removeEventListener("ej-native-tts",handler);error?reject(error):resolve(true)};
-    const handler=(event)=>{if(event.detail?.requestId!==requestId)return;const type=event.detail?.type;if(type==="complete")finish();else if(type==="error")finish(new Error(String(event.detail?.data?.message||"Android speech failed.")))};
+    const handler=(event)=>{if(event.detail?.requestId!==requestId)return;const type=event.detail?.type;if(type==="complete"||type==="cancelled")finish();else if(type==="error")finish(new Error(String(event.detail?.data?.message||"Android speech failed.")))};
     const timer=setTimeout(()=>finish(new Error("Android speech timed out.")),45000);
     window.addEventListener("ej-native-tts",handler);
     try{window.EJNative.postMessage(JSON.stringify({action:"speakNative",requestId,text:String(text||"").slice(0,4000)}))}
@@ -4673,8 +4673,9 @@ function ejNativeSpeak(text){
   });
 }
 async function ejTryNativeTtsFallback(text){
-  try{diag("Trying the installed Android system voice.");await ejNativeSpeak(text);diag("Android system voice fallback active.");return true}
-  catch(error){diag("Android system voice unavailable: "+String(error?.message||error).slice(0,120));return false}
+  if(!speaking)return true;
+  try{diag("Trying the installed Android system voice.");await ejNativeSpeak(text);if(!speaking)return true;diag("Android system voice fallback active.");return true}
+  catch(error){if(!speaking)return true;diag("Android system voice unavailable: "+String(error?.message||error).slice(0,120));return false}
 }
 async function sayP(t){
   if(!navigator.onLine){try{diag("Offline voice: Kokoro Daniel");await ejKokoroSpeak(t)}catch(error){const message="Kokoro could not start offline: "+String(error?.message||error).slice(0,120);diag(message);try{await ejOfflineSpeak(t)}catch(deviceError){if(await ejTryNativeTtsFallback(t))return;ejOfflineVoiceStatus("Offline speech unavailable: "+String(deviceError?.message||deviceError));}}return}
