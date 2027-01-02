@@ -4659,8 +4659,25 @@ async function ejTryLocalVoiceFallback(text){
   try{diag("Cloud voice is unavailable; trying the prepared local Kokoro voice.");await ejKokoroSpeak(text);diag("Local Kokoro voice fallback active.");return true}
   catch(error){diag("Local Kokoro fallback unavailable: "+String(error?.message||error).slice(0,120));return false}
 }
+function ejNativeSpeak(text){
+  if(!window.EJNative||typeof window.EJNative.postMessage!=="function")return Promise.reject(new Error("Native Android speech is unavailable."));
+  const requestId=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2));
+  return new Promise((resolve,reject)=>{
+    let settled=false;
+    const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);window.removeEventListener("ej-native-tts",handler);error?reject(error):resolve(true)};
+    const handler=(event)=>{if(event.detail?.requestId!==requestId)return;const type=event.detail?.type;if(type==="complete")finish();else if(type==="error")finish(new Error(String(event.detail?.data?.message||"Android speech failed.")))};
+    const timer=setTimeout(()=>finish(new Error("Android speech timed out.")),45000);
+    window.addEventListener("ej-native-tts",handler);
+    try{window.EJNative.postMessage(JSON.stringify({action:"speakNative",requestId,text:String(text||"").slice(0,4000)}))}
+    catch(error){finish(error)}
+  });
+}
+async function ejTryNativeTtsFallback(text){
+  try{diag("Trying the installed Android system voice.");await ejNativeSpeak(text);diag("Android system voice fallback active.");return true}
+  catch(error){diag("Android system voice unavailable: "+String(error?.message||error).slice(0,120));return false}
+}
 async function sayP(t){
-  if(!navigator.onLine){try{diag("Offline voice: Kokoro Daniel");await ejKokoroSpeak(t)}catch(error){const message="Kokoro could not start offline: "+String(error?.message||error).slice(0,120);diag(message);try{await ejOfflineSpeak(t)}catch(deviceError){ejOfflineVoiceStatus("Offline speech unavailable: "+String(deviceError?.message||deviceError));}}return}
+  if(!navigator.onLine){try{diag("Offline voice: Kokoro Daniel");await ejKokoroSpeak(t)}catch(error){const message="Kokoro could not start offline: "+String(error?.message||error).slice(0,120);diag(message);try{await ejOfflineSpeak(t)}catch(deviceError){if(await ejTryNativeTtsFallback(t))return;ejOfflineVoiceStatus("Offline speech unavailable: "+String(deviceError?.message||deviceError));}}return}
   const storedEngine=localStorage.getItem("mj_engine")||"eist";
   const storedVoice=localStorage.getItem("ej_voice_choice")||"eist:bm_daniel";
   const storedProvider=storedVoice.split(":")[0];
@@ -4670,15 +4687,15 @@ async function sayP(t){
   const provider=selected.split(":")[0];
   if(provider==="kokoro"||engine==="kokoro"){
     try{diag("Voice: local Kokoro Daniel");await ejKokoroSpeak(t);return}
-    catch(error){const message="Kokoro local voice failed: "+String(error?.message||error).slice(0,160);diag(message);status(message);try{log("kryon",message)}catch(_){}try{await browserPlay(t);diag("Using installed device speech as fallback.");return}catch(deviceError){ejVoiceFailoverToChat(message);return}}
+    catch(error){const message="Kokoro local voice failed: "+String(error?.message||error).slice(0,160);diag(message);status(message);try{log("kryon",message)}catch(_){}if(await ejTryNativeTtsFallback(t))return;try{await browserPlay(t);diag("Using installed device speech as fallback.");return}catch(deviceError){ejVoiceFailoverToChat(message);return}}
   }
   if(provider==="device"||engine==="device"){
     try{diag("Voice: selected device voice");await browserPlay(t);return}
-    catch(error){const message="Selected device voice unavailable: "+String(error?.message||error).slice(0,160);diag(message);status(message);try{log("kryon",message)}catch(_){}ejVoiceFailoverToChat(message);return}
+    catch(error){const message="Selected device voice unavailable: "+String(error?.message||error).slice(0,160);diag(message);status(message);try{log("kryon",message)}catch(_){}if(await ejTryNativeTtsFallback(t))return;ejVoiceFailoverToChat(message);return}
   }
   if(provider==="gemini"||engine==="gemini"||engine==="gemini-all"){
     try{diag("Voice: selected Gemini AI voice");gemOff=0;await gemPlay(t);return}
-    catch(error){const message="Selected Gemini voice unavailable: "+String(error?.message||error).slice(0,160);diag(message);status(message);try{log("kryon",message)}catch(_){}ejVoiceFailoverToChat(message);return}
+    catch(error){const message="Selected Gemini voice unavailable: "+String(error?.message||error).slice(0,160);diag(message);status(message);try{log("kryon",message)}catch(_){}if(await ejTryLocalVoiceFallback(t))return;if(await ejTryNativeTtsFallback(t))return;ejVoiceFailoverToChat(message);return}
   }
   const selectedVoice=selected.startsWith("eist:")?selected.slice(5):(localStorage.getItem("mj_eistvoice")||"bm_daniel");
   try{
@@ -4687,20 +4704,24 @@ async function sayP(t){
     const detail=String(firstError?.message||"voice provider unavailable").slice(0,140);
     if(/Fish Audio|Fish Audio fallback|could not reach the Fish/i.test(detail)){
       if(await ejTryLocalVoiceFallback(t))return;
-      diag("Cloud and local Kokoro voices are unavailable; switching to the installed English device voice.");
+      if(await ejTryNativeTtsFallback(t))return;
+      diag("Cloud, local Kokoro and Android voices are unavailable; switching to browser device speech.");
       try{await browserPlay(t);diag("Device voice fallback active.");return}catch(localError){console.warn("Device voice fallback failed:",localError)}
     }else if(/timed out|timeout|connection failed|aborted/i.test(detail)){
       if(await ejTryLocalVoiceFallback(t))return;
-      diag("Cloud and local Kokoro voices are unavailable; switching to the installed English device voice.");
+      if(await ejTryNativeTtsFallback(t))return;
+      diag("Cloud, local Kokoro and Android voices are unavailable; switching to browser device speech.");
       try{await browserPlay(t);diag("Device voice fallback active.");return}catch(localError){console.warn("Local voice fallback failed:",localError)}
     }else if(selectedVoice==="bm_daniel"){
       diag("Daniel unavailable; trying George (British male backup).");
       try{await eistPlay(t,"bm_george");diag("Voice fallback active: George (British male).");return}
       catch(backupError){console.warn("George voice fallback failed:",backupError)}
       if(await ejTryLocalVoiceFallback(t))return;
+      if(await ejTryNativeTtsFallback(t))return;
       try{await browserPlay(t);return}catch(localError){console.warn("Local voice fallback failed:",localError)}
     }else{
       if(await ejTryLocalVoiceFallback(t))return;
+      if(await ejTryNativeTtsFallback(t))return;
       try{await browserPlay(t);return}catch(localError){console.warn("Local voice fallback failed:",localError)}
     }
     const message="Cloud and device voice are unavailable. Continuing with text chat. "+detail;
