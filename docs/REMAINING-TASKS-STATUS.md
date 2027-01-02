@@ -54,3 +54,17 @@ Web-first readiness is the current priority. Some Android features have been att
 - Do not require ordinary users to supply API keys.
 - Offline AI is laptop-only. Device type is stored separately from the large-screen layout profile; tablets, desktops and TVs must never qualify just because their viewport is wide. Older wide-screen profiles must be reclassified before Offline AI eligibility is granted. Local model download is explicit opt-in, uses WebLLM's browser cache, and offline generation is text-only.
 - The `ej-ai` CORS change is deferred until the mobile origin is confirmed (the Flutter client is not browser-bound).
+
+
+## Update — 2 January 2027
+
+The earlier audit table above is a historical snapshot and must not be read as the current release status without checking the latest commits and device tests. Since that audit:
+
+- The desktop companion documentation now covers local/offline setup, one-time screenshots and the explicitly started live view-only screen preview. The preview refreshes locally about every two seconds and stops when EJ Nexus is hidden or closed.
+- Local desktop preview does **not** provide mouse/keyboard injection, shell execution, arbitrary file access or autonomous desktop control.
+- Android offline Pilot local commands have browser smoke coverage for screen inspection and for blocking purchase requests before a native action is invoked. Physical Android testing is still required.
+- The service worker prioritises cached local WebLLM runtime assets for offline startup. Actual offline model inference remains dependent on successful model preparation, WebGPU and device resources.
+- Push delivery TTL and Android resume-time token refresh were updated. Delivery with the app fully closed still requires a physical-device test and correct Firebase/notification configuration.
+- Privacy Policy and Terms were updated to describe offline model storage, local companion screenshots/live preview, Android Accessibility use and the no-purchase restriction.
+
+Automated CI success verifies only the checks run by that workflow. It does not prove offline inference, closed-app notifications, local pairing or Android Accessibility behaviour on a physical device. Do not mark these as fully verified until those tests are completed.
