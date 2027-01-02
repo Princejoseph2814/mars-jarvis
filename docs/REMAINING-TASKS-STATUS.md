@@ -97,3 +97,6 @@ Automated CI success verifies only the checks run by that workflow. It does not 
 - Android app version is now `1.0.4+5`. Release/debug APK build workflow #53305307989 was triggered; do not call the APK ready until that workflow completes and the APK opens on the target phone.
 
 - Speaker-model safety review: the first candidate CAM++ export has a documented length-phase artefact in its ONNX pooling output. It was replaced before release with the English ERes2Net model (26.5 MB; SHA-256 pinned in code), for which the reported issue found stable embeddings. This reduces one known model risk but does not replace device/accent/replay evaluation.
+
+- The web shell cache is now `ej-nexus-shell-v315`, so installed PWAs can receive the latest voice controls, fail-closed wake-mode behavior and local Kokoro fallback code instead of retaining the older v314 shell.
+- Supabase advisor review found the cron schema policies are not exposed to `anon` or `authenticated` via table grants; user-owned Agent Core tables enforce `auth.uid() = owner_id/user_id`. The remaining account-security warning is that leaked-password protection is disabled in Supabase Auth; this dashboard setting has not been changed from the project connector.
