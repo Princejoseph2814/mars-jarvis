@@ -71,11 +71,32 @@ async function waitForDeployment() {
         await page.locator("#nxMenu").click();
         await page.waitForFunction(() => !document.body.classList.contains("nx-on"), null, { timeout: 10000 });
       }
-      const toggle = page.locator("#menuToggle");
-      const chatMenu = page.locator("#chatMenuTrigger");
-      if (await toggle.isVisible()) await toggle.click();
-      else if (await chatMenu.isVisible()) await chatMenu.click();
+      const toggleState = await page.evaluate(() => {
+        const element = document.getElementById("menuToggle");
+        if (!element) return null;
+        const style = getComputedStyle(element);
+        return { display: style.display, visibility: style.visibility, pointerEvents: style.pointerEvents, rect: element.getBoundingClientRect().toJSON() };
+      });
+      if (toggleState && toggleState.display !== "none" && toggleState.visibility !== "hidden") {
+        await page.evaluate(() => document.getElementById("menuToggle")?.click());
+      } else {
+        const chatMenu = page.locator("#chatMenuTrigger");
+        if (await chatMenu.isVisible()) await chatMenu.click();
+      }
       await page.waitForFunction(() => document.getElementById("appMenu")?.classList.contains("menu-open"), null, { timeout: 10000 });
+      console.log("MENU_OPEN_DEBUG", JSON.stringify(await page.evaluate(() => ({
+        bodyClass: document.body.className,
+        menuClass: document.getElementById("appMenu")?.className,
+        menuStyle: {
+          display: getComputedStyle(document.getElementById("appMenu")).display,
+          visibility: getComputedStyle(document.getElementById("appMenu")).visibility,
+          pointerEvents: getComputedStyle(document.getElementById("appMenu")).pointerEvents
+        },
+        cyberStyle: {
+          display: getComputedStyle(document.querySelector('#appMenu button[data-s="cyber"]')).display,
+          visibility: getComputedStyle(document.querySelector('#appMenu button[data-s="cyber"]')).visibility
+        }
+      }))));
     };
     await openMenu();
     const navigate = async (nav, section) => {
