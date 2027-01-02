@@ -191,9 +191,10 @@ class PilotService : AccessibilityService() {
       fun walk(node: AccessibilityNodeInfo?, depth: Int) {
         if (node == null || depth > 12 || output.size >= 80) return
         val sensitive = service.isSensitive(node)
+        val prohibited = service.isProhibitedAction(node)
         val label = if (sensitive) "[REDACTED]" else (node.contentDescription ?: node.text)?.toString()?.take(160)
         if (!label.isNullOrBlank() || node.isClickable || node.isScrollable) {
-          output.add(mapOf("label" to (label ?: ""), "clickable" to node.isClickable, "scrollable" to node.isScrollable, "class" to node.className?.toString()?.substringAfterLast('.')?.take(48)))
+          output.add(mapOf("label" to (label ?: ""), "clickable" to (node.isClickable && !prohibited && !sensitive), "scrollable" to node.isScrollable, "actionBlocked" to prohibited, "class" to node.className?.toString()?.substringAfterLast('.')?.take(48)))
         }
         for (i in 0 until node.childCount) {
           val child = node.getChild(i) ?: continue
@@ -221,7 +222,7 @@ class PilotService : AccessibilityService() {
           if (position == index) {
             found = true
             // Never activate credential fields or editable text inputs.
-            if (!sensitive && node.isClickable && !node.isEditable) {
+            if (!sensitive && !service.isProhibitedAction(node) && node.isClickable && !node.isEditable) {
               clicked = node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
             }
             return
@@ -308,6 +309,35 @@ class PilotService : AccessibilityService() {
     val sensitiveWords = listOf("password", "passcode", "pin", "otp", "one-time", "verification code", "card number", "cvv", "security code")
     val looksLikeCredential = Regex("""(?<!\d)(?:\d[ -]?){4,19}(?!\d)""").containsMatchIn(hint)
     return node.isPassword || passwordFlag || looksLikeCredential || sensitiveWords.any { hint.contains(it, true) }
+  }
+
+  // Pilot must never initiate purchases, bookings, subscriptions, donations,
+  // transfers, checkout, or payment flows in any app or browser.
+  private fun isProhibitedAction(node: AccessibilityNodeInfo): Boolean {
+    val blockedPhrases = listOf(
+      "buy now", "purchase", "checkout", "add to cart", "add to bag",
+      "place order", "submit order", "complete order", "order now",
+      "pay now", "make payment", "confirm payment", "continue to payment",
+      "proceed to checkout", "transfer money", "send money", "subscribe",
+      "donate", "book now", "reserve now", "confirm booking", "rent now"
+    )
+    var current: AccessibilityNodeInfo? = node
+    var depth = 0
+    while (current != null && depth < 4) {
+      val text = buildString {
+        append(current.text?.toString().orEmpty())
+        append(' ')
+        append(current.contentDescription?.toString().orEmpty())
+        if (Build.VERSION.SDK_INT >= 26) {
+          append(' ')
+          append(current.hintText?.toString().orEmpty())
+        }
+      }.lowercase().replace(Regex("""\s+"""), " ").trim()
+      if (blockedPhrases.any { phrase -> text.contains(phrase) }) return true
+      current = current.parent
+      depth++
+    }
+    return false
   }
   private fun showStopNotification() {
     val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
