@@ -8256,9 +8256,13 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
    if(detail.type==='error'){status.textContent=data.message||'Wi-Fi scan failed.';return;}
    if(detail.type!=='results') return;
    const networks=Array.isArray(data.networks)?data.networks:[];
-   status.textContent=networks.length+' visible network(s) returned by Android.';
+   const fresh=data.scanFresh===true, requested=data.scanRequested===true;
+   status.textContent=networks.length+' visible network(s) returned by Android · '+(fresh?'fresh scan':requested?'cached results (Android did not complete a fresh scan)':'cached results (Android throttled the scan)');
    results.replaceChildren();
-   if(!networks.length){results.textContent='No networks returned. Turn Wi-Fi on and retry after Android refreshes its scan.';return;}
+   if(!networks.length){
+     results.textContent=fresh?'No nearby networks were returned by the fresh scan. Check that Wi-Fi is on and try again.':'No cached networks are available. Turn Wi-Fi and Android Location on, check EJ Nexus location permission, then retry after Android allows another scan.';
+     return;
+   }
    networks.forEach((network)=>{
      const card=document.createElement('div');
      card.style.cssText='padding:10px;margin:7px 0;border:1px solid var(--line);border-radius:10px;background:rgba(var(--acc),.04)';
