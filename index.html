@@ -2960,7 +2960,7 @@ async function ejSyncPendingAgentMemories(){
     for(const item of pending){
       try{
         const result=await ejAgentRequest("memory_save",{content:item.content,memory_type:item.memory_type,importance:item.importance||4});
-        if(result?.memory&&Array.isArray(window.ejAgentMemoryCache))window.ejAgentMemoryCache.unshift(result.memory);
+        if(result?.memory){if(!Array.isArray(window.ejAgentMemoryCache))window.ejAgentMemoryCache=[];window.ejAgentMemoryCache.unshift(result.memory)}
         synced.add(normal(item.content));
       }catch(_){remaining.push(item)}
     }
