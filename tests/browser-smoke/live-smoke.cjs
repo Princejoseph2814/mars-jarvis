@@ -13,6 +13,18 @@ const EXPECTED_CACHE = "ej-nexus-shell-v305";
     if (!response || !response.ok()) throw new Error("EJ Nexus homepage did not return HTTP success.");
     await page.waitForSelector("#appMenu", { state: "attached", timeout: 30000 });
     if ((await page.title()).trim() !== "EJ Nexus") throw new Error("Unexpected homepage title.");
+    const memoryRanking = await page.evaluate(() => {
+      const rank = window.ejRankAgentMemoriesForQuery;
+      if (typeof rank !== "function") return { available: false };
+      const rows = [
+        { memory_type: "preference", importance: 5, updated_at: new Date().toISOString(), content: "User wants offline Pilot to work on capable devices without internet." },
+        { memory_type: "preference", importance: 5, updated_at: new Date().toISOString(), content: "User prefers a blue interface theme." }
+      ];
+      return { available: true, top: rank("offline Pilot without internet", rows, 1)[0]?.content || "" };
+    });
+    if (!memoryRanking.available || !memoryRanking.top.includes("offline Pilot")) {
+      throw new Error("Long-term memory relevance ranking did not prioritise the matching memory.");
+    }
 
     // Seed a fresh phone profile, then reload so the app boots without its
     // first-run welcome overlay. This keeps the smoke test focused on the app.
