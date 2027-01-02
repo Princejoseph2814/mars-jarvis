@@ -1225,7 +1225,7 @@ button:active{transform:scale(.97)}
  <div class="mut" style="margin-top:8px">ARTEX is ready to be integrated, but it cannot run inside this static phone app. It needs a separate always-on server for its database and isolated security-testing workers. I have removed the extra address and connection fields to keep this simple.</div>
  <div class="mut" style="margin-top:8px">Once a hosted ARTEX service is provisioned, EJ Nexus can open it from here. No ARTEX password or setup token is requested by EJ.</div>
  <div class="row" style="margin-top:10px;flex-wrap:wrap">
-  <a class="btn on" href="https://github.com/BaaRai/ARTEX/blob/main/INSTALL.md" target="_blank" rel="noopener noreferrer">ARTEX one-click setup</a>
+  <a class="btn on" href="https://github.com/BaaRai/ARTEX/blob/main/INSTALL.md" target="_blank" rel="noopener noreferrer">ARTEX setup instructions</a>
   <a class="btn" href="https://github.com/BaaRai/ARTEX" target="_blank" rel="noopener noreferrer">Official ARTEX project</a>
  </div>
  <div class="mut" style="margin-top:8px">ARTEX uses Docker Compose and PostgreSQL; its official installer can create the stack on a Linux server or Docker Desktop. <a href="https://github.com/BaaRai/ARTEX/blob/main/INSTALL.md" target="_blank" rel="noopener noreferrer">Read the short installation guide</a>.</div>
@@ -3326,7 +3326,7 @@ async function ejPrepareOfflineAI(){
   const supportsF16=!!gpuAdapter.features?.has("shader-f16");
   // Prefer the same 360M model in FP16 when the phone GPU supports it:
   // it needs about 376 MB instead of 580 MB of GPU memory.
-  if(phoneProfile&&supportsF16&&modelId==="SmolLM2-360M-Instruct-q4f32_1-MLC"){
+  if(phoneProfile&&supportsF16&&modelId==="SmolLM2-360M-Instruct-q4f32_1-MLC"&&localStorage.getItem("ej_offline_prepared_model_v1")!=="SmolLM2-360M-Instruct-q4f32_1-MLC"){
     modelId="SmolLM2-360M-Instruct-q4f16_1-MLC";
     try{localStorage.setItem(EJ_OFFLINE_MODEL_KEY,modelId);const picker=document.getElementById("ejOfflineAIModel");if(picker)picker.value=modelId}catch(_){}
     ejOfflineUi("Using the lower-memory SmolLM2 phone model.","Your GPU supports shader-f16. This version needs less GPU memory and is better suited to phones.");
