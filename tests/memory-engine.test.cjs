@@ -57,12 +57,14 @@ vm.runInContext(source.slice(rankStart, rankEnd) + "\n" + source.slice(memorySta
   online = true;
   await context.ejSyncPendingAgentMemories();
   pending = JSON.parse(storage.get("ej_pending_agent_memories") || "[]");
-  if (pending.length !== 0 || cloudSaves !== 1 || !window.ejAgentMemoryCache.length) {
-    throw new Error("Pending local memory did not sync and clear after reconnection.");
+  local = JSON.parse(storage.get("ej_nexus_local_memories") || "[]");
+  if (pending.length !== 0 || cloudSaves !== 1 || !window.ejAgentMemoryCache.length || local.length !== 0) {
+    throw new Error("Pending local memory did not sync, clear and move to cloud memory after reconnection.");
   }
   context.ejCaptureExplicitMemory(durable);
   pending = JSON.parse(storage.get("ej_pending_agent_memories") || "[]");
-  if (pending.length !== 0 || local.length !== 1) {
+  local = JSON.parse(storage.get("ej_nexus_local_memories") || "[]");
+  if (pending.length !== 0 || local.length !== 0) {
     throw new Error("Duplicate memory capture was not deduplicated.");
   }
   process.stdout.write("PASS offline local memory, relevant retrieval, sensitive-data exclusion, reconnect sync and deduplication.\n");
