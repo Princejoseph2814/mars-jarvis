@@ -622,8 +622,8 @@
   if(url.protocol!=="https:"&&!(local&&url.protocol==="http:"))throw new Error("For security, ARTEX must use HTTPS. HTTP is allowed only for localhost testing.");
   if(url.username||url.password||url.search||url.hash)throw new Error("Enter only the ARTEX server address, without a username, password, query or fragment.");
   if(!url.hostname||url.hostname==="0.0.0.0")throw new Error("Enter a reachable ARTEX server hostname.");
-  url.pathname=url.pathname.replace(/\\/+$/,"");
-  return url.toString().replace(/\\/$/,"");
+  url.pathname=url.pathname.replace(/\/+$/,"");
+  return url.toString().replace(/\/$/,"");
  }
  function initArtexConnector(){
   const field=$("cyberArtexUrl"),badge=$("cyberArtexBadge"),status=$("cyberArtexStatus");
