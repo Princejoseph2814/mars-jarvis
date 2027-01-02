@@ -36,6 +36,7 @@ class MainActivity : io.flutter.embedding.android.FlutterActivity() {
           "start" -> result.success(PilotService.startSession())
           "stop" -> { PilotService.stopSession(); result.success(true) }
           "inspect" -> result.success(PilotService.inspectVisible())
+          "click" -> result.success(PilotService.clickVisible(call.argument<Int>("index") ?: -1))
           "scroll" -> result.success(PilotService.scrollForward())
           else -> result.notImplemented()
         }
@@ -201,6 +202,43 @@ class PilotService : AccessibilityService() {
       walk(root, 0)
       root.recycle()
       return output
+    }
+    fun clickVisible(index: Int): Boolean {
+      val service = instance ?: return false
+      if (index !in 0..79 || !active || service.isBlockedForeground()) return false
+      val root = service.rootInActiveWindow ?: return false
+      var position = 0
+      var found = false
+      var clicked = false
+      fun walk(node: AccessibilityNodeInfo?, depth: Int) {
+        if (node == null || depth > 12 || found) return
+        val sensitive = service.isSensitive(node)
+        val label = if (sensitive) "[REDACTED]" else (node.contentDescription ?: node.text)?.toString()?.take(160)
+        val included = !label.isNullOrBlank() || node.isClickable || node.isScrollable
+        if (included) {
+          if (position == index) {
+            found = true
+            // Never activate credential fields or editable text inputs.
+            if (!sensitive && node.isClickable && !node.isEditable) {
+              clicked = node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            }
+            return
+          }
+          position++
+        }
+        for (i in 0 until node.childCount) {
+          if (found) break
+          val child = node.getChild(i) ?: continue
+          walk(child, depth + 1)
+          child.recycle()
+        }
+      }
+      try {
+        walk(root, 0)
+      } finally {
+        root.recycle()
+      }
+      return clicked
     }
     fun scrollForward(): Boolean {
       val service = instance ?: return false
