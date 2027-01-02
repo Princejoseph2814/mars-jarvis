@@ -1,10 +1,7 @@
 name: Build EJ Nexus Native Android
 on:
+  # APK creation remains manual until the owner explicitly resumes Android builds.
   workflow_dispatch:
-  push:
-    paths:
-      - 'mobile/**'
-      - '.github/workflows/build-native-android.yml'
 concurrency:
   group: ej-nexus-native-${{ github.ref }}
   cancel-in-progress: true
@@ -139,6 +136,7 @@ jobs:
               "android.permission.ACCESS_COARSE_LOCATION",
               "android.permission.ACCESS_FINE_LOCATION",
               "android.permission.ACCESS_WIFI_STATE",
+              "android.permission.CHANGE_WIFI_STATE",
               "android.permission.POST_NOTIFICATIONS",
               "android.permission.VIBRATE",
               "android.permission.WAKE_LOCK",
