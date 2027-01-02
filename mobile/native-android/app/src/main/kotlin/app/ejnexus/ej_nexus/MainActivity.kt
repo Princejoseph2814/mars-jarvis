@@ -261,7 +261,7 @@ class PilotService : AccessibilityService() {
     val passwordFlag = input and 0x00000080 != 0 || input and 0x00000010 != 0 || input and 0x000000E0 != 0
     val hint = (if (Build.VERSION.SDK_INT >= 26) node.hintText?.toString() ?: "" else "") + " " + (node.contentDescription?.toString() ?: "") + " " + (node.text?.toString() ?: "")
     val sensitiveWords = listOf("password", "passcode", "pin", "otp", "one-time", "verification code", "card number", "cvv", "security code")
-    val looksLikeCredential = Regex("""(?<!\\d)(?:\\d[ -]?){4,19}(?!\\d)""").containsMatchIn(hint)
+    val looksLikeCredential = Regex("""(?<!\d)(?:\d[ -]?){4,19}(?!\d)""").containsMatchIn(hint)
     return node.isPassword || passwordFlag || looksLikeCredential || sensitiveWords.any { hint.contains(it, true) }
   }
   private fun showStopNotification() {
