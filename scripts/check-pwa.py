@@ -117,6 +117,9 @@ def main() -> None:
     if 'window.ejNexusOfflineAI.prepare()' not in app_source:
         raise SystemExit("Offline voice must load a previously cached local model before microphone capture.")
     print("PASS supported-device Offline AI, laptop-only local Pilot and on-device voice routes.")
+    if 'nxMenuButton.addEventListener("click",function(e){e.preventDefault();appClassic()})' not in app_source:
+        raise SystemExit("The Orb Classic view control must restore the classic navigation layout.")
+    print("PASS Orb Classic view restores classic navigation.")
     if '#ejIntro.done{opacity:0;visibility:hidden;pointer-events:none!important}' not in app_source:
         raise SystemExit("The completed intro overlay must not intercept clicks.")
     print("PASS completed intro overlay is non-interactive.")
