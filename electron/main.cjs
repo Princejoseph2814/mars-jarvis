@@ -1,5 +1,5 @@
 const { app, BrowserWindow, protocol, shell, ipcMain } = require("electron");
-const { listCyberTools, installCyberTool, runNmapInventory, runLocalFolderScan, runYaraScan, runForensicFileAnalysis } = require("./cyber-tools.cjs");
+const { listCyberTools, installCyberTool, runNmapInventory, runWifiAudit, runLocalFolderScan, runYaraScan, runForensicFileAnalysis } = require("./cyber-tools.cjs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
@@ -103,7 +103,7 @@ ipcMain.handle("cyber-tools:nmap-inventory", (event, target, authorised) => {
   if (!isTrustedAppFrame(event)) throw new Error("Blocked an untrusted scan request.");
   return runNmapInventory(target, authorised);
 });
-ipcMain.handle("cyber-tools:local-scan", (event, toolId) => {
+ipcMain.handle("cyber-tools:wifi-audit", event => {\n  if (!isTrustedAppFrame(event)) throw new Error("Blocked an untrusted Wi-Fi audit request.");\n  return runWifiAudit();\n});\nipcMain.handle("cyber-tools:local-scan", (event, toolId) => {
   if (!isTrustedAppFrame(event)) throw new Error("Blocked an untrusted scan request.");
   return runLocalFolderScan(toolId);
 });
