@@ -28,7 +28,7 @@ class VoiceIdentityService {
   // sherpa-onnx uses 0.6 in its sample. This is a provisional starting point,
   // not a calibrated operating point for Nigerian English or this phone.
   static const double _provisionalThreshold = 0.6;
-  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
+  static final FlutterSecureStorage _secureStorage = FlutterSecureStorage();
 
   final AudioRecorder _recorder = AudioRecorder();
   final http.Client _http = http.Client();
