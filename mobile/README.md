@@ -6,6 +6,7 @@ The Android track is a Flutter host for the existing EJ Nexus app. It keeps the 
 
 - Loads the official EJ Nexus app inside a Flutter WebView; the website remains the source of truth for the interface and feature behaviour.
 - Native speech recognition bridge for voice input, with an opt-in local speaker profile and a four-second speaker-match preflight before Android tap-to-talk starts.
+- Native Android Text-to-Speech fallback when cloud and downloaded local voices fail; it uses the installed system TTS engine and its language/voice settings.
 - Encrypted speaker embeddings stored locally in Android secure storage; temporary enrolment and verification WAV files are deleted after processing. The approximately 27 MB English model is downloaded once and SHA-256 verified.
 - Native camera and file picker integration for image/file attachments.
 - Native accessibility Pilot bridge with explicit enable/start/stop controls, local screen inspection/scroll/tap actions and sensitive-action protections.
@@ -30,7 +31,7 @@ The Android track is a Flutter host for the existing EJ Nexus app. It keeps the 
 4. Use **Test voice match** to check that the enrolled profile is recognised. If it rejects your voice, repeat enrolment in a quiet place.
 5. Use **Delete voice profile** to remove the encrypted local embedding. Enrol separately on each device.
 
-The profile is scoped to the linked Google account email when one is available; otherwise it uses a device-local identifier. It is not cloud-synchronised. Android tap-to-talk checks the speaker once before listening; it does not continuously re-check every speaker segment. Hands-free wake-word activation stays disabled until continuous speaker verification is implemented. Voice matching is not liveness detection and is not a security factor for sensitive actions.
+The profile is scoped to the linked Google account email when one is available; otherwise it uses a device-local identifier. It is not cloud-synchronised. The final Android speech fallback uses the installed TTS engine; depending on that engine, speech synthesis may require network access. Android tap-to-talk checks the speaker once before listening; it does not continuously re-check every speaker segment. Hands-free wake-word activation stays disabled until continuous speaker verification is implemented. Voice matching is not liveness detection and is not a security factor for sensitive actions.
 
 ## Offline Pilot quick check
 
