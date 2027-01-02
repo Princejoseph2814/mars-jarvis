@@ -1316,6 +1316,47 @@ button:active{transform:scale(.97)}
  </details>
  </div>
 </div>
+<div class="card glass" id="ejWifiSecurityHub">
+ <h3>Wi-Fi Security Audit &amp; Wireless Test Lab</h3>
+ <div class="mut">Two tools for your own router and devices: a passive radio/network audit, plus a guided configuration test plan. No password cracking, deauthentication, credential capture or attempts to join networks are performed.</div>
+ <div class="divider" style="margin:12px 0"></div>
+ <h4 style="margin:0 0 6px">1. Run a local Wi-Fi audit</h4>
+ <div class="mut">Windows desktop: reads the connected Wi-Fi interface and nearby broadcast network security information using Windows diagnostics. It saves a report locally. It does not connect to networks or change settings. Android: use the nearby-network scan above in a compatible installed native build.</div>
+ <div class="row" style="margin-top:9px;flex-wrap:wrap">
+  <button class="btn on" id="ejWifiDesktopAudit" type="button">Run Wi-Fi security audit</button>
+  <span id="ejWifiDesktopAuditStatus" class="mut" role="status" aria-live="polite">Windows desktop audit available in the EJ Nexus desktop app.</span>
+ </div>
+ <pre id="ejWifiDesktopAuditOutput" style="margin-top:9px;display:none;white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+ <div class="divider" style="margin:14px 0"></div>
+ <h4 style="margin:0 0 6px">2. Wireless penetration-testing lab (defensive checks)</h4>
+ <div class="mut">Use this checklist while signed in to your own router's admin page. Mark what you verify; EJ Nexus creates a local report with the remaining risks and remediation. This is a configuration review, not an exploit or password-guessing test.</div>
+ <div style="display:grid;gap:9px;margin-top:10px">
+  <label class="mut">Wi-Fi encryption
+   <select id="ejWifiLabEncryption"><option value="unknown">Not checked</option><option value="wpa3">WPA3-Personal enabled</option><option value="wpa2aes">WPA2-Personal AES/CCMP only</option><option value="legacy">WEP, WPA or TKIP found</option><option value="open">Open / no password</option></select>
+  </label>
+  <label class="mut">WPS
+   <select id="ejWifiLabWps"><option value="unknown">Not checked</option><option value="off">Disabled</option><option value="on">Enabled</option></select>
+  </label>
+  <label class="mut">Router firmware
+   <select id="ejWifiLabFirmware"><option value="unknown">Not checked</option><option value="current">Latest vendor firmware installed</option><option value="old">Update available / unsupported firmware</option></select>
+  </label>
+  <label class="mut">Router administrator access
+   <select id="ejWifiLabAdmin"><option value="unknown">Not checked</option><option value="unique">Unique admin password; remote admin disabled</option><option value="default">Default/shared password or remote admin enabled</option></select>
+  </label>
+  <label class="mut">Guest network isolation
+   <select id="ejWifiLabGuest"><option value="unknown">Not checked</option><option value="isolated">Guest network isolated from trusted devices</option><option value="shared">Guest network can access trusted devices</option><option value="none">No guest network configured</option></select>
+  </label>
+  <label class="mut">Connected devices
+   <select id="ejWifiLabDevices"><option value="unknown">Not checked</option><option value="known">All connected devices recognised</option><option value="unknown-device">Unrecognised device found</option></select>
+  </label>
+ </div>
+ <div class="row" style="margin-top:10px;flex-wrap:wrap">
+  <button class="btn on" id="ejWifiLabGenerate" type="button">Generate wireless test report</button>
+  <button class="btn" id="ejWifiLabCopy" type="button" disabled>Copy report</button>
+ </div>
+ <pre id="ejWifiLabOutput" style="margin-top:9px;white-space:pre-wrap;overflow-wrap:anywhere">No wireless lab report generated yet.</pre>
+ <div class="mut" style="margin-top:8px">A safe lab extension can later add controlled packet-capture review from a file you provide. Live monitor-mode capture requires compatible Wi-Fi hardware and native OS drivers; a browser cannot provide that access.</div>
+</div>
 <div class="card glass" id="cyberScopeCard">
  <h3>1. Authorization &amp; scope</h3>
  <div class="mut">Set the exact system you want to assess. No documents, screenshots, permission letters or proof are requested. Public lookups need no authorization; the confirmation is used only before active testing.</div>
@@ -9686,5 +9727,41 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
 })();
 </script>
 
-</body>
+
+<script id="ej-wifi-audit-lab">
+(function(){
+ "use strict";
+ const $=id=>document.getElementById(id);
+ const audit=$("ejWifiDesktopAudit"),auditStatus=$("ejWifiDesktopAuditStatus"),auditOutput=$("ejWifiDesktopAuditOutput");
+ audit?.addEventListener("click",async()=>{
+  const bridge=window.ejNexusCyberTools;
+  if(!bridge?.runWifiAudit){if(auditStatus)auditStatus.textContent="Native audit is available in the EJ Nexus Windows desktop app. Browser-only Android cannot access low-level Wi-Fi diagnostics.";return;}
+  audit.disabled=true;auditStatus.textContent="Reading local Wi-Fi interface and nearby broadcast security details…";auditOutput.style.display="block";auditOutput.textContent="Running read-only audit. No networks will be joined or modified.";
+  try{const result=await bridge.runWifiAudit();auditOutput.textContent=result.output||"Audit complete. Report: "+result.report;auditStatus.textContent="Audit complete. Local report saved: "+result.report;}
+  catch(error){auditOutput.textContent="Audit failed: "+String(error.message||error);auditStatus.textContent="Audit could not complete.";}
+  finally{audit.disabled=false;}
+ });
+ const generate=$("ejWifiLabGenerate"),copy=$("ejWifiLabCopy"),output=$("ejWifiLabOutput");
+ let latest="";
+ const fields=[
+  ["Encryption","ejWifiLabEncryption",{wpa3:"PASS — WPA3-Personal",wpa2aes:"PASS — WPA2-AES/CCMP baseline",legacy:"HIGH RISK — replace WEP/WPA/TKIP with WPA3 or WPA2-AES",open:"HIGH RISK — enable WPA3 or WPA2-AES with a unique passphrase",unknown:"NOT VERIFIED — inspect the router wireless security setting"}],
+  ["WPS","ejWifiLabWps",{off:"PASS — WPS disabled",on:"REVIEW — disable WPS if it is not required",unknown:"NOT VERIFIED — inspect WPS configuration"}],
+  ["Firmware","ejWifiLabFirmware",{current:"PASS — vendor firmware reported current",old:"HIGH RISK — install supported vendor firmware or replace unsupported hardware",unknown:"NOT VERIFIED — check the router vendor's update page"}],
+  ["Administrator access","ejWifiLabAdmin",{unique:"PASS — unique admin password and remote admin disabled",default:"HIGH RISK — change default/shared admin credentials and disable remote administration",unknown:"NOT VERIFIED — review admin credentials and remote access"}],
+  ["Guest isolation","ejWifiLabGuest",{isolated:"PASS — guest network isolated",shared:"REVIEW — enable guest/client isolation where appropriate",none:"REVIEW — consider a separate guest network for untrusted devices",unknown:"NOT VERIFIED — inspect guest network isolation"}],
+  ["Connected devices","ejWifiLabDevices",{known:"PASS — connected devices recognised", "unknown-device":"REVIEW — identify the device, then change Wi-Fi credentials if access is unauthorised",unknown:"NOT VERIFIED — compare router device list with your own devices"}]
+ ];
+ generate?.addEventListener("click",()=>{
+  const lines=["EJ NEXUS — WIRELESS SECURITY LAB REPORT","Generated: "+new Date().toLocaleString(),"Scope: router/network you administer","Method: owner-assisted configuration review; no active attack or credential test",""];
+  let risks=0,unverified=0;
+  for(const [label,id,descriptions] of fields){const value=$(id)?.value||"unknown";const advice=descriptions[value]||descriptions.unknown;lines.push(label+": "+advice);if(/HIGH RISK/.test(advice))risks++;if(/NOT VERIFIED/.test(advice))unverified++;}
+  lines.push("","Summary: "+risks+" high-risk item(s); "+unverified+" item(s) not verified.");
+  lines.push("Next steps: remediate high-risk items, verify unknown settings in the router admin page, review connected devices, then rerun this checklist.");
+  lines.push("Limitations: checklist answers are user-supplied and are not independently verified by EJ Nexus.");
+  latest=lines.join("\n");output.textContent=latest;copy.disabled=false;
+ });
+ copy?.addEventListener("click",async()=>{if(!latest)return;try{await navigator.clipboard.writeText(latest);copy.textContent="Copied";}catch(_){output.textContent=latest+"\n\nClipboard unavailable — select and copy this report manually.";}});
+})();
+</script>
+\n</body>
 </html>
