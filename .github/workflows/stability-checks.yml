@@ -34,6 +34,8 @@ jobs:
           deno-version: v2.x
       - name: Check Agent Core worker
         run: deno check supabase/functions/ej-agent-worker/index.ts
+      - name: Check Agent Core API
+        run: deno check supabase/functions/ej-agent/index.ts
       - name: Check push notification Edge Function
         run: deno check supabase/functions/ej-push/index.ts
       - name: Test desktop companion
