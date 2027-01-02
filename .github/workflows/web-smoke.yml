@@ -1,0 +1,27 @@
+name: EJ Nexus live browser smoke test
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install browser test dependency
+        working-directory: tests/browser-smoke
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium
+        working-directory: tests/browser-smoke
+        run: npx playwright install --with-deps chromium
+      - name: Test deployed EJ Nexus
+        working-directory: tests/browser-smoke
+        run: node live-smoke.cjs
