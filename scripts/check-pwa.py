@@ -117,6 +117,18 @@ def main() -> None:
     if 'window.ejNexusOfflineAI.prepare()' not in app_source:
         raise SystemExit("Offline voice must load a previously cached local model before microphone capture.")
     print("PASS supported-device Offline AI, laptop-only local Pilot and on-device voice routes.")
+    kokoro_start = app_source.find("async function ejLoadKokoro")
+    kokoro_end = app_source.find("async function ejKokoroSpeak", kokoro_start)
+    if kokoro_start < 0 or kokoro_end < 0:
+        raise SystemExit("Kokoro local voice setup is missing.")
+    kokoro_source = app_source[kokoro_start:kokoro_end]
+    persist_at = kokoro_source.find("navigator.storage?.persist")
+    download_at = kokoro_source.find("KokoroTTS.from_pretrained")
+    if persist_at < 0 or download_at < 0 or persist_at > download_at:
+        raise SystemExit("Kokoro must request persistent browser storage before downloading model files.")
+    if "navigator.storage?.persisted" not in kokoro_source:
+        raise SystemExit("Kokoro must report whether browser storage persistence was granted.")
+    print("PASS Kokoro storage persistence request and restore-status checks.")
     service_worker = (ROOT / "sw.js").read_text(encoding="utf-8")
     for required_asset in ('"./cyber-intel.js"', '"./ej-tools.js"'):
         if required_asset not in service_worker:
