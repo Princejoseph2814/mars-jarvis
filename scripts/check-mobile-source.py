@@ -18,6 +18,9 @@ required = {
     "UI distinguishes cached scan results": "cached results (Android did not complete a fresh scan)" in html,
     "Android scan permission": '"android.permission.CHANGE_WIFI_STATE"' in build,
     "Pilot persistent stop control": 'setContentTitle("EJ Nexus Pilot is active")' in native and 'PilotService.stopSession()' in native,
+    "offline Pilot visible-control tap": "clickVisible(index: Int)" in native and '"click" -> result.success(PilotService.clickVisible' in native,
+    "offline Pilot Flutter click bridge": "case 'pilotClick':" in dart and "invokeMethod<bool>('click'" in dart,
+    "offline Pilot tap control UI": 'id="ejPilotClickIndex"' in html and 'id="ejPilotClick"' in html,
     "numeric credential redaction": r'Regex("""(?<!\d)(?:\d[ -]?){4,19}(?!\d)""")' in native,
 }
 for label, passed in required.items():
