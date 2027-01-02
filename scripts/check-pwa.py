@@ -117,6 +117,9 @@ def main() -> None:
     if 'window.ejNexusOfflineAI.prepare()' not in app_source:
         raise SystemExit("Offline voice must load a previously cached local model before microphone capture.")
     print("PASS supported-device Offline AI, laptop-only local Pilot and on-device voice routes.")
+    if '#ejIntro.done{opacity:0;visibility:hidden;pointer-events:none!important}' not in app_source:
+        raise SystemExit("The completed intro overlay must not intercept clicks.")
+    print("PASS completed intro overlay is non-interactive.")
     kokoro_start = app_source.find("async function ejLoadKokoro")
     kokoro_end = app_source.find("async function ejKokoroSpeak", kokoro_start)
     if kokoro_start < 0 or kokoro_end < 0:
