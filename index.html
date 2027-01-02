@@ -1671,12 +1671,13 @@ button:active{transform:scale(.97)}
  <div class="row"><button class="btn on" id="ejOfflinePilotConnect" type="button">Connect local Pilot</button><button class="btn" id="ejOfflinePilotDisconnect" type="button">Disconnect</button></div>
  <div class="mut" id="ejOfflinePilotStatus" aria-live="polite">Local Pilot is not connected.</div>
  <div class="row" style="margin-top:9px"><button class="btn" id="ejOfflinePilotPing" type="button">Test local connection</button><button class="btn" id="ejOfflinePilotInfo" type="button">Computer info</button><button class="btn" id="ejOfflinePilotScreen" type="button">View desktop screen</button></div>
- <div id="ejOfflinePilotScreenWrap" hidden style="margin-top:9px"><img id="ejOfflinePilotScreenImage" alt="User-requested desktop screenshot" style="display:block;width:100%;height:auto;max-height:55vh;object-fit:contain;border:1px solid var(--line);border-radius:10px;background:#020817"><div class="mut">One-time screenshot captured locally when you pressed the button. It is not streamed or uploaded.</div></div>
+ <div class="row"><button class="btn on" id="ejOfflinePilotLiveStart" type="button">Start live desktop view</button><button class="btn danger" id="ejOfflinePilotLiveStop" type="button" disabled>Stop live view</button><span class="mut" id="ejOfflinePilotLiveStatus" aria-live="polite">Live view is off.</span></div>
+ <div id="ejOfflinePilotScreenWrap" hidden style="margin-top:9px"><img id="ejOfflinePilotScreenImage" alt="Locally refreshed desktop screen view" style="display:block;width:100%;height:auto;max-height:65vh;object-fit:contain;border:1px solid var(--line);border-radius:10px;background:#020817"><div class="mut" id="ejOfflinePilotScreenCaption">Screen images are requested directly from the local companion and stay on this computer.</div></div>
  <div class="row"><button class="btn" id="ejOfflinePilotCalculator" type="button">Open calculator</button><button class="btn" id="ejOfflinePilotEditor" type="button">Open text editor</button><button class="btn" id="ejOfflinePilotFiles" type="button">Open file manager</button></div>
  <label class="mut" for="ejOfflinePilotUrl" style="display:block;margin-top:7px">Website to open on this laptop</label>
  <input id="ejOfflinePilotUrl" type="url" placeholder="https://example.com">
  <div class="row"><button class="btn" id="ejOfflinePilotOpenUrl" type="button">Open website locally</button></div>
- <div class="mut" style="margin-top:7px">Start the companion with <code>python ej_nexus_agent.py --local</code>. Keep its terminal open. It binds to localhost only. Screen viewing is a one-time local snapshot when you press the button; it is not streamed or uploaded. No shell commands, arbitrary file access, keyboard injection, purchases or unrestricted remote control.</div>
+ <div class="mut" style="margin-top:7px">Start the companion with <code>python ej_nexus_agent.py --local</code>. Keep its terminal open. It binds to localhost only. Screen viewing can be a one-time snapshot or a user-started live local preview that stops when you press Stop or leave the page. Images stay on this computer and are not uploaded. This is view-only: no mouse/keyboard injection, shell commands, arbitrary file access, purchases or unrestricted remote control.</div>
  <div class="mut"><a href="https://github.com/Princejoseph2814/mars-jarvis/tree/main/desktop-agent" target="_blank" rel="noopener">Desktop companion instructions</a></div>
 </div>
 
@@ -3763,6 +3764,39 @@ document.getElementById("ejOfflinePilotScreen")?.addEventListener("click",async(
   }catch(error){ejOfflinePilotStatus("Screen capture failed: "+String(error?.message||error))}
   finally{if(button)button.disabled=false}
 });
+let ejOfflinePilotLive=false,ejOfflinePilotLiveTimer=null,ejOfflinePilotLiveBusy=false;
+function ejOfflinePilotStopLive(message){
+  ejOfflinePilotLive=false;
+  if(ejOfflinePilotLiveTimer){clearTimeout(ejOfflinePilotLiveTimer);ejOfflinePilotLiveTimer=null}
+  const start=document.getElementById("ejOfflinePilotLiveStart"),stop=document.getElementById("ejOfflinePilotLiveStop"),status=document.getElementById("ejOfflinePilotLiveStatus");
+  if(start)start.disabled=false;if(stop)stop.disabled=true;
+  if(status)status.textContent=message||"Live view is off.";
+}
+async function ejOfflinePilotLiveTick(){
+  if(!ejOfflinePilotLive||document.hidden||ejOfflinePilotLiveBusy)return;
+  ejOfflinePilotLiveBusy=true;
+  try{
+    const result=await ejOfflinePilotFetch("/screenshot"),shot=result.result||{};
+    if(!ejOfflinePilotLive)return;
+    if(shot.mime_type!=="image/png"||!shot.image_base64)throw new Error("Invalid local screen image.");
+    const img=document.getElementById("ejOfflinePilotScreenImage"),wrap=document.getElementById("ejOfflinePilotScreenWrap");
+    if(img)img.src="data:image/png;base64,"+shot.image_base64;if(wrap)wrap.hidden=false;
+    const status=document.getElementById("ejOfflinePilotLiveStatus");if(status)status.textContent="Live local view active · refreshes every ~2 seconds.";
+  }catch(error){ejOfflinePilotStopLive("Live view stopped: "+String(error?.message||error));return}
+  finally{ejOfflinePilotLiveBusy=false}
+  if(ejOfflinePilotLive)ejOfflinePilotLiveTimer=setTimeout(ejOfflinePilotLiveTick,2000);
+}
+document.getElementById("ejOfflinePilotLiveStart")?.addEventListener("click",()=>{
+  if(ejOfflinePilotLive)return;
+  ejOfflinePilotLive=true;
+  const start=document.getElementById("ejOfflinePilotLiveStart"),stop=document.getElementById("ejOfflinePilotLiveStop");
+  if(start)start.disabled=true;if(stop)stop.disabled=false;
+  const status=document.getElementById("ejOfflinePilotLiveStatus");if(status)status.textContent="Connecting to the local desktop…";
+  ejOfflinePilotLiveTick();
+});
+document.getElementById("ejOfflinePilotLiveStop")?.addEventListener("click",()=>ejOfflinePilotStopLive("Live view stopped."));
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&ejOfflinePilotLive)ejOfflinePilotStopLive("Live view paused because EJ Nexus left the foreground.");});
+window.addEventListener("pagehide",()=>ejOfflinePilotStopLive("Live view stopped."));
 document.getElementById("ejOfflinePilotCalculator")?.addEventListener("click",()=>ejOfflinePilotCommand("launch_app",{app:"calculator"}));
 document.getElementById("ejOfflinePilotEditor")?.addEventListener("click",()=>ejOfflinePilotCommand("launch_app",{app:"text_editor"}));
 document.getElementById("ejOfflinePilotFiles")?.addEventListener("click",()=>ejOfflinePilotCommand("launch_app",{app:"file_manager"}));
