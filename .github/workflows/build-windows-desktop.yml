@@ -44,6 +44,7 @@ jobs:
         run: |
           node --check electron/main.cjs
           node --check electron/preload.cjs
+          node --check electron/cyber-tools.cjs
           node --check scripts/check-desktop.cjs
       - name: Build Windows installer and portable app
         run: npm run build:win
