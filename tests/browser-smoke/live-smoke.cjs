@@ -69,19 +69,19 @@ async function waitForDeployment() {
       const isOrb = await page.locator("body").evaluate(element => element.classList.contains("nx-on"));
       if (isOrb) {
         await page.locator("#nxMenu").click();
-        await page.waitForFunction(() => !document.body.classList.contains("nx-on"), null, { timeout: 10000 });
-      }
-      const toggleState = await page.evaluate(() => {
-        const element = document.getElementById("menuToggle");
-        if (!element) return null;
-        const style = getComputedStyle(element);
-        return { display: style.display, visibility: style.visibility, pointerEvents: style.pointerEvents, rect: element.getBoundingClientRect().toJSON() };
-      });
-      if (toggleState && toggleState.display !== "none" && toggleState.visibility !== "hidden") {
-        await page.evaluate(() => document.getElementById("menuToggle")?.click());
       } else {
-        const chatMenu = page.locator("#chatMenuTrigger");
-        if (await chatMenu.isVisible()) await chatMenu.click();
+        const toggleState = await page.evaluate(() => {
+          const element = document.getElementById("menuToggle");
+          if (!element) return null;
+          const style = getComputedStyle(element);
+          return { display: style.display, visibility: style.visibility, pointerEvents: style.pointerEvents, rect: element.getBoundingClientRect().toJSON() };
+        });
+        if (toggleState && toggleState.display !== "none" && toggleState.visibility !== "hidden") {
+          await page.evaluate(() => document.getElementById("menuToggle")?.click());
+        } else {
+          const chatMenu = page.locator("#chatMenuTrigger");
+          if (await chatMenu.isVisible()) await chatMenu.click();
+        }
       }
       await page.waitForFunction(() => document.getElementById("appMenu")?.classList.contains("menu-open"), null, { timeout: 10000 });
       console.log("MENU_OPEN_DEBUG", JSON.stringify(await page.evaluate(() => ({
