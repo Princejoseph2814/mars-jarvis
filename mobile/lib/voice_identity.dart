@@ -18,12 +18,12 @@ import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 /// only encrypted speaker embeddings are retained in Android secure storage.
 class VoiceIdentityService {
   static const String _modelFile =
-      '3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx';
+      '3dspeaker_speech_eres2net_sv_en_voxceleb_16k.onnx';
   static const String _modelUrl =
       'https://github.com/k2-fsa/sherpa-onnx/releases/download/'
-      'speaker-recongition-models/3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx';
+      'speaker-recongition-models/3dspeaker_speech_eres2net_sv_en_voxceleb_16k.onnx';
   static const String _modelSha256 =
-      '98daf9bcf1c8abf3db374fec4c27a5eda7c58705bb3f180d057b085a72a88bb5';
+      'c59158379255ad66e161679cca6af8d52d51e389e3224ab7d7a7baae295c2db5';
 
   // sherpa-onnx uses 0.6 in its sample. This is a provisional starting point,
   // not a calibrated operating point for Nigerian English or this phone.
