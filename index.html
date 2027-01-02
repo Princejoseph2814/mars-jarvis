@@ -4686,17 +4686,21 @@ async function sayP(t){
   }catch(firstError){
     const detail=String(firstError?.message||"voice provider unavailable").slice(0,140);
     if(/Fish Audio|Fish Audio fallback|could not reach the Fish/i.test(detail)){
-      diag("Cloud voice is unavailable; switching directly to the installed English device voice.");
+      if(await ejTryLocalVoiceFallback(t))return;
+      diag("Cloud and local Kokoro voices are unavailable; switching to the installed English device voice.");
       try{await browserPlay(t);diag("Device voice fallback active.");return}catch(localError){console.warn("Device voice fallback failed:",localError)}
     }else if(/timed out|timeout|connection failed|aborted/i.test(detail)){
-      diag("Cloud voice is slow; switching to the local English voice.");
+      if(await ejTryLocalVoiceFallback(t))return;
+      diag("Cloud and local Kokoro voices are unavailable; switching to the installed English device voice.");
       try{await browserPlay(t);diag("Device voice fallback active.");return}catch(localError){console.warn("Local voice fallback failed:",localError)}
     }else if(selectedVoice==="bm_daniel"){
       diag("Daniel unavailable; trying George (British male backup).");
       try{await eistPlay(t,"bm_george");diag("Voice fallback active: George (British male).");return}
       catch(backupError){console.warn("George voice fallback failed:",backupError)}
+      if(await ejTryLocalVoiceFallback(t))return;
       try{await browserPlay(t);return}catch(localError){console.warn("Local voice fallback failed:",localError)}
     }else{
+      if(await ejTryLocalVoiceFallback(t))return;
       try{await browserPlay(t);return}catch(localError){console.warn("Local voice fallback failed:",localError)}
     }
     const message="Cloud and device voice are unavailable. Continuing with text chat. "+detail;
