@@ -123,6 +123,10 @@ const EXPECTED_CACHE = "ej-nexus-shell-v305";
         const element = document.querySelector(sel);
         return !!element && element.classList.contains("on");
       }, section, { timeout: 10000 });
+      const sectionTour = page.locator("#ejSectionTour");
+      if (await sectionTour.isVisible().catch(() => false)) {
+        await page.locator("#ejstSkip").click();
+      }
     };
 
     const sections = [
