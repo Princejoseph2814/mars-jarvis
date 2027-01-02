@@ -20,6 +20,7 @@ const EXPECTED_CACHE = "ej-nexus-shell-v305";
       localStorage.setItem("mj_welcomed", "1");
       localStorage.setItem("ej_device_class", "phone");
       localStorage.setItem("ej_device_type", "phone");
+      localStorage.setItem("ej_nexus_section_guides_seen_v1", JSON.stringify(["home", "cyber", "study", "devices", "settings", "commands"]));
       document.body.classList.remove("welcome-open");
       const welcome = document.getElementById("welcome");
       if (welcome) welcome.style.display = "none";
