@@ -6,6 +6,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.content.Intent
 import android.app.KeyguardManager
 import android.os.Build
@@ -15,6 +17,9 @@ import android.provider.Settings
 import android.Manifest
 import android.net.wifi.WifiManager
 import android.content.pm.PackageManager
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : io.flutter.embedding.android.FlutterActivity() {
   private val channelName = "ej_nexus/pilot"
@@ -42,54 +47,99 @@ class MainActivity : io.flutter.embedding.android.FlutterActivity() {
             if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
               result.error("permission_required", "Android location permission is required by the OS to read nearby Wi-Fi scan results. EJ Nexus uses it only for this scan.", null)
             } else {
-              try {
-                val manager = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-                val rows = manager.scanResults.map { item ->
-                  val caps = item.capabilities ?: ""
-                  val security = when {
-                    caps.contains("EAP", true) -> "Enterprise (802.1X)"
-                    caps.contains("SAE", true) || caps.contains("WPA3", true) -> "WPA3"
-                    caps.contains("WPA2", true) -> "WPA2"
-                    caps.contains("WPA", true) -> "WPA"
-                    caps.contains("WEP", true) -> "WEP (outdated)"
-                    caps.isBlank() || caps.contains("[ESS]") -> "Open"
-                    else -> "Unknown / vendor-specific"
-                  }
-                  mapOf(
-                    "ssid" to item.SSID.orEmpty(),
-                    "bssid" to item.BSSID.orEmpty(),
-                    "security" to security,
-                    "capabilities" to caps,
-                    "wpsAdvertised" to caps.contains("WPS", true),
-                    "rssi" to item.level,
-                    "signal" to WifiManager.calculateSignalLevel(item.level, 5),
-                    "frequencyMhz" to item.frequency,
-                    "channel" to when {
-                      item.frequency in 2412..2472 -> (item.frequency - 2407) / 5
-                      item.frequency == 2484 -> 14
-                      item.frequency in 5000..5895 -> (item.frequency - 5000) / 5
-                      item.frequency in 5955..7115 -> (item.frequency - 5950) / 5
-                      else -> null
-                    },
-                    "band" to when {
-                      item.frequency in 2400..2500 -> "2.4 GHz"
-                      item.frequency in 4900..5900 -> "5 GHz"
-                      item.frequency in 5925..7125 -> "6 GHz"
-                      else -> "Unknown"
-                    },
-                    "wifiStandard" to if (Build.VERSION.SDK_INT >= 30) item.wifiStandard else null,
-                    "channelWidth" to if (Build.VERSION.SDK_INT >= 23) item.channelWidth else null,
-                    "ageSeconds" to ((android.os.SystemClock.elapsedRealtimeNanos() - item.timestamp) / 1_000_000_000L).coerceAtLeast(0L)
-                  )
+              val manager = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+              val scanFinished = CountDownLatch(1)
+              val freshResults = AtomicBoolean(false)
+              val receiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context?, intent: Intent?) {
+                  freshResults.set(intent?.getBooleanExtra(WifiManager.EXTRA_RESULTS_UPDATED, false) == true)
+                  scanFinished.countDown()
                 }
-                  // Keep hidden-SSID scan entries: Android may still expose their BSSID,
-                  // radio parameters and advertised capabilities even when the name is blank.
-                  .distinctBy { it["bssid"] }
-                  .sortedByDescending { it["rssi"] as Int }
-                result.success(rows)
+              }
+              var receiverRegistered = false
+              try {
+                val filter = IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION)
+                if (Build.VERSION.SDK_INT >= 33) {
+                  registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+                } else {
+                  @Suppress("DEPRECATION")
+                  registerReceiver(receiver, filter)
+                }
+                receiverRegistered = true
+                // Android may throttle foreground scans. If that happens, return the
+                // last cached results with an explicit freshness flag instead of
+                // pretending they came from a new scan.
+                val scanRequested = manager.startScan()
+                Thread({
+                  if (scanRequested) {
+                    try { scanFinished.await(9, TimeUnit.SECONDS) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
+                  }
+                  val rows = try {
+                    manager.scanResults.map { item ->
+                      val caps = item.capabilities ?: ""
+                      val security = when {
+                        caps.contains("EAP", true) -> "Enterprise (802.1X)"
+                        caps.contains("SAE", true) || caps.contains("WPA3", true) -> "WPA3"
+                        caps.contains("WPA2", true) -> "WPA2"
+                        caps.contains("WPA", true) -> "WPA"
+                        caps.contains("WEP", true) -> "WEP (outdated)"
+                        caps.isBlank() || caps.contains("[ESS]") -> "Open"
+                        else -> "Unknown / vendor-specific"
+                      }
+                      mapOf(
+                        "ssid" to item.SSID.orEmpty(),
+                        "bssid" to item.BSSID.orEmpty(),
+                        "security" to security,
+                        "capabilities" to caps,
+                        "wpsAdvertised" to caps.contains("WPS", true),
+                        "rssi" to item.level,
+                        "signal" to WifiManager.calculateSignalLevel(item.level, 5),
+                        "frequencyMhz" to item.frequency,
+                        "channel" to when {
+                          item.frequency in 2412..2472 -> (item.frequency - 2407) / 5
+                          item.frequency == 2484 -> 14
+                          item.frequency in 5000..5895 -> (item.frequency - 5000) / 5
+                          item.frequency in 5955..7115 -> (item.frequency - 5950) / 5
+                          else -> null
+                        },
+                        "band" to when {
+                          item.frequency in 2400..2500 -> "2.4 GHz"
+                          item.frequency in 4900..5900 -> "5 GHz"
+                          item.frequency in 5925..7125 -> "6 GHz"
+                          else -> "Unknown"
+                        },
+                        "wifiStandard" to if (Build.VERSION.SDK_INT >= 30) item.wifiStandard else null,
+                        "channelWidth" to if (Build.VERSION.SDK_INT >= 23) item.channelWidth else null,
+                        "ageSeconds" to ((android.os.SystemClock.elapsedRealtimeNanos() - item.timestamp) / 1_000_000_000L).coerceAtLeast(0L)
+                      )
+                    }.distinctBy { it["bssid"] }.sortedByDescending { it["rssi"] as Int }
+                  } catch (error: SecurityException) {
+                    runOnUiThread {
+                      if (receiverRegistered) try { unregisterReceiver(receiver) } catch (_: Exception) {}
+                      result.error("wifi_access_denied", "Android blocked Wi-Fi scan access. Check app location permission and make sure Location is enabled.", null)
+                    }
+                    return@Thread
+                  } catch (error: Exception) {
+                    runOnUiThread {
+                      if (receiverRegistered) try { unregisterReceiver(receiver) } catch (_: Exception) {}
+                      result.error("wifi_scan_failed", error.message ?: "Wi-Fi scan failed.", null)
+                    }
+                    return@Thread
+                  }
+                  runOnUiThread {
+                    if (receiverRegistered) try { unregisterReceiver(receiver) } catch (_: Exception) {}
+                    result.success(mapOf(
+                      "networks" to rows,
+                      "scanFresh" to freshResults.get(),
+                      "scanRequested" to scanRequested
+                    ))
+                  }
+                }, "ej-wifi-scan").start()
               } catch (error: SecurityException) {
-                result.error("wifi_access_denied", "Android blocked Wi-Fi scan access. Check the app's nearby/location permission and try again.", null)
+                if (receiverRegistered) try { unregisterReceiver(receiver) } catch (_: Exception) {}
+                result.error("wifi_access_denied", "Android blocked Wi-Fi scanning. Check location permission and Wi-Fi scan permissions.", null)
               } catch (error: Exception) {
+                if (receiverRegistered) try { unregisterReceiver(receiver) } catch (_: Exception) {}
                 result.error("wifi_scan_failed", error.message ?: "Wi-Fi scan failed.", null)
               }
             }
@@ -145,7 +195,7 @@ class PilotService : AccessibilityService() {
         if (!label.isNullOrBlank() || node.isClickable || node.isScrollable) {
           output.add(mapOf("label" to (label ?: ""), "clickable" to node.isClickable, "scrollable" to node.isScrollable, "class" to node.className?.toString()?.substringAfterLast('.')?.take(48)))
         }
-        for (i in 0 until node.childCount) walk(node.getChild(i), depth + 1)
+        for (i in 0 until node.childCount) {\n          val child = node.getChild(i) ?: continue\n          walk(child, depth + 1)\n          child.recycle()\n        }
       }
       walk(root, 0)
       root.recycle()
@@ -159,21 +209,30 @@ class PilotService : AccessibilityService() {
         // WebView and native screens often expose the scrollable child rather
         // than the window root. Try visible scrollable nodes first.
         val candidates = mutableListOf<AccessibilityNodeInfo>()
-        fun collect(node: AccessibilityNodeInfo?, depth: Int) {
-          if (node == null || depth > 14 || candidates.size >= 40) return
-          if (node.isScrollable) candidates.add(node)
-          for (i in 0 until node.childCount) collect(node.getChild(i), depth + 1)
-        }
-        collect(root, 0)
-        for (node in candidates) {
-          if (node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) {
-            root.recycle()
-            return true
+        fun collect(node: AccessibilityNodeInfo, depth: Int) {
+          if (depth > 14 || candidates.size >= 40) return
+          for (i in 0 until node.childCount) {
+            val child = node.getChild(i) ?: continue
+            val keepForAction = child.isScrollable && candidates.size < 40
+            if (keepForAction) candidates.add(child)
+            collect(child, depth + 1)
+            if (!keepForAction) child.recycle()
           }
         }
-        // Some accessibility trees omit isScrollable; make one root-level
-        // attempt as a safe fallback.
-        val moved = root.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+        collect(root, 0)
+        var moved = false
+        try {
+          for (node in candidates) {
+            if (!moved) moved = node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+          }
+        } finally {
+          candidates.forEach { try { it.recycle() } catch (_: Exception) {} }
+        }
+        if (!moved) {
+          // Some accessibility trees omit isScrollable; make one root-level
+          // attempt as a safe fallback.
+          moved = root.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+        }
         root.recycle()
         return moved
       } catch (_: Exception) {
@@ -193,8 +252,13 @@ class PilotService : AccessibilityService() {
   override fun onUnbind(intent: Intent?): Boolean { stopSession(); instance = null; return super.onUnbind(intent) }
 
   private fun isBlockedForeground(): Boolean {
-    val pkg = rootInActiveWindow?.packageName?.toString()?.lowercase() ?: return false
-    return blocked.any { pkg.contains(it) }
+    val root = rootInActiveWindow ?: return false
+    return try {
+      val pkg = root.packageName?.toString()?.lowercase() ?: return false
+      blocked.any { pkg.contains(it) }
+    } finally {
+      root.recycle()
+    }
   }
   private fun isSensitive(node: AccessibilityNodeInfo): Boolean {
     val input = node.inputType
