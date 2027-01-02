@@ -73,8 +73,9 @@ Deno.serve(async (req: Request) => {
         const rows = await retry.json().catch(() => []);
         if (!retry.ok || !Array.isArray(rows) || !rows[0])
           return json({ error: "Could not link this Google account. Please try again." }, 502);
-        googleLink = rows[0];
-        ownerId = googleLink.owner_id;
+        const retryLink = rows[0] as { owner_id: string; email: string };
+        googleLink = retryLink;
+        ownerId = retryLink.owner_id;
       } else {
         googleLink = { owner_id: ownerId, email: googleAccount.email };
         ownerId = user.id;
