@@ -5,7 +5,7 @@ Live PWA: https://princejoseph2814.github.io/mars-jarvis/
 Repository: https://github.com/Princejoseph2814/mars-jarvis
 Default branch: main
 
-EJ Nexus is a browser-based personal assistant and installable Progressive Web App. The website is hosted on GitHub Pages. The Android companion project is in /android and is separate from the PWA.
+EJ Nexus is a browser-based personal assistant and installable Progressive Web App. The website is hosted on GitHub Pages. The Flutter Android application is in /mobile and wraps the EJ Nexus web experience with native Android integrations.
 
 CURRENT FRONTEND
 ----------------
@@ -24,16 +24,16 @@ CURRENT FRONTEND
 
 SERVER FUNCTIONS
 ----------------
-The deployed Supabase project contains these Edge Functions:
-- ej-ai (active version 16): shared text AI gateway, Gemini primary, OpenRouter free-model fallback for supported requests, and Éist speech endpoint. Provider requests now have bounded 45-second timeouts so stalled text requests can reach the fallback or return a retryable error.
-- ej-agent (active version 14): authenticated Agent Core API, including private memory, preferences, job management and goal reasoning.
-- ej-agent-worker (active version 18): scheduled background processing and proactive review.
-- ej-live-call (active version 11): authenticated WebSocket bridge to Gemini Live.
-- ej-push (active version 18): push subscription and scheduled reminder handling.
-- ej-device-link (active version 6): verified-account device pairing and restricted device commands.
-- ej-feature-unlock (active version 1): server-verified access to locked features.
+The Supabase project uses these Edge Functions:
+- ej-ai: shared AI gateway for text, supported vision requests, provider fallback and speech services.
+- ej-agent: authenticated Agent Core API for private memory, preferences, jobs and goal reasoning.
+- ej-agent-worker: scheduled background processing and proactive review.
+- ej-live-call: authenticated live-call bridge.
+- ej-push: push subscriptions and scheduled reminder handling.
+- ej-device-link: verified-account device pairing and restricted device commands.
+- ej-feature-unlock: server-verified access to locked features.
 
-The current deployed function source is mirrored in supabase/functions so repository history can track the live backend. A GitHub commit does not itself deploy Supabase Edge Functions. Deployments must be made separately through Supabase.
+Function versions and provider order change as deployments are made; this README intentionally avoids hard-coding version numbers or promising a particular free provider. Check the Supabase dashboard and current function source for live deployment status. The repository mirrors function source in supabase/functions, but a GitHub commit does not deploy Supabase Edge Functions. Deployments must be made separately through Supabase.
 
 AI AND FREE-TIER LIMITS
 -----------------------
