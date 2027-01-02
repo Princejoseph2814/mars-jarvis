@@ -129,6 +129,13 @@ def main() -> None:
     if "i want ej nexus to" not in app_source or "i prefer" not in app_source:
         raise SystemExit("Durable user-stated project preferences must be eligible for memory capture.")
     print("PASS relevance-ranked memory, durable preference capture, uncertainty and fairness instructions.")
+    offline_start = app_source.find("async function ejGenerateOfflineChatReply")
+    offline_end = app_source.find("/* ---------- Laptop-only local Pilot bridge ---------- */", offline_start)
+    offline_prompt = app_source[offline_start:offline_end]
+    for required in ("Saved local memory", "TRUTHFULNESS:", "FAIRNESS:", "If you do not know, say I don't know"):
+        if required not in offline_prompt:
+            raise SystemExit(f"Offline AI is missing a memory / truthfulness safeguard: {required}")
+    print("PASS offline AI uses relevant local memories and explicit uncertainty / fairness rules.")
     kokoro_start = app_source.find("async function ejLoadKokoro")
     kokoro_end = app_source.find("async function ejKokoroSpeak", kokoro_start)
     if kokoro_start < 0 or kokoro_end < 0:
