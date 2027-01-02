@@ -41,7 +41,7 @@ const server = http.createServer((req, res) => {
     }
     res.writeHead(200, {
       "Content-Type": TYPES[path.extname(file).toLowerCase()] || "application/octet-stream",
-      "Cache-Control": "no-store",
+      "Cache-Control": "no-cache",
       "Service-Worker-Allowed": "/",
       "X-Content-Type-Options": "nosniff"
     });
