@@ -22,6 +22,16 @@ The Android track is a Flutter host for the existing EJ Nexus app. It keeps the 
 - Real notification delivery with EJ Nexus fully closed, Offline Pilot, speaker enrolment/matching, and all native permissions still require physical-device testing.
 - Do not replace the working web app while native parity is being developed.
 
+## Optional local voice profile setup
+
+1. Open Settings → Voice customisation in the installed Android app.
+2. Tick the explicit local-processing consent box, then choose **Enroll / replace my voice**.
+3. Keep the phone online for the first model download. Follow the on-screen prompts and speak naturally for each of the three samples.
+4. Use **Test voice match** to check that the enrolled profile is recognised. If it rejects your voice, repeat enrolment in a quiet place.
+5. Use **Delete voice profile** to remove the encrypted local embedding. Enrol separately on each device.
+
+The profile is scoped to the linked Google account email when one is available; otherwise it uses a device-local identifier. It is not cloud-synchronised. Android tap-to-talk checks the speaker once before listening; it does not continuously re-check every speaker segment. Hands-free wake-word activation stays disabled until continuous speaker verification is implemented. Voice matching is not liveness detection and is not a security factor for sensitive actions.
+
 ## Offline Pilot quick check
 
 1. Install and open the latest EJ Nexus Android build while online so the app shell is cached.
