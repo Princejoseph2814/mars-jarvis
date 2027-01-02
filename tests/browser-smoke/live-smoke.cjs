@@ -105,7 +105,13 @@ const EXPECTED_CACHE = "ej-nexus-shell-v305";
     await openMenu();
     const navigate = async (nav, section) => {
       await openMenu();
-      await page.locator(`#appMenu button[data-s="${nav}"]`).click();
+      const navButton = page.locator(`#appMenu button[data-s="${nav}"]`);
+      if (!(await navButton.isVisible())) {
+        const moreToggle = page.locator("#ejMenuMoreToggle");
+        if (await moreToggle.isVisible()) await moreToggle.click();
+      }
+      await navButton.waitFor({ state: "visible", timeout: 10000 });
+      await navButton.click();
       await page.waitForFunction(sel => {
         const element = document.querySelector(sel);
         return !!element && element.classList.contains("on");
