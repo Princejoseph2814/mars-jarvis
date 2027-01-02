@@ -337,7 +337,8 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
           break;
         case 'pilotStatus':
           final enabled = await pilot.invokeMethod<bool>('isEnabled') ?? false;
-          await _sendPilotEvent('status', {'enabled': enabled, 'active': false});
+          final active = await pilot.invokeMethod<bool>('isActive') ?? false;
+          await _sendPilotEvent('status', {'enabled': enabled, 'active': active});
           break;
         case 'pilotStart':
           final started = await pilot.invokeMethod<bool>('start') ?? false;
