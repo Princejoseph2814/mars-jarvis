@@ -335,7 +335,7 @@ class PilotService : AccessibilityService() {
             append(' ')
             append(candidate.hintText?.toString().orEmpty())
           }
-        }.lowercase().replace(Regex("""\\s+"""), " ").trim()
+        }.lowercase().replace(Regex("""\s+"""), " ").trim()
         if (blockedPhrases.any { phrase -> text.contains(phrase) }) return true
         val parent = candidate.parent
         if (ownsCurrent) candidate.recycle()
