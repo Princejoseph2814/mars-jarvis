@@ -1,7 +1,7 @@
 const { chromium } = require("playwright");
 
 const BASE = "https://princejoseph2814.github.io/mars-jarvis/";
-const EXPECTED_CACHE = "ej-nexus-shell-v302";
+const EXPECTED_CACHE = "ej-nexus-shell-v303";
 
 async function waitForDeployment() {
   for (let attempt = 0; attempt < 36; attempt++) {
