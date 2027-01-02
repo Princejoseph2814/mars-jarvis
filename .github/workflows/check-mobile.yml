@@ -86,6 +86,19 @@ jobs:
               content = content.replace("</application>", service + chr(10) + "    </application>", 1)
           path.write_text(content)
           PY
+      - name: Set minimum Android SDK for encrypted voice storage
+        working-directory: mobile
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle.kts")
+          content = path.read_text()
+          content, count = __import__("re").subn(r"minSdk\s*=\s*flutter\.minSdkVersion", "minSdk = 23", content, count=1)
+          if count != 1 and not __import__("re").search(r"minSdk\s*=\s*23", content):
+              raise SystemExit("Could not safely set Android minSdk to 23 for encrypted voice storage.")
+          path.write_text(content)
+          PY
       - name: Resolve generated Android plugins
         working-directory: mobile
         run: flutter pub get
