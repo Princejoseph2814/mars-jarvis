@@ -1217,6 +1217,23 @@ button:active{transform:scale(.97)}
  <div class="mut" style="margin-top:5px">Public DNS, domain registration, IP metadata and vulnerability lookups are available without an authorisation form. Active testing uses the simple scope confirmation below.</div>
  <div class="mut" id="cyberAuthStatus" style="margin-top:8px">Ready. Choose a target below; public lookups are available immediately.</div>
 </div>
+<div class="card glass" id="cyberArtexConnector" style="border-color:rgba(77,225,206,.38)">
+ <div class="row" style="align-items:center;justify-content:space-between;gap:10px">
+  <h3 style="margin:0">ARTEX · Advanced Security Intelligence</h3>
+  <span class="badge" id="cyberArtexBadge">Not connected</span>
+ </div>
+ <div class="mut" style="margin-top:8px">Connect EJ Nexus to your own self-hosted ARTEX platform for its asset graph, multi-agent assessments, vulnerability findings and evidence-backed reports. ARTEX runs on a separate secured server; it is not installed inside this phone or GitHub Pages.</div>
+ <label class="mut" for="cyberArtexUrl" style="display:block;margin-top:10px">Your ARTEX server address</label>
+ <input id="cyberArtexUrl" class="input" type="url" inputmode="url" autocomplete="url" placeholder="https://security.yourdomain.com" style="width:100%;margin-top:5px">
+ <div class="row" style="margin-top:9px;flex-wrap:wrap">
+  <button class="btn on" id="cyberArtexSave" type="button">Save ARTEX address</button>
+  <button class="btn" id="cyberArtexOpen" type="button">Open ARTEX console</button>
+  <button class="btn" id="cyberArtexClear" type="button">Disconnect</button>
+ </div>
+ <div class="mut" id="cyberArtexStatus" role="status" aria-live="polite" style="margin-top:8px">Not configured. Enter the HTTPS address of your own ARTEX server.</div>
+ <div class="mut" style="margin-top:8px">ARTEX requires a server with Docker/Compose, PostgreSQL and an isolated runner. Sign in to ARTEX in its own console. EJ Nexus does not ask for or store your ARTEX password or setup token. Only assess systems you own or are explicitly authorised to test.</div>
+ <div class="row" style="margin-top:8px"><a class="btn" href="https://github.com/BaaRai/ARTEX" target="_blank" rel="noopener noreferrer">ARTEX source &amp; installation</a><a class="btn" href="https://github.com/BaaRai/ARTEX/releases/tag/v0.7.3.1" target="_blank" rel="noopener noreferrer">Latest release · v0.7.3.1</a></div>
+</div>
 <div class="card glass" id="cyberQuickStart">
  <h3>Start here · Cyber Intelligence</h3>
  <div class="mut">You do not need to understand every tool. Pick what you want EJ to help with:</div>
