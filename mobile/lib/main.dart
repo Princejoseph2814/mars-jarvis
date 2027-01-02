@@ -124,7 +124,7 @@ class EjNexusWebApp extends StatefulWidget {
   State<EjNexusWebApp> createState() => _EjNexusWebAppState();
 }
 
-class _EjNexusWebAppState extends State<EjNexusWebApp> {
+class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserver {
   late final WebViewController _controller;
   final SpeechToText _speech = SpeechToText();
   bool _speechInitialized = false;
@@ -133,10 +133,12 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
   bool _canGoBack = false;
   StreamSubscription<RemoteMessage>? _foregroundPush;
   StreamSubscription<RemoteMessage>? _openedPush;
+  StreamSubscription<String>? _tokenRefresh;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _controller = WebViewController(
       onPermissionRequest: (request) async {
         // Only the EJ Nexus origin may request native camera or microphone access.
@@ -286,9 +288,25 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
     try {
       final token = await FirebaseMessaging.instance.getToken();
       if (token != null) await _sendPushTokenToWeb(token);
-      FirebaseMessaging.instance.onTokenRefresh.listen(_sendPushTokenToWeb);
+      _tokenRefresh = FirebaseMessaging.instance.onTokenRefresh.listen((token) => unawaited(_sendPushTokenToWeb(token)));
     } catch (error) {
       debugPrint('EJ Nexus FCM token unavailable: $error');
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _firebaseReady) {
+      unawaited(_refreshPushToken());
+    }
+  }
+
+  Future<void> _refreshPushToken() async {
+    try {
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token != null && token.isNotEmpty) await _sendPushTokenToWeb(token);
+    } catch (error) {
+      debugPrint('EJ Nexus could not refresh its background notification token: $error');
     }
   }
 
@@ -534,8 +552,10 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _foregroundPush?.cancel();
     _openedPush?.cancel();
+    _tokenRefresh?.cancel();
     super.dispose();
   }
 
