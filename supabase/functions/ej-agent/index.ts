@@ -267,9 +267,22 @@ Deno.serve(async (req: Request) => {
     const memoryType = ["fact","preference","goal","project","context"].includes(String(body.memory_type)) ? String(body.memory_type) : "fact";
     const importance = Math.max(1, Math.min(5, Number(body.importance) || 3));
     if (!content) return json({ error: "Add something useful for Jarvis to remember." }, 400);
+    const existingResponse = await db("ej_agent_memories?select=id,importance,memory_type&owner_id=eq." + encodeURIComponent(ownerId) + "&content=eq." + encodeURIComponent(content) + "&limit=1");
+    const existingRows = await existingResponse.json().catch(() => []);
+    if (!existingResponse.ok) return json({ error: "Could not check for an existing memory." }, 502);
+    const existing = Array.isArray(existingRows) ? existingRows[0] : null;
+    if (existing?.id) {
+      const updated = await db("ej_agent_memories?id=eq." + encodeURIComponent(existing.id) + "&owner_id=eq." + encodeURIComponent(ownerId), {
+        method: "PATCH",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({ memory_type: memoryType, importance: Math.max(Number(existing.importance) || 3, importance), updated_at: new Date().toISOString() }),
+      });
+      const rows = await updated.json().catch(() => []);
+      return updated.ok ? json({ memory: Array.isArray(rows) ? rows[0] : rows, saved: true, deduplicated: true }) : json({ error: "Could not refresh this saved memory." }, 502);
+    }
     const response = await db("ej_agent_memories", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ owner_id: ownerId, memory_type: memoryType, content, importance, source: "user" }) });
     const data = await response.json().catch(() => []);
-    return response.ok ? json({ memory: Array.isArray(data) ? data[0] : data, saved: true }) : json({ error: "Could not save this memory." }, 502);
+    return response.ok ? json({ memory: Array.isArray(data) ? data[0] : data, saved: true, deduplicated: false }) : json({ error: "Could not save this memory." }, 502);
   }
   if (action === "memory_delete") {
     const id = String(body.id || "");
