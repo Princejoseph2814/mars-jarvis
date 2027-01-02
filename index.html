@@ -2646,27 +2646,65 @@ function ejRenderAgentJobs(jobs){
 
 async function ejRefreshAgentMemories(){
   const host=$("#ejAgentMemoryList");if(!host)return;
+  let cloud=[],loadError=null;
   try{
-    const result=await ejAgentRequest("memory_list"),items=result.memories||[];window.ejAgentMemoryCache=items;window.ejAgentMemoryLoaded=true;host.replaceChildren();
-    if(!items.length){const empty=document.createElement("div");empty.className="mut";empty.textContent="No saved memories yet. Add a preference, goal or useful fact above.";host.appendChild(empty);return}
-    items.forEach(item=>{
-      const row=document.createElement("div");row.className="ej-memory-item";
-      const body=document.createElement("div");body.className="ej-memory-copy";
-      const type=document.createElement("small");type.textContent=String(item.memory_type||"fact").toUpperCase()+" · IMPORTANCE "+item.importance;
-      const content=document.createElement("div");content.textContent=item.content;
-      body.append(type,content);
-      const del=document.createElement("button");del.className="btn danger";del.type="button";del.textContent="Delete";
-      del.addEventListener("click",async()=>{del.disabled=true;try{await ejAgentRequest("memory_delete",{id:item.id});await ejRefreshAgentMemories()}catch(e){del.disabled=false;ejAgentStatus(e.message,true)}});
-      row.append(body,del);host.appendChild(row);
+    const result=await ejAgentRequest("memory_list");
+    cloud=Array.isArray(result.memories)?result.memories:[];
+    window.ejAgentMemoryCache=cloud;window.ejAgentMemoryLoaded=true;
+  }catch(error){loadError=error}
+  const local=ejReadLocalAgentMemories();
+  const seen=new Set(cloud.map(item=>String(item.content||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()));
+  const items=[...cloud,...local.filter(item=>{const key=String(item.content||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();if(!key||seen.has(key))return false;seen.add(key);return true;})];
+  host.replaceChildren();
+  if(loadError&&local.length){
+    const note=document.createElement("div");note.className="mut";note.textContent="Offline: showing memories stored on this device. They will sync when internet returns.";host.appendChild(note);
+  }
+  if(!items.length){
+    const empty=document.createElement("div");empty.className="mut";empty.textContent=loadError?(loadError.message||"Cloud memory is unavailable."):"No saved memories yet. Add a preference, goal or useful fact above.";
+    host.appendChild(empty);return;
+  }
+  items.sort((a,b)=>(Date.parse(b.updated_at||b.created_at||"")||0)-(Date.parse(a.updated_at||a.created_at||"")||0));
+  items.forEach(item=>{
+    const isLocal=String(item.id||"").startsWith("local-");
+    const row=document.createElement("div");row.className="ej-memory-item";
+    const body=document.createElement("div");body.className="ej-memory-copy";
+    const type=document.createElement("small");type.textContent=(isLocal?"LOCAL · NOT SYNCED · ":"CLOUD · ")+String(item.memory_type||"fact").toUpperCase()+" · IMPORTANCE "+(item.importance||3);
+    const content=document.createElement("div");content.textContent=item.content;
+    body.append(type,content);
+    const del=document.createElement("button");del.className="btn danger";del.type="button";del.textContent="Delete";
+    del.addEventListener("click",async()=>{
+      del.disabled=true;
+      try{
+        if(isLocal){
+          ejWriteLocalAgentMemories(ejReadLocalAgentMemories().filter(memory=>memory.id!==item.id));
+          let pending=[];try{pending=JSON.parse(localStorage.getItem("ej_pending_agent_memories")||"[]")}catch(_){}
+          const normal=value=>String(value||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+          try{localStorage.setItem("ej_pending_agent_memories",JSON.stringify((Array.isArray(pending)?pending:[]).filter(memory=>normal(memory.content)!==normal(item.content))))}catch(_){}
+        }else{
+          await ejAgentRequest("memory_delete",{id:item.id});
+        }
+        await ejRefreshAgentMemories();
+      }catch(error){del.disabled=false;ejAgentStatus(error.message,true)}
     });
-  }catch(e){host.textContent=e.message}
+    row.append(body,del);host.appendChild(row);
+  });
 }
 async function ejSaveAgentMemory(){
   const field=$("#ejAgentMemoryText"),button=$("#ejAgentMemorySave"),content=field?.value.trim();
-  if(!content){ejAgentStatus("Write something useful for Jarvis to remember.",true);return}
+  if(!content){ejAgentStatus("Write something useful for EJ Nexus to remember.",true);return}
+  if(content.length>320||/\b(password|passcode|one[- ]time code|verification code|api key|secret key|bank account|card number|medical|diagnos|medication|religion|political party|sexual orientation|sex life|ethnic|race|criminal record)\b/i.test(content)){
+    ejAgentStatus("That entry is too long or may contain sensitive information. Save a short, non-sensitive fact instead.",true);return;
+  }
   button.disabled=true;button.textContent="Saving…";
-  try{await ejAgentRequest("memory_save",{content,memory_type:$("#ejAgentMemoryType").value});field.value="";await ejRefreshAgentMemories();ejAgentStatus("Memory saved to your private Jarvis profile.")}
-  catch(e){ejAgentStatus(e.message,true)}
+  try{
+    const memoryType=$("#ejAgentMemoryType").value;
+    const added=ejQueueAgentMemory(content,memoryType,4);
+    if(!added){ejAgentStatus("That memory is already saved.");return}
+    field.value="";
+    const synced=navigator.onLine?await ejSyncPendingAgentMemories():false;
+    await ejRefreshAgentMemories();
+    ejAgentStatus(synced?"Memory saved to your private EJ Nexus profile.": "Memory saved on this device. It will sync when internet returns.");
+  }catch(error){ejAgentStatus(error.message,true)}
   finally{button.disabled=false;button.textContent="Save"}
 }
 async function ejRunAgentThink(){
@@ -2896,20 +2934,37 @@ function ejReadLocalAgentMemories(){
 function ejWriteLocalAgentMemories(items){
   try{localStorage.setItem("ej_nexus_local_memories",JSON.stringify((Array.isArray(items)?items:[]).slice(0,200)))}catch(_){}
 }
+function ejQueueAgentMemory(content,memoryType="fact",importance=4){
+  const value=String(content||"").trim().slice(0,320);
+  if(value.length<4)return false;
+  const normal=text=>String(text||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  const local=ejReadLocalAgentMemories(),cloud=Array.isArray(window.ejAgentMemoryCache)?window.ejAgentMemoryCache:[];
+  if([...local,...cloud].some(item=>normal(item.content)===normal(value)))return false;
+  const record={id:"local-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),memory_type:memoryType,content:value,importance,updated_at:new Date().toISOString(),source:"local"};
+  local.unshift(record);ejWriteLocalAgentMemories(local);
+  let pending=[];try{pending=JSON.parse(localStorage.getItem("ej_pending_agent_memories")||"[]")}catch(_){}
+  if(!Array.isArray(pending))pending=[];
+  pending.push({content:value,memory_type:memoryType,importance});
+  try{localStorage.setItem("ej_pending_agent_memories",JSON.stringify(pending.slice(-200)))}catch(_){}
+  return true;
+}
 async function ejSyncPendingAgentMemories(){
   if(!navigator.onLine||window.ejAgentMemorySyncPromise)return window.ejAgentMemorySyncPromise||false;
   let pending=[];
   try{pending=JSON.parse(localStorage.getItem("ej_pending_agent_memories")||"[]")}catch(_){}
   if(!Array.isArray(pending)||!pending.length)return true;
   window.ejAgentMemorySyncPromise=(async()=>{
-    const remaining=[];
+    const remaining=[],synced=new Set();
+    const normal=value=>String(value||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
     for(const item of pending){
       try{
         const result=await ejAgentRequest("memory_save",{content:item.content,memory_type:item.memory_type,importance:item.importance||4});
         if(result?.memory&&Array.isArray(window.ejAgentMemoryCache))window.ejAgentMemoryCache.unshift(result.memory);
+        synced.add(normal(item.content));
       }catch(_){remaining.push(item)}
     }
     try{localStorage.setItem("ej_pending_agent_memories",JSON.stringify(remaining))}catch(_){}
+    if(synced.size)ejWriteLocalAgentMemories(ejReadLocalAgentMemories().filter(item=>!synced.has(normal(item.content))));
     return remaining.length===0;
   })().finally(()=>{window.ejAgentMemorySyncPromise=null});
   return window.ejAgentMemorySyncPromise;
@@ -2923,19 +2978,8 @@ function ejCaptureExplicitMemory(text){
   if(!explicit&&!durable)return;
   const content=(explicit?explicit[1]:raw).trim().replace(/[.!?]+$/,"").slice(0,320);
   if(content.length<8||/\b(password|passcode|one[- ]time code|verification code|api key|secret key|bank account|card number|medical|diagnos|medication|religion|political party|sexual orientation|sex life|ethnic|race|criminal record)\b/i.test(content))return;
-  const cached=Array.isArray(window.ejAgentMemoryCache)?window.ejAgentMemoryCache:[];
-  const local=ejReadLocalAgentMemories();
-  const normal=value=>String(value||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
-  if([...cached,...local].some(item=>normal(item.content)===normal(content)))return;
   const memoryType=/\b(prefer|always|never|usually)\b/i.test(raw)?"preference":/\b(goal|aim|plan)\b/i.test(raw)?"goal":/\b(building|project|ej nexus)\b/i.test(raw)?"project":"context";
-  const updated=new Date().toISOString();
-  local.unshift({id:"local-"+Date.now(),memory_type:memoryType,content,importance:4,updated_at:updated,source:"local"});
-  ejWriteLocalAgentMemories(local);
-  let pending=[];
-  try{pending=JSON.parse(localStorage.getItem("ej_pending_agent_memories")||"[]")}catch(_){}
-  if(!Array.isArray(pending))pending=[];
-  pending.push({content,memory_type:memoryType,importance:4});
-  try{localStorage.setItem("ej_pending_agent_memories",JSON.stringify(pending.slice(-200)))}catch(_){}
+  if(!ejQueueAgentMemory(content,memoryType,4))return;
   status(navigator.onLine?"Saved locally; syncing this memory to your private EJ Nexus profile.":"Saved on this device. It will sync to your private EJ Nexus profile when internet returns.");
   if(navigator.onLine)ejSyncPendingAgentMemories().catch(()=>{});
 }
