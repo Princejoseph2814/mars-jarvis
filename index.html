@@ -8013,7 +8013,7 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
     if(attach){setTimeout(function(){var a=$("chatAttach"),m=$("ejAttachMenu");if(a&&m&&m.hidden)a.click()},120)}}
   $("nx-orb").addEventListener("click",goVoice);
   $("nxMic").addEventListener("click",goVoice);
-  $("nxMenu").addEventListener("click",function(e){e.preventDefault();document.body.dataset.nxMenuClicked="1";appClassic();var m=$("menuToggle");if(m)m.click()});
+  $("nxMenu").addEventListener("click",function(e){e.preventDefault();document.body.dataset.nxMenuClicked="1";appClassic();if(typeof window.openAppMenu==="function")window.openAppMenu();else{var m=$("menuToggle");if(m)m.click()}});
   new MutationObserver(syncNx).observe(document.body,{attributes:true,attributeFilter:["class"]});
   syncNx();
   var rb=$("nxReturn");if(rb)rb.addEventListener("click",function(){classicChosen=false;syncNx()});
