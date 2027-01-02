@@ -100,3 +100,5 @@ Automated CI success verifies only the checks run by that workflow. It does not 
 
 - The web shell cache is now `ej-nexus-shell-v315`, so installed PWAs can receive the latest voice controls, fail-closed wake-mode behavior and local Kokoro fallback code instead of retaining the older v314 shell.
 - Supabase advisor review found the cron schema policies are not exposed to `anon` or `authenticated` via table grants; user-owned Agent Core tables enforce `auth.uid() = owner_id/user_id`. The remaining account-security warning is that leaked-password protection is disabled in Supabase Auth; this dashboard setting has not been changed from the project connector.
+
+- Added a native Android Text-to-Speech fallback through `flutter_tts`: cloud provider failures now fall through to the prepared Kokoro model, then the installed Android TTS engine, before browser speech/text-only fallback. The Android 11+ TTS service visibility query is included in the generated manifest workflow. Privacy and Terms now explain that the installed TTS provider may use its own network service. Physical-device playback and language availability still need testing.
