@@ -128,6 +128,7 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
   late final WebViewController _controller;
   final SpeechToText _speech = SpeechToText();
   bool _speechInitialized = false;
+  Timer? _nativeSpeechTimeout;
   int _progress = 0;
   bool _hasError = false;
   bool _canGoBack = false;
@@ -402,7 +403,7 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
           await _startNativeSpeech((message['lang'] ?? 'en-NG').toString());
           break;
         case 'stopSpeech':
-          await _speech.stop();
+          await _stopNativeSpeech();
           break;
       }
     } catch (_) {
@@ -438,10 +439,14 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
       _speechInitialized = await _speech.initialize(
         onStatus: (status) {
           if (status == 'done' || status == 'notListening') {
+            _nativeSpeechTimeout?.cancel();
+            _nativeSpeechTimeout = null;
             unawaited(_sendSpeechEvent('end'));
           }
         },
         onError: (error) {
+          _nativeSpeechTimeout?.cancel();
+          _nativeSpeechTimeout = null;
           unawaited(_sendSpeechEvent('error', error.errorMsg));
         },
       );
@@ -466,8 +471,13 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
         }
         localeId = englishLocales.first.localeId;
       }
+      _nativeSpeechTimeout?.cancel();
       await _speech.listen(
         onResult: (result) {
+          if (result.finalResult) {
+            _nativeSpeechTimeout?.cancel();
+            _nativeSpeechTimeout = null;
+          }
           unawaited(_sendSpeechResult(result.recognizedWords, result.finalResult));
         },
         listenOptions: SpeechListenOptions(
@@ -478,9 +488,27 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
           cancelOnError: true,
         ),
       );
+      // Recover if a vendor speech service never emits done/notListening.
+      _nativeSpeechTimeout = Timer(const Duration(seconds: 27), () {
+        _nativeSpeechTimeout = null;
+        unawaited(_stopNativeSpeech(notifyEnd: true));
+      });
     } catch (error) {
       await _sendSpeechEvent('error', error.toString());
     }
+  }
+
+  Future<void> _stopNativeSpeech({bool notifyEnd = true}) async {
+    _nativeSpeechTimeout?.cancel();
+    _nativeSpeechTimeout = null;
+    try {
+      if (await _speech.isListening) {
+        await _speech.stop();
+      } else {
+        await _speech.cancel();
+      }
+    } catch (_) {}
+    if (notifyEnd) await _sendSpeechEvent('end');
   }
 
   Future<void> _sendSpeechResult(String words, bool isFinal) async {
@@ -556,6 +584,8 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
     _foregroundPush?.cancel();
     _openedPush?.cancel();
     _tokenRefresh?.cancel();
+    _nativeSpeechTimeout?.cancel();
+    unawaited(_speech.cancel());
     super.dispose();
   }
 
