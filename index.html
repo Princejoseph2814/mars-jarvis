@@ -1599,13 +1599,14 @@ button:active{transform:scale(.97)}
   <label class="mut" for="ejOfflineAIModel" style="display:block;margin-top:9px">Local AI model</label>
   <select id="ejOfflineAIModel" class="input" style="width:100%;margin-top:5px">
    <option value="SmolLM2-360M-Instruct-q4f32_1-MLC">SmolLM2 360M · Extra-light · phone option · ~580 MB GPU memory</option>
+   <option value="SmolLM2-360M-Instruct-q4f16_1-MLC">SmolLM2 360M · Lower GPU memory · ~376 MB · requires shader-f16</option>
    <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC">Qwen2.5 0.5B · Compact · phone option · ~945 MB GPU memory</option>
    <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen2.5 1.5B · Balanced · laptop</option>
    <option value="Qwen2.5-3B-Instruct-q4f16_1-MLC">Qwen2.5 3B · Stronger · laptop</option>
   </select>
   <div class="row" style="margin-top:9px;flex-wrap:wrap"><button class="btn on" id="ejOfflineAIDownload" type="button">Download / prepare selected model</button><span class="mut" id="ejOfflineAIState" aria-live="polite">No model prepared in this session.</span></div>
   <div class="mut" id="ejOfflineAIProgress" style="margin-top:7px" aria-live="polite"></div>
-  <div class="mut" style="margin-top:7px">Requires a compatible browser with WebGPU and enough free GPU memory. SmolLM2 360M is the smallest phone option; Qwen2.5 0.5B needs more memory. Offline chat works after successful preparation; live search, cloud sync, camera analysis and calls still need internet.</div>
+  <div class="mut" style="margin-top:7px">Requires a compatible browser with WebGPU and enough free GPU memory. SmolLM2 360M is the smallest phone option. Where the GPU supports shader-f16, EJ automatically chooses its lower-memory 376 MB variant; otherwise it uses the 580 MB q4f32 variant. Qwen2.5 0.5B needs more memory. Offline chat works after successful preparation; live search, cloud sync, camera analysis and calls still need internet.</div>
   <div class="card glass" id="ejOfflineVoiceSettings" hidden style="margin-top:10px">
    <h4 style="margin:0 0 6px">Offline voice input</h4>
    <div class="mut">Uses on-device speech recognition only if the browser supports local processing. Spoken replies can use the downloaded Kokoro voice. Android/browser support varies; EJ will report if local microphone processing is unavailable.</div>
@@ -3266,6 +3267,7 @@ async function ejFollowUpWithSources(q,earlier,pending){
 /* ---------- Local Offline AI for compatible phones and laptops ---------- */
 const EJ_OFFLINE_MODELS={
   "SmolLM2-360M-Instruct-q4f32_1-MLC":{label:"SmolLM2 360M",tier:"Extra-light"},
+  "SmolLM2-360M-Instruct-q4f16_1-MLC":{label:"SmolLM2 360M · Low-memory GPU",tier:"Extra-light"},
   "Qwen2.5-0.5B-Instruct-q4f16_1-MLC":{label:"Qwen2.5 0.5B",tier:"Lightweight"},
   "Qwen2.5-1.5B-Instruct-q4f16_1-MLC":{label:"Qwen2.5 1.5B",tier:"Balanced"},
   "Qwen2.5-3B-Instruct-q4f16_1-MLC":{label:"Qwen2.5 3B",tier:"Stronger"}
@@ -3277,7 +3279,7 @@ let ejOfflineEngine=null,ejOfflineEnginePromise=null,ejOfflineEngineModelId=null
 function ejOfflineSelectedModel(){
   const saved=localStorage.getItem(EJ_OFFLINE_MODEL_KEY);
   if(localStorage.getItem("ej_device_type")==="phone"){
-    const phoneModels=["SmolLM2-360M-Instruct-q4f32_1-MLC","Qwen2.5-0.5B-Instruct-q4f16_1-MLC"];
+    const phoneModels=["SmolLM2-360M-Instruct-q4f32_1-MLC","SmolLM2-360M-Instruct-q4f16_1-MLC","Qwen2.5-0.5B-Instruct-q4f16_1-MLC"];
     return phoneModels.includes(saved)?saved:EJ_OFFLINE_PHONE_DEFAULT_MODEL;
   }
   return Object.prototype.hasOwnProperty.call(EJ_OFFLINE_MODELS,saved)?saved:EJ_OFFLINE_DEFAULT_MODEL;
@@ -3325,6 +3327,14 @@ async function ejPrepareOfflineAI(){
   let modelId=ejOfflineSelectedModel();
   const phoneProfile=localStorage.getItem("ej_device_type")==="phone"||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||"");
   const reportedMemory=Number(navigator.deviceMemory||0);
+  const supportsF16=!!gpuAdapter.features?.has("shader-f16");
+  // Prefer the same 360M model in FP16 when the phone GPU supports it:
+  // it needs about 376 MB instead of 580 MB of GPU memory.
+  if(phoneProfile&&supportsF16&&modelId==="SmolLM2-360M-Instruct-q4f32_1-MLC"){
+    modelId="SmolLM2-360M-Instruct-q4f16_1-MLC";
+    try{localStorage.setItem(EJ_OFFLINE_MODEL_KEY,modelId);const picker=document.getElementById("ejOfflineAIModel");if(picker)picker.value=modelId}catch(_){}
+    ejOfflineUi("Using the lower-memory SmolLM2 phone model.","Your GPU supports shader-f16. This version needs less GPU memory and is better suited to phones.");
+  }
   if(phoneProfile&&reportedMemory>0&&reportedMemory<=4&&modelId==="Qwen2.5-0.5B-Instruct-q4f16_1-MLC"){
     modelId=EJ_OFFLINE_PHONE_DEFAULT_MODEL;
     try{localStorage.setItem(EJ_OFFLINE_MODEL_KEY,modelId);const picker=document.getElementById("ejOfflineAIModel");if(picker)picker.value=modelId}catch(_){}
@@ -3367,15 +3377,20 @@ async function ejPrepareOfflineAI(){
         const pct=Number.isFinite(info?.progress)?Math.max(0,Math.min(100,Math.round(info.progress*100))):null;
         ejOfflineUi("Downloading / preparing "+EJ_OFFLINE_MODELS[modelId].label+"…",pct===null?(info?.text||"Preparing model files…"):pct+"% · "+(info?.text||"Downloading model files"));
       }
-    });
+    },{context_window_size:1024});
     ejOfflineEngine=engine;ejOfflineEngineModelId=modelId;
     try{localStorage.setItem("ej_offline_prepared_model_v1",modelId);localStorage.setItem("ej_offline_prepared_at_v1",String(Date.now()))}catch(_){}
     ejOfflineUi(EJ_OFFLINE_MODELS[modelId].label+" is ready on this device.","Model files are saved in browser storage. After refresh, EJ reloads them locally; it should not download them again unless browser storage is cleared or evicted.");
     return engine;
   })().catch(error=>{
     ejOfflineEngine=null;ejOfflineEngineModelId=null;
-    ejOfflineUi("Offline AI could not be prepared.",error?.message||String(error));
-    throw error;
+    const raw=String(error?.message||error||"");
+    const gpuLost=/external Instance reference|no longer exists|device was lost|GPU device lost|device lost/i.test(raw);
+    const friendly=gpuLost
+      ?"Your phone's browser lost its WebGPU graphics session while loading the model. EJ now uses a smaller 1K context and the lower-memory SmolLM2 variant where supported. Close other heavy tabs/apps, reload EJ, then prepare again. If this repeats, this browser/device cannot reliably run WebGPU AI."
+      :raw;
+    ejOfflineUi("Offline AI could not be prepared.",friendly);
+    throw new Error(friendly);
   }).finally(()=>{ejOfflineEnginePromise=null});
   return ejOfflineEnginePromise;
 }
