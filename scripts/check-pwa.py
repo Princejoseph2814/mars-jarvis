@@ -123,6 +123,12 @@ def main() -> None:
     if '#ejIntro.done{opacity:0;visibility:hidden;pointer-events:none!important}' not in app_source:
         raise SystemExit("The completed intro overlay must not intercept clicks.")
     print("PASS completed intro overlay is non-interactive.")
+    for required in ("function ejRankAgentMemoriesForQuery", "window.ejRankAgentMemoriesForQuery=ejRankAgentMemoriesForQuery", "RELEVANT LONG-TERM MEMORY", "TRUTHFULNESS, UNCERTAINTY AND FAIRNESS RULES", "I don't know", "newest explicit correction"):
+        if required not in app_source:
+            raise SystemExit(f"Missing long-term memory / truthfulness safeguard: {required}")
+    if "i want ej nexus to" not in app_source or "i prefer" not in app_source:
+        raise SystemExit("Durable user-stated project preferences must be eligible for memory capture.")
+    print("PASS relevance-ranked memory, durable preference capture, uncertainty and fairness instructions.")
     kokoro_start = app_source.find("async function ejLoadKokoro")
     kokoro_end = app_source.find("async function ejKokoroSpeak", kokoro_start)
     if kokoro_start < 0 or kokoro_end < 0:
