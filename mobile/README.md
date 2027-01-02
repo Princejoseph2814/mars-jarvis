@@ -6,7 +6,7 @@ The Android track is a Flutter host for the existing EJ Nexus app. It keeps the 
 
 - Loads the official EJ Nexus app inside a Flutter WebView; the website remains the source of truth for the interface and feature behaviour.
 - Native speech recognition bridge for voice input, with an opt-in local speaker profile and a four-second speaker-match preflight before Android tap-to-talk starts.
-- Encrypted speaker embeddings stored locally in Android secure storage; temporary enrolment and verification WAV files are deleted after processing. The approximately 30 MB English model is downloaded once and SHA-256 verified.
+- Encrypted speaker embeddings stored locally in Android secure storage; temporary enrolment and verification WAV files are deleted after processing. The approximately 27 MB English model is downloaded once and SHA-256 verified.
 - Native camera and file picker integration for image/file attachments.
 - Native accessibility Pilot bridge with explicit enable/start/stop controls, local screen inspection/scroll/tap actions and sensitive-action protections.
 - Resume-time Firebase messaging token refresh and notification lifecycle handling.
