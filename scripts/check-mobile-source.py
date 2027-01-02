@@ -20,6 +20,7 @@ required = {
     "Pilot persistent stop control": 'setContentTitle("EJ Nexus Pilot is active")' in native and 'PilotService.stopSession()' in native,
     "offline Pilot visible-control tap": "clickVisible(index: Int)" in native and '"click" -> result.success(PilotService.clickVisible' in native,
     "offline Pilot Flutter click bridge": "case 'pilotClick':" in dart and "invokeMethod<bool>('click'" in dart,
+    "Pilot status reports real active state": "fun isActive(): Boolean = active" in native and "invokeMethod<bool>('isActive')" in dart,
     "offline Pilot tap control UI": 'id="ejPilotClickIndex"' in html and 'id="ejPilotClick"' in html,
     "numeric credential redaction": r'Regex("""(?<!\d)(?:\d[ -]?){4,19}(?!\d)""")' in native,
 }
