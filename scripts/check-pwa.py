@@ -118,6 +118,9 @@ def main() -> None:
         raise SystemExit("Offline voice must load a previously cached local model before microphone capture.")
     print("PASS supported-device Offline AI, laptop-only local Pilot and on-device voice routes.")
     service_worker = (ROOT / "sw.js").read_text(encoding="utf-8")
+    for required_asset in ('"./cyber-intel.js"', '"./ej-tools.js"'):
+        if required_asset not in service_worker:
+            raise SystemExit(f"Required local script is missing from the offline app shell: {required_asset}")
     cache_match = re.search(r'const CACHE_NAME = "ej-nexus-shell-v(\d+)";', service_worker)
     if not cache_match or int(cache_match.group(1)) < 1:
         raise SystemExit("Service-worker cache name must contain a positive version number.")
