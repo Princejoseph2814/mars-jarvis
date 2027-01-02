@@ -92,6 +92,45 @@ async function runNmapInventory(target, authorised) {
   }
 }
 
+let lastWifiAuditAt = 0;
+
+async function runWifiAudit() {
+  if (process.platform !== "win32") throw new Error("The native Wi-Fi audit is available in the EJ Nexus Windows desktop app. Android uses its native Wi-Fi scan bridge when packaged.");
+  if (Date.now() - lastWifiAuditAt < 20000) throw new Error("Please wait 20 seconds before running another Wi-Fi audit.");
+  lastWifiAuditAt = Date.now();
+  const directory = await ensureReportDirectory();
+  const report = path.join(directory, "wifi-security-audit-" + Date.now() + ".txt");
+  const commands = [
+    ["netsh.exe", ["wlan", "show", "interfaces"]],
+    ["netsh.exe", ["wlan", "show", "networks", "mode=bssid"]]
+  ];
+  const sections = [];
+  for (const [exe, args] of commands) {
+    try {
+      const { stdout = "", stderr = "" } = await execFileAsync(exe, args, {
+        windowsHide: true, timeout: 20000, maxBuffer: 2 * 1024 * 1024, encoding: "utf8"
+      });
+      sections.push("$ " + exe + " " + args.join(" ") + "\n" + (stdout + "\n" + stderr).trim());
+    } catch (error) {
+      const details = (String(error.stdout || "") + "\n" + String(error.stderr || "")).trim();
+      sections.push("$ " + exe + " " + args.join(" ") + "\n" + (details || error.message || "Command unavailable."));
+    }
+  }
+  const raw = sections.join("\n\n");
+  const authMatches = [...raw.matchAll(/(?:Authentication|Authentifizierung|Authenticatie|Autenticazione|Autenticación)\s*:\s*([^\r\n]+)/gi)].map(m => m[1].trim());
+  const cipherMatches = [...raw.matchAll(/(?:Cipher|Chiffrement|Verschlüsselung|Cifrado)\s*:\s*([^\r\n]+)/gi)].map(m => m[1].trim());
+  const notes = [];
+  if (/Open|None|No authentication/i.test(authMatches.join(" "))) notes.push("HIGH: An open network was detected. Use WPA2-AES or WPA3 with a unique passphrase.");
+  if (/WEP|WPA-Personal|WPA2-TKIP/i.test(authMatches.join(" ") + " " + cipherMatches.join(" "))) notes.push("HIGH: Legacy or weak wireless security was detected. Prefer WPA3-Personal or WPA2-Personal with AES/CCMP.");
+  if (/WPA3/i.test(authMatches.join(" "))) notes.push("POSITIVE: WPA3 is advertised for at least one visible network. Confirm this is your router and that all clients use the intended security mode.");
+  if (!authMatches.length) notes.push("REVIEW: Windows did not expose a recognised authentication field. Check the router's admin page manually.");
+  notes.push("This is passive local discovery only. No connection, deauthentication, password guessing, packet interception or access attempt was made.");
+  notes.push("Nearby SSIDs/BSSIDs and signal levels are radio observations, not proof of ownership or vulnerability.");
+  const output = "EJ NEXUS — WI-FI SECURITY AUDIT\nCaptured: " + new Date().toISOString() + "\nDevice: " + require("node:os").hostname() + "\n\n" + notes.join("\n") + "\n\n" + raw;
+  await fs.writeFile(report, output, "utf8");
+  return { success: true, report, output: output.slice(-24000), networksObserved: (raw.match(/SSID\s+\d+\s*:/gi) || []).length };
+}
+
 async function runLocalFolderScan(toolId) {
   if (process.platform !== "win32") throw new Error("Local file scans are available only in the Windows desktop app.");
   if (!["trivy", "gitleaks"].includes(toolId)) throw new Error("That local scan is not in the approved tool list.");
@@ -205,4 +244,4 @@ async function installCyberTool(id) {
   }
 }
 
-module.exports = { listCyberTools, installCyberTool, runNmapInventory, runLocalFolderScan, runYaraScan, runForensicFileAnalysis, TOOL_CATALOG };
+module.exports = { listCyberTools, installCyberTool, runNmapInventory, runWifiAudit, runLocalFolderScan, runYaraScan, runForensicFileAnalysis, TOOL_CATALOG };
