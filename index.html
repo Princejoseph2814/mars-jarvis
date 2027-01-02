@@ -4656,6 +4656,7 @@ async function ejKokoroSpeak(text){
   });
 }
 async function ejTryLocalVoiceFallback(text){
+  if(!ejKokoroTTS&&localStorage.getItem("ej_kokoro_prepared_v1")!=="1")return false;
   try{diag("Cloud voice is unavailable; trying the prepared local Kokoro voice.");await ejKokoroSpeak(text);diag("Local Kokoro voice fallback active.");return true}
   catch(error){diag("Local Kokoro fallback unavailable: "+String(error?.message||error).slice(0,120));return false}
 }
