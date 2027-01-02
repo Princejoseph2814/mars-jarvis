@@ -1,6 +1,10 @@
 name: Build EJ Nexus Native Android
 on:
-  # APK creation remains manual until the owner explicitly resumes Android builds.
+  # Owner-authorized one-time build trigger; routine APK builds remain manual.
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/.build-request'
   workflow_dispatch:
 concurrency:
   group: ej-nexus-native-${{ github.ref }}
