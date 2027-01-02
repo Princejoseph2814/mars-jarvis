@@ -612,8 +612,55 @@
   try{await navigator.clipboard.writeText(geoRequestUrl);if(status)status.textContent="Location request link copied: "+geoRequestUrl;}
   catch(_){if(status)status.textContent="Clipboard unavailable. Copy this link manually: "+geoRequestUrl;}
  }
+ const ARTEX_URL_KEY="ej_nexus_artex_console_url_v1";
+ function artexUrl(value){
+  const raw=String(value||"").trim();
+  if(!raw)return null;
+  let url;
+  try{url=new URL(raw)}catch(_){throw new Error("Enter a complete ARTEX address, including https://")}
+  const local=["localhost","127.0.0.1","[::1]"].includes(url.hostname);
+  if(url.protocol!=="https:"&&!(local&&url.protocol==="http:"))throw new Error("For security, ARTEX must use HTTPS. HTTP is allowed only for localhost testing.");
+  if(url.username||url.password||url.search||url.hash)throw new Error("Enter only the ARTEX server address, without a username, password, query or fragment.");
+  if(!url.hostname||url.hostname==="0.0.0.0")throw new Error("Enter a reachable ARTEX server hostname.");
+  url.pathname=url.pathname.replace(/\\/+$/,"");
+  return url.toString().replace(/\\/$/,"");
+ }
+ function initArtexConnector(){
+  const field=$("cyberArtexUrl"),badge=$("cyberArtexBadge"),status=$("cyberArtexStatus");
+  if(!field)return;
+  let saved="";
+  try{saved=localStorage.getItem(ARTEX_URL_KEY)||""}catch(_){}
+  if(saved)field.value=saved;
+  const paint=()=>{
+   const configured=!!saved;
+   if(badge){badge.textContent=configured?"ADDRESS SAVED":"Not connected";badge.style.color=configured?"var(--grn)":"var(--amb)"}
+   if(status)status.textContent=configured?"ARTEX address saved on this device. Use Open ARTEX console to sign in to your own server. The ARTEX data remains on that server.":"Not configured. Enter the HTTPS address of your own ARTEX server.";
+  };
+  $("cyberArtexSave")?.addEventListener("click",()=>{
+   try{
+    const value=artexUrl(field.value);
+    if(!value)throw new Error("Enter your ARTEX server address first.");
+    localStorage.setItem(ARTEX_URL_KEY,value);saved=value;field.value=value;paint();
+   }catch(error){if(status)status.textContent=String(error.message||error)}
+  });
+  $("cyberArtexOpen")?.addEventListener("click",()=>{
+   try{
+    const value=artexUrl(field.value||saved);
+    if(!value)throw new Error("Save your ARTEX server address first.");
+    if(value!==saved){localStorage.setItem(ARTEX_URL_KEY,value);saved=value;field.value=value;paint()}
+    window.open(value+"/","_blank","noopener,noreferrer");
+    if(status)status.textContent="Opening your ARTEX console. Sign in there with your ARTEX account. If the browser blocks the new tab, allow pop-ups for EJ Nexus.";
+   }catch(error){if(status)status.textContent=String(error.message||error)}
+  });
+  $("cyberArtexClear")?.addEventListener("click",()=>{
+   try{localStorage.removeItem(ARTEX_URL_KEY)}catch(_){}
+   saved="";field.value="";paint();
+  });
+  paint();
+ }
  function init(){
   if(!$("cyber"))return;
+  initArtexConnector();
   window.addEventListener("ej-location-share-point",async event=>{const p=event.detail||{};const details=mapContainer()?.closest("details");if(details)details.open=true;await showGeoPoint({lat:p.lat,lon:p.lon,accuracy:p.accuracy,time:p.time},"Live location shared by "+String(p.owner||"another EJ Nexus user"));out("cyberGeoStatus","Showing latest approved live location from "+String(p.owner||"another user")+".");});
   initDesktopTools();
   $("cyberGeoSearchButton")?.addEventListener("click",searchGeoPlace);
