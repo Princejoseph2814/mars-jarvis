@@ -131,6 +131,7 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
   final SpeechToText _speech = SpeechToText();
   final VoiceIdentityService _voiceIdentity = VoiceIdentityService();
   final FlutterTts _nativeTts = FlutterTts();
+  Future<void>? _nativeTtsSetup;
   bool _speechInitialized = false;
   Timer? _nativeSpeechTimeout;
   int _progress = 0;
@@ -144,7 +145,7 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(_configureNativeTts());
+    _nativeTtsSetup = _configureNativeTts();
     _controller = WebViewController(
       onPermissionRequest: (request) async {
         // Only the EJ Nexus origin may request native camera or microphone access.
@@ -474,6 +475,7 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
             break;
           }
           try {
+            await _nativeTtsSetup;
             await _nativeTts.stop();
             final result = await _nativeTts.speak(text, focus: true);
             if (result != 1) throw Exception('The Android text-to-speech engine did not start.');
