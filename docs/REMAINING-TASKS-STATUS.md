@@ -94,7 +94,7 @@ Automated CI success verifies only the checks run by that workflow. It does not 
 - The Android Flutter wrapper still needs a successful dependency resolution, static analysis, Kotlin compilation and release APK build after the new dependencies. Physical-phone enrollment, authorized/unauthorized matching, replay tests, and the target TECNO device remain unverified.
 
 - Live voice-output logs showed Éist concurrency rejections followed by Fish Audio timeouts. The client now tries its prepared local Kokoro voice before browser device speech, and `ej-ai` returns a fast rate-limit response for Éist concurrency errors instead of waiting on the known-slow Fish Audio fallback. Deployed to Supabase as `ej-ai` version 168. Actual audio playback still needs a physical-device check.
-- Android app version is now `1.0.4+5`. Release/debug APK build workflow #53305307989 was triggered; do not call the APK ready until that workflow completes and the APK opens on the target phone.
+- Android `1.0.4+5` debug/release build workflow #53305307989 completed successfully, but that artifact is superseded: it predates the ERes2Net model selection and native Android TTS fallback. Current app version is `1.0.5+6`; release/debug build workflow #53306452919 is queued. Even after CI succeeds, opening and testing on the target TECNO phone remains required.
 
 - Speaker-model safety review: the first candidate CAM++ export has a documented length-phase artefact in its ONNX pooling output. It was replaced before release with the English ERes2Net model (26.5 MB; SHA-256 pinned in code), for which the reported issue found stable embeddings. This reduces one known model risk but does not replace device/accent/replay evaluation.
 
