@@ -177,6 +177,45 @@ const EXPECTED_CACHE = "ej-nexus-shell-v318";
       throw new Error("Unverified browser hands-free voice activation was not safely blocked: " + JSON.stringify(voiceSafetyCheck));
     }
 
+    const cameraWireCheck = await page.evaluate(async () => {
+      const originalRequest = window.ejAIRequest;
+      let captured = null;
+      try {
+        window.ejAIRequest = async (body, action, model) => {
+          captured = { body, action, model };
+          return new Response(JSON.stringify({
+            candidates: [{ content: { parts: [{ text: "A test image description." }] } }]
+          }), { status: 200, headers: { "Content-Type": "application/json" } });
+        };
+        const canvas = document.createElement("canvas");
+        canvas.width = 8;
+        canvas.height = 8;
+        const context = canvas.getContext("2d");
+        context.fillStyle = "#224466";
+        context.fillRect(0, 0, 8, 8);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+        const file = new File([blob], "camera-smoke.png", { type: "image/png" });
+        const result = await window.ejAnalyzeImageWithSharedChatAI(file, "Describe this test image.", false);
+        const imagePart = captured?.body?.contents?.[0]?.parts?.find(part => part.inlineData);
+        return {
+          answer: result.answer,
+          action: captured?.action,
+          hasImage: !!imagePart,
+          mimeType: imagePart?.inlineData?.mimeType,
+          rawBase64: typeof imagePart?.inlineData?.data === "string" &&
+            !imagePart.inlineData.data.startsWith("data:") &&
+            /^[A-Za-z0-9+/]+=*$/.test(imagePart.inlineData.data)
+        };
+      } finally {
+        window.ejAIRequest = originalRequest;
+      }
+    });
+    if (cameraWireCheck.action !== "generate" || !cameraWireCheck.hasImage ||
+        cameraWireCheck.mimeType !== "image/jpeg" || !cameraWireCheck.rawBase64 ||
+        cameraWireCheck.answer !== "A test image description.") {
+      throw new Error("Camera image-to-AI payload failed its browser integration check: " + JSON.stringify(cameraWireCheck));
+    }
+
     await navigate("cyber", "#cyber");
     const wifiDetails = page.locator("#ejWifiNativeScan").locator("xpath=ancestor::details");
     if (!(await wifiDetails.getAttribute("open"))) await wifiDetails.locator("summary").click();
