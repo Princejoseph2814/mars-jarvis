@@ -144,7 +144,7 @@ const EXPECTED_CACHE = "ej-nexus-shell-v305";
     await page.locator("#ejWifiNativeScan").waitFor({ state: "visible", timeout: 10000 });
     await navigate("home", "#home");
     await page.locator("#homeChat").click();
-    await page.locator("#nxInput").waitFor({ state: "visible", timeout: 10000 });
+    await page.locator("#homeChatInput").waitFor({ state: "visible", timeout: 10000 });
 
     await page.waitForFunction(() => !!navigator.serviceWorker, null, { timeout: 10000 });
     await page.evaluate(async () => {
