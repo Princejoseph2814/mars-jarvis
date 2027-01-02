@@ -107,8 +107,15 @@ const EXPECTED_CACHE = "ej-nexus-shell-v305";
       await openMenu();
       const navButton = page.locator(`#appMenu button[data-s="${nav}"]`);
       if (!(await navButton.isVisible())) {
-        const moreToggle = page.locator("#ejMenuMoreToggle");
-        if (await moreToggle.isVisible()) await moreToggle.click();
+        const moreState = await page.evaluate(() => ({
+          toggleExists: !!document.getElementById("ejMenuMoreToggle"),
+          groupHidden: !!document.getElementById("ejMenuMoreGroup")?.hidden,
+          toggleText: document.getElementById("ejMenuMoreToggle")?.textContent || null
+        }));
+        console.log("MORE_DEBUG", JSON.stringify(moreState));
+        if (moreState.groupHidden) {
+          await page.evaluate(() => document.getElementById("ejMenuMoreToggle")?.click());
+        }
       }
       await navButton.waitFor({ state: "visible", timeout: 10000 });
       await navButton.click();
