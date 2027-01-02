@@ -14,6 +14,7 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:android_intent_plus/android_intent.dart';
+import 'voice_identity.dart';
 
 const _siteUrl = 'https://princejoseph2814.github.io/mars-jarvis/';
 const _callChannel = AndroidNotificationChannel(
@@ -127,6 +128,7 @@ class EjNexusWebApp extends StatefulWidget {
 class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserver {
   late final WebViewController _controller;
   final SpeechToText _speech = SpeechToText();
+  final VoiceIdentityService _voiceIdentity = VoiceIdentityService();
   bool _speechInitialized = false;
   Timer? _nativeSpeechTimeout;
   int _progress = 0;
@@ -399,8 +401,50 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
             await _sendWifiEvent('error', {'message': 'Wi-Fi scan unavailable: $error'});
           }
           break;
+        case 'voiceIdentityStatus':
+          final profileId = (message['profileId'] ?? '').toString();
+          final enrolled = await _voiceIdentity.hasProfile(profileId);
+          await _sendVoiceIdentityEvent('status', {'enrolled': enrolled});
+          break;
+        case 'voiceIdentityEnroll':
+          final profileId = (message['profileId'] ?? '').toString();
+          if (profileId.isEmpty) {
+            await _sendVoiceIdentityEvent('error', {'message': 'An EJ Nexus profile is required.'});
+            break;
+          }
+          await _sendVoiceIdentityEvent('progress', {'message': 'Preparing offline speaker verification…'});
+          try {
+            await _voiceIdentity.enroll(
+              profileId,
+              onStatus: (message) => unawaited(_sendVoiceIdentityEvent('progress', {'message': message})),
+            );
+            await _sendVoiceIdentityEvent('enrolled', {'enrolled': true});
+          } catch (error) {
+            await _sendVoiceIdentityEvent('error', {'message': error.toString()});
+          }
+          break;
+        case 'voiceIdentityVerify':
+          final profileId = (message['profileId'] ?? '').toString();
+          try {
+            final matched = await _voiceIdentity.verify(
+              profileId,
+              onStatus: (message) => unawaited(_sendVoiceIdentityEvent('progress', {'message': message})),
+            );
+            await _sendVoiceIdentityEvent('verified', {'matched': matched});
+          } catch (error) {
+            await _sendVoiceIdentityEvent('error', {'message': error.toString()});
+          }
+          break;
+        case 'voiceIdentityDelete':
+          final profileId = (message['profileId'] ?? '').toString();
+          await _voiceIdentity.deleteProfile(profileId);
+          await _sendVoiceIdentityEvent('deleted', {'enrolled': false});
+          break;
         case 'startSpeech':
-          await _startNativeSpeech((message['lang'] ?? 'en-NG').toString());
+          await _startNativeSpeech(
+            (message['lang'] ?? 'en-NG').toString(),
+            (message['profileId'] ?? '').toString(),
+          );
           break;
         case 'stopSpeech':
           await _stopNativeSpeech();
@@ -409,6 +453,15 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
     } catch (_) {
       await _sendSpeechEvent('error', 'The native voice request could not be processed.');
     }
+  }
+
+  Future<void> _sendVoiceIdentityEvent(String type, Map<String, dynamic> detail) async {
+    final encoded = jsonEncode(detail);
+    try {
+      await _controller.runJavaScript(
+        "window.dispatchEvent(new CustomEvent('ej-native-voice-identity', {detail: {type: ${jsonEncode(type)}, data: $encoded}}));",
+      );
+    } catch (_) {}
   }
 
   Future<void> _sendWifiEvent(String type, Map<String, dynamic> detail) async {
@@ -429,7 +482,26 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
     } catch (_) {}
   }
 
-  Future<void> _startNativeSpeech(String language) async {
+  Future<void> _startNativeSpeech(String language, String profileId) async {
+    if (profileId.trim().isEmpty || !await _voiceIdentity.hasProfile(profileId)) {
+      await _sendSpeechEvent('error', 'Voice activation is locked. Enrol your voice in Settings on this device first.');
+      return;
+    }
+    await _sendSpeechEvent('status', 'Checking your enrolled voice. Speak naturally for four seconds.');
+    var voiceMatched = false;
+    try {
+      voiceMatched = await _voiceIdentity.verify(
+        profileId,
+        onStatus: (message) => unawaited(_sendSpeechEvent('status', message)),
+      );
+    } catch (error) {
+      await _sendSpeechEvent('error', 'Voice verification failed closed: $error');
+      return;
+    }
+    if (!voiceMatched) {
+      await _sendSpeechEvent('error', 'Voice did not match the enrolled profile. Voice activation was blocked.');
+      return;
+    }
     final permission = await Permission.microphone.request();
     if (!permission.isGranted) {
       await _sendSpeechEvent('error', 'Microphone permission was not granted.');
@@ -586,6 +658,7 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
     _tokenRefresh?.cancel();
     _nativeSpeechTimeout?.cancel();
     unawaited(_speech.cancel());
+    unawaited(_voiceIdentity.dispose());
     super.dispose();
   }
 
