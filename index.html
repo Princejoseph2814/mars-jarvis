@@ -3628,6 +3628,63 @@ function ejOfflineModelAvailableForChat(){
   const prepared=localStorage.getItem("ej_offline_prepared_model_v1");
   return ejOfflineEligible()&&Object.prototype.hasOwnProperty.call(EJ_OFFLINE_MODELS,prepared);
 }
+async function ejOfflineTryLocalAction(query){
+  const text=String(query||"").trim();
+  const lower=text.toLowerCase().replace(/[.!?]+$/,"").trim();
+  if(!lower)return null;
+  // Keep purchase, payment, transfer and booking actions unavailable in every mode.
+  if(/\\b(buy|purchase|checkout|pay|payment|transfer money|send money|place order|subscribe|donate|book now|reserve)\\b/i.test(lower)){
+    return {handled:true,answer:"I can't make purchases, payments, transfers, bookings or subscriptions. Those actions are disabled in EJ Nexus Pilot."};
+  }
+  let action=null,payload={};
+  if(/^(please )?(inspect|check|show) (the )?(screen|current screen)$/.test(lower))action="pilotInspect";
+  else if(/^(please )?(scroll|scroll down|go down)$/.test(lower))action="pilotScroll";
+  else if(/^(please )?start pilot$/.test(lower))action="pilotStart";
+  else if(/^(please )?stop pilot$/.test(lower))action="pilotStop";
+  else {
+    const tap=lower.match(/^(please )?(tap|click) control #?(\\d+)$/);
+    if(tap){action="pilotClick";payload.index=Number(tap[3])-1;}
+  }
+  if(action&&window.EJNative&&typeof window.EJNative.postMessage==="function"){
+    const eventType=action==="pilotInspect"?"inspection":action==="pilotScroll"?"scroll":action==="pilotClick"?"click":"status";
+    const result=await new Promise(resolve=>{
+      let finished=false;
+      const done=value=>{if(finished)return;finished=true;window.removeEventListener("ej-native-pilot",listener);clearTimeout(timer);resolve(value)};
+      const listener=event=>{if(event.detail?.type===eventType)done(event.detail.data||{})};
+      const timer=setTimeout(()=>done(null),9000);
+      window.addEventListener("ej-native-pilot",listener);
+      window.EJNative.postMessage(JSON.stringify({action,...payload}));
+    });
+    if(!result)return {handled:true,answer:"The on-device Pilot did not respond. Check that Accessibility is enabled and Pilot is active, then try again."};
+    if(action==="pilotInspect"){
+      const rows=Array.isArray(result.controls)?result.controls:[];
+      return {handled:true,answer:rows.length?"On-device screen inspection:\\n"+rows.map((row,index)=>(index+1)+". "+(row.label||"(unlabelled control)")+" "+(row.clickable?"· clickable":"")+(row.scrollable?" · scrollable":"")).join("\\n"):"No visible controls were returned. Pilot may be off or this app may be protected."};
+    }
+    if(action==="pilotScroll")return {handled:true,answer:result.moved?"Scrolled the current screen.":"The current screen could not be scrolled."};
+    if(action==="pilotClick")return {handled:true,answer:result.clicked?"Tapped the requested visible control.":"The tap was blocked or the control is no longer available."};
+    return {handled:true,answer:result.active?"On-device Pilot is active.":"Pilot is stopped. Accessibility "+(result.enabled?"is enabled.":"is not enabled.")};
+  }
+  if(ejOfflineLaptopAllowed()){
+    const local=async(kind,data={})=>(await ejOfflinePilotFetch("/command","POST",{command_type:kind,payload:data})).result;
+    if(/^(please )?(computer info|system info|show computer info)$/.test(lower)){
+      const info=JSON.parse(await local("system_info"));return {handled:true,answer:"Local computer information: "+Object.entries(info).map(([key,value])=>key+": "+value).join("; ")};
+    }
+    if(/^(please )?(open|launch) calculator$/.test(lower))return {handled:true,answer:await local("launch_app",{app:"calculator"})};
+    if(/^(please )?(open|launch) (the )?(text editor|notepad)$/.test(lower))return {handled:true,answer:await local("launch_app",{app:"text_editor"})};
+    if(/^(please )?(open|launch) (the )?(file manager|files|folder)$/.test(lower))return {handled:true,answer:await local("launch_app",{app:"file_manager"})};
+    const url=lower.match(/^(please )?open (https?:\\/\\/[^\\s]+)$/);
+    if(url)return {handled:true,answer:await local("open_url",{url:url[2]})};
+    if(/^(please )?(test|ping) (the )?(local )?(computer|pilot|connection)$/.test(lower))return {handled:true,answer:await local("ping")};
+    if(/^(please )?(view|show|capture) (the )?(desktop )?screen$/.test(lower)){
+      const shot=await ejOfflinePilotFetch("/screenshot"),image=shot.result||{};
+      if(image.mime_type!=="image/png"||!image.image_base64)throw new Error("The local companion returned an invalid screenshot.");
+      const preview=document.getElementById("ejOfflinePilotScreenImage"),wrap=document.getElementById("ejOfflinePilotScreenWrap");
+      if(preview)preview.src="data:image/png;base64,"+image.image_base64;if(wrap)wrap.hidden=false;
+      return {handled:true,answer:"Captured a one-time desktop screenshot locally. It was not uploaded or streamed."};
+    }
+  }
+  return null;
+}
 async function ejGenerateOfflineChatReply(q,voiceOutput){
   const offlineName=ejAssistantName();
   const localFacts=(Array.isArray(data.facts)?data.facts:[]).map(item=>({memory_type:"fact",importance:3,updated_at:item.updated||item.created||"",content:String(item.text||"")})).filter(item=>item.content);
@@ -3974,6 +4031,21 @@ async function ask(q,attachmentsOverride,requestOptions){
     console.error("EJ Nexus AI request failed:",e);
     // If the device reports online but the cloud request fails, use an already
     // prepared local model instead of leaving the user with no answer.
+    if(!requestAttachments.length&&!requestOptions?.transcribeToComposer){
+      try{
+        const localAction=await ejOfflineTryLocalAction(q);
+        if(localAction?.handled){
+          stopAudio();sq.length=0;sqRun=0;sqEnded=true;
+          log("jarvis",localAction.answer);lastAns={q,text:localAction.answer};
+          status("Offline Pilot · local action");
+          if(voiceOutput)say(localAction.answer);
+          return;
+        }
+      }catch(localActionError){
+        console.warn("Local offline Pilot action failed:",localActionError);
+        status("Offline Pilot action failed: "+String(localActionError?.message||localActionError));
+      }
+    }
     if(!requestAttachments.length&&!requestOptions?.transcribeToComposer&&ejOfflineModelAvailableForChat()){
       try{
         stopAudio();sq.length=0;sqRun=0;sqEnded=true;
