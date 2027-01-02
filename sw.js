@@ -21,9 +21,12 @@ self.addEventListener("install", event => {
     // The main workspace is the one required asset. If this fails, keep the
     // current worker active rather than installing a broken offline shell.
     await cache.add("./index.html");
+    // On-device tools are part of the usable offline workspace, not optional
+    // decoration. Require this module before activating the new app shell.
+    await cache.add("./ej-tools.js");
     // Cache the root route and supporting assets opportunistically. A missing
     // optional icon/privacy page must not prevent offline startup.
-    await Promise.all(APP_SHELL.filter(path => path !== "./index.html").map(async path => {
+    await Promise.all(APP_SHELL.filter(path => path !== "./index.html" && path !== "./ej-tools.js").map(async path => {
       try { await cache.add(path); } catch (_) {}
     }));
     await self.skipWaiting();
