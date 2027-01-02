@@ -171,11 +171,25 @@ const EXPECTED_CACHE = "ej-nexus-shell-v312";
     await page.waitForFunction(async cacheName => (await caches.keys()).includes(cacheName), EXPECTED_CACHE, { timeout: 25000 });
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 20000 });
-    const cached = await page.evaluate(async cacheName => {
+    const cacheDiagnostic = await page.evaluate(async cacheName => {
       const cache = await caches.open(cacheName);
-      return !!(await cache.match(new URL("ej-tools.js", location.href).href));
+      const absoluteUrl = new URL("ej-tools.js", location.href).href;
+      const absoluteMatch = await cache.match(absoluteUrl);
+      const relativeMatch = await cache.match("./ej-tools.js");
+      const keys = (await cache.keys()).map(request => request.url);
+      const liveResponse = await fetch(absoluteUrl).catch(() => null);
+      return {
+        absoluteUrl,
+        absoluteMatch: !!absoluteMatch,
+        relativeMatch: !!relativeMatch,
+        keys,
+        liveStatus: liveResponse?.status ?? null,
+        liveType: liveResponse?.headers.get("content-type") ?? null
+      };
     }, EXPECTED_CACHE);
-    if (!cached) throw new Error("The on-device tools module is missing from the installed offline app shell.");
+    if (!cacheDiagnostic.absoluteMatch && !cacheDiagnostic.relativeMatch) {
+      throw new Error("The on-device tools module is missing from the installed offline app shell: " + JSON.stringify(cacheDiagnostic));
+    }
     if (runtimeErrors.length) throw new Error("Browser runtime errors: " + runtimeErrors.join(" | "));
     process.stdout.write("PASS EJ Nexus live page, navigation, Wi-Fi UI, chat UI, and offline ej-tools.js cache.\n");
   } finally {
