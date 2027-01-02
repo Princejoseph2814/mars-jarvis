@@ -18,9 +18,14 @@ async function waitForDeployment() {
 (async () => {
   await waitForDeployment();
   const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: 800, height: 900 } });
   const runtimeErrors = [];
   page.on("pageerror", error => runtimeErrors.push(error.message));
+  await page.addInitScript(() => {
+    localStorage.setItem("mj_welcomed", "1");
+    localStorage.setItem("ej_device_class", "phone");
+    localStorage.setItem("ej_device_type", "phone");
+  });
 
   try {
     const response = await page.goto(BASE, { waitUntil: "domcontentloaded", timeout: 90000 });
@@ -28,12 +33,8 @@ async function waitForDeployment() {
     await page.waitForSelector("#appMenu", { state: "attached", timeout: 30000 });
     if ((await page.title()).trim() !== "EJ Nexus") throw new Error("Unexpected homepage title.");
 
-    // Fresh browser profiles start at onboarding. Choose a phone profile,
-    // finish the welcome step, then continue without a cloud account.
-    for (const selector of ["#loginSkip", "#wDevicePhone", "#wDone", "#wSkip"]) {
-      const control = page.locator(selector);
-      if (await control.isVisible().catch(() => false)) await control.click();
-    }
+    // Seed a fresh phone profile so this smoke test checks the main app,
+    // not the optional first-run onboarding or sign-in overlays.
     await page.waitForSelector("#menuToggle", { state: "visible", timeout: 30000 });
     const navigate = async (nav, section) => {
       const menu = page.locator("#appMenu");
