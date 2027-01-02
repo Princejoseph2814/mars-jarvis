@@ -7997,8 +7997,7 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
   function nxIsActive(){return document.body.classList.contains("nx-on")&&!document.hidden;}
   function syncNx(){var orb=document.body.classList.contains("tpl-orb");if(orb!==lastOrb){lastOrb=orb;if(orb)classicChosen=false}
     var want=orb&&!classicChosen;if(document.body.classList.contains("nx-on")!==want)document.body.classList.toggle("nx-on",want)}
-  var appClassic=function(){classicChosen=true;syncNx()};
-  var nxMenuButton=$("nxMenu");if(nxMenuButton)nxMenuButton.addEventListener("click",function(e){e.preventDefault();appClassic()});
+  var appClassic=function(){lastOrb=document.body.classList.contains("tpl-orb");classicChosen=true;syncNx()};
   var statusEl=$("nx-status");
   function setStatus(on){statusEl.textContent=on?"Listening…":"Tap the hub to talk";statusEl.classList.toggle("live",on)}
   var holdUntil=0;
@@ -8014,7 +8013,7 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
     if(attach){setTimeout(function(){var a=$("chatAttach"),m=$("ejAttachMenu");if(a&&m&&m.hidden)a.click()},120)}}
   $("nx-orb").addEventListener("click",goVoice);
   $("nxMic").addEventListener("click",goVoice);
-  $("nxMenu").addEventListener("click",function(){var m=$("menuToggle");if(m)m.click()});
+  $("nxMenu").addEventListener("click",function(e){e.preventDefault();appClassic();var m=$("menuToggle");if(m)m.click()});
   new MutationObserver(syncNx).observe(document.body,{attributes:true,attributeFilter:["class"]});
   syncNx();
   var rb=$("nxReturn");if(rb)rb.addEventListener("click",function(){classicChosen=false;syncNx()});
