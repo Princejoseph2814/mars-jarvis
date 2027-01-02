@@ -12,6 +12,7 @@ required = {
     "fresh Wi-Fi scan request": "manager.startScan()" in native,
     "Wi-Fi scan completion listener": "WifiManager.SCAN_RESULTS_AVAILABLE_ACTION" in native,
     "freshness metadata": '"scanFresh" to freshResults.get()' in native and '"scanRequested" to scanRequested' in native,
+    "Wi-Fi result age converts microseconds to nanoseconds": "item.timestamp * 1_000L" in native,
     "safe dynamic receiver on Android 13+": "Context.RECEIVER_NOT_EXPORTED" in native,
     "Flutter freshness bridge": "'scanFresh': scan['scanFresh'] == true" in dart,
     "UI distinguishes cached scan results": "cached results (Android did not complete a fresh scan)" in html,
