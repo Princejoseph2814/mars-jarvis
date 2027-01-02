@@ -5964,6 +5964,7 @@ const oldMemoryPanel=$("#memory");if(oldMemoryPanel){const details=document.crea
 const menuEl=$("#appMenu"),menuShade=$("#menuShade"),menuToggle=$("#menuToggle");
 function closeAppMenu(){menuEl.classList.remove("menu-open");menuShade.classList.remove("menu-visible");document.body.classList.remove("menu-active");["position","z-index","visibility","opacity","transform","pointer-events","display","top","right","left","bottom","max-height","overflow","background"].forEach(k=>menuEl.style.removeProperty(k));["position","z-index","visibility","opacity","pointer-events"].forEach(k=>menuShade.style.removeProperty(k));menuToggle.setAttribute("aria-expanded","false");menuToggle.setAttribute("aria-label","Open Jarvis menu")}
 function openAppMenu(){const chatMode=document.body.classList.contains("chat-fullscreen");menuEl.classList.add("menu-open");menuShade.classList.add("menu-visible");document.body.classList.add("menu-active");const force=(el,props)=>Object.entries(props).forEach(([k,v])=>el.style.setProperty(k,v,"important"));force(menuShade,{"position":"fixed","inset":"0","z-index":"2147483644","visibility":"visible","opacity":"1","pointer-events":"auto"});force(menuEl,{"position":"fixed","z-index":"2147483646","display":"flex","visibility":"visible","opacity":"1","transform":"none","pointer-events":"auto","top":chatMode?"calc(62px + env(safe-area-inset-top))":"auto","right":"12px","left":"auto","bottom":chatMode?"auto":"78px","max-height":chatMode?"calc(100dvh - 86px)":"min(72vh, 650px)","overflow":"auto","background":"rgb(var(--bg2))"});menuToggle.setAttribute("aria-expanded","true");menuToggle.setAttribute("aria-label","Close Jarvis menu")}
+window.ejNexusOpenMenu=openAppMenu;
 menuToggle.onclick=e=>{e?.preventDefault?.();menuEl.classList.contains("menu-open")?closeAppMenu():openAppMenu()};menuShade.onclick=closeAppMenu;const chatMenuTrigger=document.getElementById("chatMenuTrigger");if(chatMenuTrigger)chatMenuTrigger.onclick=e=>{e.preventDefault();e.stopPropagation();if(menuEl.classList.contains("menu-open"))closeAppMenu();else openAppMenu()};
 menuEl.querySelectorAll("button[data-s]").forEach(b=>b.addEventListener("click",closeAppMenu));
 // Personal dashboard visibility preferences
@@ -8013,7 +8014,7 @@ body.ej-wide-mode :focus-visible{outline:3px solid #69dcff!important;outline-off
     if(attach){setTimeout(function(){var a=$("chatAttach"),m=$("ejAttachMenu");if(a&&m&&m.hidden)a.click()},120)}}
   $("nx-orb").addEventListener("click",goVoice);
   $("nxMic").addEventListener("click",goVoice);
-  $("nxMenu").addEventListener("click",function(e){e.preventDefault();document.body.dataset.nxMenuClicked="1";appClassic();if(typeof window.openAppMenu==="function")window.openAppMenu();else{var m=$("menuToggle");if(m)m.click()}});
+  $("nxMenu").addEventListener("click",function(e){e.preventDefault();document.body.dataset.nxMenuClicked="1";appClassic();if(typeof window.ejNexusOpenMenu==="function")window.ejNexusOpenMenu();else{var m=$("menuToggle");if(m)m.click()}});
   new MutationObserver(syncNx).observe(document.body,{attributes:true,attributeFilter:["class"]});
   syncNx();
   var rb=$("nxReturn");if(rb)rb.addEventListener("click",function(){classicChosen=false;syncNx()});
