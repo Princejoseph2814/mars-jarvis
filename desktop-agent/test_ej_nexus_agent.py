@@ -92,6 +92,16 @@ class LocalOfflinePilotTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertFalse(payload["ok"])
 
+    @mock.patch.object(agent, "execute", return_value={"mime_type": "image/png", "image_base64": "dGVzdA=="})
+    def test_screen_snapshot_requires_local_token_and_returns_user_requested_capture(self, capture):
+        status, payload = self.call_local("/screenshot")
+        self.assertEqual(status, 401)
+        capture.assert_not_called()
+        status, payload = self.call_local("/screenshot", token=self.token)
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["result"]["mime_type"], "image/png")
+        capture.assert_called_once_with({"command_type": "screen_snapshot", "payload": {}})
+
 
 class CommandSafetyTests(unittest.TestCase):
     def test_ping(self):
