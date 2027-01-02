@@ -60,6 +60,14 @@ jobs:
               "android.permission.USE_FULL_SCREEN_INTENT",
           ]
           marker = "    <application"
+          queries = '''    <queries>
+              <intent>
+                  <action android:name="android.intent.action.TTS_SERVICE" />
+              </intent>
+          </queries>
+          '''
+          if "<queries>" not in content:
+              content = content.replace(marker, queries + marker, 1)
           additions = "".join(
               f'    <uses-permission android:name="{name}" />' + chr(10)
               for name in permissions
