@@ -61,7 +61,7 @@ jobs:
           ]
           marker = "    <application"
           additions = "".join(
-              f'    <uses-permission android:name="{name}" />\\n'
+              f'    <uses-permission android:name="{name}" />' + chr(10)
               for name in permissions
               if f'android:name="{name}"' not in content
           )
@@ -83,7 +83,7 @@ jobs:
                   <receiver android:name=".PilotStopReceiver" android:exported="false" />
           '''
           if 'android:name=".PilotService"' not in content:
-              content = content.replace("</application>", service + "\\n    </application>", 1)
+              content = content.replace("</application>", service + chr(10) + "    </application>", 1)
           path.write_text(content)
           PY
       - name: Resolve generated Android plugins
