@@ -3633,7 +3633,7 @@ async function ejOfflineTryLocalAction(query){
   const lower=text.toLowerCase().replace(/[.!?]+$/,"").trim();
   if(!lower)return null;
   // Keep purchase, payment, transfer and booking actions unavailable in every mode.
-  if(/\\b(buy|purchase|checkout|pay|payment|transfer money|send money|place order|subscribe|donate|book now|reserve)\\b/i.test(lower)){
+  if(/\b(buy|purchase|checkout|pay|payment|transfer money|send money|place order|subscribe|donate|book now|reserve)\b/i.test(lower)){
     return {handled:true,answer:"I can't make purchases, payments, transfers, bookings or subscriptions. Those actions are disabled in EJ Nexus Pilot."};
   }
   let action=null,payload={};
@@ -3642,7 +3642,7 @@ async function ejOfflineTryLocalAction(query){
   else if(/^(please )?start pilot$/.test(lower))action="pilotStart";
   else if(/^(please )?stop pilot$/.test(lower))action="pilotStop";
   else {
-    const tap=lower.match(/^(please )?(tap|click) control #?(\\d+)$/);
+    const tap=lower.match(/^(please )?(tap|click) control #?(\d+)$/);
     if(tap){action="pilotClick";payload.index=Number(tap[3])-1;}
   }
   if(action&&window.EJNative&&typeof window.EJNative.postMessage==="function"){
@@ -3658,7 +3658,7 @@ async function ejOfflineTryLocalAction(query){
     if(!result)return {handled:true,answer:"The on-device Pilot did not respond. Check that Accessibility is enabled and Pilot is active, then try again."};
     if(action==="pilotInspect"){
       const rows=Array.isArray(result.controls)?result.controls:[];
-      return {handled:true,answer:rows.length?"On-device screen inspection:\\n"+rows.map((row,index)=>(index+1)+". "+(row.label||"(unlabelled control)")+" "+(row.clickable?"· clickable":"")+(row.scrollable?" · scrollable":"")).join("\\n"):"No visible controls were returned. Pilot may be off or this app may be protected."};
+      return {handled:true,answer:rows.length?"On-device screen inspection:\n"+rows.map((row,index)=>(index+1)+". "+(row.label||"(unlabelled control)")+" "+(row.clickable?"· clickable":"")+(row.scrollable?" · scrollable":"")).join("\n"):"No visible controls were returned. Pilot may be off or this app may be protected."};
     }
     if(action==="pilotScroll")return {handled:true,answer:result.moved?"Scrolled the current screen.":"The current screen could not be scrolled."};
     if(action==="pilotClick")return {handled:true,answer:result.clicked?"Tapped the requested visible control.":"The tap was blocked or the control is no longer available."};
@@ -3672,7 +3672,7 @@ async function ejOfflineTryLocalAction(query){
     if(/^(please )?(open|launch) calculator$/.test(lower))return {handled:true,answer:await local("launch_app",{app:"calculator"})};
     if(/^(please )?(open|launch) (the )?(text editor|notepad)$/.test(lower))return {handled:true,answer:await local("launch_app",{app:"text_editor"})};
     if(/^(please )?(open|launch) (the )?(file manager|files|folder)$/.test(lower))return {handled:true,answer:await local("launch_app",{app:"file_manager"})};
-    const url=lower.match(/^(please )?open (https?:\\/\\/[^\\s]+)$/);
+    const url=lower.match(/^(please )?open (https?:\/\/[^\s]+)$/);
     if(url)return {handled:true,answer:await local("open_url",{url:url[2]})};
     if(/^(please )?(test|ping) (the )?(local )?(computer|pilot|connection)$/.test(lower))return {handled:true,answer:await local("ping")};
     if(/^(please )?(view|show|capture) (the )?(desktop )?screen$/.test(lower)){
