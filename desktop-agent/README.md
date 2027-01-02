@@ -22,7 +22,7 @@ Use this mode when EJ Nexus and the laptop must work without internet. It does n
 
 The local bridge binds only to `127.0.0.1:8765`, accepts requests only from the official EJ Nexus GitHub Pages origin, and requires the random token printed at startup. The token changes every time the companion restarts. If the browser asks for local-network permission, allow it for EJ Nexus.
 
-The local action allowlist includes ping, basic computer information, opening HTTP(S) links, launching Calculator / the default text editor / file manager, showing a local notification, and a one-time screenshot when you press **View desktop screen**. The screenshot is captured on the laptop, returned only to the local EJ Nexus page, and is not uploaded or streamed. It does not expose a shell, arbitrary file browsing, keyboard injection, system settings changes, purchases or unrestricted remote desktop.
+The local action allowlist includes ping, basic computer information, opening HTTP(S) links, launching Calculator / the default text editor / file manager, showing a local notification, and a one-time screenshot or a user-started live screen preview. Live preview refreshes locally about every two seconds and stops when you press Stop or leave the page. Images are returned only to the local EJ Nexus page and are not uploaded. It does not expose a shell, arbitrary file browsing, keyboard injection, system settings changes, purchases or unrestricted remote desktop.
 
 Offline Voice is separate from the companion. Before disconnecting from the internet, use a supported Chrome browser to install/download its English (UK) on-device speech recognition language pack, and install an English local speech output voice in the laptop OS. Then prepare the EJ Nexus Offline AI model while online. Offline Voice refuses to use cloud speech and requires all three local components to be ready.
 
@@ -44,5 +44,5 @@ This mode polls the EJ Nexus cloud command queue and therefore needs internet.
 - Keep the exported cloud setup file private.
 - Keep the local one-time token private and only paste it into EJ Nexus on the same laptop.
 - Use local mode for offline actions; use cloud Device Link mode for internet-connected remote commands.
-- This is not yet full remote desktop or autonomous computer control. The local bridge is laptop-only; screen viewing is a user-requested snapshot, not a live stream. It does not control mouse or keyboard, browse arbitrary files, run shell commands or wake a sleeping computer. Stop the companion to disable local access.
+- This is not yet full remote desktop or autonomous computer control. The local bridge is laptop-only; screen viewing supports user-requested snapshots and a user-started local preview; it is view-only and stops when EJ Nexus leaves the foreground. It does not control mouse or keyboard, browse arbitrary files, run shell commands or wake a sleeping computer. Stop the companion to disable local access.
 - Android Pilot remains a separate native feature and is not changed by this desktop companion update.
