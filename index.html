@@ -1330,6 +1330,16 @@ button:active{transform:scale(.97)}
  <div class="divider" style="margin:14px 0"></div>
  <h4 style="margin:0 0 6px">2. Wireless penetration-testing lab (defensive checks)</h4>
  <div class="mut">Use this checklist while signed in to your own router's admin page. Mark what you verify; EJ Nexus creates a local report with the remaining risks and remediation. This is a configuration review, not an exploit or password-guessing test.</div>
+ <div class="card glass" style="padding:12px;margin-top:10px">
+  <h4 style="margin:0 0 6px">Optional active check: router service exposure</h4>
+  <div class="mut">Windows desktop only. Enter your router's private LAN IP (for example 192.168.1.1) and confirm you administer it. EJ runs a limited top-100 TCP service inventory; no exploit, password attempt or configuration change is performed.</div>
+  <div class="row" style="margin-top:8px;flex-wrap:wrap">
+   <input id="ejWifiLabTarget" inputmode="decimal" placeholder="Your router IP, e.g. 192.168.1.1" style="flex:1;min-width:180px">
+   <button class="btn on" id="ejWifiLabNmapRun" type="button">Check router services</button>
+  </div>
+  <label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:7px"><input id="ejWifiLabAuthorised" type="checkbox" style="width:auto"> I administer this router and approve this limited scan</label>
+  <pre id="ejWifiLabNmapOutput" style="margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere">No router service scan run.</pre>
+ </div>
  <div style="display:grid;gap:9px;margin-top:10px">
   <label class="mut">Wi-Fi encryption
    <select id="ejWifiLabEncryption"><option value="unknown">Not checked</option><option value="wpa3">WPA3-Personal enabled</option><option value="wpa2aes">WPA2-Personal AES/CCMP only</option><option value="legacy">WEP, WPA or TKIP found</option><option value="open">Open / no password</option></select>
@@ -9743,6 +9753,22 @@ body.nx-on #homeChatPanel>#chatRecordStatus{
  });
  const generate=$("ejWifiLabGenerate"),copy=$("ejWifiLabCopy"),output=$("ejWifiLabOutput");
  let latest="";
+ const nmapButton=$("ejWifiLabNmapRun"),nmapOutput=$("ejWifiLabNmapOutput");
+ nmapButton?.addEventListener("click",async()=>{
+  const target=String($("ejWifiLabTarget")?.value||"").trim();
+  const parts=target.split(".").map(Number);
+  const privateIp=parts.length===4&&parts.every((v,i)=>Number.isInteger(v)&&v>=0&&v<=255)&&(
+   parts[0]===10||(parts[0]===192&&parts[1]===168)||(parts[0]===172&&parts[1]>=16&&parts[1]<=31)
+  );
+  if(!privateIp){nmapOutput.textContent="Enter a private router IP in 10.x.x.x, 192.168.x.x or 172.16–31.x.x format. Public targets are not accepted here.";return;}
+  if(!$("ejWifiLabAuthorised")?.checked){nmapOutput.textContent="Confirm that you administer this router before running the scan.";return;}
+  const bridge=window.ejNexusCyberTools;
+  if(!bridge?.runNmapInventory){nmapOutput.textContent="This active local-router check is available only in the EJ Nexus Windows desktop app.";return;}
+  nmapButton.disabled=true;nmapOutput.textContent="Running a limited TCP service inventory against "+target+"…";
+  try{const result=await bridge.runNmapInventory(target,true);nmapOutput.textContent="ROUTER SERVICE INVENTORY\nReport: "+result.report+"\n\n"+result.output;}
+  catch(error){nmapOutput.textContent="Router scan failed: "+String(error.message||error);}
+  finally{nmapButton.disabled=false;}
+ });
  const fields=[
   ["Encryption","ejWifiLabEncryption",{wpa3:"PASS — WPA3-Personal",wpa2aes:"PASS — WPA2-AES/CCMP baseline",legacy:"HIGH RISK — replace WEP/WPA/TKIP with WPA3 or WPA2-AES",open:"HIGH RISK — enable WPA3 or WPA2-AES with a unique passphrase",unknown:"NOT VERIFIED — inspect the router wireless security setting"}],
   ["WPS","ejWifiLabWps",{off:"PASS — WPS disabled",on:"REVIEW — disable WPS if it is not required",unknown:"NOT VERIFIED — inspect WPS configuration"}],
