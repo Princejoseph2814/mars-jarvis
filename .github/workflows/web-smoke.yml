@@ -1,6 +1,8 @@
-name: EJ Nexus live browser smoke test
+name: EJ Nexus cross-browser smoke test
 on:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -10,7 +12,11 @@ permissions:
 jobs:
   browser-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,9 +25,9 @@ jobs:
       - name: Install browser test dependency
         working-directory: tests/browser-smoke
         run: npm install --no-audit --no-fund
-      - name: Install Chromium
+      - name: Install browser engine
         working-directory: tests/browser-smoke
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Start local EJ Nexus source server
         working-directory: tests/browser-smoke
         run: |
@@ -32,12 +38,17 @@ jobs:
           done
           cat /tmp/ej-nexus-server.log
           exit 1
-      - name: Test checked-out EJ Nexus source
+      - name: Test checked-out EJ Nexus source in browser
         working-directory: tests/browser-smoke
+        env:
+          EJ_BROWSER: ${{ matrix.browser }}
         run: node live-smoke.cjs
       - name: Check published EJ Nexus homepage
+        if: matrix.browser == 'chromium'
         run: curl -fsSL --retry 5 --retry-delay 5 https://princejoseph2814.github.io/mars-jarvis/ -o /tmp/ej-nexus-live.html
       - name: Run offline memory regression tests
+        if: matrix.browser == 'chromium'
         run: node tests/memory-engine.test.cjs
       - name: Run local Pilot security and command tests
+        if: matrix.browser == 'chromium'
         run: python3 -m unittest discover -s desktop-agent -p 'test_*.py' -v
