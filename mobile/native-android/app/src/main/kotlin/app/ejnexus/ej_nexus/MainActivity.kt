@@ -33,6 +33,7 @@ class MainActivity : io.flutter.embedding.android.FlutterActivity() {
             result.success(true)
           }
           "isEnabled" -> result.success(PilotService.isEnabled(this))
+          "isActive" -> result.success(PilotService.isActive())
           "start" -> result.success(PilotService.startSession())
           "stop" -> { PilotService.stopSession(); result.success(true) }
           "inspect" -> result.success(PilotService.inspectVisible())
@@ -167,6 +168,7 @@ class PilotService : AccessibilityService() {
       val enabled = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
       return enabled.split(':').any { it.equals(expected, true) }
     }
+    fun isActive(): Boolean = active
     fun startSession(): Boolean {
       val service = instance ?: return false
       val keyguard = service.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
