@@ -12,6 +12,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:speech_to_text/speech_to_text.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:android_intent_plus/android_intent.dart';
 import 'voice_identity.dart';
@@ -129,6 +130,7 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
   late final WebViewController _controller;
   final SpeechToText _speech = SpeechToText();
   final VoiceIdentityService _voiceIdentity = VoiceIdentityService();
+  final FlutterTts _nativeTts = FlutterTts();
   bool _speechInitialized = false;
   Timer? _nativeSpeechTimeout;
   int _progress = 0;
@@ -142,6 +144,7 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    unawaited(_configureNativeTts());
     _controller = WebViewController(
       onPermissionRequest: (request) async {
         // Only the EJ Nexus origin may request native camera or microphone access.
@@ -463,10 +466,50 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
         case 'stopSpeech':
           await _stopNativeSpeech();
           break;
+        case 'speakNative':
+          final requestId = (message['requestId'] ?? '').toString();
+          final text = (message['text'] ?? '').toString().trim();
+          if (text.isEmpty || text.length > 4000) {
+            await _sendNativeTtsEvent('error', requestId, {'message': 'The voice reply is empty or too long.'});
+            break;
+          }
+          try {
+            await _nativeTts.stop();
+            final result = await _nativeTts.speak(text, focus: true);
+            if (result != 1) throw Exception('The Android text-to-speech engine did not start.');
+            await _sendNativeTtsEvent('complete', requestId, {});
+          } catch (error) {
+            await _sendNativeTtsEvent('error', requestId, {'message': error.toString()});
+          }
+          break;
+        case 'stopNativeSpeech':
+          await _nativeTts.stop();
+          break;
       }
     } catch (_) {
       await _sendSpeechEvent('error', 'The native voice request could not be processed.');
     }
+  }
+
+  Future<void> _configureNativeTts() async {
+    try {
+      await _nativeTts.awaitSpeakCompletion(true);
+      final enNgAvailable = await _nativeTts.isLanguageAvailable('en-NG').catchError((_) => false);
+      await _nativeTts.setLanguage(enNgAvailable == true ? 'en-NG' : 'en-US');
+      await _nativeTts.setSpeechRate(0.48);
+      await _nativeTts.setPitch(1.0);
+    } catch (error) {
+      debugPrint('EJ Nexus native Android TTS setup unavailable: $error');
+    }
+  }
+
+  Future<void> _sendNativeTtsEvent(String type, String requestId, Map<String, dynamic> detail) async {
+    final encoded = jsonEncode(detail);
+    try {
+      await _controller.runJavaScript(
+        "window.dispatchEvent(new CustomEvent('ej-native-tts', {detail: {type: ${jsonEncode(type)}, requestId: ${jsonEncode(requestId)}, data: $encoded}}));",
+      );
+    } catch (_) {}
   }
 
   Future<void> _sendVoiceIdentityEvent(String type, Map<String, dynamic> detail) async {
@@ -672,6 +715,7 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
     _tokenRefresh?.cancel();
     _nativeSpeechTimeout?.cancel();
     unawaited(_speech.cancel());
+    unawaited(_nativeTts.stop());
     unawaited(_voiceIdentity.dispose());
     super.dispose();
   }
