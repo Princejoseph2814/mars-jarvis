@@ -97,7 +97,7 @@ async function getFcmAccessToken(account: any) {
   return cachedFcmToken;
 }
 function parseFirebaseServiceAccount(raw: string) {
-  const source = String(raw || "").replace(/^\\uFEFF/, "").trim();
+  const source = String(raw || "").replace(/^\uFEFF/, "").trim();
   const candidates = [source];
   // GitHub/Supabase secret editors sometimes add a label or trailing text.
   // Extract exactly one balanced JSON object without logging any secret content.
@@ -110,7 +110,7 @@ function parseFirebaseServiceAccount(raw: string) {
       const char = source[i];
       if (inString) {
         if (escaped) escaped = false;
-        else if (char === "\\\\") escaped = true;
+        else if (char === "\\") escaped = true;
         else if (char === '"') inString = false;
       } else if (char === '"') inString = true;
       else if (char === "{") depth++;
