@@ -136,6 +136,10 @@ def main() -> None:
         if required not in offline_prompt:
             raise SystemExit(f"Offline AI is missing a memory / truthfulness safeguard: {required}")
     print("PASS offline AI uses relevant local memories and explicit uncertainty / fairness rules.")
+    for required in ("ej_nexus_local_memories", "ej_pending_agent_memories", "function ejSyncPendingAgentMemories", "window.addEventListener(\"online\""):
+        if required not in app_source:
+            raise SystemExit(f"Offline long-term memory persistence / sync is missing: {required}")
+    print("PASS local long-term memory persists offline and queues cloud sync for reconnection.")
     kokoro_start = app_source.find("async function ejLoadKokoro")
     kokoro_end = app_source.find("async function ejKokoroSpeak", kokoro_start)
     if kokoro_start < 0 or kokoro_end < 0:
