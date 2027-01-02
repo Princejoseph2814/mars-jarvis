@@ -322,22 +322,31 @@ class PilotService : AccessibilityService() {
       "donate", "book now", "reserve now", "confirm booking", "rent now"
     )
     var current: AccessibilityNodeInfo? = node
+    var ownsCurrent = false
     var depth = 0
-    while (current != null && depth < 4) {
-      val text = buildString {
-        append(current.text?.toString().orEmpty())
-        append(' ')
-        append(current.contentDescription?.toString().orEmpty())
-        if (Build.VERSION.SDK_INT >= 26) {
+    try {
+      while (current != null && depth < 4) {
+        val candidate = current
+        val text = buildString {
+          append(candidate.text?.toString().orEmpty())
           append(' ')
-          append(current.hintText?.toString().orEmpty())
-        }
-      }.lowercase().replace(Regex("""\s+"""), " ").trim()
-      if (blockedPhrases.any { phrase -> text.contains(phrase) }) return true
-      current = current.parent
-      depth++
+          append(candidate.contentDescription?.toString().orEmpty())
+          if (Build.VERSION.SDK_INT >= 26) {
+            append(' ')
+            append(candidate.hintText?.toString().orEmpty())
+          }
+        }.lowercase().replace(Regex("""\\s+"""), " ").trim()
+        if (blockedPhrases.any { phrase -> text.contains(phrase) }) return true
+        val parent = candidate.parent
+        if (ownsCurrent) candidate.recycle()
+        current = parent
+        ownsCurrent = parent != null
+        depth++
+      }
+      return false
+    } finally {
+      if (ownsCurrent) try { current?.recycle() } catch (_: Exception) {}
     }
-    return false
   }
   private fun showStopNotification() {
     val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
