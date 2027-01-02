@@ -85,7 +85,7 @@ Automated CI success verifies only the checks run by that workflow. It does not 
 
 ## Follow-up implementation — 2 January 2027 (Android speaker profile and web wake safety)
 
-- Added an opt-in Android-only speaker profile path using sherpa_onnx 2.0.4, the English 3D-Speaker CAM++ model, raw WAV capture at 16 kHz, three enrollment samples, and encrypted local embedding storage through Android secure storage.
+- Added an opt-in Android-only speaker profile path using sherpa_onnx 2.0.4, the English 3D-Speaker ERes2Net model, raw WAV capture at 16 kHz, three enrollment samples, and encrypted local embedding storage through Android secure storage.
 - The model is downloaded on first enrolment, checked against a pinned SHA-256 digest, and retained in the app-private support directory. Temporary WAV files are deleted after processing. No raw voice audio or embeddings are uploaded by this feature.
 - Android native tap-to-talk now requires an enrolled profile and performs a four-second speaker-match preflight before speech recognition starts. The profile is device-local; its storage key is scoped by the linked Google email where available, otherwise a device-local identifier.
 - Added Settings controls for explicit consent, enrol/replace, test and delete; added Privacy Policy, Terms and Android tutorial disclosures.
