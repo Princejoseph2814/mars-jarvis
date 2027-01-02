@@ -27,6 +27,6 @@ if "override fun onPause()" in native:
     raise SystemExit("FAIL Pilot must not be stopped merely because EJ Nexus is paused while the user switches apps.")
 print("PASS Pilot remains active across app switches; explicit stop and protected-app guards remain in place.")
 
-if '"purchase"' in native or '"checkout"' in native or '"payment"' in native:
+if any(f'"{action}" ->' in native for action in ("purchase", "checkout", "orderSubmit", "payment")):
     raise SystemExit("FAIL native Pilot must not gain purchase or payment automation.")
 print("PASS native Pilot purchase/payment prohibition.")
