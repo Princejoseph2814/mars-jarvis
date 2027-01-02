@@ -22,7 +22,9 @@ jobs:
           python-version: "3.x"
       - name: Validate PWA JavaScript and manifest
         run: python scripts/check-pwa.py
-      - name: Check native Android source contracts\n        run: python scripts/check-mobile-source.py\n      - name: Check Cyber Intelligence module syntax
+      - name: Check native Android source contracts
+        run: python scripts/check-mobile-source.py
+      - name: Check Cyber Intelligence module syntax
         run: node --check cyber-intel.js
       - name: Check on-device Tools module syntax
         run: node --check ej-tools.js
