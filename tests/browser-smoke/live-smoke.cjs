@@ -67,7 +67,6 @@ const EXPECTED_CACHE = "ej-nexus-shell-v305";
           return {
             bodyClass: document.body.className,
             nxMenuClicked: document.body.dataset.nxMenuClicked || null,
-            runtimeErrors,
             menuClass: document.getElementById("appMenu")?.className,
             shadeClass: document.getElementById("menuShade")?.className,
             nxMenu: info("nxMenu"),
