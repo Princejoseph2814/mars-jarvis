@@ -25,13 +25,16 @@ async function waitForDeployment() {
   try {
     const response = await page.goto(BASE, { waitUntil: "domcontentloaded", timeout: 90000 });
     if (!response || !response.ok()) throw new Error("EJ Nexus homepage did not return HTTP success.");
-    await page.waitForSelector("#appMenu", { timeout: 30000 });
+    await page.waitForSelector("#appMenu", { state: "attached", timeout: 30000 });
     if ((await page.title()).trim() !== "EJ Nexus") throw new Error("Unexpected homepage title.");
 
-    for (const selector of ["#loginSkip", "#wSkip"]) {
+    // Fresh browser profiles start at onboarding. Choose a phone profile,
+    // finish the welcome step, then continue without a cloud account.
+    for (const selector of ["#loginSkip", "#wDevicePhone", "#wDone", "#wSkip"]) {
       const control = page.locator(selector);
       if (await control.isVisible().catch(() => false)) await control.click();
     }
+    await page.waitForSelector("#appMenu", { state: "visible", timeout: 30000 });
 
     const sections = [
       ["cyber", "#cyber"],
