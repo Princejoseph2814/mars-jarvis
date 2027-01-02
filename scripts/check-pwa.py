@@ -117,7 +117,7 @@ def main() -> None:
     if 'window.ejNexusOfflineAI.prepare()' not in app_source:
         raise SystemExit("Offline voice must load a previously cached local model before microphone capture.")
     print("PASS supported-device Offline AI, laptop-only local Pilot and on-device voice routes.")
-    if '$("nxMenu").addEventListener("click",function(e){e.preventDefault();appClassic();var m=$("menuToggle");if(m)m.click()})' not in app_source:
+    if '$("nxMenu").addEventListener("click",function(e){e.preventDefault();document.body.dataset.nxMenuClicked="1";appClassic();var m=$("menuToggle");if(m)m.click()})' not in app_source:
         raise SystemExit("The Orb Classic view control must restore the classic navigation layout.")
     print("PASS Orb Classic view restores classic navigation.")
     if '#ejIntro.done{opacity:0;visibility:hidden;pointer-events:none!important}' not in app_source:
