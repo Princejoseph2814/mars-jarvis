@@ -416,6 +416,11 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
             await _sendVoiceIdentityEvent('error', {'message': 'An EJ Nexus profile is required.'});
             break;
           }
+          final microphonePermission = await Permission.microphone.request();
+          if (!microphonePermission.isGranted) {
+            await _sendVoiceIdentityEvent('error', {'message': 'Microphone permission is required to enrol your voice.'});
+            break;
+          }
           await _sendVoiceIdentityEvent('progress', {'message': 'Preparing offline speaker verification…'});
           try {
             await _voiceIdentity.enroll(
@@ -429,6 +434,11 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
           break;
         case 'voiceIdentityVerify':
           final profileId = (message['profileId'] ?? '').toString();
+          final microphonePermission = await Permission.microphone.request();
+          if (!microphonePermission.isGranted) {
+            await _sendVoiceIdentityEvent('error', {'message': 'Microphone permission is required to test your voice profile.'});
+            break;
+          }
           try {
             final matched = await _voiceIdentity.verify(
               profileId,
