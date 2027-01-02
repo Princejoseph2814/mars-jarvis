@@ -68,3 +68,14 @@ The earlier audit table above is a historical snapshot and must not be read as t
 - Privacy Policy and Terms were updated to describe offline model storage, local companion screenshots/live preview, Android Accessibility use and the no-purchase restriction.
 
 Automated CI success verifies only the checks run by that workflow. It does not prove offline inference, closed-app notifications, local pairing or Android Accessibility behaviour on a physical device. Do not mark these as fully verified until those tests are completed.
+
+
+## Follow-up audit — 2 January 2027 (voice identity and documentation)
+
+- The previous Android native voice watchdog/source-validation workflow #24 completed successfully. This verifies compilation/source checks for the timeout recovery change; it does not establish that speech replies are audible on a physical phone.
+- The current Android bridge still uses `speech_to_text` to transcribe speech. It does not capture raw PCM for speaker embeddings, enroll a speaker, or verify speaker identity. The web wake-word handling currently consumes transcripts and is not speaker authentication.
+- Offline speaker verification is technically feasible with sherpa_onnx 2.0.4 and a separate raw-PCM recording path. The upstream speaker-model release includes an English VoxCeleb model of about 26.5 MB. This is a candidate for evaluation, not an approved production model: accuracy for Nigerian English/accent, noisy microphones, threshold calibration, memory/CPU cost and replay/spoof resistance remain unverified.
+- Do not enable voice-only wake activation until an explicit opt-in enrollment flow, local encrypted profile storage, model integrity checks, fail-closed behavior, delete/re-enroll controls, and authorized/unauthorized/no-profile/model-missing/offline tests are implemented. Raw enrollment audio must not be uploaded by default. Voice matching is not liveness detection and must not authorize sensitive actions.
+- Browser/PWA voice identity is not implemented. If native speaker verification is unavailable, hands-free activation must not silently fall back to transcript-only acceptance; manual tap-to-talk remains available.
+- Top-level README was corrected to remove stale hard-coded Supabase function versions/provider order and to point to the Flutter Android project under `/mobile`. Supabase function versions should be checked in Supabase, not frozen in README text.
+- This audit does not mark speaker verification, camera AI, offline inference, background delivery, or physical-device behavior as complete.
