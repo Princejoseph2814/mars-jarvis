@@ -563,7 +563,7 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
       await _sendSpeechEvent('error', 'Voice activation is locked. Enrol your voice in Settings on this device first.');
       return;
     }
-    await _sendSpeechEvent('status', 'Checking your enrolled voice. Speak naturally for four seconds.');
+    await _sendSpeechEvent('status', 'Checking your enrolled voice. Speak naturally for four seconds, then speak your command when listening begins.');
     var voiceMatched = false;
     try {
       voiceMatched = await _voiceIdentity.verify(
