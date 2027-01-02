@@ -81,3 +81,14 @@ Automated CI success verifies only the checks run by that workflow. It does not 
 - This audit does not mark speaker verification, camera AI, offline inference, background delivery, or physical-device behavior as complete.
 
 - Live-search relevance was tightened in `supabase/functions/ej-ai/index.ts`: queries explicitly asking for Nigeria, Lagos, TikTok or trends now require the requested platform/geography/intent to appear in a result, rather than allowing unrelated global results to pass on partial keyword matches. Deployed to Supabase project `fuyhihdqzjydqdpzntkp` as active `ej-ai` version 167. This is a code/deployment confirmation; live result quality still needs real queries against the deployed endpoint.
+
+
+## Follow-up implementation — 2 January 2027 (Android speaker profile and web wake safety)
+
+- Added an opt-in Android-only speaker profile path using sherpa_onnx 2.0.4, the English 3D-Speaker CAM++ model, raw WAV capture at 16 kHz, three enrollment samples, and encrypted local embedding storage through Android secure storage.
+- The model is downloaded on first enrolment, checked against a pinned SHA-256 digest, and retained in the app-private support directory. Temporary WAV files are deleted after processing. No raw voice audio or embeddings are uploaded by this feature.
+- Android native tap-to-talk now requires an enrolled profile and performs a four-second speaker-match preflight before speech recognition starts. The profile is device-local; its storage key is scoped by the linked Google email where available, otherwise a device-local identifier.
+- Added Settings controls for explicit consent, enrol/replace, test and delete; added Privacy Policy, Terms and Android tutorial disclosures.
+- The matching threshold is provisional, not calibrated for Nigerian English/accent or different phones, and no liveness detector is included. It is not an authorization method for sensitive actions and it is not continuous verification of every speaker segment.
+- Hands-free wake-word activation is disabled in the web app until the speaker can be checked for each utterance. Browser speaker verification is not implemented. Tap-to-talk remains the fallback. Android tap-to-talk checks the speaker at session start, not continuously.
+- The Android Flutter wrapper still needs a successful dependency resolution, static analysis, Kotlin compilation and release APK build after the new dependencies. Physical-phone enrollment, authorized/unauthorized matching, replay tests, and the target TECNO device remain unverified.
