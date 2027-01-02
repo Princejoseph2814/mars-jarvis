@@ -132,6 +132,7 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
   final VoiceIdentityService _voiceIdentity = VoiceIdentityService();
   final FlutterTts _nativeTts = FlutterTts();
   Future<void>? _nativeTtsSetup;
+  String? _activeNativeTtsRequestId;
   bool _speechInitialized = false;
   Timer? _nativeSpeechTimeout;
   int _progress = 0;
@@ -476,16 +477,27 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> with WidgetsBindingObserv
           }
           try {
             await _nativeTtsSetup;
+            _activeNativeTtsRequestId = requestId;
             await _nativeTts.stop();
             final result = await _nativeTts.speak(text, focus: true);
+            if (_activeNativeTtsRequestId != requestId) break;
             if (result != 1) throw Exception('The Android text-to-speech engine did not start.');
             await _sendNativeTtsEvent('complete', requestId, {});
           } catch (error) {
-            await _sendNativeTtsEvent('error', requestId, {'message': error.toString()});
+            if (_activeNativeTtsRequestId == requestId) {
+              await _sendNativeTtsEvent('error', requestId, {'message': error.toString()});
+            }
+          } finally {
+            if (_activeNativeTtsRequestId == requestId) _activeNativeTtsRequestId = null;
           }
           break;
         case 'stopNativeSpeech':
+          final cancelledRequest = _activeNativeTtsRequestId;
+          _activeNativeTtsRequestId = null;
           await _nativeTts.stop();
+          if (cancelledRequest != null) {
+            await _sendNativeTtsEvent('cancelled', cancelledRequest, {});
+          }
           break;
       }
     } catch (_) {
