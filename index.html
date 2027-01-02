@@ -1619,7 +1619,7 @@ button:active{transform:scale(.97)}
 <section id="settings">
 <div class="card glass" id="ejPilotCard" hidden style="margin-bottom:14px">
  <h3 style="margin:0 0 6px">Android Pilot</h3>
- <div class="mut">Optional on-device assistance. Screen inspection, scrolling and approved taps run locally on Android and do not require cloud access once the EJ Nexus app shell is cached. Enable Accessibility and start Pilot yourself. Autonomous AI planning still needs a prepared offline model. Pilot does not type passwords, read credentials, or make payments.</div>
+ <div class="mut">Optional on-device assistance. Screen inspection, scrolling and approved taps run locally on Android and do not require cloud access once the EJ Nexus app shell is cached. Enable Accessibility and start Pilot yourself. Autonomous AI planning still needs a prepared offline model. Pilot does not type passwords, read credentials, or make payments. When offline, you can ask EJ to “inspect screen”, “scroll down” or “tap control 3”.</div>
  <div class="row" style="margin-top:10px;gap:7px;flex-wrap:wrap">
   <button class="btn" id="ejPilotPermission" type="button">Enable accessibility</button>
   <button class="btn" id="ejPilotCheck" type="button">Check permission</button>
@@ -1665,7 +1665,7 @@ button:active{transform:scale(.97)}
  </div>
 <div class="card glass" id="ejOfflinePilotSettings" hidden style="margin-top:12px">
  <h3 style="margin:0 0 6px">Offline Pilot · Laptop only</h3>
- <div class="mut">Connect EJ Nexus to the local desktop companion running on this same laptop. Commands travel only over 127.0.0.1; no cloud polling is used. The companion accepts only the listed safe actions.</div>
+ <div class="mut">Connect EJ Nexus to the local desktop companion running on this same laptop. Commands travel only over 127.0.0.1; no cloud polling is used. The companion accepts only the listed safe actions. When offline, you can ask EJ to “open calculator”, “computer info” or “view desktop screen”.</div>
  <label class="mut" for="ejOfflinePilotToken" style="display:block;margin-top:9px">One-time local session token</label>
  <input id="ejOfflinePilotToken" type="password" autocomplete="off" placeholder="Paste the token printed by the desktop companion">
  <div class="row"><button class="btn on" id="ejOfflinePilotConnect" type="button">Connect local Pilot</button><button class="btn" id="ejOfflinePilotDisconnect" type="button">Disconnect</button></div>
