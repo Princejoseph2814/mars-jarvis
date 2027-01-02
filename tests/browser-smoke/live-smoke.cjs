@@ -178,11 +178,21 @@ const EXPECTED_CACHE = "ej-nexus-shell-v312";
       const relativeMatch = await cache.match("./ej-tools.js");
       const keys = (await cache.keys()).map(request => request.url);
       const liveResponse = await fetch(absoluteUrl).catch(() => null);
+      const registration = await navigator.serviceWorker.getRegistration();
+      const workerInfo = worker => worker ? { scriptURL: worker.scriptURL, state: worker.state } : null;
       return {
         absoluteUrl,
         absoluteMatch: !!absoluteMatch,
         relativeMatch: !!relativeMatch,
         keys,
+        cacheNames: await caches.keys(),
+        controller: workerInfo(navigator.serviceWorker.controller),
+        registration: registration ? {
+          scope: registration.scope,
+          active: workerInfo(registration.active),
+          waiting: workerInfo(registration.waiting),
+          installing: workerInfo(registration.installing)
+        } : null,
         liveStatus: liveResponse?.status ?? null,
         liveType: liveResponse?.headers.get("content-type") ?? null
       };
