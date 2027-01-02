@@ -8,7 +8,7 @@
 - Original model project: ModelScope / Alibaba 3D-Speaker ERes2Net (VoxCeleb).
 - Project/model license: Apache License 2.0. A copy is included in [APACHE-2.0.txt](APACHE-2.0.txt).
 - Upstream sources: https://github.com/modelscope/3D-Speaker and https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models
-- Research citation: Hui Wang et al., “ERes2Net: A Fast and Efficient Network for Speaker Verification Using Context-Aware Masking,” Interspeech 2023.
+- Research citation: “An Enhanced Res2Net with Local and Global Feature Fusion for Speaker Verification,” Interspeech 2023.
 
 ## sherpa_onnx Flutter runtime
 
