@@ -4351,6 +4351,8 @@ async function ejLoadKokoro(showProgress=true){
   if(!navigator.onLine&&!previouslyPrepared)throw new Error("Connect to the internet for the first Kokoro setup.");
   ejKokoroLoadPromise=(async()=>{
     if(button){button.disabled=true;button.textContent="Preparing Kokoro…";}
+    let persistentStorage=false;
+    try{if(navigator.storage?.persist)persistentStorage=await navigator.storage.persist();}catch(_){}
     setProgress("Loading Kokoro voice engine…");
     try{
       const module=await import("https://esm.sh/kokoro-js@1.2.1?bundle");
@@ -4371,8 +4373,10 @@ async function ejLoadKokoro(showProgress=true){
         }
       });
       try{localStorage.setItem("ej_kokoro_prepared_v1","1");}catch(_){}
-      try{if(navigator.storage?.persist)await navigator.storage.persist();}catch(_){}
-      setProgress("Kokoro is installed on this device. Daniel is ready locally, including after refresh.");
+      try{if(navigator.storage?.persisted)persistentStorage=await navigator.storage.persisted();}catch(_){}
+      setProgress(persistentStorage
+        ?"Kokoro is prepared on this device. Browser persistent storage is enabled."
+        :"Kokoro is prepared on this device, but the browser may still clear downloaded files automatically. Tap Verify / load after refresh.");
       if(button)button.textContent="Kokoro installed · verify / load";
       return ejKokoroTTS;
     }catch(error){
@@ -4392,8 +4396,11 @@ async function ejLoadKokoro(showProgress=true){
   try{
     if(localStorage.getItem("ej_kokoro_prepared_v1")!=="1")return;
     const statusNode=$("#ejKokoroStatus"),button=$("#ejKokoroInstall");
-    if(statusNode)statusNode.textContent="Previously installed on this device. Tap Verify / load, or select Kokoro Daniel to check the cached model.";
+    if(statusNode)statusNode.textContent="Previously prepared on this device. Tap Verify / load to check the cached model.";
     if(button)button.textContent="Kokoro installed · verify / load";
+    try{if(navigator.storage?.persisted)navigator.storage.persisted().then(persisted=>{
+      if(!persisted&&statusNode)statusNode.textContent="Previously prepared on this device, but browser storage is not protected from automatic cleanup. Tap Verify / load to check the cached model.";
+    }).catch(()=>{})}catch(_){};
   }catch(_){}
 })();
 async function ejKokoroSpeak(text){
