@@ -7,12 +7,12 @@ Run:
 The JSON file is exported by EJ Nexus after linking this computer. Keep it private:
 it contains a device secret that grants this computer access to its command queue.
 """
-import base64, hmac, json, os, platform, secrets, subprocess, sys, time, urllib.request, urllib.error, webbrowser
+import base64, hmac, json, os, platform, secrets, subprocess, sys, tempfile, time, urllib.request, urllib.error, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
 POLL_SECONDS = 3
-MAX_RESPONSE = 1024 * 1024
+MAX_RESPONSE = 8 * 1024 * 1024
 
 def request(base, anon_key, body):
     raw = json.dumps(body).encode("utf-8")
@@ -72,11 +72,65 @@ def notify(title, message):
         subprocess.Popen(["powershell", "-NoProfile", "-Command", ps],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+def capture_screen():
+    """Capture one user-requested desktop screenshot; never runs in the background."""
+    system = platform.system()
+    suffix = ".png"
+    fd, image_path = tempfile.mkstemp(prefix="ej-nexus-screen-", suffix=suffix)
+    os.close(fd)
+    try:
+        if system == "Windows":
+            script = r"""
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+$bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+$bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
+$graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+$graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+$bitmap.Save($env:EJ_NEXUS_SCREEN_PATH, [System.Drawing.Imaging.ImageFormat]::Png)
+$graphics.Dispose(); $bitmap.Dispose()
+"""
+            env = dict(os.environ, EJ_NEXUS_SCREEN_PATH=image_path)
+            subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
+                           check=True, timeout=15, env=env, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.PIPE)
+        elif system == "Darwin":
+            subprocess.run(["screencapture", "-x", image_path], check=True, timeout=15,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        elif system == "Linux":
+            captured = False
+            for command in (["gnome-screenshot", "-f", image_path],
+                            ["scrot", image_path]):
+                try:
+                    subprocess.run(command, check=True, timeout=15,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+                    captured = True
+                    break
+                except (FileNotFoundError, subprocess.CalledProcessError):
+                    continue
+            if not captured:
+                raise RuntimeError("No supported desktop screenshot utility is installed (gnome-screenshot or scrot).")
+        else:
+            raise RuntimeError("Screen capture is not supported on this operating system.")
+        with open(image_path, "rb") as image_file:
+            data = image_file.read(6 * 1024 * 1024 + 1)
+        if not data or len(data) > 6 * 1024 * 1024:
+            raise RuntimeError("Screenshot is empty or exceeds the 6 MB safety limit.")
+        return {"mime_type": "image/png", "image_base64": base64.b64encode(data).decode("ascii")}
+    finally:
+        try:
+            os.remove(image_path)
+        except OSError:
+            pass
+
+
 def execute(command):
     kind = command.get("command_type")
     payload = command.get("payload") or {}
     if kind == "ping":
         return "Desktop companion is online."
+    if kind == "screen_snapshot":
+        return capture_screen()
     if kind == "open_url":
         url = str(payload.get("url", ""))
         parsed = urlsplit(url)
@@ -103,7 +157,7 @@ def execute(command):
 LOCAL_BRIDGE_HOST = "127.0.0.1"
 LOCAL_BRIDGE_PORT = 8765
 LOCAL_ALLOWED_ORIGINS = {"https://princejoseph2814.github.io", "ejnexus://app"}
-LOCAL_COMMANDS = {"ping", "system_info", "open_url", "launch_app", "show_notification"}
+LOCAL_COMMANDS = {"ping", "system_info", "open_url", "launch_app", "show_notification", "screen_snapshot"}
 
 class LocalBridgeHandler(BaseHTTPRequestHandler):
     server_version = "EJNexusLocalPilot/1.0"
@@ -153,13 +207,23 @@ class LocalBridgeHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
+        if self.path == "/screenshot" and self._origin_ok() and self._host_ok():
+            if not self._authorized():
+                self._send(401, {"ok": False, "error": "Local Pilot pairing token is incorrect."})
+                return
+            try:
+                result = execute({"command_type": "screen_snapshot", "payload": {}})
+                self._send(200, {"ok": True, "result": result})
+            except Exception as exc:
+                self._send(400, {"ok": False, "error": str(exc)[:240]})
+            return
         if self.path != "/health" or not self._origin_ok() or not self._host_ok():
             self._send(403, {"ok": False, "error": "Local Pilot request rejected."})
             return
         if not self._authorized():
             self._send(401, {"ok": False, "error": "Local Pilot pairing token is incorrect."})
             return
-        self._send(200, {"ok": True, "mode": "local", "capabilities": sorted(LOCAL_COMMANDS)})
+        self._send(200, {"ok": True, "mode": "local", "capabilities": sorted(LOCAL_COMMANDS), "screenCapture": True})
 
     def do_POST(self):
         if self.path != "/command" or not self._origin_ok() or not self._host_ok():
@@ -191,7 +255,7 @@ def run_local_bridge():
     print("Paste this one-time session token into EJ Nexus Settings → Offline Pilot:")
     print(token)
     print("Local-only allowlist:", ", ".join(sorted(LOCAL_COMMANDS)))
-    print("No cloud polling, remote shell, arbitrary file access, keyboard injection or purchases.")
+    print("Screen capture is user-requested only. No cloud polling, remote shell, arbitrary file access, keyboard injection or purchases.")
     try:
         server.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:
