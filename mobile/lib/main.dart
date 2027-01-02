@@ -351,6 +351,11 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
           final controls = await pilot.invokeMethod<List<dynamic>>('inspect') ?? <dynamic>[];
           await _sendPilotEvent('inspection', {'controls': controls});
           break;
+        case 'pilotClick':
+          final index = message['index'] is int ? message['index'] as int : -1;
+          final clicked = await pilot.invokeMethod<bool>('click', {'index': index}) ?? false;
+          await _sendPilotEvent('click', {'index': index, 'clicked': clicked});
+          break;
         case 'pilotScroll':
           final moved = await pilot.invokeMethod<bool>('scroll') ?? false;
           await _sendPilotEvent('scroll', {'moved': moved});
