@@ -35,7 +35,12 @@ async function waitForDeployment() {
 
     // Seed a fresh phone profile so this smoke test checks the main app,
     // not the optional first-run onboarding or sign-in overlays.
-    await page.waitForSelector("#menuToggle", { state: "visible", timeout: 30000 });
+    const menu = page.locator("#appMenu");
+    if (!(await menu.isVisible())) {
+      const toggle = page.locator("#menuToggle");
+      if (await toggle.isVisible()) await toggle.click();
+    }
+    await menu.waitFor({ state: "visible", timeout: 30000 });
     const navigate = async (nav, section) => {
       const menu = page.locator("#appMenu");
       if (!(await menu.isVisible())) await page.locator("#menuToggle").click();
