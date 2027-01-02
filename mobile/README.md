@@ -5,7 +5,8 @@ The Android track is a Flutter host for the existing EJ Nexus app. It keeps the 
 ## Current implementation
 
 - Loads the official EJ Nexus app inside a Flutter WebView; the website remains the source of truth for the interface and feature behaviour.
-- Native speech recognition bridge for voice input.
+- Native speech recognition bridge for voice input, with an opt-in local speaker profile and a four-second speaker-match preflight before Android tap-to-talk starts.
+- Encrypted speaker embeddings stored locally in Android secure storage; temporary enrolment and verification WAV files are deleted after processing. The approximately 30 MB English model is downloaded once and SHA-256 verified.
 - Native camera and file picker integration for image/file attachments.
 - Native accessibility Pilot bridge with explicit enable/start/stop controls, local screen inspection/scroll/tap actions and sensitive-action protections.
 - Resume-time Firebase messaging token refresh and notification lifecycle handling.
@@ -15,9 +16,10 @@ The Android track is a Flutter host for the existing EJ Nexus app. It keeps the 
 ## What is not complete yet
 
 - The main screens are still rendered by the web app; this is not yet a full native Flutter rewrite.
-- Google sign-in, Device Link, push notifications, voice playback, camera analysis and Pilot need testing in the installed APK on a real Android phone.
+- Google sign-in, Device Link, push notifications, voice playback, camera analysis, speaker matching and Pilot need testing in the installed APK on a real Android phone.
+- Speaker matching is experimental, uses a provisional threshold that is not calibrated for Nigerian accents or all microphones, and is not liveness detection. It is a session-start check, not continuous verification of every speaker segment. It must not protect sensitive actions. Browser speaker verification is not implemented; hands-free wake-word activation is disabled until continuous speaker checks exist.
 - Native background work and full offline AI inference are not implemented. Android offline Pilot is limited to supported local commands; it is not autonomous offline AI.
-- Real notification delivery with EJ Nexus fully closed, Offline Pilot on the target phone, and all native permissions still require physical-device testing.
+- Real notification delivery with EJ Nexus fully closed, Offline Pilot, speaker enrolment/matching, and all native permissions still require physical-device testing.
 - Do not replace the working web app while native parity is being developed.
 
 ## Offline Pilot quick check
