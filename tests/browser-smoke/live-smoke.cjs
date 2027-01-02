@@ -21,20 +21,42 @@ async function waitForDeployment() {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const runtimeErrors = [];
   page.on("pageerror", error => runtimeErrors.push(error.message));
-  await page.addInitScript(() => {
-    localStorage.setItem("mj_welcomed", "1");
-    localStorage.setItem("ej_device_class", "phone");
-    localStorage.setItem("ej_device_type", "phone");
-  });
-
   try {
     const response = await page.goto(BASE, { waitUntil: "domcontentloaded", timeout: 90000 });
     if (!response || !response.ok()) throw new Error("EJ Nexus homepage did not return HTTP success.");
     await page.waitForSelector("#appMenu", { state: "attached", timeout: 30000 });
     if ((await page.title()).trim() !== "EJ Nexus") throw new Error("Unexpected homepage title.");
 
-    // Seed a fresh phone profile so this smoke test checks the main app,
-    // not the optional first-run onboarding or sign-in overlays.
+    // Seed a fresh phone profile, then reload so the app boots without its
+    // first-run welcome overlay. This keeps the smoke test focused on the app.
+    await page.evaluate(() => {
+      localStorage.setItem("mj_welcomed", "1");
+      localStorage.setItem("ej_device_class", "phone");
+      localStorage.setItem("ej_device_type", "phone");
+      document.body.classList.remove("welcome-open");
+      const welcome = document.getElementById("welcome");
+      if (welcome) welcome.style.display = "none";
+    });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    const navDebug = await page.evaluate(() => {
+      const toggle = document.getElementById("menuToggle");
+      const menu = document.getElementById("appMenu");
+      const style = element => element ? {
+        display: getComputedStyle(element).display,
+        visibility: getComputedStyle(element).visibility,
+        opacity: getComputedStyle(element).opacity,
+        rect: element.getBoundingClientRect().toJSON()
+      } : null;
+      return {
+        bodyClass: document.body.className,
+        welcomed: localStorage.getItem("mj_welcomed"),
+        deviceType: localStorage.getItem("ej_device_type"),
+        welcomeOpen: document.body.classList.contains("welcome-open"),
+        toggle: style(toggle),
+        menu: style(menu)
+      };
+    });
+    console.log("NAV_DEBUG", JSON.stringify(navDebug));
     const menu = page.locator("#appMenu");
     if (!(await menu.isVisible())) {
       const toggle = page.locator("#menuToggle");
