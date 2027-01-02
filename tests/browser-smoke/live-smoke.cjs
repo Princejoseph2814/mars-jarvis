@@ -66,11 +66,14 @@ async function waitForDeployment() {
     const menu = page.locator("#appMenu");
     const openMenu = async () => {
       if (await menu.evaluate(element => element.classList.contains("menu-open"))) return;
+      const isOrb = await page.locator("body").evaluate(element => element.classList.contains("nx-on"));
+      if (isOrb) {
+        await page.locator("#nxMenu").click();
+        await page.waitForFunction(() => !document.body.classList.contains("nx-on"), null, { timeout: 10000 });
+      }
       const toggle = page.locator("#menuToggle");
-      const orbMenu = page.locator("#nxMenu");
       const chatMenu = page.locator("#chatMenuTrigger");
       if (await toggle.isVisible()) await toggle.click();
-      else if (await orbMenu.isVisible()) await orbMenu.click();
       else if (await chatMenu.isVisible()) await chatMenu.click();
       await page.waitForFunction(() => document.getElementById("appMenu")?.classList.contains("menu-open"), null, { timeout: 10000 });
     };
