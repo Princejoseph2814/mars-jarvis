@@ -800,20 +800,21 @@ Deno.serve(async (req: Request) => {
         const regionMatch = /nigeria|nigerian|naija|lagos|abuja/i.test(haystack);
         const lagosMatch = /lagos/i.test(haystack);
         const trendMatch = /trend|trending|viral|popular|challenge|creator/i.test(haystack);
-        // Keep the requested platform as a hard constraint, but treat geography
-        // and trend wording as ranking signals because headlines often omit them.
+        // Platform, requested geography and trend intent are hard constraints.
+        // Returning no results is safer than presenting unrelated global pages.
+        const geographyMatch = asksLagos ? lagosMatch : asksNigeria ? regionMatch : true;
+        const trendIntentMatch = !asksTrends || trendMatch;
         const minimumHits = terms.length >= 4 ? 2 : terms.length ? 1 : 0;
         const score = hits + (asksTikTok ? 4 : 0) + (asksNigeria && regionMatch ? 3 : 0) +
           (asksLagos && lagosMatch ? 4 : 0) + (asksTrends && trendMatch ? 2 : 0);
-        return { item, hits, topicMatch, score };
-      }).filter(entry => entry.topicMatch && entry.hits >= (asksTikTok ? 1 : (terms.length >= 4 ? 2 : terms.length ? 1 : 0)));
-      // If regional results exist, prefer them over unrelated global coverage.
-      const regional = asksNigeria || asksLagos ? scored.filter(entry => {
-        const haystack = (entry.item.title + " " + entry.item.snippet + " " + entry.item.url).toLowerCase();
-        return asksLagos ? /lagos/i.test(haystack) : /nigeria|nigerian|naija|lagos|abuja/i.test(haystack);
-      }) : [];
-      const ranked = regional.length ? regional : scored;
-      return ranked.sort((a, b) => b.score - a.score || b.hits - a.hits)
+        return { item, hits, topicMatch, geographyMatch, trendIntentMatch, score };
+      }).filter(entry =>
+        entry.topicMatch &&
+        entry.geographyMatch &&
+        entry.trendIntentMatch &&
+        entry.hits >= (asksTikTok ? 1 : minimumHits)
+      );
+      return scored.sort((a, b) => b.score - a.score || b.hits - a.hits)
         .slice(0, limit)
         .map(entry => entry.item);
     };
