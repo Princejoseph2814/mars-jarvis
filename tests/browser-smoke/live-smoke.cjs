@@ -18,7 +18,7 @@ async function waitForDeployment() {
 (async () => {
   await waitForDeployment();
   const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage({ viewport: { width: 800, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const runtimeErrors = [];
   page.on("pageerror", error => runtimeErrors.push(error.message));
   await page.addInitScript(() => {
