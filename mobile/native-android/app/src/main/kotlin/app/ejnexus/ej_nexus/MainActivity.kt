@@ -191,7 +191,11 @@ class PilotService : AccessibilityService() {
         if (!label.isNullOrBlank() || node.isClickable || node.isScrollable) {
           output.add(mapOf("label" to (label ?: ""), "clickable" to node.isClickable, "scrollable" to node.isScrollable, "class" to node.className?.toString()?.substringAfterLast('.')?.take(48)))
         }
-        for (i in 0 until node.childCount) {\n          val child = node.getChild(i) ?: continue\n          walk(child, depth + 1)\n          child.recycle()\n        }
+        for (i in 0 until node.childCount) {
+          val child = node.getChild(i) ?: continue
+          walk(child, depth + 1)
+          child.recycle()
+        }
       }
       walk(root, 0)
       root.recycle()
