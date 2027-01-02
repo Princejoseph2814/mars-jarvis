@@ -4377,7 +4377,7 @@ async function ejLoadKokoro(showProgress=true){
       setProgress(persistentStorage
         ?"Kokoro is prepared on this device. Browser persistent storage is enabled."
         :"Kokoro is prepared on this device, but the browser may still clear downloaded files automatically. Tap Verify / load after refresh.");
-      if(button)button.textContent="Kokoro installed · verify / load";
+      if(button)button.textContent="Kokoro prepared · verify / load";
       return ejKokoroTTS;
     }catch(error){
       ejKokoroTTS=null;
@@ -4397,7 +4397,7 @@ async function ejLoadKokoro(showProgress=true){
     if(localStorage.getItem("ej_kokoro_prepared_v1")!=="1")return;
     const statusNode=$("#ejKokoroStatus"),button=$("#ejKokoroInstall");
     if(statusNode)statusNode.textContent="Previously prepared on this device. Tap Verify / load to check the cached model.";
-    if(button)button.textContent="Kokoro installed · verify / load";
+    if(button)button.textContent="Kokoro prepared · verify / load";
     try{if(navigator.storage?.persisted)navigator.storage.persisted().then(persisted=>{
       if(!persisted&&statusNode)statusNode.textContent="Previously prepared on this device, but browser storage is not protected from automatic cleanup. Tap Verify / load to check the cached model.";
     }).catch(()=>{})}catch(_){};
