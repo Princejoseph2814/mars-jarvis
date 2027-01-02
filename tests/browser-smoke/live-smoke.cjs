@@ -1,10 +1,14 @@
-const { chromium } = require("playwright");
+const { chromium, firefox, webkit } = require("playwright");
 
 const BASE = "http://127.0.0.1:4173/";
 const EXPECTED_CACHE = "ej-nexus-shell-v312";
 
 (async () => {
-  const browser = await chromium.launch({ headless: true });
+  const browserName = String(process.env.EJ_BROWSER || "chromium").toLowerCase();
+  const engines = { chromium, firefox, webkit };
+  const engine = engines[browserName];
+  if (!engine) throw new Error(`Unsupported EJ_BROWSER: ${browserName}`);
+  const browser = await engine.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const runtimeErrors = [];
   page.on("pageerror", error => runtimeErrors.push(error.message));
