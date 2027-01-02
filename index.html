@@ -5916,7 +5916,7 @@ function listenOnce(lang){
     window.EJNativeSpeech={onResult:(text,isFinal)=>{last=String(text||"");const tk=$("#ticker");if(tk)tk.textContent="You: "+last;if(isFinal)finish(last)},onEvent:(type,detail)=>{if(type==="end")finish(last);else if(type==="error"){clearTimeout(watchdog);nativeSpeechActive=false;done=true;listening=false;updateVoiceUI();if(/permission|not allowed|denied/i.test(String(detail)))showAct("Microphone access was blocked. Allow microphone permission in Android settings.");hud("off",String(detail||"Voice input failed."))}}};
     nativeSpeechActive=true;listening=true;updateVoiceUI();hud("listen","Listening... speak now");
     watchdog=setTimeout(()=>{if(done)return;try{window.EJNative.postMessage(JSON.stringify({action:"stopSpeech"}))}catch(_){}finish(last)},28000);
-    window.EJNative.postMessage(JSON.stringify({action:"startSpeech",lang:lang||localStorage.getItem("mj_lang")||"en-US"}));
+    window.EJNative.postMessage(JSON.stringify({action:"startSpeech",lang:lang||localStorage.getItem("mj_lang")||"en-US",profileId:ejVoiceIdentityProfileId()}));
     return;
   }
   if(!SR){speak("Speech recognition is not supported in this browser. Use Chrome.");return}
