@@ -1,7 +1,7 @@
 const { chromium, firefox, webkit } = require("playwright");
 
 const BASE = "http://127.0.0.1:4173/";
-const EXPECTED_CACHE = "ej-nexus-shell-v313";
+const EXPECTED_CACHE = "ej-nexus-shell-v314";
 
 (async () => {
   const browserName = String(process.env.EJ_BROWSER || "chromium").toLowerCase();
