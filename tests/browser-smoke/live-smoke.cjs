@@ -65,14 +65,14 @@ async function waitForDeployment() {
     console.log("NAV_DEBUG", JSON.stringify(navDebug));
     const menu = page.locator("#appMenu");
     const openMenu = async () => {
-      if (await menu.isVisible()) return;
+      if (await menu.evaluate(element => element.classList.contains("menu-open"))) return;
       const toggle = page.locator("#menuToggle");
       const orbMenu = page.locator("#nxMenu");
       const chatMenu = page.locator("#chatMenuTrigger");
       if (await toggle.isVisible()) await toggle.click();
       else if (await orbMenu.isVisible()) await orbMenu.click();
       else if (await chatMenu.isVisible()) await chatMenu.click();
-      await menu.waitFor({ state: "visible", timeout: 10000 });
+      await page.waitForFunction(() => document.getElementById("appMenu")?.classList.contains("menu-open"), null, { timeout: 10000 });
     };
     await openMenu();
     const navigate = async (nav, section) => {
