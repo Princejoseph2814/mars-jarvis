@@ -69,6 +69,22 @@ async function waitForDeployment() {
       const isOrb = await page.locator("body").evaluate(element => element.classList.contains("nx-on"));
       if (isOrb) {
         await page.locator("#nxMenu").click();
+        await page.waitForTimeout(150);
+        console.log("NX_CLICK_DEBUG", JSON.stringify(await page.evaluate(() => {
+          const info = id => {
+            const element = document.getElementById(id);
+            if (!element) return null;
+            const style = getComputedStyle(element);
+            return { display: style.display, visibility: style.visibility, pointerEvents: style.pointerEvents, rect: element.getBoundingClientRect().toJSON(), ariaExpanded: element.getAttribute("aria-expanded"), onclick: typeof element.onclick };
+          };
+          return {
+            bodyClass: document.body.className,
+            menuClass: document.getElementById("appMenu")?.className,
+            shadeClass: document.getElementById("menuShade")?.className,
+            nxMenu: info("nxMenu"),
+            menuToggle: info("menuToggle")
+          };
+        })));
       } else {
         const toggleState = await page.evaluate(() => {
           const element = document.getElementById("menuToggle");
