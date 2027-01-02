@@ -363,8 +363,13 @@ class _EjNexusWebAppState extends State<EjNexusWebApp> {
             break;
           }
           try {
-            final networks = await const MethodChannel('ej_nexus/wifi').invokeMethod<List<dynamic>>('scanNetworks') ?? <dynamic>[];
-            await _sendWifiEvent('results', {'networks': networks});
+            final scan = await const MethodChannel('ej_nexus/wifi').invokeMapMethod<dynamic, dynamic>('scanNetworks') ?? <dynamic, dynamic>{};
+            final networks = scan['networks'] is List ? scan['networks'] as List : <dynamic>[];
+            await _sendWifiEvent('results', {
+              'networks': networks,
+              'scanFresh': scan['scanFresh'] == true,
+              'scanRequested': scan['scanRequested'] == true,
+            });
           } catch (error) {
             await _sendWifiEvent('error', {'message': 'Wi-Fi scan unavailable: $error'});
           }
