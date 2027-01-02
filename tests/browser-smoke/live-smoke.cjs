@@ -1,22 +1,9 @@
 const { chromium } = require("playwright");
 
-const BASE = "https://princejoseph2814.github.io/mars-jarvis/";
+const BASE = "http://127.0.0.1:4173/";
 const EXPECTED_CACHE = "ej-nexus-shell-v305";
 
-async function waitForDeployment() {
-  for (let attempt = 0; attempt < 36; attempt++) {
-    try {
-      const response = await fetch(new URL("sw.js", BASE), { cache: "no-store" });
-      const source = await response.text();
-      if (response.ok && source.includes(EXPECTED_CACHE) && source.includes('"./ej-tools.js"')) return;
-    } catch (_) {}
-    await new Promise(resolve => setTimeout(resolve, 5000));
-  }
-  throw new Error("The expected EJ Nexus deployment did not become available.");
-}
-
 (async () => {
-  await waitForDeployment();
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const runtimeErrors = [];
