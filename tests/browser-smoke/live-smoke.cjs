@@ -163,6 +163,28 @@ const EXPECTED_CACHE = "ej-nexus-shell-v314";
     await page.locator("#homeChat").click();
     await page.locator("#homeChatInput").waitFor({ state: "visible", timeout: 10000 });
 
+    // Offline Pilot chat commands must route to local native actions, while
+    // purchase/payment requests must be rejected before any local action fires.
+    const offlinePilotCheck = await page.evaluate(async () => {
+      let calls = 0;
+      window.EJNative = { postMessage(raw) {
+        calls++;
+        const request = JSON.parse(raw);
+        const type = request.action === "pilotInspect" ? "inspection" : "status";
+        setTimeout(() => window.dispatchEvent(new CustomEvent("ej-native-pilot", {
+          detail: { type, data: { controls: [{ label: "Safe test control", clickable: true }], enabled: true, active: true } }
+        })), 0);
+      }};
+      const blocked = await window.ejOfflineTryLocalAction("buy now");
+      const purchaseCalls = calls;
+      const inspected = await window.ejOfflineTryLocalAction("inspect screen");
+      delete window.EJNative;
+      return { blocked: blocked?.handled === true && /can't make purchases/i.test(blocked.answer), purchaseCalls, inspected: inspected?.handled === true && /Safe test control/.test(inspected.answer) };
+    });
+    if (!offlinePilotCheck.blocked || offlinePilotCheck.purchaseCalls !== 0 || !offlinePilotCheck.inspected) {
+      throw new Error("Offline Pilot local command or purchase safety check failed: " + JSON.stringify(offlinePilotCheck));
+    }
+
     await page.waitForFunction(() => !!navigator.serviceWorker, null, { timeout: 10000 });
     // Start from a clean browser profile for this assertion. Otherwise a
     // previously activated worker can control the page while update() merely
