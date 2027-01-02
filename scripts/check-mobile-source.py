@@ -17,6 +17,7 @@ required = {
     "UI distinguishes cached scan results": "cached results (Android did not complete a fresh scan)" in html,
     "Android scan permission": '"android.permission.CHANGE_WIFI_STATE"' in build,
     "Pilot persistent stop control": 'setContentTitle("EJ Nexus Pilot is active")' in native and 'PilotService.stopSession()' in native,
+    "numeric credential redaction": r'Regex("""(?<!\d)(?:\d[ -]?){4,19}(?!\d)""")' in native,
 }
 for label, passed in required.items():
     if not passed:
