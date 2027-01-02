@@ -34,7 +34,16 @@ async function waitForDeployment() {
       const control = page.locator(selector);
       if (await control.isVisible().catch(() => false)) await control.click();
     }
-    await page.waitForSelector("#appMenu", { state: "visible", timeout: 30000 });
+    await page.waitForSelector("#menuToggle", { state: "visible", timeout: 30000 });
+    const navigate = async (nav, section) => {
+      const menu = page.locator("#appMenu");
+      if (!(await menu.isVisible())) await page.locator("#menuToggle").click();
+      await page.locator(`#appMenu button[data-s="${nav}"]`).click();
+      await page.waitForFunction(sel => {
+        const element = document.querySelector(sel);
+        return !!element && element.classList.contains("on");
+      }, section, { timeout: 10000 });
+    };
 
     const sections = [
       ["cyber", "#cyber"],
@@ -43,19 +52,13 @@ async function waitForDeployment() {
       ["settings", "#settings"],
       ["commands", "#commands"]
     ];
-    for (const [nav, section] of sections) {
-      await page.locator(`#appMenu button[data-s="${nav}"]`).click();
-      await page.waitForFunction(sel => {
-        const element = document.querySelector(sel);
-        return !!element && element.classList.contains("on");
-      }, section, { timeout: 10000 });
-    }
+    for (const [nav, section] of sections) await navigate(nav, section);
 
-    await page.locator('#appMenu button[data-s="cyber"]').click();
+    await navigate("cyber", "#cyber");
     const wifiDetails = page.locator("#ejWifiNativeScan").locator("xpath=ancestor::details");
     if (!(await wifiDetails.getAttribute("open"))) await wifiDetails.locator("summary").click();
     await page.locator("#ejWifiNativeScan").waitFor({ state: "visible", timeout: 10000 });
-    await page.locator('#appMenu button[data-s="home"]').click();
+    await navigate("home", "#home");
     await page.locator("#homeChat").click();
     await page.locator("#nxInput").waitFor({ state: "visible", timeout: 10000 });
 
