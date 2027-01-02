@@ -2804,6 +2804,7 @@ if($("#ejAgentPanel")){
   ejRefreshAgentJobs();
   ejRefreshCallTriggers();
   ejRefreshAgentMemories();
+  setTimeout(()=>ejSyncPendingAgentMemories().catch(()=>{}),2200);
   ejLoadAgentPreferences().catch(e=>{const status=$("#ejAgentPrefsStatus");if(status)status.textContent=e.message});
   ejAgentPoll=setInterval(()=>{if(!document.hidden&&localStorage.getItem("ej_nexus_agent_auth"))ejRefreshAgentJobs()},45000);
 }
@@ -2981,7 +2982,7 @@ function ejCaptureExplicitMemory(text){
   const memoryType=/\b(prefer|always|never|usually)\b/i.test(raw)?"preference":/\b(goal|aim|plan)\b/i.test(raw)?"goal":/\b(building|project|ej nexus)\b/i.test(raw)?"project":"context";
   if(!ejQueueAgentMemory(content,memoryType,4))return;
   status(navigator.onLine?"Saved locally; syncing this memory to your private EJ Nexus profile.":"Saved on this device. It will sync to your private EJ Nexus profile when internet returns.");
-  if(navigator.onLine)ejSyncPendingAgentMemories().catch(()=>{});
+  if(navigator.onLine)ejSyncPendingAgentMemories().then(()=>{if($("#ejAgentMemoryList"))ejRefreshAgentMemories()}).catch(()=>{});
 }
 function log(who,text,attachments,sources){{const tk=$("#ticker");if(tk)tk.textContent=text}
 ensureChatState();const now=Date.now(),session=data.chatSessions.find(x=>x.id===activeChatId);if(session){session.updated=now;if(who==="you"&&session.title==="New conversation")session.title=text.slice(0,42)+(text.length>42?"…":"")}
