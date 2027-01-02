@@ -1670,7 +1670,8 @@ button:active{transform:scale(.97)}
  <input id="ejOfflinePilotToken" type="password" autocomplete="off" placeholder="Paste the token printed by the desktop companion">
  <div class="row"><button class="btn on" id="ejOfflinePilotConnect" type="button">Connect local Pilot</button><button class="btn" id="ejOfflinePilotDisconnect" type="button">Disconnect</button></div>
  <div class="mut" id="ejOfflinePilotStatus" aria-live="polite">Local Pilot is not connected.</div>
- <div class="row" style="margin-top:9px"><button class="btn" id="ejOfflinePilotPing" type="button">Test local connection</button><button class="btn" id="ejOfflinePilotInfo" type="button">Computer info</button></div>
+ <div class="row" style="margin-top:9px"><button class="btn" id="ejOfflinePilotPing" type="button">Test local connection</button><button class="btn" id="ejOfflinePilotInfo" type="button">Computer info</button><button class="btn" id="ejOfflinePilotScreen" type="button">View desktop screen</button></div>
+ <div id="ejOfflinePilotScreenWrap" hidden style="margin-top:9px"><img id="ejOfflinePilotScreenImage" alt="User-requested desktop screenshot" style="display:block;width:100%;height:auto;max-height:55vh;object-fit:contain;border:1px solid var(--line);border-radius:10px;background:#020817"><div class="mut">One-time screenshot captured locally when you pressed the button. It is not streamed or uploaded.</div></div>
  <div class="row"><button class="btn" id="ejOfflinePilotCalculator" type="button">Open calculator</button><button class="btn" id="ejOfflinePilotEditor" type="button">Open text editor</button><button class="btn" id="ejOfflinePilotFiles" type="button">Open file manager</button></div>
  <label class="mut" for="ejOfflinePilotUrl" style="display:block;margin-top:7px">Website to open on this laptop</label>
  <input id="ejOfflinePilotUrl" type="url" placeholder="https://example.com">
@@ -3689,9 +3690,22 @@ async function ejOfflinePilotCommand(kind,payload={}){
 }
 document.getElementById("ejOfflinePilotToken")?.addEventListener("change",event=>localStorage.setItem(EJ_LOCAL_PILOT_TOKEN_KEY,String(event.target.value||"").trim()));
 document.getElementById("ejOfflinePilotConnect")?.addEventListener("click",ejOfflinePilotConnect);
-document.getElementById("ejOfflinePilotDisconnect")?.addEventListener("click",()=>{localStorage.removeItem(EJ_LOCAL_PILOT_TOKEN_KEY);const f=document.getElementById("ejOfflinePilotToken");if(f)f.value="";ejOfflinePilotStatus("Disconnected. The local session token was cleared from this browser.")});
+document.getElementById("ejOfflinePilotDisconnect")?.addEventListener("click",()=>{localStorage.removeItem(EJ_LOCAL_PILOT_TOKEN_KEY);const f=document.getElementById("ejOfflinePilotToken");if(f)f.value="";const wrap=document.getElementById("ejOfflinePilotScreenWrap"),img=document.getElementById("ejOfflinePilotScreenImage");if(wrap)wrap.hidden=true;if(img)img.removeAttribute("src");ejOfflinePilotStatus("Disconnected. The local session token was cleared from this browser.")});
 document.getElementById("ejOfflinePilotPing")?.addEventListener("click",()=>ejOfflinePilotCommand("ping"));
 document.getElementById("ejOfflinePilotInfo")?.addEventListener("click",()=>ejOfflinePilotCommand("system_info"));
+document.getElementById("ejOfflinePilotScreen")?.addEventListener("click",async()=>{
+  const button=document.getElementById("ejOfflinePilotScreen"),wrap=document.getElementById("ejOfflinePilotScreenWrap"),img=document.getElementById("ejOfflinePilotScreenImage");
+  if(button)button.disabled=true;
+  try{
+    const result=await ejOfflinePilotFetch("/screenshot");
+    const shot=result.result||{};
+    if(shot.mime_type!=="image/png"||!shot.image_base64)throw new Error("The companion returned an invalid screenshot.");
+    if(img)img.src="data:image/png;base64,"+shot.image_base64;
+    if(wrap)wrap.hidden=false;
+    ejOfflinePilotStatus("Desktop screenshot captured locally. Nothing was uploaded.");
+  }catch(error){ejOfflinePilotStatus("Screen capture failed: "+String(error?.message||error))}
+  finally{if(button)button.disabled=false}
+});
 document.getElementById("ejOfflinePilotCalculator")?.addEventListener("click",()=>ejOfflinePilotCommand("launch_app",{app:"calculator"}));
 document.getElementById("ejOfflinePilotEditor")?.addEventListener("click",()=>ejOfflinePilotCommand("launch_app",{app:"text_editor"}));
 document.getElementById("ejOfflinePilotFiles")?.addEventListener("click",()=>ejOfflinePilotCommand("launch_app",{app:"file_manager"}));
