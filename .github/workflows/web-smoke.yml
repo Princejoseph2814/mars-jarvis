@@ -22,6 +22,18 @@ jobs:
       - name: Install Chromium
         working-directory: tests/browser-smoke
         run: npx playwright install --with-deps chromium
-      - name: Test deployed EJ Nexus
+      - name: Start local EJ Nexus source server
+        working-directory: tests/browser-smoke
+        run: |
+          node server.cjs > /tmp/ej-nexus-server.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/ej-nexus-server.log
+          exit 1
+      - name: Test checked-out EJ Nexus source
         working-directory: tests/browser-smoke
         run: node live-smoke.cjs
+      - name: Check published EJ Nexus homepage
+        run: curl -fsSL --retry 5 --retry-delay 5 https://princejoseph2814.github.io/mars-jarvis/ -o /tmp/ej-nexus-live.html
