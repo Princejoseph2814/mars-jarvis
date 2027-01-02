@@ -58,14 +58,19 @@ async function waitForDeployment() {
     });
     console.log("NAV_DEBUG", JSON.stringify(navDebug));
     const menu = page.locator("#appMenu");
-    if (!(await menu.isVisible())) {
+    const openMenu = async () => {
+      if (await menu.isVisible()) return;
       const toggle = page.locator("#menuToggle");
+      const orbMenu = page.locator("#nxMenu");
+      const chatMenu = page.locator("#chatMenuTrigger");
       if (await toggle.isVisible()) await toggle.click();
-    }
-    await menu.waitFor({ state: "visible", timeout: 30000 });
+      else if (await orbMenu.isVisible()) await orbMenu.click();
+      else if (await chatMenu.isVisible()) await chatMenu.click();
+      await menu.waitFor({ state: "visible", timeout: 10000 });
+    };
+    await openMenu();
     const navigate = async (nav, section) => {
-      const menu = page.locator("#appMenu");
-      if (!(await menu.isVisible())) await page.locator("#menuToggle").click();
+      await openMenu();
       await page.locator(`#appMenu button[data-s="${nav}"]`).click();
       await page.waitForFunction(sel => {
         const element = document.querySelector(sel);
