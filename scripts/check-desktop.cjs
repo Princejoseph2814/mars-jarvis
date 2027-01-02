@@ -36,7 +36,10 @@ if (!cyberTools.includes("winget.exe") || !cyberTools.includes("runNmapInventory
     !cyberTools.includes("Insecure.Nmap") || !cyberTools.includes("ZAP.ZAP")) {
   throw new Error("The approved local security tool catalogue is incomplete.");
 }
-if (!appHtml.includes("ejWifiSecurityHub") || !appHtml.includes("ejWifiLabGenerate")) {\n  throw new Error("The Wi-Fi audit and wireless lab UI is missing.");\n}\nif (!pkg.build.files.includes("cyber-intel.js")) {
+if (!appHtml.includes("ejWifiSecurityHub") || !appHtml.includes("ejWifiLabGenerate")) {
+  throw new Error("The Wi-Fi audit and wireless lab UI is missing.");
+}
+if (!pkg.build.files.includes("cyber-intel.js")) {
   throw new Error("Cyber Intelligence module is not included in the Windows installer.");
 }
 if (!agent.includes("\"ejnexus://app\"")) throw new Error("Local Pilot must allow the packaged EJ Nexus origin.");
