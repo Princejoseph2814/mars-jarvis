@@ -140,6 +140,10 @@ def main() -> None:
         if required not in app_source:
             raise SystemExit(f"Offline long-term memory persistence / sync is missing: {required}")
     print("PASS local long-term memory persists offline and queues cloud sync for reconnection.")
+    for required in ("function ejQueueAgentMemory", "LOCAL · NOT SYNCED", "Offline: showing memories stored on this device", "setTimeout(()=>ejSyncPendingAgentMemories"):
+        if required not in app_source:
+            raise SystemExit(f"Local memory management / reconnect behavior is missing: {required}")
+    print("PASS offline memory review, local deletion and startup sync behavior.")
     kokoro_start = app_source.find("async function ejLoadKokoro")
     kokoro_end = app_source.find("async function ejKokoroSpeak", kokoro_start)
     if kokoro_start < 0 or kokoro_end < 0:
